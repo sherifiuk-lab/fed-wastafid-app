@@ -21,7 +21,8 @@
     "cap:sync": "capacitor sync",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "postinstall": "node scripts/patch-native-plugins.mjs"
   },
   "dependencies": {
     "@capacitor-community/contacts": "^8.0.0",
