@@ -136,6 +136,8 @@ function LoginForm({ phone, onError, onDone }: FormProps) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const settings = usePublicSettings();
+  // Old links could carry the admin's WhatsApp number (`?a=`); it wins over the setting.
+  const adminPhone = useSession((s) => s.launch.adminPhone) ?? settings.data?.adminPhone;
   const form = useForm<LoginInput, unknown, LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { phone, pin: '' },
@@ -153,7 +155,6 @@ function LoginForm({ phone, onError, onDone }: FormProps) {
   });
 
   const forgot = () => {
-    const adminPhone = settings.data?.adminPhone;
     if (!adminPhone) return;
     const typed = normalizeEgyptianPhone(form.getValues('phone')) ?? '';
     openExternal(whatsAppChatUrl(adminPhone, t('auth.forgotMessage', { phone: typed })));
@@ -183,7 +184,7 @@ function LoginForm({ phone, onError, onDone }: FormProps) {
       <Button type="submit" variant="primary" size="lg" block disabled={isSubmitting}>
         {isSubmitting ? t('common.loading') : t('auth.login.submit')}
       </Button>
-      {settings.data?.adminPhone ? (
+      {adminPhone ? (
         <Button variant="ghost" onClick={forgot} className="self-center">
           {t('auth.forgot')}
         </Button>

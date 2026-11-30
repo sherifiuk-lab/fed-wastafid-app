@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { Toaster } from '@/components/ui/Toaster';
 import { AuthSheet } from '@/features/auth/AuthSheet';
 import { usePoints } from '@/features/account/queries';
+import { AdLanding } from '@/features/landing/AdLanding';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
@@ -73,6 +74,7 @@ export function AppShell() {
       <main className="mx-auto max-w-2xl pb-[calc(env(safe-area-inset-bottom)+24px)]">
         <Outlet />
       </main>
+      <AdLanding />
       <AuthSheet />
       <GovernorateGate />
       <Toaster />

@@ -225,6 +225,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         state.member.points += added;
         return json(route, { added, earned: added, points: state.member.points, known });
       }
+      case 'track_open':
+        return json(route, { counted: true, awarded: 1 });
       case 'logout_session':
         return json(route, null);
       default:

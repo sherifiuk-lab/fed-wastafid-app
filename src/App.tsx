@@ -1,8 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { createHashRouter, RouterProvider } from 'react-router';
-import { accountStatus } from '@/api/account';
 import { createQueryClient } from '@/app/queryClient';
+import { promptForAccount } from '@/features/auth/promptForAccount';
+import { trackIncomingOpen } from '@/features/landing/trackIncomingOpen';
 import { AppShell } from '@/features/shell/AppShell';
 import { TreePage } from '@/features/profile/TreePage';
 import { HomePage } from '@/features/home/HomePage';
@@ -26,30 +27,19 @@ const router = createHashRouter([
   },
 ]);
 
-/** First launch without a session: ask to sign up, or to log in / secure an old account. */
-async function promptForAccount() {
-  const { account, legacyPhone, launch, openAuth } = useSession.getState();
-  if (account || launch.adminRequested || launch.adId) return;
-  if (!legacyPhone) {
-    openAuth({ mode: 'signup' });
-    return;
-  }
-  let mode: 'signup' | 'login' | 'secure' = 'login';
-  try {
-    const status = await accountStatus(legacyPhone);
-    mode = !status.exists ? 'signup' : status.hasPin ? 'login' : 'secure';
-  } catch {
-    // offline: default to login
-  }
-  openAuth({ mode, phone: legacyPhone });
-}
-
 export function App() {
   const [queryClient] = useState(createQueryClient);
   const ready = useSession((s) => s.ready);
 
   useEffect(() => {
-    void useSession.getState().hydrate(window.location.search).then(promptForAccount);
+    void useSession
+      .getState()
+      .hydrate(window.location.search)
+      .then(() => {
+        const { launch, account } = useSession.getState();
+        void trackIncomingOpen(launch, account?.phone ?? null);
+        return promptForAccount();
+      });
     void useSendState.getState().loadChoice();
   }, []);
 

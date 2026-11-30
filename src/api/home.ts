@@ -139,3 +139,22 @@ export async function sendToAdmin(
   }
   return total;
 }
+
+const trackOpenSchema = z.object({
+  counted: z.boolean(),
+  awarded: z.coerce.number().optional(),
+  self: z.boolean().optional(),
+});
+
+/** Records that this device opened a member's link (the server decides on points). */
+export async function trackOpen(refPhone: string, adId: string | null, device: string) {
+  const raw = await call(
+    getSupabase().rpc('track_open', {
+      p_ref_phone: refPhone,
+      // Generated types say string; the RPC accepts null for a plain invite link.
+      p_ad_id: adId as string,
+      p_device: device,
+    }),
+  );
+  return trackOpenSchema.parse(raw);
+}

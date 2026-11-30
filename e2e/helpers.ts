@@ -4,7 +4,7 @@ import { expect, type Page, type TestInfo } from '@playwright/test';
 /** Full-page for plain pages; viewport-only when a sheet is open (fixed layers don't stitch). */
 export async function snap(page: Page, info: TestInfo, name: string, fullPage = true) {
   const path = `e2e-artifacts/${info.project.name}/${name}.png`;
-  await page.screenshot({ path, fullPage });
+  await page.screenshot({ path, fullPage, animations: 'disabled' });
   await info.attach(name, { path, contentType: 'image/png' });
 }
 
