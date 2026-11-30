@@ -1,0 +1,23 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import './i18n';
+import './styles/index.css';
+import { App } from './App';
+import { listenForInstall } from './features/install/installState';
+import { listenForAppLinks } from './lib/native/appLinks';
+import { setupNativeChrome } from './lib/native/chrome';
+import { registerServiceWorker } from './pwa';
+
+const root = document.getElementById('root');
+if (!root) throw new Error('Missing #root element');
+
+listenForInstall();
+listenForAppLinks();
+registerServiceWorker();
+void setupNativeChrome();
+
+createRoot(root).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

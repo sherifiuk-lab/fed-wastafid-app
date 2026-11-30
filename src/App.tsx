@@ -1,0 +1,83 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { createHashRouter, RouterProvider } from 'react-router';
+import { createQueryClient } from '@/app/queryClient';
+import { promptForAccount } from '@/features/auth/promptForAccount';
+import { trackIncomingOpen } from '@/features/landing/trackIncomingOpen';
+import { launchSearch } from '@/lib/native/appLinks';
+import { useAdmin } from '@/state/admin';
+import { AppShell } from '@/features/shell/AppShell';
+import { TreePage } from '@/features/profile/TreePage';
+import { HomePage } from '@/features/home/HomePage';
+import { NotificationsPage } from '@/features/notifications/NotificationsPage';
+import { useSendState } from '@/features/home/sendState';
+import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { useTree } from '@/state/tree';
+import { useSession } from '@/state/session';
+
+const rewardsRoute = (tab: 'prizes' | 'draw') => async () => {
+  const { RewardsPage } = await import('@/features/rewards/RewardsPage');
+  return { element: <RewardsPage tab={tab} /> };
+};
+
+const adminRoute = async () => {
+  const { AdminPage } = await import('@/features/admin/AdminPage');
+  return { element: <AdminPage /> };
+};
+
+// Hash routing keeps the shared-link query string (?r=…&ad=…) on the base URL untouched,
+// and works on GitHub Pages and inside Capacitor without server rewrites.
+const router = createHashRouter([
+  {
+    element: <AppShell />,
+    children: [
+      { index: true, element: <HomePage /> },
+      { path: 'tree', element: <TreePage /> },
+      // Loaded on demand: the wheel, confetti and certificate code stay out of the first load.
+      { path: 'admin', lazy: adminRoute },
+      { path: 'admin/:section', lazy: adminRoute },
+      { path: 'rewards', lazy: rewardsRoute('prizes') },
+      { path: 'rewards/draw', lazy: rewardsRoute('draw') },
+      { path: 'rewards/draw/:rewardId', lazy: rewardsRoute('draw') },
+      { path: 'notifications', element: <NotificationsPage /> },
+      { path: '*', element: <PlaceholderPage /> },
+    ],
+  },
+]);
+
+export function App() {
+  const [queryClient] = useState(createQueryClient);
+  const ready = useSession((s) => s.ready);
+
+  useEffect(() => {
+    void launchSearch()
+      .then((search) => useSession.getState().hydrate(search))
+      .then(async () => {
+        const { launch, account } = useSession.getState();
+        void trackIncomingOpen(launch, account?.phone ?? null);
+        // Restore an admin session first: admins on the admin pages are not asked to join as members.
+        await useAdmin.getState().check();
+        const admin = useAdmin.getState().status === 'admin';
+        if (launch.adminRequested && !admin) {
+          useAdmin.getState().openLogin();
+          return;
+        }
+        if (admin || window.location.hash.startsWith('#/admin')) return;
+        await promptForAccount();
+      });
+    void useSendState.getState().loadChoice();
+  }, []);
+
+  // The tree list belongs to the signed-in member.
+  const phone = useSession((s) => s.account?.phone ?? null);
+  useEffect(() => {
+    void useTree.getState().load(phone);
+  }, [phone]);
+
+  if (!ready) return null;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
+}

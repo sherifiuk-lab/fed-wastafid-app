@@ -1,0 +1,392 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  createAd,
+  deleteAd,
+  getShareStatsAdmin,
+  listAdsAdmin,
+  updateAd,
+  uploadAdFile,
+  type AdRow,
+} from '@/api/admin';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/Field';
+import { Sheet } from '@/components/ui/Sheet';
+import { toast } from '@/components/ui/toast';
+import { useErrorText } from '@/features/account/useErrorText';
+import { formatDateTime } from '@/features/rewards/format';
+import { adKind } from '@/lib/ads';
+import { cn } from '@/components/ui/cn';
+import { ConfirmSheet } from './ConfirmSheet';
+import {
+  adUrlProblem,
+  fromLocalInput,
+  normalizeAdUrl,
+  reorder,
+  toLocalInput,
+  weeksFromNow,
+} from './lib';
+import { prepareAdUpload, UploadProblem } from './media';
+import { useAdminMutation } from './useAdminMutation';
+
+interface Draft {
+  source: 'file' | 'url';
+  file: File | null;
+  url: string;
+  title: string;
+  description: string;
+  link: string;
+  expires: string;
+}
+
+const emptyDraft: Draft = {
+  source: 'file',
+  file: null,
+  url: '',
+  title: '',
+  description: '',
+  link: '',
+  expires: '',
+};
+
+function AdForm({
+  editing,
+  nextSort,
+  onDone,
+}: {
+  editing: AdRow | null;
+  nextSort: number;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const errorText = useErrorText();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<Draft>(() =>
+    editing
+      ? {
+          source: 'url',
+          file: null,
+          url: editing.url,
+          title: editing.title,
+          description: editing.description,
+          link: editing.link,
+          expires: toLocalInput(editing.expires_at),
+        }
+      : emptyDraft,
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'upload' | 'save' | null>(null);
+  const set = (patch: Partial<Draft>) => {
+    setDraft((d) => ({ ...d, ...patch }));
+    setError(null);
+  };
+
+  const save = async () => {
+    const link = draft.link.trim();
+    if (link && !/^https?:\/\//i.test(link)) {
+      setError(t('admin.ads.errors.badLink'));
+      return;
+    }
+    const expiresAt = fromLocalInput(draft.expires);
+    if (draft.expires && (!expiresAt || Date.parse(expiresAt) <= Date.now())) {
+      setError(t('admin.ads.errors.pastExpiry'));
+      return;
+    }
+    const meta = {
+      title: draft.title.trim().slice(0, 120),
+      description: draft.description.trim().slice(0, 2000),
+      link,
+      expires_at: expiresAt,
+    };
+    try {
+      if (editing) {
+        setBusy('save');
+        await updateAd(editing.id, meta);
+      } else {
+        let url = '';
+        let mediaType: AdRow['media_type'] = '';
+        if (draft.source === 'file') {
+          if (!draft.file) {
+            setError(t('admin.ads.errors.noMedia'));
+            return;
+          }
+          setBusy('upload');
+          const prepared = await prepareAdUpload(draft.file);
+          url = await uploadAdFile(prepared.blob, prepared.extension);
+          mediaType = prepared.mediaType;
+        } else {
+          url = normalizeAdUrl(draft.url);
+          if (!url) {
+            setError(t('admin.ads.errors.noMedia'));
+            return;
+          }
+          const problem = adUrlProblem(url);
+          if (problem) {
+            setError(t(`admin.ads.errors.${problem}`));
+            return;
+          }
+          const kind = adKind({ url, mediaType: '' });
+          mediaType = kind === 'video' ? 'video' : kind === 'image' ? 'image' : '';
+        }
+        setBusy('save');
+        await createAd({ url, media_type: mediaType, ...meta }, nextSort);
+      }
+      toast(t('admin.ads.saved'));
+      onDone();
+    } catch (e) {
+      setError(e instanceof UploadProblem ? t(`admin.ads.errors.${e.kind}`) : errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-3 pb-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-chip bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink"
+        >
+          {error}
+        </p>
+      ) : null}
+      {!editing ? (
+        <>
+          <div role="group" aria-label={t('admin.ads.source')} className="flex gap-2">
+            {(['file', 'url'] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={draft.source === s}
+                onClick={() => set({ source: s })}
+                className="relative h-9 rounded-chip bg-chip px-3 text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] aria-pressed:bg-ink aria-pressed:text-on-ink"
+              >
+                {t(`admin.ads.${s}`)}
+              </button>
+            ))}
+          </div>
+          {draft.source === 'file' ? (
+            <>
+              <Button onClick={() => fileInput.current?.click()} className="self-start">
+                {draft.file
+                  ? t('admin.ads.fileChosen', { name: draft.file.name })
+                  : t('admin.ads.pickFile')}
+              </Button>
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*,video/*"
+                aria-label={t('admin.ads.pickFile')}
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(e) => set({ file: e.target.files?.[0] ?? null })}
+              />
+            </>
+          ) : (
+            <TextField
+              label={t('admin.ads.urlLabel')}
+              dir="ltr"
+              type="url"
+              value={draft.url}
+              onChange={(e) => set({ url: e.target.value })}
+            />
+          )}
+        </>
+      ) : null}
+      <TextField
+        label={t('admin.ads.title')}
+        maxLength={120}
+        value={draft.title}
+        onChange={(e) => set({ title: e.target.value })}
+      />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-sub">{t('admin.ads.description')}</span>
+        <textarea
+          rows={3}
+          maxLength={2000}
+          value={draft.description}
+          onChange={(e) => set({ description: e.target.value })}
+          className="w-full rounded-chip border border-line bg-surface p-3 text-base outline-none focus:border-ink"
+        />
+      </label>
+      <TextField
+        label={t('admin.ads.link')}
+        dir="ltr"
+        type="url"
+        value={draft.link}
+        onChange={(e) => set({ link: e.target.value })}
+      />
+      <TextField
+        label={t('admin.ads.expires')}
+        type="datetime-local"
+        value={draft.expires}
+        onChange={(e) => set({ expires: e.target.value })}
+      />
+      <div className="flex flex-wrap gap-2">
+        {[1, 2, 4].map((w) => (
+          <Button key={w} onClick={() => set({ expires: toLocalInput(weeksFromNow(w)) })}>
+            {t('admin.ads.weeks', { count: w })}
+          </Button>
+        ))}
+        <Button onClick={() => set({ expires: '' })}>{t('admin.ads.noExpiry')}</Button>
+      </div>
+      <Button type="submit" variant="primary" size="lg" block disabled={busy !== null}>
+        {busy === 'upload'
+          ? t('admin.ads.uploading')
+          : busy === 'save'
+            ? t('common.saving')
+            : t('admin.ads.save')}
+      </Button>
+    </form>
+  );
+}
+
+/** Ads: upload or link, order, expiry, stop and delete (HANDOFF §2 storage bucket `ads`). */
+export function AdsSection() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const ads = useQuery({ queryKey: ['admin', 'ads'], queryFn: listAdsAdmin });
+  const stats = useQuery({ queryKey: ['admin', 'share-stats'], queryFn: getShareStatsAdmin });
+  const [form, setForm] = useState<{ editing: AdRow | null } | null>(null);
+  const [deleting, setDeleting] = useState<AdRow | null>(null);
+  const list = ads.data ?? [];
+  // Fixed at mount: enough to tell live from expired ads.
+  const [now] = useState(() => Date.now());
+
+  const move = useAdminMutation(async (v: { index: number; delta: -1 | 1 }) => {
+    for (const r of reorder(list, v.index, v.delta))
+      await updateAd(r.id, { sort_order: r.sort_order });
+  });
+  const stop = useAdminMutation(
+    (id: string) => updateAd(id, { expires_at: new Date().toISOString() }),
+    t('admin.ads.stopped'),
+  );
+  const remove = useAdminMutation((ad: AdRow) => deleteAd(ad), t('admin.ads.deleted'));
+
+  return (
+    <div className="ps-4 pe-4 py-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-base font-bold">{t('admin.ads.list')}</h3>
+        <Button variant="primary" onClick={() => setForm({ editing: null })}>
+          {t('admin.ads.new')}
+        </Button>
+      </div>
+      {list.length ? (
+        <ul className="divide-y divide-line">
+          {list.map((ad, i) => {
+            const expired = Boolean(ad.expires_at && Date.parse(ad.expires_at) <= now);
+            const s = stats.data?.per_ad[ad.id];
+            const kind = adKind({ url: ad.url, mediaType: ad.media_type });
+            return (
+              <li key={ad.id} className="flex gap-3 py-3">
+                <div
+                  className={cn(
+                    'aspect-video w-28 shrink-0 self-start overflow-hidden rounded-chip bg-black',
+                    expired && 'opacity-50',
+                  )}
+                >
+                  {kind === 'image' ? (
+                    <img src={ad.url} alt="" className="size-full object-cover" />
+                  ) : null}
+                  {kind === 'video' ? (
+                    <video
+                      src={ad.url}
+                      muted
+                      preload="metadata"
+                      className="size-full object-cover"
+                    />
+                  ) : null}
+                  {kind === 'youtube' ? (
+                    <span className="grid size-full place-items-center text-white">▶</span>
+                  ) : null}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">
+                    {ad.title || t('home.share.untitled')}
+                  </p>
+                  <p className="text-xs text-sub">
+                    <span className={expired ? 'text-danger' : 'text-ok'}>
+                      {expired ? t('admin.ads.expired') : t('admin.ads.live')}
+                    </span>
+                    {ad.expires_at
+                      ? ` • ${t('admin.ads.until', { date: formatDateTime(ad.expires_at) })}`
+                      : ''}
+                  </p>
+                  {s ? (
+                    <p className="text-xs text-sub">
+                      {t('admin.ads.opens', { count: s.opens, sharers: s.sharers })}
+                    </p>
+                  ) : null}
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <Button
+                      aria-label={`${t('admin.ads.up')}: ${ad.title}`}
+                      disabled={i === 0 || move.isPending}
+                      onClick={() => move.mutate({ index: i, delta: -1 })}
+                    >
+                      ↑
+                    </Button>
+                    <Button
+                      aria-label={`${t('admin.ads.down')}: ${ad.title}`}
+                      disabled={i === list.length - 1 || move.isPending}
+                      onClick={() => move.mutate({ index: i, delta: 1 })}
+                    >
+                      ↓
+                    </Button>
+                    <Button onClick={() => setForm({ editing: ad })}>{t('admin.ads.edit')}</Button>
+                    {!expired ? (
+                      <Button onClick={() => stop.mutate(ad.id)}>{t('admin.ads.stop')}</Button>
+                    ) : null}
+                    <Button variant="danger" onClick={() => setDeleting(ad)}>
+                      {t('admin.ads.delete')}
+                    </Button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : ads.isFetched ? (
+        <p className="py-8 text-center text-sm text-sub">{t('admin.ads.empty')}</p>
+      ) : null}
+
+      <Sheet
+        open={form !== null}
+        onOpenChange={(o) => !o && setForm(null)}
+        title={form?.editing ? t('admin.ads.edit') : t('admin.ads.new')}
+      >
+        {form ? (
+          <AdForm
+            key={form.editing?.id ?? 'new'}
+            editing={form.editing}
+            nextSort={Math.max(0, ...list.map((a) => a.sort_order)) + 1}
+            onDone={() => {
+              setForm(null);
+              void queryClient.invalidateQueries({ queryKey: ['admin'] });
+              void queryClient.invalidateQueries({ queryKey: ['ads'] });
+            }}
+          />
+        ) : null}
+      </Sheet>
+      <ConfirmSheet
+        open={deleting !== null}
+        danger
+        title={t('admin.ads.deleteTitle')}
+        body={t('admin.ads.deleteBody')}
+        confirmLabel={t('admin.ads.delete')}
+        busy={remove.isPending}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting, { onSuccess: () => setDeleting(null) });
+        }}
+      />
+    </div>
+  );
+}

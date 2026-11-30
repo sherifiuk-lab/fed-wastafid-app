@@ -1,0 +1,454 @@
+import { z } from 'zod';
+import type { Database } from '@/types/database';
+import { call } from './call';
+import { getSupabase } from './client';
+import { ApiError, toApiError } from './errors';
+
+type Tables = Database['public']['Tables'];
+export type AdRow = Tables['ads']['Row'];
+export type RewardRow = Tables['rewards']['Row'];
+export type MemberRow = Pick<
+  Tables['members']['Row'],
+  'id' | 'name' | 'phone' | 'invited_by' | 'is_new' | 'created_at' | 'registered_at' | 'points'
+>;
+export type NotificationRow = Tables['admin_notifications']['Row'];
+export type ClaimRow = Tables['claims']['Row'];
+
+// ---------------------------------------------------------------------------
+// Admin session (Supabase Auth + admins table, checked by is_admin()).
+// ---------------------------------------------------------------------------
+
+export async function isAdmin(): Promise<boolean> {
+  return (await call(getSupabase().rpc('is_admin'))) === true;
+}
+
+export async function adminSignIn(email: string, password: string): Promise<void> {
+  const { error } = await getSupabase().auth.signInWithPassword({ email, password });
+  if (error) throw new ApiError(error.message);
+  if (!(await isAdmin())) {
+    await getSupabase().auth.signOut();
+    throw new ApiError('not-admin');
+  }
+}
+
+export async function adminSignOut(): Promise<void> {
+  await getSupabase().auth.signOut();
+}
+
+export async function currentAdminEmail(): Promise<string | null> {
+  const { data } = await getSupabase().auth.getSession();
+  if (!data.session) return null;
+  try {
+    return (await isAdmin()) ? (data.session.user.email ?? '') : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Overview
+// ---------------------------------------------------------------------------
+
+const shareStatsSchema = z.object({
+  opens_total: z.coerce.number(),
+  opens_today: z.coerce.number(),
+  signups_total: z.coerce.number(),
+  contacts_total: z.coerce.number(),
+  points_given: z.coerce.number(),
+  per_ad: z.record(z.string(), z.object({ opens: z.coerce.number(), sharers: z.coerce.number() })),
+  top_sharers: z.array(
+    z.object({
+      name: z.string().nullable(),
+      phone: z.string(),
+      opens: z.coerce.number(),
+      points: z.coerce.number(),
+    }),
+  ),
+});
+export type AdminShareStats = z.infer<typeof shareStatsSchema>;
+
+export async function getShareStatsAdmin(): Promise<AdminShareStats> {
+  return shareStatsSchema.parse(await call(getSupabase().rpc('admin_share_stats')));
+}
+
+async function exactCount(
+  query: PromiseLike<{ count: number | null; error: unknown }>,
+): Promise<number> {
+  const { count, error } = await query;
+  if (error) throw toApiError(error);
+  return count ?? 0;
+}
+
+const countAll = (table: 'members' | 'ads' | 'rewards') =>
+  exactCount(getSupabase().from(table).select('*', { count: 'exact', head: true }));
+
+export interface AdminOverview {
+  stats: AdminShareStats;
+  members: number;
+  newMembers: number;
+  registered: number;
+  banned: number;
+  ads: number;
+  rewards: number;
+  notifications: NotificationRow[];
+}
+
+export async function getOverview(): Promise<AdminOverview> {
+  const [stats, members, newMembers, registered, ads, rewards, notifications] = await Promise.all([
+    getShareStatsAdmin(),
+    countAll('members'),
+    exactCount(
+      getSupabase().from('members').select('*', { count: 'exact', head: true }).eq('is_new', true),
+    ),
+    getRegistered({ offset: 0, limit: 1 }),
+    countAll('ads'),
+    countAll('rewards'),
+    listNotifications(3),
+  ]);
+  return {
+    stats,
+    members,
+    newMembers,
+    registered: registered.total,
+    banned: registered.banned,
+    ads,
+    rewards,
+    notifications,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Registered members (server-side paging)
+// ---------------------------------------------------------------------------
+
+const registeredSchema = z.object({
+  total: z.coerce.number(),
+  banned: z.coerce.number(),
+  rows: z.array(
+    z.object({
+      name: z.string(),
+      phone: z.string(),
+      avatar: z.string().nullish(),
+      governorate: z.string().nullish(),
+      registered_at: z.string().nullish(),
+      points: z.coerce.number(),
+      invited_by: z.string().nullish(),
+      banned_until: z.string().nullish(),
+      ban_reason: z.string().nullish(),
+    }),
+  ),
+});
+export type RegisteredPage = z.infer<typeof registeredSchema>;
+export type RegisteredMember = RegisteredPage['rows'][number];
+
+export async function getRegistered(opts: {
+  search?: string;
+  governorate?: string;
+  offset: number;
+  limit: number;
+}): Promise<RegisteredPage> {
+  return registeredSchema.parse(
+    await call(
+      getSupabase().rpc('admin_registered', {
+        p_search: opts.search ?? '',
+        p_gov: opts.governorate ?? '',
+        p_offset: opts.offset,
+        p_limit: opts.limit,
+      }),
+    ),
+  );
+}
+
+export type MemberAction = 'ban' | 'unban' | 'logout' | 'reset_pin' | 'delete';
+
+export async function memberAction(
+  phone: string,
+  action: MemberAction,
+  days = 0,
+  reason = '',
+): Promise<void> {
+  await call(
+    getSupabase().rpc('admin_member_action', {
+      p_phone: phone,
+      p_action: action,
+      p_days: days,
+      p_reason: reason,
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// All numbers (members table, admin RLS), paged on the server
+// ---------------------------------------------------------------------------
+
+const MEMBER_COLUMNS = 'id, name, phone, invited_by, is_new, created_at, registered_at, points';
+
+/** PostgREST `or` filter values must not contain its syntax characters. */
+export const sanitizeSearch = (q: string) => q.replace(/[,()*%\\]/g, ' ').trim();
+
+export async function listMembers(opts: {
+  search?: string;
+  onlyNew?: boolean;
+  offset: number;
+  limit: number;
+}) {
+  let q = getSupabase().from('members').select(MEMBER_COLUMNS, { count: 'exact' });
+  const search = sanitizeSearch(opts.search ?? '');
+  if (search) q = q.or(`name.ilike.*${search}*,phone.ilike.*${search}*`);
+  if (opts.onlyNew) q = q.eq('is_new', true);
+  const { data, count, error } = await q
+    .order('created_at', { ascending: false })
+    .range(opts.offset, opts.offset + opts.limit - 1);
+  if (error) throw toApiError(error);
+  return { rows: data as MemberRow[], total: count ?? 0 };
+}
+
+/** Every number, fetched page by page (for the CSV export the admin asks for). */
+export async function listAllMembers(): Promise<MemberRow[]> {
+  const all: MemberRow[] = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { rows } = await listMembers({ offset, limit: 1000 });
+    all.push(...rows);
+    if (rows.length < 1000) return all;
+  }
+}
+
+export async function markAllSeen(): Promise<void> {
+  await call(getSupabase().from('members').update({ is_new: false }).eq('is_new', true));
+}
+
+export async function addMember(name: string, phone: string): Promise<void> {
+  await call(getSupabase().from('members').insert({ name, phone, invited_by: 'الإدارة' }));
+}
+
+// ---------------------------------------------------------------------------
+// Ads (+ files in the public `ads` bucket)
+// ---------------------------------------------------------------------------
+
+export async function listAdsAdmin(): Promise<AdRow[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('ads')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+    )) ?? []
+  );
+}
+
+export type AdInput = Pick<
+  AdRow,
+  'url' | 'link' | 'media_type' | 'title' | 'description' | 'expires_at'
+>;
+
+export async function createAd(input: AdInput, sortOrder: number): Promise<void> {
+  await call(
+    getSupabase()
+      .from('ads')
+      .insert({ ...input, sort_order: sortOrder, status: 'published' }),
+  );
+}
+
+export async function updateAd(id: string, patch: Partial<AdRow>): Promise<void> {
+  await call(getSupabase().from('ads').update(patch).eq('id', id));
+}
+
+const BUCKET_MARK = '/storage/v1/object/public/ads/';
+
+/** Path inside the `ads` bucket for files we uploaded, or null for external URLs. */
+export function bucketPath(url: string): string | null {
+  const i = url.indexOf(BUCKET_MARK);
+  return i === -1
+    ? null
+    : decodeURIComponent(url.slice(i + BUCKET_MARK.length).split('?')[0] ?? '');
+}
+
+export async function deleteAd(ad: AdRow): Promise<void> {
+  await call(getSupabase().from('ads').delete().eq('id', ad.id));
+  const path = bucketPath(ad.url);
+  if (path) await getSupabase().storage.from('ads').remove([path]);
+}
+
+export async function uploadAdFile(file: Blob, extension: string): Promise<string> {
+  const path = `admin/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await getSupabase()
+    .storage.from('ads')
+    .upload(path, file, {
+      contentType: file.type || undefined,
+      cacheControl: '31536000',
+      upsert: false,
+    });
+  if (error) throw new ApiError(error.message);
+  return getSupabase().storage.from('ads').getPublicUrl(path).data.publicUrl;
+}
+
+// ---------------------------------------------------------------------------
+// Rewards and draws
+// ---------------------------------------------------------------------------
+
+export async function listRewardsAdmin(): Promise<RewardRow[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('rewards')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at'),
+    )) ?? []
+  );
+}
+
+export type RewardInput = Pick<
+  RewardRow,
+  | 'title'
+  | 'description'
+  | 'points'
+  | 'min_participants'
+  | 'winners_count'
+  | 'sponsor_name'
+  | 'deduct_points'
+>;
+
+export async function saveReward(
+  id: string | null,
+  input: RewardInput,
+  secret: { codes: string; link: string },
+  sortOrder: number,
+): Promise<void> {
+  let rewardId = id;
+  if (rewardId) {
+    await call(getSupabase().from('rewards').update(input).eq('id', rewardId));
+  } else {
+    const row = await call(
+      getSupabase()
+        .from('rewards')
+        .insert({ ...input, sort_order: sortOrder })
+        .select('id')
+        .single(),
+    );
+    if (!row) throw new ApiError('');
+    rewardId = row.id;
+  }
+  await call(
+    getSupabase()
+      .from('reward_secrets')
+      .upsert(
+        { reward_id: rewardId, prize_codes: secret.codes, prize_link: secret.link },
+        { onConflict: 'reward_id' },
+      ),
+  );
+}
+
+export async function deleteReward(id: string): Promise<void> {
+  await call(getSupabase().from('rewards').delete().eq('id', id));
+}
+
+const adminDrawSchema = z.object({
+  reward_id: z.string(),
+  status: z.enum(['open', 'counting', 'drawn', 'cancelled']),
+  joined: z.coerce.number(),
+  min: z.coerce.number(),
+  draw_at: z.string().nullish(),
+  drawn_at: z.string().nullish(),
+  codes: z.string(),
+  link: z.string(),
+  winners_full: z.array(
+    z.object({
+      rank: z.coerce.number(),
+      name: z.string(),
+      phone: z.string(),
+      code: z.string(),
+      claimed: z.boolean(),
+    }),
+  ),
+  entries: z.array(z.object({ name: z.string(), phone: z.string(), at: z.string() })),
+});
+export type AdminDraw = z.infer<typeof adminDrawSchema>;
+
+export async function getAdminDraws(): Promise<{ clockOffset: number; items: AdminDraw[] }> {
+  const raw = z
+    .object({ now: z.string(), items: z.array(adminDrawSchema) })
+    .parse(await call(getSupabase().rpc('admin_draws')));
+  return { clockOffset: Date.parse(raw.now) - Date.now(), items: raw.items };
+}
+
+export async function drawAction(
+  rewardId: string,
+  action: 'draw_now' | 'new_round',
+): Promise<void> {
+  await call(getSupabase().rpc('admin_draw_action', { p_reward_id: rewardId, p_action: action }));
+}
+
+// ---------------------------------------------------------------------------
+// Notifications, settings, legacy claims
+// ---------------------------------------------------------------------------
+
+export async function listNotifications(limit = 100): Promise<NotificationRow[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('admin_notifications')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(limit),
+    )) ?? []
+  );
+}
+
+export async function clearNotifications(): Promise<void> {
+  // PostgREST needs a filter on delete; this one matches every row.
+  await call(getSupabase().from('admin_notifications').delete().gte('created_at', '1970-01-01'));
+}
+
+export const SETTING_KEYS = [
+  'admin_phone',
+  'public_url',
+  'points_per_contact',
+  'points_per_open',
+  'points_per_signup',
+  'daily_points_cap',
+] as const;
+export type SettingKey = (typeof SETTING_KEYS)[number];
+export type SettingsValues = Record<SettingKey, string>;
+
+export async function getSettings(): Promise<SettingsValues> {
+  const rows =
+    (await call(
+      getSupabase()
+        .from('settings')
+        .select('key, value')
+        .in('key', [...SETTING_KEYS]),
+    )) ?? [];
+  const values = Object.fromEntries(SETTING_KEYS.map((k) => [k, ''])) as SettingsValues;
+  for (const row of rows) {
+    if ((SETTING_KEYS as readonly string[]).includes(row.key)) {
+      values[row.key as SettingKey] =
+        typeof row.value === 'string' ? row.value : JSON.stringify(row.value);
+    }
+  }
+  return values;
+}
+
+/** Numbers are stored as JSON numbers, text as JSON strings (same as the current data). */
+export async function saveSettings(values: SettingsValues): Promise<void> {
+  const numeric = new Set<SettingKey>([
+    'points_per_contact',
+    'points_per_open',
+    'points_per_signup',
+    'daily_points_cap',
+  ]);
+  const rows = SETTING_KEYS.map((key) => ({
+    key,
+    value: numeric.has(key) ? Number(values[key]) : values[key],
+  }));
+  await call(getSupabase().from('settings').upsert(rows, { onConflict: 'key' }));
+}
+
+export async function listClaims(): Promise<ClaimRow[]> {
+  return (
+    (await call(
+      getSupabase().from('claims').select('*').order('created_at', { ascending: false }).limit(500),
+    )) ?? []
+  );
+}

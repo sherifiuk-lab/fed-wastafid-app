@@ -1,0 +1,365 @@
+import type { Page, Route } from '@playwright/test';
+import { API } from './mockApi';
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': '*',
+  'access-control-allow-methods': 'GET,POST,PATCH,DELETE,HEAD,OPTIONS',
+  'access-control-expose-headers': 'content-range',
+};
+
+const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const fakeJwt = (sub: string, email: string) =>
+  `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, email, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+
+export const ADMIN = { email: 'admin@fed.test', password: 'secret123', id: 'adm-1' };
+export const NOT_ADMIN = { email: 'other@fed.test', password: 'secret123', id: 'usr-2' };
+const ADMIN_TOKEN = fakeJwt(ADMIN.id, ADMIN.email);
+const OTHER_TOKEN = fakeJwt(NOT_ADMIN.id, NOT_ADMIN.email);
+
+export interface AdminMock {
+  calls: { method: string; path: string; query: string; body: unknown }[];
+  members: {
+    id: string;
+    name: string;
+    phone: string;
+    invited_by: string | null;
+    is_new: boolean;
+    created_at: string;
+    registered_at: string | null;
+    points: number;
+  }[];
+  registered: {
+    name: string;
+    phone: string;
+    avatar: string;
+    governorate: string;
+    registered_at: string;
+    points: number;
+    invited_by: string | null;
+    banned_until: string | null;
+    ban_reason: string;
+  }[];
+  ads: Record<string, unknown>[];
+  rewards: Record<string, unknown>[];
+  settings: { key: string; value: unknown }[];
+  notifications: { id: string; title: string; body: string; created_at: string }[];
+}
+
+export function adminState(): AdminMock {
+  const now = Date.now();
+  const iso = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString();
+  return {
+    calls: [],
+    members: Array.from({ length: 7 }, (_, i) => ({
+      id: `m${String(i)}`,
+      name: ['منى علي', 'سعيد حسن', 'هالة', 'كريم', 'نور', 'ليلى', 'عمر'][i] ?? 'عضو',
+      phone: `0101000000${String(i)}`,
+      invited_by: i % 2 ? 'منى علي (01010000000)' : null,
+      is_new: i < 3,
+      created_at: iso(i * 60),
+      registered_at: i < 4 ? iso(i * 60) : null,
+      points: 10 - i,
+    })),
+    registered: [
+      {
+        name: 'منى علي',
+        phone: '01010000000',
+        avatar: '',
+        governorate: 'الجيزة',
+        registered_at: iso(30),
+        points: 12,
+        invited_by: null,
+        banned_until: null,
+        ban_reason: '',
+      },
+      {
+        name: 'سعيد حسن',
+        phone: '01010000001',
+        avatar: '',
+        governorate: 'القاهرة',
+        registered_at: iso(90),
+        points: 4,
+        invited_by: 'منى علي (01010000000)',
+        banned_until: null,
+        ban_reason: '',
+      },
+    ],
+    ads: [
+      {
+        id: 'ad-1',
+        url: 'https://cdn.e2e.test/ad-1.svg',
+        link: '',
+        media_type: 'image',
+        title: 'خصم 30% على الشحن',
+        description: '',
+        expires_at: null,
+        sort_order: 1,
+        status: 'published',
+        created_at: iso(10),
+      },
+      {
+        id: 'ad-2',
+        url: 'https://cdn.e2e.test/ad-2.svg',
+        link: '',
+        media_type: 'image',
+        title: 'كارت شحن ببلاش',
+        description: '',
+        expires_at: iso(60 * 24),
+        sort_order: 2,
+        status: 'published',
+        created_at: iso(20),
+      },
+    ],
+    rewards: [
+      {
+        id: 'rw-1',
+        title: 'قسيمة خصم 100 جنيه',
+        description: '',
+        points: 5,
+        sort_order: 1,
+        created_at: iso(100),
+        min_participants: 10,
+        winners_count: 1,
+        sponsor_name: 'متجر النور',
+        deduct_points: true,
+      },
+    ],
+    settings: [
+      { key: 'admin_phone', value: '447440454592' },
+      { key: 'public_url', value: '' },
+      { key: 'points_per_contact', value: 1 },
+      { key: 'points_per_open', value: 1 },
+      { key: 'points_per_signup', value: 5 },
+      { key: 'daily_points_cap', value: 20 },
+    ],
+    notifications: [
+      {
+        id: 'n1',
+        title: 'عضو جديد',
+        body: 'منى علي (01010000000) انضم للتطبيق',
+        created_at: iso(5),
+      },
+    ],
+  };
+}
+
+function json(route: Route, body: unknown, status = 200, extra: Record<string, string> = {}) {
+  return route.fulfill({
+    status,
+    headers: { ...CORS, 'content-type': 'application/json', ...extra },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Supabase Auth + admin tables/RPCs. Anything else falls through to mockApi(). */
+export async function mockAdmin(page: Page, state: AdminMock = adminState()): Promise<AdminMock> {
+  await page.route(`${API}/**`, async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(req.url());
+    const headers: Record<string, string | undefined> = await req.allHeaders();
+    const auth = headers.authorization ?? '';
+    const isAdmin = auth === `Bearer ${ADMIN_TOKEN}`;
+    let body: unknown = null;
+    try {
+      body = req.postDataJSON();
+    } catch {
+      body = req.postData();
+    }
+    const record = () =>
+      state.calls.push({ method: req.method(), path: url.pathname, query: url.search, body });
+
+    // --- Auth ---
+    if (url.pathname === '/auth/v1/token') {
+      const { email, password } = body as { email: string; password: string };
+      const who = [ADMIN, NOT_ADMIN].find((u) => u.email === email && u.password === password);
+      if (!who)
+        return json(
+          route,
+          { error: 'invalid_grant', error_description: 'Invalid login credentials' },
+          400,
+        );
+      return json(route, {
+        access_token: who === ADMIN ? ADMIN_TOKEN : OTHER_TOKEN,
+        token_type: 'bearer',
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        refresh_token: 'refresh',
+        user: {
+          id: who.id,
+          aud: 'authenticated',
+          role: 'authenticated',
+          email: who.email,
+          app_metadata: {},
+          user_metadata: {},
+          created_at: new Date().toISOString(),
+        },
+      });
+    }
+    if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: CORS });
+    if (url.pathname === '/auth/v1/user')
+      return json(route, {
+        id: ADMIN.id,
+        email: ADMIN.email,
+        aud: 'authenticated',
+        role: 'authenticated',
+      });
+
+    // --- RPCs ---
+    const fn = url.pathname.startsWith('/rest/v1/rpc/')
+      ? url.pathname.slice('/rest/v1/rpc/'.length)
+      : null;
+    if (fn === 'is_admin') return json(route, isAdmin);
+    if (fn?.startsWith('admin_')) {
+      if (!isAdmin)
+        return json(route, { code: 'P0001', message: 'لا تملك صلاحية تنفيذ هذه العملية' }, 400);
+      record();
+      const args = body as Record<string, unknown>;
+      if (fn === 'admin_share_stats') {
+        return json(route, {
+          opens_total: 40,
+          opens_today: 6,
+          signups_total: 9,
+          contacts_total: 120,
+          points_given: 85,
+          per_ad: { 'ad-1': { opens: 30, sharers: 7 } },
+          top_sharers: [{ name: 'منى علي', phone: '01010000000', opens: 18, points: 12 }],
+        });
+      }
+      if (fn === 'admin_registered') {
+        const q = typeof args.p_search === 'string' ? args.p_search : '';
+        const rows = state.registered.filter(
+          (r) => !q || r.name.includes(q) || r.phone.includes(q),
+        );
+        return json(route, {
+          total: rows.length,
+          banned: rows.filter((r) => r.banned_until).length,
+          rows,
+        });
+      }
+      if (fn === 'admin_member_action') return json(route, { ok: true });
+      if (fn === 'admin_draws') {
+        return json(route, {
+          now: new Date().toISOString(),
+          items: [
+            {
+              reward_id: 'rw-1',
+              status: 'open',
+              joined: 4,
+              min: 10,
+              draw_at: null,
+              drawn_at: null,
+              codes: 'CODE-1',
+              link: '',
+              winners_full: [],
+              entries: [{ name: 'منى علي', phone: '01010000000', at: new Date().toISOString() }],
+            },
+          ],
+        });
+      }
+      if (fn === 'admin_draw_action') return json(route, { ok: true });
+    }
+
+    // --- Tables (admin JWT only) ---
+    const table =
+      url.pathname.startsWith('/rest/v1/') && !fn ? url.pathname.slice('/rest/v1/'.length) : null;
+    if (table && isAdmin) {
+      record();
+      const method = req.method();
+      const list = (name: string): Record<string, unknown>[] =>
+        name === 'members'
+          ? state.members
+          : name === 'ads'
+            ? state.ads
+            : name === 'rewards'
+              ? state.rewards
+              : name === 'settings'
+                ? state.settings
+                : name === 'admin_notifications'
+                  ? state.notifications
+                  : [];
+      if (method === 'HEAD') {
+        let rows = list(table);
+        if (url.searchParams.get('is_new') === 'eq.true') rows = rows.filter((r) => r.is_new);
+        return route.fulfill({
+          status: 200,
+          headers: { ...CORS, 'content-range': `*/${String(rows.length)}` },
+        });
+      }
+      if (method === 'GET') {
+        let rows = list(table);
+        if (table === 'members') {
+          if (url.searchParams.get('is_new') === 'eq.true') rows = rows.filter((r) => r.is_new);
+          const offset = Number(url.searchParams.get('offset') ?? 0);
+          const limit = Number(url.searchParams.get('limit') ?? rows.length);
+          const page = rows.slice(offset, offset + limit);
+          return json(route, page, 200, {
+            'content-range': `${String(offset)}-${String(offset + page.length - 1)}/${String(rows.length)}`,
+          });
+        }
+        if (table === 'claims') {
+          return json(route, [
+            {
+              id: 'c1',
+              member_name: 'سعيد',
+              member_phone: '01010000001',
+              reward_id: null,
+              reward_title: 'قسيمة قديمة',
+              points: 5,
+              status: 'delivered',
+              created_at: new Date().toISOString(),
+              delivered_at: null,
+            },
+          ]);
+        }
+        if (table === 'rewards' && url.searchParams.get('select') === 'id')
+          return json(route, { id: 'rw-new' });
+        return json(route, rows);
+      }
+      if (method === 'POST' && table === 'rewards') return json(route, { id: 'rw-new' }, 201);
+      return json(route, null, method === 'POST' ? 201 : 200);
+    }
+
+    // --- Storage upload ---
+    if (url.pathname.startsWith('/storage/v1/object/ads/') && isAdmin) {
+      record();
+      return json(route, { Key: url.pathname.replace('/storage/v1/object/', '') });
+    }
+
+    return route.fallback();
+  });
+  return state;
+}
+
+/** Opens the app with a valid admin session already stored. */
+export async function adminSignedIn(page: Page) {
+  await page.addInitScript(
+    ({ token, email, id }) => {
+      localStorage.setItem(
+        'fw-admin-auth',
+        JSON.stringify({
+          access_token: token,
+          token_type: 'bearer',
+          expires_in: 3600,
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          refresh_token: 'refresh',
+          user: {
+            id,
+            aud: 'authenticated',
+            role: 'authenticated',
+            email,
+            app_metadata: {},
+            user_metadata: {},
+            created_at: new Date().toISOString(),
+          },
+        }),
+      );
+      localStorage.setItem(
+        'CapacitorStorage.fw_contacts_consent_v1',
+        JSON.stringify({ value: 'accepted', at: Date.now() }),
+      );
+    },
+    { token: ADMIN_TOKEN, email: ADMIN.email, id: ADMIN.id },
+  );
+}

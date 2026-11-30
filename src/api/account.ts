@@ -1,0 +1,141 @@
+import { z } from 'zod';
+import { getSupabase } from './client';
+import { call } from './call';
+import { ApiError } from './errors';
+
+/** Returned by register_account / login_account / claim_pin (`_account_payload`). */
+const accountSchema = z.object({
+  token: z.string().min(1),
+  name: z.string(),
+  phone: z.string(),
+  points: z.coerce.number(),
+  invited_by: z.string().nullish(),
+  avatar: z.string().nullish(),
+  governorate: z.string().nullish(),
+  registered_at: z.string().nullish(),
+});
+
+export interface Account {
+  token: string;
+  name: string;
+  phone: string;
+  points: number;
+  invitedBy: string | null;
+  avatar: string;
+  governorate: string;
+  registeredAt: string | null;
+}
+
+function toAccount(raw: unknown): Account {
+  const failure = z.object({ error: z.string() }).safeParse(raw);
+  if (failure.success) throw new ApiError(failure.data.error);
+  const a = accountSchema.parse(raw);
+  return {
+    token: a.token,
+    name: a.name,
+    phone: a.phone,
+    points: a.points,
+    invitedBy: a.invited_by ?? null,
+    avatar: a.avatar ?? '',
+    governorate: a.governorate ?? '',
+    registeredAt: a.registered_at ?? null,
+  };
+}
+
+const statusSchema = z.object({ exists: z.boolean(), has_pin: z.boolean() });
+
+export async function accountStatus(phone: string) {
+  const data = await call(getSupabase().rpc('account_status', { p_phone: phone }));
+  const s = statusSchema.parse(data);
+  return { exists: s.exists, hasPin: s.has_pin };
+}
+
+export interface RegisterInput {
+  name: string;
+  phone: string;
+  pin: string;
+  invitedBy: string | null;
+  refPhone: string | null;
+}
+
+export async function registerAccount(input: RegisterInput): Promise<Account> {
+  const ref = input.refPhone && input.refPhone !== input.phone ? input.refPhone : undefined;
+  const data = await call(
+    getSupabase().rpc('register_account', {
+      p_name: input.name,
+      p_phone: input.phone,
+      p_invited_by: input.invitedBy ?? '',
+      p_pin: input.pin,
+      ...(ref ? { p_ref_phone: ref } : {}),
+    }),
+  );
+  return toAccount(data);
+}
+
+/** Wrong PIN, lock-out and ban come back as `{error}` so the attempt counter is saved. */
+export async function loginAccount(phone: string, pin: string): Promise<Account> {
+  return toAccount(await call(getSupabase().rpc('login_account', { p_phone: phone, p_pin: pin })));
+}
+
+/** Legacy accounts without a PIN set one once. */
+export async function claimPin(phone: string, pin: string): Promise<Account> {
+  return toAccount(await call(getSupabase().rpc('claim_pin', { p_phone: phone, p_pin: pin })));
+}
+
+export async function changePin(phone: string, oldPin: string, newPin: string): Promise<void> {
+  await call(getSupabase().rpc('change_pin', { p_phone: phone, p_old: oldPin, p_new: newPin }));
+}
+
+export async function logoutSession(): Promise<void> {
+  await call(getSupabase().rpc('logout_session'));
+}
+
+export async function updateMyProfile(phone: string, name: string, governorate: string) {
+  await call(
+    getSupabase().rpc('update_my_profile', {
+      p_phone: phone,
+      p_name: name,
+      p_governorate: governorate,
+    }),
+  );
+}
+
+export async function setMyAvatar(phone: string, dataUrl: string): Promise<void> {
+  await call(getSupabase().rpc('set_my_avatar', { p_phone: phone, p_avatar: dataUrl }));
+}
+
+export async function getMyPoints(phone: string): Promise<number> {
+  const data = await call(getSupabase().rpc('get_my_points', { p_phone: phone }));
+  return z.number().catch(0).parse(data);
+}
+
+const treeSchema = z.array(
+  z.object({
+    name: z.string(),
+    phone: z.string(),
+    registered: z.boolean(),
+    at: z.string().nullish(),
+  }),
+);
+export type TreeMember = z.infer<typeof treeSchema>[number];
+
+export async function getMyTree(phone: string): Promise<TreeMember[]> {
+  return treeSchema.parse((await call(getSupabase().rpc('my_tree', { p_phone: phone }))) ?? []);
+}
+
+export interface PublicSettings {
+  adminPhone: string;
+  publicUrl: string;
+}
+
+/** `settings` is publicly readable (RLS). */
+export async function getPublicSettings(): Promise<PublicSettings> {
+  const rows = await call(
+    getSupabase().from('settings').select('key, value').in('key', ['admin_phone', 'public_url']),
+  );
+  const read = (key: string) => {
+    const value = (rows ?? []).find((r) => r.key === key)?.value;
+    return typeof value === 'string' ? value : '';
+  };
+  return { adminPhone: read('admin_phone'), publicUrl: read('public_url') };
+}

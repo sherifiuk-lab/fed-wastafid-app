@@ -1,0 +1,32 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+!.env.e2e
+!.env.production
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Capacitor native build outputs (the projects themselves are committed)
+/android/app/build/
+/android/.gradle/
+/android/build/
+/ios/App/Pods/
+/ios/DerivedData/
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+dist-e2e/
+e2e-artifacts/

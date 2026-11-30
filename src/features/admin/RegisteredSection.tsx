@@ -1,0 +1,248 @@
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { getRegistered, memberAction, type MemberAction, type RegisteredMember } from '@/api/admin';
+import { Avatar } from '@/components/ui/Avatar';
+import { Button } from '@/components/ui/Button';
+import { SelectField, TextField } from '@/components/ui/Field';
+import { Sheet } from '@/components/ui/Sheet';
+import { formatDateTime } from '@/features/rewards/format';
+import { GOVERNORATES } from '@/lib/governorates';
+import { formatCount } from '@/lib/format';
+import { openExternal, whatsAppChatUrl } from '@/lib/whatsapp';
+import { ConfirmSheet } from './ConfirmSheet';
+import { useAdminMutation } from './useAdminMutation';
+
+const PAGE = 50;
+
+type Pending = { member: RegisteredMember; action: 'ban' | 'delete' | 'reset_pin' } | null;
+
+/** Registered members (have a PIN), searched and paged on the server, with a ⋮ menu each. */
+export function RegisteredSection() {
+  const { t } = useTranslation();
+  const [search, setSearch] = useState('');
+  const [governorate, setGovernorate] = useState('');
+  const [menu, setMenu] = useState<RegisteredMember | null>(null);
+  const [pending, setPending] = useState<Pending>(null);
+  const [days, setDays] = useState('3');
+  const [reason, setReason] = useState('');
+
+  const q = useInfiniteQuery({
+    queryKey: ['admin', 'registered', search.trim(), governorate],
+    queryFn: ({ pageParam }) =>
+      getRegistered({ search: search.trim(), governorate, offset: pageParam, limit: PAGE }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((n, p) => n + p.rows.length, 0);
+      return loaded < last.total ? loaded : undefined;
+    },
+  });
+  const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
+  const first = q.data?.pages[0];
+
+  const act = useAdminMutation(
+    (v: { phone: string; action: MemberAction; days?: number; reason?: string }) =>
+      memberAction(v.phone, v.action, v.days, v.reason),
+    (v) => t(`admin.registered.done.${v.action}`),
+  );
+  const run = (member: RegisteredMember, action: MemberAction) => {
+    setMenu(null);
+    if (action === 'ban' || action === 'delete' || action === 'reset_pin') {
+      setPending({ member, action });
+      return;
+    }
+    act.mutate({ phone: member.phone, action });
+  };
+  const confirm = () => {
+    if (!pending) return;
+    act.mutate(
+      {
+        phone: pending.member.phone,
+        action: pending.action,
+        days: Number(days) || 0,
+        reason: reason.trim(),
+      },
+      {
+        onSuccess: () => {
+          setPending(null);
+          setReason('');
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="ps-4 pe-4 py-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField
+          label={t('admin.registered.search')}
+          type="search"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+          }}
+        />
+        <SelectField
+          label={t('auth.governorate')}
+          placeholder={t('admin.registered.allGovernorates')}
+          options={GOVERNORATES}
+          value={governorate}
+          onChange={(e) => {
+            setGovernorate(e.target.value);
+          }}
+        />
+      </div>
+      {first ? (
+        <p className="mt-3 text-sm text-sub">
+          {t('admin.registered.total', { count: first.total, banned: formatCount(first.banned) })}
+        </p>
+      ) : null}
+      {rows.length ? (
+        <ul className="mt-2 divide-y divide-line">
+          {rows.map((m) => (
+            <li key={m.phone} className="flex items-center gap-3 py-3">
+              <Avatar name={m.name} seed={m.phone} src={m.avatar} size={40} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold">
+                  {m.name}
+                  {m.banned_until ? (
+                    <span className="ms-1.5 rounded-chip bg-live-soft px-1.5 text-xs font-semibold text-danger">
+                      {t('admin.registered.bannedUntil', { date: formatDateTime(m.banned_until) })}
+                    </span>
+                  ) : null}
+                </p>
+                <p className="text-xs text-sub">
+                  <bdi dir="ltr" className="tabular-nums">
+                    {m.phone}
+                  </bdi>
+                  {m.governorate ? ` • ${m.governorate}` : ''} •{' '}
+                  {t('rewards.points', { count: m.points })}
+                </p>
+                <p className="truncate text-xs text-sub">
+                  {m.registered_at
+                    ? t('admin.registered.joined', { date: formatDateTime(m.registered_at) })
+                    : ''}
+                  {m.invited_by
+                    ? ` • ${t('admin.registered.invitedBy', { name: m.invited_by })}`
+                    : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label={t('admin.registered.menu', { name: m.name })}
+                onClick={() => {
+                  setMenu(m);
+                }}
+                className="relative grid size-9 shrink-0 place-items-center rounded-full text-xl hover:bg-chip after:absolute after:-inset-1 after:content-['']"
+              >
+                <span aria-hidden>⋮</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : q.isFetched ? (
+        <p className="py-8 text-center text-sm text-sub">{t('admin.registered.empty')}</p>
+      ) : null}
+      {q.hasNextPage ? (
+        <Button
+          block
+          className="mt-2"
+          disabled={q.isFetchingNextPage}
+          onClick={() => void q.fetchNextPage()}
+        >
+          {t('admin.registered.more')}
+        </Button>
+      ) : null}
+
+      <Sheet
+        open={menu !== null}
+        onOpenChange={(o) => !o && setMenu(null)}
+        title={menu?.name ?? ''}
+      >
+        {menu ? (
+          <div className="flex flex-col gap-2 pb-2">
+            <Button
+              block
+              variant="wa"
+              onClick={() => openExternal(whatsAppChatUrl(menu.phone, ''))}
+            >
+              {t('admin.registered.actions.whatsapp')}
+            </Button>
+            {menu.banned_until ? (
+              <Button block onClick={() => run(menu, 'unban')}>
+                {t('admin.registered.actions.unban')}
+              </Button>
+            ) : (
+              <Button block onClick={() => run(menu, 'ban')}>
+                {t('admin.registered.actions.ban')}
+              </Button>
+            )}
+            <Button block onClick={() => run(menu, 'logout')}>
+              {t('admin.registered.actions.logout')}
+            </Button>
+            <Button block onClick={() => run(menu, 'reset_pin')}>
+              {t('admin.registered.actions.reset_pin')}
+            </Button>
+            <Button block variant="danger" onClick={() => run(menu, 'delete')}>
+              {t('admin.registered.actions.delete')}
+            </Button>
+          </div>
+        ) : null}
+      </Sheet>
+
+      <ConfirmSheet
+        open={pending?.action === 'ban'}
+        title={t('admin.registered.banTitle', { name: pending?.member.name ?? '' })}
+        confirmLabel={t('admin.registered.banSubmit')}
+        busy={act.isPending}
+        onConfirm={confirm}
+        onClose={() => {
+          setPending(null);
+        }}
+      >
+        <TextField
+          label={t('admin.registered.banDays')}
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={3650}
+          value={days}
+          onChange={(e) => {
+            setDays(e.target.value);
+          }}
+        />
+        <TextField
+          label={t('admin.registered.banReason')}
+          maxLength={120}
+          value={reason}
+          onChange={(e) => {
+            setReason(e.target.value);
+          }}
+        />
+      </ConfirmSheet>
+      <ConfirmSheet
+        open={pending?.action === 'reset_pin'}
+        title={t('admin.registered.resetTitle', { name: pending?.member.name ?? '' })}
+        body={t('admin.registered.resetBody')}
+        confirmLabel={t('admin.registered.actions.reset_pin')}
+        busy={act.isPending}
+        onConfirm={confirm}
+        onClose={() => {
+          setPending(null);
+        }}
+      />
+      <ConfirmSheet
+        open={pending?.action === 'delete'}
+        danger
+        title={t('admin.registered.deleteTitle', { name: pending?.member.name ?? '' })}
+        body={t('admin.registered.deleteBody')}
+        confirmLabel={t('admin.registered.deleteSubmit')}
+        busy={act.isPending}
+        onConfirm={confirm}
+        onClose={() => {
+          setPending(null);
+        }}
+      />
+    </div>
+  );
+}

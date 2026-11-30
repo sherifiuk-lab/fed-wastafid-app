@@ -1,0 +1,230 @@
+import { expect, test, type Page } from '@playwright/test';
+import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
+import {
+  ADMIN,
+  NOT_ADMIN,
+  adminSignedIn,
+  adminState,
+  mockAdmin,
+  type AdminMock,
+} from './mockAdmin';
+import { mockApi } from './mockApi';
+
+async function openAdmin(page: Page, path = '/#/admin'): Promise<AdminMock> {
+  await mockApi(page);
+  const state = await mockAdmin(page);
+  await adminSignedIn(page);
+  await page.goto(path);
+  return state;
+}
+
+const calls = (s: AdminMock, method: string, path: string) =>
+  s.calls.filter((c) => c.method === method && c.path === path);
+
+test('?admin=1 signs in with email and password; non-admins are refused', async ({
+  page,
+}, info) => {
+  await mockApi(page);
+  await mockAdmin(page);
+  await page.goto('/?admin=1');
+  const sheet = page.getByRole('dialog', { name: 'دخول الإدارة' });
+  await sheet.getByLabel('الإيميل').fill(ADMIN.email);
+  await sheet.getByLabel('الباسورد').fill('wrong');
+  await sheet.getByRole('button', { name: 'دخول' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('الإيميل أو الباسورد غلط');
+  await sheet.getByLabel('الإيميل').fill(NOT_ADMIN.email);
+  await sheet.getByLabel('الباسورد').fill(NOT_ADMIN.password);
+  await sheet.getByRole('button', { name: 'دخول' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('الحساب ده ماعندوش صلاحية الإدارة');
+  await sheet.getByLabel('الإيميل').fill(ADMIN.email);
+  await sheet.getByLabel('الباسورد').fill(ADMIN.password);
+  await sheet.getByRole('button', { name: 'دخول' }).click();
+  await expect(page).toHaveURL(/#\/admin$/);
+  await expect(page.getByRole('link', { name: 'الإدارة' })).toBeVisible();
+  await expect(page.getByText('مسجلين بكود')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '40-admin-overview');
+  await expectAccessible(page);
+});
+
+test('registered: search, then ban with days and reason from the ⋮ menu', async ({
+  page,
+}, info) => {
+  const state = await openAdmin(page, '/#/admin/registered');
+  await expect(page.getByText('2 مسجل • 0 موقوف')).toBeVisible();
+  await page.getByLabel('دوّر بالاسم أو الرقم').fill('منى');
+  await expect(page.getByText('1 مسجل • 0 موقوف')).toBeVisible();
+  await snap(page, info, '41-admin-registered');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'إجراءات منى علي' }).click();
+  await page.getByRole('button', { name: 'إيقاف' }).click();
+  const ban = page.getByRole('dialog', { name: 'إيقاف منى علي' });
+  await ban.getByLabel('المدة (أيام)').fill('7');
+  await ban.getByLabel('السبب (بيظهر له)').fill('سبام');
+  await ban.getByRole('button', { name: 'أوقف' }).click();
+  await expect(page.getByText('اتوقف الحساب ✓')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_member_action').at(-1)?.body).toEqual({
+    p_phone: '01010000000',
+    p_action: 'ban',
+    p_days: 7,
+    p_reason: 'سبام',
+  });
+});
+
+test('all numbers: paged from the server, new only, CSV export', async ({ page }) => {
+  const state = await openAdmin(page, '/#/admin/numbers');
+  await expect(page.getByText('7 رقم', { exact: false })).toBeVisible();
+  await page.getByLabel('الجديد بس').check();
+  await expect(page.getByText('3 رقم', { exact: false })).toBeVisible();
+  expect(calls(state, 'GET', '/rest/v1/members').at(-1)?.query).toContain('is_new=eq.true');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'تحميل Excel (CSV)' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^fed-wastafid-numbers-\d{4}-\d{2}-\d{2}\.csv$/);
+  const text = await (await import('node:fs/promises')).readFile(await file.path(), 'utf8');
+  expect(text.startsWith('﻿"الاسم","رقم الهاتف","الداعي","الحالة"')).toBe(true);
+  expect(text).toContain('"منى علي","01010000000"');
+});
+
+test('ads: add a YouTube link, reorder, stop now', async ({ page }, info) => {
+  const state = await openAdmin(page, '/#/admin/ads');
+  await expect(page.getByText('منتهي')).toBeVisible();
+  await expect(page.getByText('30 فتح من 7 عضو')).toBeVisible();
+  await snap(page, info, '42-admin-ads');
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'إعلان جديد' }).click();
+  const form = page.getByRole('dialog', { name: 'إعلان جديد' });
+  await form.getByRole('button', { name: 'رابط (يوتيوب أو صورة/فيديو)' }).click();
+  await form
+    .getByLabel('رابط الصورة أو الفيديو أو يوتيوب')
+    .fill('https://www.facebook.com/x/videos/1');
+  await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
+  await expect(form.getByRole('alert')).toContainText('منصة تواصل');
+  await form.getByLabel('رابط الصورة أو الفيديو أو يوتيوب').fill('youtu.be/dQw4w9WgXcQ');
+  await form.getByLabel('العنوان').fill('فيديو العرض');
+  await form.getByRole('button', { name: '2 أسبوع' }).click();
+  await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
+  await expect(page.getByText('اتحفظ الإعلان ✓')).toBeVisible();
+  const created = calls(state, 'POST', '/rest/v1/ads').at(-1)?.body as Record<string, unknown>;
+  expect(created).toMatchObject({
+    url: 'https://youtu.be/dQw4w9WgXcQ',
+    media_type: '',
+    title: 'فيديو العرض',
+    sort_order: 3,
+  });
+  expect(Date.parse(String(created.expires_at)) - Date.now()).toBeGreaterThan(13 * 86_400_000);
+
+  await page.getByRole('button', { name: 'لتحت: خصم 30% على الشحن' }).click();
+  await expect.poll(() => calls(state, 'PATCH', '/rest/v1/ads').length).toBe(2);
+  await page.getByRole('button', { name: 'وقّف النشر دلوقتي' }).click();
+  await expect(page.getByText('اتوقف النشر ✓')).toBeVisible();
+});
+
+test('ads: upload an image file to storage', async ({ page }) => {
+  const state = await openAdmin(page, '/#/admin/ads');
+  await page.getByRole('button', { name: 'إعلان جديد' }).click();
+  const form = page.getByRole('dialog', { name: 'إعلان جديد' });
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await form
+    .getByLabel('اختار صورة أو فيديو')
+    .setInputFiles({ name: 'offer.png', mimeType: 'image/png', buffer: png });
+  await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
+  await expect(page.getByText('اتحفظ الإعلان ✓')).toBeVisible();
+  expect(
+    state.calls.some(
+      (c) => c.path.startsWith('/storage/v1/object/ads/admin/') && c.path.endsWith('.png'),
+    ),
+  ).toBe(true);
+  expect(calls(state, 'POST', '/rest/v1/ads').at(-1)?.body).toMatchObject({ media_type: 'image' });
+});
+
+test('rewards: edit draw settings and secret codes, draw now', async ({ page }, info) => {
+  const state = await openAdmin(page, '/#/admin/rewards');
+  await expect(page.getByText('🎡 مفتوح: 4 من 10')).toBeVisible();
+  await page.getByRole('button', { name: 'تعديل الجايزة' }).click();
+  const form = page.getByRole('dialog', { name: 'تعديل الجايزة' });
+  await expect(form.getByLabel(/أكواد الجايزة/)).toHaveValue('CODE-1');
+  await form.getByLabel('عدد الفايزين').fill('2');
+  await form.getByLabel(/أكواد الجايزة/).fill('CODE-1\nCODE-2');
+  await snap(page, info, '43-admin-reward-form', false);
+  await form.getByRole('button', { name: 'احفظ الجايزة' }).click();
+  await expect(page.getByText('اتحفظت الجايزة ✓')).toBeVisible();
+  expect(calls(state, 'PATCH', '/rest/v1/rewards').at(-1)?.body).toMatchObject({
+    winners_count: 2,
+    min_participants: 10,
+    points: 5,
+  });
+  expect(calls(state, 'POST', '/rest/v1/reward_secrets').at(-1)?.body).toMatchObject({
+    reward_id: 'rw-1',
+    prize_codes: 'CODE-1\nCODE-2',
+  });
+
+  await page.getByRole('button', { name: 'اسحب دلوقتي' }).click();
+  await page
+    .getByRole('dialog', { name: 'تسحب دلوقتي؟' })
+    .getByRole('button', { name: 'اسحب دلوقتي' })
+    .click();
+  await expect(page.getByText('اتسحبت ✓')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_draw_action').at(-1)?.body).toEqual({
+    p_reward_id: 'rw-1',
+    p_action: 'draw_now',
+  });
+});
+
+test('settings: validates and saves point rules', async ({ page }, info) => {
+  const state = await openAdmin(page, '/#/admin/settings');
+  await expect(page.getByLabel('نقاط كل تسجيل من رابط عضو')).toHaveValue('5');
+  await page.getByLabel('رابط الموقع العام (https://…)').fill('http://not-secure.test');
+  await page.getByRole('button', { name: 'احفظ الإعدادات' }).click();
+  await expect(page.getByText('الرابط لازم يبدأ بـ https://')).toBeVisible();
+  await page.getByLabel('رابط الموقع العام (https://…)').fill('https://fed.example/');
+  await page.getByLabel('الحد الأقصى اليومي (فتح + تسجيل)').fill('30');
+  await page.getByRole('button', { name: 'احفظ الإعدادات' }).click();
+  await expect(page.getByText('اتحفظ ✓')).toBeVisible();
+  const saved = calls(state, 'POST', '/rest/v1/settings').at(-1)?.body as {
+    key: string;
+    value: unknown;
+  }[];
+  expect(saved).toEqual(
+    expect.arrayContaining([
+      { key: 'daily_points_cap', value: 30 },
+      { key: 'public_url', value: 'https://fed.example/' },
+    ]),
+  );
+  await snap(page, info, '44-admin-settings');
+  await expectAccessible(page);
+});
+
+test('notifications can be cleared; old claims are read-only; logout hides the tab', async ({
+  page,
+}) => {
+  const state = await openAdmin(page, '/#/admin/notifications');
+  await expect(page.getByText('منى علي (01010000000) انضم للتطبيق')).toBeVisible();
+  await page.getByRole('button', { name: 'امسح الكل' }).click();
+  await page
+    .getByRole('dialog', { name: 'تمسح كل الإشعارات؟' })
+    .getByRole('button', { name: 'امسح الكل' })
+    .click();
+  await expect(page.getByText('اتمسحت ✓')).toBeVisible();
+  expect(calls(state, 'DELETE', '/rest/v1/admin_notifications')).toHaveLength(1);
+
+  await page.getByRole('link', { name: 'الطلبات القديمة' }).click();
+  await expect(page.getByText('نظام الاستبدال القديم اتلغى. السجل ده للقراءة بس.')).toBeVisible();
+  await expect(page.getByText('قسيمة قديمة')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('button', { name: /حذف|تعديل/ })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'خروج من الإدارة' }).click();
+  await expect(page.getByRole('link', { name: 'الإدارة' })).toHaveCount(0);
+});
+
+test('a member without admin rights does not see the admin tab', async ({ page }) => {
+  await mockApi(page);
+  await mockAdmin(page, adminState());
+  await page.goto('/#/admin');
+  await expect(page.getByRole('link', { name: 'الإدارة' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'دخول الإدارة' })).toBeVisible();
+});

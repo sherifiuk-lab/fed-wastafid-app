@@ -1,0 +1,173 @@
+@import 'tailwindcss';
+
+@source not '../../legacy';
+@source not '../../docs';
+
+/*
+ * Design tokens (HANDOFF §9). Colors are CSS variables so dark mode only swaps values.
+ * Use logical utilities (ms-/me-/ps-/pe-/start-/end-) everywhere for RTL.
+ */
+@theme {
+  --color-brand: var(--fw-brand);
+  --color-brand-dark: var(--fw-brand-dark);
+  --color-ink: var(--fw-ink);
+  --color-sub: var(--fw-sub);
+  --color-line: var(--fw-line);
+  --color-chip: var(--fw-chip);
+  --color-chip-hover: var(--fw-chip-hover);
+  --color-surface: var(--fw-surface);
+  --color-on-ink: var(--fw-on-ink);
+  --color-gold: var(--fw-gold);
+  --color-gold-ink: var(--fw-gold-ink);
+  --color-gold-soft: var(--fw-gold-soft);
+  --color-wa: var(--fw-wa);
+  /* Text on WhatsApp green: white fails WCAG AA on #1DAA5A, near-black passes (~7:1). */
+  --color-on-wa: #0f0f0f;
+  /* Same for gold (#F2B100): gold-ink text there is ~4.3:1, near-black ~10:1. */
+  --color-on-gold: #0f0f0f;
+  /* Positive status text (e.g. "registered"), readable on chip backgrounds. */
+  --color-ok: var(--fw-ok);
+  --color-wa-bright: #25d366;
+  --color-danger: var(--fw-danger);
+  --color-live: #ff0033;
+  --color-live-soft: var(--fw-live-soft);
+
+  --color-wheel-1: #008069;
+  --color-wheel-2: #f2b100;
+  --color-wheel-3: #e4572e;
+  --color-wheel-4: #6c4ab6;
+  --color-wheel-5: #00a884;
+  --color-wheel-6: #ff8a3d;
+  --color-wheel-7: #2f6e9e;
+  --color-wheel-8: #d6336c;
+
+  --radius-pill: 999px;
+  --radius-chip: 8px;
+  --radius-sheet: 16px;
+
+  --spacing-tap: 44px;
+  --spacing-btn: 36px;
+
+  --font-sans: -apple-system, 'SF Arabic', 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+
+  --text-xs: 12px;
+  --text-sm: 13.5px;
+  --text-base: 15px;
+  --text-lg: 17px;
+  --text-xl: 22px;
+  --text-2xl: 30px;
+  --text-3xl: 44px;
+}
+
+:root {
+  color-scheme: light;
+  --fw-brand: #008069;
+  --fw-brand-dark: #075e54;
+  --fw-ink: #0f0f0f;
+  --fw-on-ink: #ffffff;
+  --fw-sub: #606060;
+  --fw-line: #e5e5e5;
+  --fw-chip: #f2f2f2;
+  --fw-chip-hover: #e5e5e5;
+  --fw-surface: #ffffff;
+  --fw-gold: #f2b100;
+  --fw-gold-ink: #6b4a00;
+  --fw-gold-soft: #fff3cc;
+  --fw-wa: #1daa5a;
+  --fw-ok: #075e54;
+  --fw-live-soft: #ffe5e8;
+  --fw-danger: #cc0000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --fw-brand: #1f2c34;
+    --fw-brand-dark: #111b21;
+    --fw-ink: #f1f1f1;
+    --fw-on-ink: #0f0f0f;
+    --fw-sub: #aaaaaa;
+    --fw-line: #272727;
+    --fw-chip: #272727;
+    --fw-chip-hover: #3f3f3f;
+    --fw-surface: #0f0f0f;
+    --fw-gold: #f2b100;
+    --fw-gold-ink: #ffd666;
+    --fw-gold-soft: #3a2c00;
+    --fw-wa: #25d366;
+    --fw-ok: #25d366;
+    --fw-live-soft: #3a1414;
+    --fw-danger: #ff4e45;
+  }
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--fw-surface);
+    color: var(--fw-ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .fw-fade-in {
+    animation: fw-fade-in 160ms ease-out;
+  }
+  .fw-sheet-in {
+    animation: fw-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes fw-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fw-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@layer components {
+  .fw-live-dot {
+    animation: fw-live-pulse 1.2s ease-in-out infinite;
+  }
+  .fw-pop {
+    animation: fw-sheet-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .fw-ad-progress {
+    width: 0;
+    animation: fw-ad-progress 8s linear forwards;
+  }
+}
+
+@keyframes fw-live-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes fw-ad-progress {
+  to {
+    width: 100%;
+  }
+}

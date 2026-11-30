@@ -1,0 +1,512 @@
+import type { Page, Route } from '@playwright/test';
+
+export const API = 'https://supabase.e2e.test';
+export const TOKEN = 'e'.repeat(64);
+export const CDN = 'https://cdn.e2e.test';
+
+function adSvg(label: string, color: string) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360"><rect width="640" height="360" fill="${color}"/><circle cx="520" cy="80" r="120" fill="#ffffff22"/><text x="320" y="200" font-size="64" font-family="sans-serif" font-weight="700" fill="#fff" text-anchor="middle">${label}</text></svg>`;
+}
+
+export interface MockMember {
+  name: string;
+  phone: string;
+  pin: string;
+  points: number;
+  governorate: string;
+}
+
+export interface MockAd {
+  id: string;
+  url: string;
+  link: string;
+  media_type: string;
+  title: string;
+  description: string;
+  expires_at: string | null;
+}
+
+export interface MockDraw {
+  reward_id: string;
+  title: string;
+  desc: string;
+  points: number;
+  sponsor: string;
+  winners_count: number;
+  min: number;
+  deduct: boolean;
+  round_id: string;
+  status: 'open' | 'counting' | 'drawn' | 'cancelled';
+  /** Minutes from "now" on the server side. */
+  drawAtMin: number | null;
+  drawnAtMin: number | null;
+  joined: number;
+  me_joined: boolean;
+  wheel: { n: string; k: string }[];
+  winners: { rank: number; name: string; phone_hint: string; k: string; me: boolean }[];
+}
+
+export interface MockNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  minutesAgo: number;
+  read: boolean;
+}
+
+export interface MockState {
+  member: MockMember;
+  notifications: MockNotification[];
+  draws: MockDraw[];
+  prize: { code: string; link: string };
+  ads: MockAd[];
+  rewards: { id: string; title: string; points: number }[];
+  /** Numbers the admin already has. */
+  adminPhones: Set<string>;
+  stats: {
+    opens_total: number;
+    signups: number;
+    points_today: number;
+    per_ad: Record<string, number>;
+  };
+  failedLogins: number;
+  tree: { name: string; phone: string; registered: boolean; at: string }[];
+  calls: { fn: string; args: Record<string, unknown>; token: string | null }[];
+}
+
+export function defaultState(): MockState {
+  return {
+    member: {
+      name: 'منى علي',
+      phone: '01012345678',
+      pin: '1234',
+      points: 12,
+      governorate: 'الجيزة',
+    },
+    failedLogins: 0,
+    notifications: [
+      {
+        id: 'n-win',
+        kind: 'draw_win',
+        title: '🎉 مبروك! كسبت',
+        body: 'كسبت «هدية خاصة من الإدارة». افتح الجوايز ← السحب وحمّل جايزتك.',
+        data: { route: '/rewards/draw/aaaaaaaa-0000-4000-8000-000000000003' },
+        minutesAgo: 3,
+        read: false,
+      },
+      {
+        id: 'n-countdown',
+        kind: 'draw_countdown',
+        title: '⏳ بدأ العد التنازلي',
+        body: 'العدد اكتمل في سحب «باقة عروض VIP شهرية». السحب بعد 59 دقيقة، تابع العجلة!',
+        data: { route: '/rewards/draw/aaaaaaaa-0000-4000-8000-000000000002' },
+        minutesAgo: 40,
+        read: false,
+      },
+      {
+        id: 'n-points',
+        kind: 'points',
+        title: 'كسبت +1 نقطة',
+        body: 'حد فتح الرابط اللي بعته لشجرتك.',
+        data: { route: '/' },
+        minutesAgo: 60 * 26,
+        read: true,
+      },
+    ],
+    draws: [
+      {
+        reward_id: 'aaaaaaaa-0000-4000-8000-000000000001',
+        title: 'قسيمة خصم 100 جنيه',
+        desc: 'خصم فوري على عروض مجتمع فيد واستفيد',
+        points: 5,
+        sponsor: 'متجر النور',
+        winners_count: 1,
+        min: 10,
+        deduct: true,
+        round_id: 'bbbbbbbb-0000-4000-8000-000000000001',
+        status: 'open',
+        drawAtMin: null,
+        drawnAtMin: null,
+        joined: 4,
+        me_joined: false,
+        wheel: [
+          { n: 'أحمد سمير', k: 'a1' },
+          { n: 'دينا', k: 'a2' },
+          { n: 'كريم السيد', k: 'a3' },
+          { n: 'هالة', k: 'a4' },
+        ],
+        winners: [],
+      },
+      {
+        reward_id: 'aaaaaaaa-0000-4000-8000-000000000002',
+        title: 'باقة عروض VIP شهرية',
+        desc: 'أولوية الحصول على أقوى الخصومات الحصرية',
+        points: 15,
+        sponsor: '',
+        winners_count: 1,
+        min: 10,
+        deduct: true,
+        round_id: 'bbbbbbbb-0000-4000-8000-000000000002',
+        status: 'counting',
+        drawAtMin: 10,
+        drawnAtMin: null,
+        joined: 10,
+        me_joined: true,
+        wheel: Array.from({ length: 10 }, (_, i) => ({
+          n: `مشترك ${String(i + 1)}`,
+          k: `v${String(i)}`,
+        })),
+        winners: [],
+      },
+      {
+        reward_id: 'aaaaaaaa-0000-4000-8000-000000000003',
+        title: 'هدية خاصة من الإدارة',
+        desc: 'هدية مجانية تصلك عند جمع 20 نقطة',
+        points: 20,
+        sponsor: 'فيد واستفيد',
+        winners_count: 2,
+        min: 6,
+        deduct: true,
+        round_id: 'bbbbbbbb-0000-4000-8000-000000000003',
+        status: 'drawn',
+        drawAtMin: -2,
+        drawnAtMin: -2,
+        joined: 6,
+        me_joined: true,
+        wheel: [
+          { n: 'منى علي', k: 'w1' },
+          { n: 'سعيد حسن', k: 'w2' },
+          { n: 'نور', k: 'w3' },
+          { n: 'كريم عبد', k: 'w4' },
+          { n: 'ليلى', k: 'w5' },
+          { n: 'عمر', k: 'w6' },
+        ],
+        winners: [
+          { rank: 1, name: 'منى علي', phone_hint: '010•••••678', k: 'w1', me: true },
+          { rank: 2, name: 'سعيد حسن', phone_hint: '010•••••222', k: 'w2', me: false },
+        ],
+      },
+    ],
+    prize: { code: 'FW-7788', link: 'https://prize.example/claim' },
+    ads: [
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        url: `${CDN}/ad-1.svg`,
+        link: 'https://www.noon.com/egypt-ar/offer',
+        media_type: 'image',
+        title: 'خصم 30% على الشحن',
+        description: 'اشحن رصيدك بخصم لحد آخر الأسبوع.',
+        expires_at: null,
+      },
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        url: `${CDN}/ad-2.svg`,
+        link: '',
+        media_type: 'image',
+        title: 'كارت شحن ببلاش',
+        description: '',
+        expires_at: null,
+      },
+    ],
+    rewards: [
+      { id: 'r1', title: 'قسيمة خصم 100 جنيه', points: 5 },
+      { id: 'r2', title: 'باقة عروض VIP شهرية', points: 15 },
+      { id: 'r3', title: 'هدية خاصة من الإدارة', points: 20 },
+    ],
+    adminPhones: new Set(['01022222222', '01133333333', '01244444444']),
+    stats: {
+      opens_total: 9,
+      signups: 2,
+      points_today: 3,
+      per_ad: { '11111111-1111-4111-8111-111111111111': 4 },
+    },
+    tree: [
+      { name: 'سعيد حسن', phone: '01022222222', registered: true, at: '2026-11-28T10:00:00Z' },
+      { name: 'هالة محمود', phone: '01133333333', registered: true, at: '2026-11-27T10:00:00Z' },
+      {
+        name: 'كريم عبد الرحمن السيد',
+        phone: '01244444444',
+        registered: false,
+        at: '2026-11-20T10:00:00Z',
+      },
+      { name: 'نور', phone: '01555555555', registered: false, at: '2026-11-19T10:00:00Z' },
+    ],
+    calls: [],
+  };
+}
+
+const CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-headers': '*',
+  'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+};
+
+function json(route: Route, body: unknown, status = 200) {
+  return route.fulfill({
+    status,
+    headers: { ...CORS, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+function pgError(route: Route, message: string, code = 'P0001') {
+  return json(route, { code, message, details: null, hint: null }, 400);
+}
+
+function payload(m: MockMember) {
+  return {
+    token: TOKEN,
+    name: m.name,
+    phone: m.phone,
+    points: m.points,
+    invited_by: null,
+    avatar: '',
+    governorate: m.governorate,
+    registered_at: '2026-11-01T10:00:00Z',
+  };
+}
+
+/** Mocks the Supabase REST API with the same contract as the real RPCs. */
+export async function mockApi(page: Page, state: MockState = defaultState()): Promise<MockState> {
+  await page.route(`${CDN}/**`, (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'image/svg+xml' },
+      body: route.request().url().endsWith('ad-1.svg')
+        ? adSvg('OFFER 30%', '#6C4AB6')
+        : adSvg('FREE CARD', '#E4572E'),
+    }),
+  );
+  await page.route(`${API}/**`, async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const url = new URL(req.url());
+    if (url.pathname === '/rest/v1/ads') return json(route, state.ads);
+    if (url.pathname === '/rest/v1/rewards') return json(route, state.rewards);
+    if (url.pathname === '/rest/v1/settings') {
+      return json(route, [
+        { key: 'admin_phone', value: '447440454592' },
+        { key: 'public_url', value: '' },
+      ]);
+    }
+    const fn = url.pathname.replace('/rest/v1/rpc/', '');
+    const args = (req.postDataJSON() ?? {}) as Record<string, unknown>;
+    const token = (await req.allHeaders())['x-fw-token'] ?? null;
+    state.calls.push({ fn, args, token });
+    const m = state.member;
+    const authed = token === TOKEN;
+
+    switch (fn) {
+      case 'account_status':
+        return json(route, { exists: args.p_phone === m.phone, has_pin: args.p_phone === m.phone });
+      case 'login_account': {
+        if (args.p_phone !== m.phone) return pgError(route, 'هذا الرقم غير مسجل، أنشئ حساباً جديداً');
+        if (args.p_pin !== m.pin) {
+          state.failedLogins += 1;
+          return json(route, {
+            error: `الكود السري غير صحيح (متبقي ${String(5 - state.failedLogins)} محاولات)`,
+          });
+        }
+        return json(route, payload(m));
+      }
+      case 'register_account':
+        state.member = {
+          ...m,
+          name: String(args.p_name),
+          phone: String(args.p_phone),
+          pin: String(args.p_pin),
+          points: 1,
+          governorate: '',
+        };
+        return json(route, payload(state.member));
+      case 'update_my_profile':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        state.member = {
+          ...state.member,
+          name: String(args.p_name),
+          governorate: String(args.p_governorate),
+        };
+        return json(route, { ok: true });
+      case 'get_my_points':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(route, m.points);
+      case 'my_tree':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(route, state.tree);
+      case 'my_share_stats':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(route, {
+          ...state.stats,
+          opens_today: 1,
+          open_points: 4,
+          signup_points: 10,
+          daily_cap: 20,
+          contacts: 0,
+        });
+      case 'my_contacts_sent':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(route, { sent: 5, per_contact: 1 });
+      case 'check_phones':
+        return json(
+          route,
+          (args.p_phones as string[]).filter((p) => state.adminPhones.has(p)),
+        );
+      case 'add_members': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const list = args.p_contacts as { name: string; phone: string }[];
+        const known = list.filter((c) => state.adminPhones.has(c.phone)).map((c) => c.phone);
+        const added = list.length - known.length;
+        list.forEach((c) => state.adminPhones.add(c.phone));
+        state.member.points += added;
+        return json(route, { added, earned: added, points: state.member.points, known });
+      }
+      case 'draws_overview': {
+        const now = Date.now();
+        const at = (min: number | null) =>
+          min === null ? null : new Date(now + min * 60_000).toISOString();
+        return json(route, {
+          now: new Date(now).toISOString(),
+          points: authed ? state.member.points : null,
+          items: state.draws.map(({ drawAtMin, drawnAtMin, ...d }) => ({
+            ...d,
+            me_joined: authed && d.me_joined,
+            winners: d.winners.map((w) => ({ ...w, me: authed && w.me })),
+            draw_at: at(drawAtMin),
+            drawn_at: at(drawnAtMin),
+            results_until: drawnAtMin === null ? null : at(drawnAtMin + 3 * 24 * 60),
+          })),
+        });
+      }
+      case 'draw_join': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const d = state.draws.find((x) => x.reward_id === args.p_reward_id);
+        if (!d) return pgError(route, 'الجايزة دي مش موجودة');
+        if (state.member.points < d.points) {
+          return pgError(
+            route,
+            `نقاطك مش كفاية: محتاج ${String(d.points)} نقطة ومعاك ${String(state.member.points)}`,
+          );
+        }
+        if (d.deduct) state.member.points -= d.points;
+        d.me_joined = true;
+        d.joined += 1;
+        d.wheel = [...d.wheel, { n: 'منى علي', k: 'me' }];
+        const { drawAtMin, drawnAtMin, ...rest } = d;
+        return json(route, {
+          ok: true,
+          points: state.member.points,
+          item: { ...rest, draw_at: drawAtMin, drawn_at: drawnAtMin, results_until: null },
+        });
+      }
+      case 'my_prize': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const d = state.draws.find((x) => x.round_id === args.p_round_id);
+        const w = d?.winners.find((x) => x.me);
+        if (!d || !w) return pgError(route, 'الجايزة دي للفايز بس');
+        return json(route, {
+          title: d.title,
+          sponsor: d.sponsor,
+          rank: w.rank,
+          name: state.member.name,
+          phone: state.member.phone,
+          code: state.prize.code,
+          link: state.prize.link,
+          drawn_at: new Date().toISOString(),
+          round_id: d.round_id,
+        });
+      }
+      case 'my_draws':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(
+          route,
+          state.draws
+            .filter((d) => d.me_joined)
+            .map((d) => ({
+              round_id: d.round_id,
+              title: d.title,
+              status: d.status,
+              joined_at: new Date(Date.now() - 86_400_000).toISOString(),
+              drawn_at: null,
+              points_paid: d.deduct ? d.points : 0,
+              won: d.winners.some((w) => w.me),
+            })),
+        );
+      case 'my_notifications':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(route, {
+          unread: state.notifications.filter((n) => !n.read).length,
+          items: state.notifications.map(({ minutesAgo, ...n }) => ({
+            ...n,
+            created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+          })),
+        });
+      case 'mark_notifications_read': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const before = state.notifications.filter((n) => !n.read).length;
+        state.notifications.forEach((n) => {
+          n.read = true;
+        });
+        return json(route, before);
+      }
+      case 'track_open':
+        return json(route, { counted: true, awarded: 1 });
+      case 'logout_session':
+        return json(route, null);
+      default:
+        return pgError(route, `unmocked rpc ${fn}`);
+    }
+  });
+  return state;
+}
+
+/** Starts the app already signed in (as a returning member). */
+export async function signedIn(
+  page: Page,
+  state: MockState,
+  opts: { consent?: boolean; tree?: unknown[] } = {},
+) {
+  const m = state.member;
+  await page.addInitScript(
+    ({ account, consent, tree }) => {
+      localStorage.setItem('CapacitorStorage.fw_session_v1', JSON.stringify(account));
+      if (consent) {
+        localStorage.setItem(
+          'CapacitorStorage.fw_contacts_consent_v1',
+          JSON.stringify({ value: 'accepted', at: Date.now() }),
+        );
+      }
+      if (tree)
+        localStorage.setItem(`CapacitorStorage.fw_tree_v1:${account.phone}`, JSON.stringify(tree));
+    },
+    {
+      account: {
+        token: TOKEN,
+        name: m.name,
+        phone: m.phone,
+        points: m.points,
+        invitedBy: null,
+        avatar: '',
+        governorate: m.governorate,
+        registeredAt: null,
+      },
+      consent: opts.consent ?? true,
+      tree: opts.tree ?? null,
+    },
+  );
+}
+
+/** Records WhatsApp links the app opens instead of leaving the page. */
+export async function catchWhatsApp(page: Page): Promise<string[]> {
+  const opened: string[] = [];
+  const handler = (route: Route) => {
+    opened.push(route.request().url());
+    return route.fulfill({ status: 200, body: 'ok' });
+  };
+  await page.context().route('https://wa.me/**', handler);
+  await page.context().route('https://api.whatsapp.com/**', handler);
+  return opened;
+}
+
+export const waText = (url: string) => new URL(url).searchParams.get('text') ?? '';

@@ -1,0 +1,15 @@
+dist
+node_modules
+legacy
+supabase/migrations
+supabase/tests
+package-lock.json
+docs
+supabase/config.jsonc
+dist-e2e
+e2e-artifacts
+test-results
+playwright-report
+android
+ios
+assets
