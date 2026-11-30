@@ -9,6 +9,9 @@ export const queryKeys = {
   settings: ['settings'] as const,
   points: (phone: string) => ['points', phone] as const,
   tree: (phone: string) => ['tree', phone] as const,
+  ads: ['ads'] as const,
+  rewards: ['rewards'] as const,
+  shareStats: (phone: string) => ['share-stats', phone] as const,
 };
 
 export function usePublicSettings() {
@@ -45,15 +48,20 @@ export function useTree() {
   });
 }
 
-/** The member's shareable link, or null when no public https base is known yet. */
-export function usePersonalLink(adId?: string | null): string | null {
-  const phone = useSession((s) => s.account?.phone);
+/** Public https base for shared links, or null when none is known yet. */
+export function usePublicBase(): string | null {
   const { data } = usePublicSettings();
-  if (!phone) return null;
-  const base = resolvePublicBase([
+  return resolvePublicBase([
     data?.publicUrl,
     import.meta.env.VITE_PUBLIC_URL,
     Capacitor.isNativePlatform() ? null : window.location.href,
   ]);
-  return base ? buildPersonalLink(base, phone, adId) : null;
+}
+
+/** The member's shareable link, or null when no public https base is known yet. */
+export function usePersonalLink(adId?: string | null): string | null {
+  const phone = useSession((s) => s.account?.phone);
+  const base = usePublicBase();
+  if (!phone || !base) return null;
+  return buildPersonalLink(base, phone, adId);
 }

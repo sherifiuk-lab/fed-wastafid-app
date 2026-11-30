@@ -5,7 +5,10 @@ import { accountStatus } from '@/api/account';
 import { createQueryClient } from '@/app/queryClient';
 import { AppShell } from '@/features/shell/AppShell';
 import { TreePage } from '@/features/profile/TreePage';
+import { HomePage } from '@/features/home/HomePage';
+import { useSendState } from '@/features/home/sendState';
 import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { useTree } from '@/state/tree';
 import { useSession } from '@/state/session';
 
 // Hash routing keeps the shared-link query string (?r=…&ad=…) on the base URL untouched,
@@ -14,7 +17,7 @@ const router = createHashRouter([
   {
     element: <AppShell />,
     children: [
-      { index: true, element: <PlaceholderPage /> },
+      { index: true, element: <HomePage /> },
       { path: 'tree', element: <TreePage /> },
       { path: 'rewards', element: <PlaceholderPage /> },
       { path: 'notifications', element: <PlaceholderPage /> },
@@ -47,7 +50,14 @@ export function App() {
 
   useEffect(() => {
     void useSession.getState().hydrate(window.location.search).then(promptForAccount);
+    void useSendState.getState().loadChoice();
   }, []);
+
+  // The tree list belongs to the signed-in member.
+  const phone = useSession((s) => s.account?.phone ?? null);
+  useEffect(() => {
+    void useTree.getState().load(phone);
+  }, [phone]);
 
   if (!ready) return null;
   return (

@@ -23,6 +23,8 @@
   --color-wa: var(--fw-wa);
   /* Text on WhatsApp green: white fails WCAG AA on #1DAA5A, near-black passes (~7:1). */
   --color-on-wa: #0f0f0f;
+  /* Same for gold (#F2B100): gold-ink text there is ~4.3:1, near-black ~10:1. */
+  --color-on-gold: #0f0f0f;
   /* Positive status text (e.g. "registered"), readable on chip backgrounds. */
   --color-ok: var(--fw-ok);
   --color-wa-bright: #25d366;
@@ -139,5 +141,18 @@
 @keyframes fw-sheet-in {
   from {
     transform: translateY(100%);
+  }
+}
+
+@layer components {
+  .fw-ad-progress {
+    width: 0;
+    animation: fw-ad-progress 8s linear forwards;
+  }
+}
+
+@keyframes fw-ad-progress {
+  to {
+    width: 100%;
   }
 }

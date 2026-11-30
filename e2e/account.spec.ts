@@ -1,29 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
 import { defaultState, mockApi, signedIn, TOKEN } from './mockApi';
-
-/** Full-page for plain pages; viewport-only when a sheet is open (fixed layers don't stitch). */
-async function snap(page: Page, info: TestInfo, name: string, fullPage = true) {
-  const path = `e2e-artifacts/${info.project.name}/${name}.png`;
-  await page.screenshot({ path, fullPage });
-  await info.attach(name, { path, contentType: 'image/png' });
-}
-
-async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-    .analyze();
-  expect(
-    results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
-  ).toEqual([]);
-}
-
-async function expectNoHorizontalScroll(page: Page) {
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-}
 
 test('first launch asks to create an account', async ({ page }, info) => {
   await mockApi(page);
@@ -48,7 +25,9 @@ test('sign-up validates, then saves the governorate', async ({ page }) => {
   await expect(sheet.getByText('اختار محافظتك')).toBeVisible();
   await sheet.getByLabel('المحافظة').selectOption('القليوبية');
   await sheet.getByRole('button', { name: /اعمل الحساب/ }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' })).toBeHidden();
+  // Right after sign-up we ask before reading contacts (HANDOFF §3.1).
+  await expect(page.getByRole('dialog', { name: 'نكوّن شجرتك من جهات الاتصال؟' })).toBeVisible();
   await expect.poll(() => state.member.governorate).toBe('القليوبية');
   const profileCall = state.calls.find((c) => c.fn === 'update_my_profile');
   expect(profileCall?.token).toBe(TOKEN);
@@ -66,7 +45,7 @@ test('login shows server errors, then signs in', async ({ page }, info) => {
   await snap(page, info, '02-login-error', false);
   await sheet.getByLabel('الكود السري').fill('1234');
   await sheet.getByRole('button', { name: 'دخول' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'تسجيل الدخول' })).toBeHidden();
   await expect(page.getByLabel('12 نقطة')).toBeVisible();
 });
 

@@ -8,7 +8,7 @@ const VARIANTS: Record<Variant, string> = {
   primary: 'bg-ink text-on-ink hover:opacity-90',
   secondary: 'bg-chip text-ink hover:bg-chip-hover',
   wa: 'bg-wa text-on-wa hover:opacity-90',
-  gold: 'bg-gold text-gold-ink hover:opacity-90',
+  gold: 'bg-gold text-on-gold hover:opacity-90',
   danger: 'bg-chip text-danger hover:bg-chip-hover',
   ghost: 'bg-transparent text-ink hover:bg-chip',
 };

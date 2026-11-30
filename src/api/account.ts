@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getSupabase } from './client';
-import { ApiError, toApiError } from './errors';
+import { call } from './call';
+import { ApiError } from './errors';
 
 /** Returned by register_account / login_account / claim_pin (`_account_payload`). */
 const accountSchema = z.object({
@@ -39,17 +40,6 @@ function toAccount(raw: unknown): Account {
     governorate: a.governorate ?? '',
     registeredAt: a.registered_at ?? null,
   };
-}
-
-async function call<T>(promise: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
-  let result: { data: T; error: unknown };
-  try {
-    result = await promise;
-  } catch (e) {
-    throw toApiError(e);
-  }
-  if (result.error) throw toApiError(result.error);
-  return result.data;
 }
 
 const statusSchema = z.object({ exists: z.boolean(), has_pin: z.boolean() });
