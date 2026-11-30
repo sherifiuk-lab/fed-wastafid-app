@@ -41,9 +41,10 @@ test('an ad link shows the ad, reports the open once, and signs up with the refe
       p_invited_by: 'منى (01012345678)',
     });
 
-  // Same device, same link: not reported again.
+  // Same device, same link: not reported again. The open is decided before the ad page
+  // shows, so once the ad is back on screen the count is final.
   await page.reload();
-  await expect(page.getByLabel(/نقطة/)).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'خصم 30% على الشحن' })).toBeVisible();
   expect(trackCalls(state)).toHaveLength(1);
 });
 
