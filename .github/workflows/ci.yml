@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Lint, typecheck and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run build
+
+  database:
+    name: Migrations and SQL tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # Local throwaway Postgres in Docker; never touches a hosted project.
+      - run: npx supabase db start
+      - name: supabase db reset (migrations must apply from scratch)
+        run: npx supabase db reset
+      - name: pgTAP tests
+        run: npx supabase test db
+      - name: Generated types are up to date
+        run: |
+          npm run db:types
+          git diff --exit-code -- src/types/database.ts

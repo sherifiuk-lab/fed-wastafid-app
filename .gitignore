@@ -1,0 +1,25 @@
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Capacitor native projects are generated later (phase 7)
+/android/
+/ios/
+
+# Supabase local state
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/

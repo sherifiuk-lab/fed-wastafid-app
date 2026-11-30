@@ -1,0 +1,108 @@
+-- Baseline schema contract (HANDOFF §6). Run with: supabase test db
+begin;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+
+select plan(29);
+
+-- Tables -------------------------------------------------------------
+select tables_are('public', array[
+  'admins', 'members', 'member_sessions', 'contacts', 'ads', 'ad_opens', 'referral_signups',
+  'rewards', 'reward_secrets', 'draw_rounds', 'draw_entries', 'draw_winners', 'claims',
+  'admin_notifications', 'settings'
+], 'public tables match HANDOFF §6.1');
+
+select is(
+  (select count(*)::int from pg_class
+    where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity),
+  0, 'every public table has RLS enabled');
+
+select columns_are('public', 'members', array[
+  'id', 'name', 'phone', 'invited_by', 'points', 'is_new', 'created_at', 'avatar', 'pin_hash',
+  'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason'
+], 'members columns');
+select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
+select columns_are('public', 'ads', array[
+  'id', 'url', 'link', 'media_type', 'title', 'description', 'status', 'expires_at', 'sort_order', 'created_at'
+], 'ads columns');
+select columns_are('public', 'rewards', array[
+  'id', 'title', 'description', 'points', 'sort_order', 'created_at',
+  'min_participants', 'winners_count', 'sponsor_name', 'deduct_points'
+], 'rewards columns');
+select columns_are('public', 'draw_rounds', array[
+  'id', 'reward_id', 'status', 'reward_title', 'points', 'deduct_points', 'min_participants',
+  'winners_count', 'sponsor_name', 'draw_at', 'drawn_at', 'created_at'
+], 'draw_rounds columns');
+select col_is_unique('public', 'ad_opens', array['sharer_phone', 'ad_key', 'device_id'],
+  'one open per (sharer, ad, device)');
+select has_trigger('public', 'members', 'members_registered_at', 'registered_at trigger');
+select has_trigger('public', 'rewards', 'rewards_sync_round', 'reward -> open round sync trigger');
+
+-- Functions ----------------------------------------------------------
+select functions_are('public', array[
+  -- public
+  'is_admin', 'account_status', 'register_account', 'register_user', 'login_account', 'claim_pin',
+  'check_phones', 'track_open', 'draws_overview',
+  -- member
+  'get_my_points', 'add_members', 'my_share_stats', 'my_contacts_sent', 'my_tree',
+  'update_my_profile', 'set_my_avatar', 'change_pin', 'logout_session', 'claim_reward', 'my_claims',
+  'draw_join', 'my_draws', 'my_prize',
+  -- admin
+  'admin_share_stats', 'admin_registered', 'admin_member_action', 'admin_draws',
+  'admin_draw_action', 'admin_reset_pin',
+  -- internal
+  '_session_phone', '_new_session', '_require_me', '_account_payload', '_setting_int', '_ip_hash',
+  '_points_today', '_ensure_round', '_run_draw', '_draw_item', '_rewards_sync_round',
+  '_members_registered_at', '_draw_countdown', '_draw_results_for',
+  'get_my_points__impl', 'add_members__impl', 'claim_reward__impl', 'my_claims__impl'
+], 'public functions match HANDOFF §6.2');
+
+-- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
+select has_function('public', 'register_account', array['text', 'text', 'text', 'text', 'text']);
+select has_function('public', 'login_account', array['text', 'text']);
+select has_function('public', 'track_open', array['text', 'uuid', 'text']);
+select has_function('public', 'add_members', array['text', 'jsonb']);
+select has_function('public', 'update_my_profile', array['text', 'text', 'text']);
+select has_function('public', 'admin_registered', array['text', 'text', 'integer', 'integer']);
+select has_function('public', 'admin_member_action', array['text', 'text', 'integer', 'text']);
+select has_function('public', 'admin_draw_action', array['uuid', 'text']);
+select has_function('public', 'draw_join', array['text', 'uuid']);
+select has_function('public', 'my_prize', array['uuid']);
+
+select is(
+  (select count(*)::int from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and p.prosecdef
+      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')),
+  0, 'every security definer function pins search_path');
+
+-- Privileges ---------------------------------------------------------
+select is(
+  (select array_agg(p.proname::text order by p.proname) from pg_proc p
+    where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
+  array[
+    '_require_me', 'account_status', 'add_members', 'change_pin', 'check_phones', 'claim_pin',
+    'claim_reward', 'draw_join', 'draws_overview', 'get_my_points', 'is_admin', 'login_account',
+    'logout_session', 'my_claims', 'my_contacts_sent', 'my_draws', 'my_prize', 'my_share_stats',
+    'my_tree', 'register_account', 'set_my_avatar', 'track_open', 'update_my_profile'
+  ],
+  'anon can execute exactly the public + member RPCs');
+
+select ok(not has_function_privilege('anon', 'public._run_draw(uuid)', 'execute'),
+  'internal draw runner is not callable');
+select ok(not has_function_privilege('authenticated', 'public._new_session(text)', 'execute'),
+  'session minting is not callable');
+select ok(has_function_privilege('authenticated', 'public.admin_draws()', 'execute'),
+  'admins (authenticated) can call admin RPCs');
+
+-- Seed data ----------------------------------------------------------
+select set_eq(
+  $$select key from public.settings$$,
+  array['admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
+        'points_per_signup', 'daily_points_cap'],
+  'default settings keys (HANDOFF §4)');
+select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
+  'daily cap defaults to 20');
+select ok(exists (select 1 from storage.buckets where id = 'ads' and public), 'public ads bucket');
+
+select * from finish();
+rollback;

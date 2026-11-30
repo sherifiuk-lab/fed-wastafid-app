@@ -1,0 +1,8 @@
+dist
+node_modules
+legacy
+supabase/migrations
+supabase/tests
+package-lock.json
+docs
+supabase/config.jsonc
