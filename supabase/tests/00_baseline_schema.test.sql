@@ -54,8 +54,10 @@ select functions_are('public', array[
   '_session_phone', '_new_session', '_require_me', '_account_payload', '_setting_int', '_ip_hash',
   '_points_today', '_ensure_round', '_run_draw', '_draw_item', '_rewards_sync_round',
   '_members_registered_at', '_draw_countdown', '_draw_results_for',
-  'get_my_points__impl', 'add_members__impl', 'claim_reward__impl', 'my_claims__impl'
-], 'public functions match HANDOFF §6.2');
+  'get_my_points__impl', 'add_members__impl', 'claim_reward__impl', 'my_claims__impl',
+  -- phase 4: scheduled draws
+  'run_due_draws'
+], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
 select has_function('public', 'register_account', array['text', 'text', 'text', 'text', 'text']);

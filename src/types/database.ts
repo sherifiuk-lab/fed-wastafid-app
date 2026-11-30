@@ -601,6 +601,7 @@ export type Database = {
         Args: { p_invited_by?: string; p_name: string; p_phone: string };
         Returns: number;
       };
+      run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       track_open: {
         Args: { p_ad_id: string; p_device: string; p_ref_phone: string };

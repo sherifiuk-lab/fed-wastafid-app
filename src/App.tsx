@@ -12,6 +12,11 @@ import { PlaceholderPage } from '@/pages/PlaceholderPage';
 import { useTree } from '@/state/tree';
 import { useSession } from '@/state/session';
 
+const rewardsRoute = (tab: 'prizes' | 'draw') => async () => {
+  const { RewardsPage } = await import('@/features/rewards/RewardsPage');
+  return { element: <RewardsPage tab={tab} /> };
+};
+
 // Hash routing keeps the shared-link query string (?r=…&ad=…) on the base URL untouched,
 // and works on GitHub Pages and inside Capacitor without server rewrites.
 const router = createHashRouter([
@@ -20,7 +25,10 @@ const router = createHashRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: 'tree', element: <TreePage /> },
-      { path: 'rewards', element: <PlaceholderPage /> },
+      // Loaded on demand: the wheel, confetti and certificate code stay out of the first load.
+      { path: 'rewards', lazy: rewardsRoute('prizes') },
+      { path: 'rewards/draw', lazy: rewardsRoute('draw') },
+      { path: 'rewards/draw/:rewardId', lazy: rewardsRoute('draw') },
       { path: 'notifications', element: <PlaceholderPage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],

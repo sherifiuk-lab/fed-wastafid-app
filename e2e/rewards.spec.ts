@@ -1,0 +1,169 @@
+import { expect, test, type Page } from '@playwright/test';
+import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
+import { defaultState, mockApi, signedIn, type MockState } from './mockApi';
+
+const DRAWN_ROUND = 'bbbbbbbb-0000-4000-8000-000000000003';
+
+async function open(
+  page: Page,
+  path: string,
+  tweak?: (s: MockState) => void,
+  opts: { seen?: boolean } = {},
+) {
+  const state = defaultState();
+  tweak?.(state);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  if (opts.seen ?? true) {
+    await page.addInitScript((round) => {
+      localStorage.setItem(`fw_draw_seen_${round}`, '1');
+    }, DRAWN_ROUND);
+  }
+  await page.goto(path);
+  return state;
+}
+
+test('prizes tab shows each reward with the right action', async ({ page }, info) => {
+  await open(page, '/#/rewards');
+  const row = (title: string) =>
+    page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) });
+  await expect(row('قسيمة خصم 100 جنيه').getByRole('button', { name: 'انضم للسحب' })).toBeVisible();
+  await expect(row('قسيمة خصم 100 جنيه')).toContainText('برعاية متجر النور');
+  await expect(row('قسيمة خصم 100 جنيه')).toContainText('4 من 10 منضم');
+  await expect(row('قسيمة خصم 100 جنيه')).toContainText('نقاطك كفاية ✓');
+  await expect(
+    row('باقة عروض VIP شهرية').getByRole('button', { name: '✓ منضم — تابع السحب' }),
+  ).toBeVisible();
+  await expect(row('باقة عروض VIP شهرية')).toContainText(/● السحب بعد (09:5\d|10:00)/);
+  await expect(
+    row('هدية خاصة من الإدارة').getByRole('button', { name: '🏆 شوف الفايز' }),
+  ).toBeVisible();
+  await expect(row('هدية خاصة من الإدارة')).toContainText('2 فايزين');
+  await expect(page.getByRole('heading', { name: 'سحوباتي' })).toBeVisible();
+  await expect(page.getByText('🏆 كسبت')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '30-prizes');
+  await expectAccessible(page);
+});
+
+test('not enough points: the button says how many are missing', async ({ page }) => {
+  await open(page, '/#/rewards', (s) => {
+    s.member.points = 3;
+  });
+  await expect(page.getByRole('button', { name: 'باقي 2 نقطة' })).toBeDisabled();
+});
+
+test('joining asks first, deducts, then opens that draw', async ({ page }, info) => {
+  const state = await open(page, '/#/rewards');
+  await page.getByRole('button', { name: 'انضم للسحب' }).click();
+  const sheet = page.getByRole('dialog', { name: 'تنضم للسحب على «قسيمة خصم 100 جنيه»؟' });
+  await expect(sheet).toContainText('هيتخصم');
+  await expect(sheet).toContainText('5');
+  await expect(sheet).toContainText('(معاك 12)');
+  await snap(page, info, '31-join-confirm', false);
+  await sheet.getByRole('button', { name: 'انضم', exact: true }).click();
+  await expect(page.getByText('انضميت للسحب ✓ بالتوفيق!')).toBeVisible();
+  await expect(page).toHaveURL(/#\/rewards\/draw\/aaaaaaaa-0000-4000-8000-000000000001$/);
+  await expect(page.getByText('✓ إنت منضم للسحب ده')).toBeVisible();
+  await expect(page.getByLabel('7 نقطة')).toBeVisible();
+  expect(state.calls.find((c) => c.fn === 'draw_join')?.args).toMatchObject({
+    p_phone: '01012345678',
+    p_reward_id: 'aaaaaaaa-0000-4000-8000-000000000001',
+  });
+});
+
+test('a live countdown in server time, with a pulsing chip', async ({ page }, info) => {
+  await page.clock.install();
+  await open(page, '/#/rewards/draw/aaaaaaaa-0000-4000-8000-000000000002');
+  const timer = page.getByRole('timer', { name: 'الوقت الباقي على السحب' });
+  await expect(timer).toHaveText(/^(09:5\d|10:00)$/);
+  const before = await timer.textContent();
+  await page.clock.runFor(5_000);
+  await expect(timer).not.toHaveText(before ?? '');
+  await expect(page.getByRole('img', { name: 'عجلة السحب: 10 مشترك' })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '32-countdown');
+  await expectAccessible(page);
+});
+
+test('a fresh result spins to each winner once, then shows the results', async ({ page }, info) => {
+  await page.clock.install();
+  await open(page, `/#/rewards/draw/aaaaaaaa-0000-4000-8000-000000000003`, undefined, {
+    seen: false,
+  });
+  await expect(
+    page.getByRole('heading', { name: 'جاري السحب على «هدية خاصة من الإدارة»' }),
+  ).toBeVisible();
+  await expect(page.getByText('2 لفات = 2 فايزين')).toBeVisible();
+  await page.clock.runFor(600 + 5_700);
+  await expect(page.getByRole('listitem').filter({ hasText: 'منى علي' })).toBeVisible();
+  await snap(page, info, '33-reveal', false);
+  await page.clock.runFor(2_200 + 5_700);
+  await expect(page.getByRole('listitem').filter({ hasText: 'سعيد حسن' })).toBeVisible();
+  await page.clock.runFor(2_300);
+  await expect(page.getByRole('button', { name: '▶ شوف السحب تاني' })).toBeVisible();
+  expect(await page.evaluate((r) => localStorage.getItem(`fw_draw_seen_${r}`), DRAWN_ROUND)).toBe(
+    '1',
+  );
+
+  // Seen on this device: no automatic replay.
+  await page.reload();
+  await expect(page.getByRole('button', { name: '▶ شوف السحب تاني' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /جاري السحب/ })).toHaveCount(0);
+});
+
+test('reduced motion shows the result straight away', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, `/#/rewards/draw/aaaaaaaa-0000-4000-8000-000000000003`, undefined, {
+    seen: false,
+  });
+  await expect(page.getByRole('button', { name: '▶ شوف السحب تاني' })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'سعيد حسن' })).toBeVisible();
+});
+
+test('only the winner can download the prize: code, link and certificate', async ({
+  page,
+  context,
+}, info) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await open(page, `/#/rewards/draw/aaaaaaaa-0000-4000-8000-000000000003`);
+  const mine = page.getByRole('listitem').filter({ hasText: 'منى علي' });
+  const other = page.getByRole('listitem').filter({ hasText: 'سعيد حسن' });
+  await expect(mine).toContainText('(إنت!)');
+  await expect(other.getByRole('button')).toHaveCount(0);
+  await expect(page.getByText('010•••••222')).toBeVisible();
+  await expect(page.getByText(/النتيجة ظاهرة لحد/)).toBeVisible();
+  await snap(page, info, '34-results');
+  await expectAccessible(page);
+
+  await mine.getByRole('button', { name: '🎁 حمّل جايزتك' }).click();
+  const sheet = page.getByRole('dialog', { name: 'مبروك يا منى!' });
+  await expect(sheet.getByText('FW-7788')).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'افتح رابط الجايزة' })).toHaveAttribute(
+    'href',
+    'https://prize.example/claim',
+  );
+  await sheet.getByRole('button', { name: 'انسخ الكود' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('FW-7788');
+  await snap(page, info, '35-prize', false);
+  const download = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: '⬇ حمّل الجايزة كصورة' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('fed-wastafid-prize.png');
+  const path = `e2e-artifacts/${info.project.name}/36-certificate.png`;
+  await file.saveAs(path);
+  await info.attach('36-certificate', { path, contentType: 'image/png' });
+});
+
+test('visitors see the rewards and are asked to sign up to join', async ({ page }) => {
+  await mockApi(page);
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'CapacitorStorage.fw_contacts_consent_v1',
+      JSON.stringify({ value: 'accepted', at: Date.now() }),
+    );
+  });
+  await page.goto('/?admin=1#/rewards');
+  await page.getByRole('button', { name: 'انضم للسحب' }).first().click();
+  await expect(page.getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' })).toBeVisible();
+});

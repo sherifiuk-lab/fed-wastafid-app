@@ -26,8 +26,30 @@ export interface MockAd {
   expires_at: string | null;
 }
 
+export interface MockDraw {
+  reward_id: string;
+  title: string;
+  desc: string;
+  points: number;
+  sponsor: string;
+  winners_count: number;
+  min: number;
+  deduct: boolean;
+  round_id: string;
+  status: 'open' | 'counting' | 'drawn' | 'cancelled';
+  /** Minutes from "now" on the server side. */
+  drawAtMin: number | null;
+  drawnAtMin: number | null;
+  joined: number;
+  me_joined: boolean;
+  wheel: { n: string; k: string }[];
+  winners: { rank: number; name: string; phone_hint: string; k: string; me: boolean }[];
+}
+
 export interface MockState {
   member: MockMember;
+  draws: MockDraw[];
+  prize: { code: string; link: string };
   ads: MockAd[];
   rewards: { id: string; title: string; points: number }[];
   /** Numbers the admin already has. */
@@ -53,6 +75,81 @@ export function defaultState(): MockState {
       governorate: 'الجيزة',
     },
     failedLogins: 0,
+    draws: [
+      {
+        reward_id: 'aaaaaaaa-0000-4000-8000-000000000001',
+        title: 'قسيمة خصم 100 جنيه',
+        desc: 'خصم فوري على عروض مجتمع فيد واستفيد',
+        points: 5,
+        sponsor: 'متجر النور',
+        winners_count: 1,
+        min: 10,
+        deduct: true,
+        round_id: 'bbbbbbbb-0000-4000-8000-000000000001',
+        status: 'open',
+        drawAtMin: null,
+        drawnAtMin: null,
+        joined: 4,
+        me_joined: false,
+        wheel: [
+          { n: 'أحمد سمير', k: 'a1' },
+          { n: 'دينا', k: 'a2' },
+          { n: 'كريم السيد', k: 'a3' },
+          { n: 'هالة', k: 'a4' },
+        ],
+        winners: [],
+      },
+      {
+        reward_id: 'aaaaaaaa-0000-4000-8000-000000000002',
+        title: 'باقة عروض VIP شهرية',
+        desc: 'أولوية الحصول على أقوى الخصومات الحصرية',
+        points: 15,
+        sponsor: '',
+        winners_count: 1,
+        min: 10,
+        deduct: true,
+        round_id: 'bbbbbbbb-0000-4000-8000-000000000002',
+        status: 'counting',
+        drawAtMin: 10,
+        drawnAtMin: null,
+        joined: 10,
+        me_joined: true,
+        wheel: Array.from({ length: 10 }, (_, i) => ({
+          n: `مشترك ${String(i + 1)}`,
+          k: `v${String(i)}`,
+        })),
+        winners: [],
+      },
+      {
+        reward_id: 'aaaaaaaa-0000-4000-8000-000000000003',
+        title: 'هدية خاصة من الإدارة',
+        desc: 'هدية مجانية تصلك عند جمع 20 نقطة',
+        points: 20,
+        sponsor: 'فيد واستفيد',
+        winners_count: 2,
+        min: 6,
+        deduct: true,
+        round_id: 'bbbbbbbb-0000-4000-8000-000000000003',
+        status: 'drawn',
+        drawAtMin: -2,
+        drawnAtMin: -2,
+        joined: 6,
+        me_joined: true,
+        wheel: [
+          { n: 'منى علي', k: 'w1' },
+          { n: 'سعيد حسن', k: 'w2' },
+          { n: 'نور', k: 'w3' },
+          { n: 'كريم عبد', k: 'w4' },
+          { n: 'ليلى', k: 'w5' },
+          { n: 'عمر', k: 'w6' },
+        ],
+        winners: [
+          { rank: 1, name: 'منى علي', phone_hint: '010•••••678', k: 'w1', me: true },
+          { rank: 2, name: 'سعيد حسن', phone_hint: '010•••••222', k: 'w2', me: false },
+        ],
+      },
+    ],
+    prize: { code: 'FW-7788', link: 'https://prize.example/claim' },
     ads: [
       {
         id: '11111111-1111-4111-8111-111111111111',
@@ -225,6 +322,77 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         state.member.points += added;
         return json(route, { added, earned: added, points: state.member.points, known });
       }
+      case 'draws_overview': {
+        const now = Date.now();
+        const at = (min: number | null) =>
+          min === null ? null : new Date(now + min * 60_000).toISOString();
+        return json(route, {
+          now: new Date(now).toISOString(),
+          points: authed ? state.member.points : null,
+          items: state.draws.map(({ drawAtMin, drawnAtMin, ...d }) => ({
+            ...d,
+            me_joined: authed && d.me_joined,
+            winners: d.winners.map((w) => ({ ...w, me: authed && w.me })),
+            draw_at: at(drawAtMin),
+            drawn_at: at(drawnAtMin),
+            results_until: drawnAtMin === null ? null : at(drawnAtMin + 3 * 24 * 60),
+          })),
+        });
+      }
+      case 'draw_join': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const d = state.draws.find((x) => x.reward_id === args.p_reward_id);
+        if (!d) return pgError(route, 'الجايزة دي مش موجودة');
+        if (state.member.points < d.points) {
+          return pgError(
+            route,
+            `نقاطك مش كفاية: محتاج ${String(d.points)} نقطة ومعاك ${String(state.member.points)}`,
+          );
+        }
+        if (d.deduct) state.member.points -= d.points;
+        d.me_joined = true;
+        d.joined += 1;
+        d.wheel = [...d.wheel, { n: 'منى علي', k: 'me' }];
+        const { drawAtMin, drawnAtMin, ...rest } = d;
+        return json(route, {
+          ok: true,
+          points: state.member.points,
+          item: { ...rest, draw_at: drawAtMin, drawn_at: drawnAtMin, results_until: null },
+        });
+      }
+      case 'my_prize': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const d = state.draws.find((x) => x.round_id === args.p_round_id);
+        const w = d?.winners.find((x) => x.me);
+        if (!d || !w) return pgError(route, 'الجايزة دي للفايز بس');
+        return json(route, {
+          title: d.title,
+          sponsor: d.sponsor,
+          rank: w.rank,
+          name: state.member.name,
+          phone: state.member.phone,
+          code: state.prize.code,
+          link: state.prize.link,
+          drawn_at: new Date().toISOString(),
+          round_id: d.round_id,
+        });
+      }
+      case 'my_draws':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(
+          route,
+          state.draws
+            .filter((d) => d.me_joined)
+            .map((d) => ({
+              round_id: d.round_id,
+              title: d.title,
+              status: d.status,
+              joined_at: new Date(Date.now() - 86_400_000).toISOString(),
+              drawn_at: null,
+              points_paid: d.deduct ? d.points : 0,
+              won: d.winners.some((w) => w.me),
+            })),
+        );
       case 'track_open':
         return json(route, { counted: true, awarded: 1 });
       case 'logout_session':
