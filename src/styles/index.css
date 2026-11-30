@@ -21,6 +21,10 @@
   --color-gold-ink: var(--fw-gold-ink);
   --color-gold-soft: var(--fw-gold-soft);
   --color-wa: var(--fw-wa);
+  /* Text on WhatsApp green: white fails WCAG AA on #1DAA5A, near-black passes (~7:1). */
+  --color-on-wa: #0f0f0f;
+  /* Positive status text (e.g. "registered"), readable on chip backgrounds. */
+  --color-ok: var(--fw-ok);
   --color-wa-bright: #25d366;
   --color-danger: var(--fw-danger);
   --color-live: #ff0033;
@@ -67,6 +71,7 @@
   --fw-gold-ink: #6b4a00;
   --fw-gold-soft: #fff3cc;
   --fw-wa: #1daa5a;
+  --fw-ok: #075e54;
   --fw-danger: #cc0000;
 }
 
@@ -86,6 +91,7 @@
     --fw-gold-ink: #ffd666;
     --fw-gold-soft: #3a2c00;
     --fw-wa: #25d366;
+    --fw-ok: #25d366;
     --fw-danger: #ff4e45;
   }
 }
@@ -112,5 +118,26 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+@layer components {
+  .fw-fade-in {
+    animation: fw-fade-in 160ms ease-out;
+  }
+  .fw-sheet-in {
+    animation: fw-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes fw-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fw-sheet-in {
+  from {
+    transform: translateY(100%);
   }
 }

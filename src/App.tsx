@@ -1,45 +1,58 @@
-import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { createHashRouter, RouterProvider } from 'react-router';
+import { accountStatus } from '@/api/account';
+import { createQueryClient } from '@/app/queryClient';
+import { AppShell } from '@/features/shell/AppShell';
+import { TreePage } from '@/features/profile/TreePage';
+import { PlaceholderPage } from '@/pages/PlaceholderPage';
+import { useSession } from '@/state/session';
 
-const TABS = ['home', 'tree', 'rewards', 'notifications'] as const;
-type Tab = (typeof TABS)[number];
+// Hash routing keeps the shared-link query string (?r=…&ad=…) on the base URL untouched,
+// and works on GitHub Pages and inside Capacitor without server rewrites.
+const router = createHashRouter([
+  {
+    element: <AppShell />,
+    children: [
+      { index: true, element: <PlaceholderPage /> },
+      { path: 'tree', element: <TreePage /> },
+      { path: 'rewards', element: <PlaceholderPage /> },
+      { path: 'notifications', element: <PlaceholderPage /> },
+      { path: '*', element: <PlaceholderPage /> },
+    ],
+  },
+]);
 
-// Phase 0 shell: header + tab bar only, to validate tokens, RTL and the build.
+/** First launch without a session: ask to sign up, or to log in / secure an old account. */
+async function promptForAccount() {
+  const { account, legacyPhone, launch, openAuth } = useSession.getState();
+  if (account || launch.adminRequested || launch.adId) return;
+  if (!legacyPhone) {
+    openAuth({ mode: 'signup' });
+    return;
+  }
+  let mode: 'signup' | 'login' | 'secure' = 'login';
+  try {
+    const status = await accountStatus(legacyPhone);
+    mode = !status.exists ? 'signup' : status.hasPin ? 'login' : 'secure';
+  } catch {
+    // offline: default to login
+  }
+  openAuth({ mode, phone: legacyPhone });
+}
+
 export function App() {
-  const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('home');
+  const [queryClient] = useState(createQueryClient);
+  const ready = useSession((s) => s.ready);
 
+  useEffect(() => {
+    void useSession.getState().hydrate(window.location.search).then(promptForAccount);
+  }, []);
+
+  if (!ready) return null;
   return (
-    <div className="min-h-dvh bg-surface text-ink">
-      <header className="sticky top-0 z-10 bg-brand pt-[env(safe-area-inset-top)] text-white">
-        <div className="flex h-14 items-center gap-2 ps-4 pe-4">
-          <h1 className="text-lg font-bold">
-            {t('app.name')}{' '}
-            <span aria-label={t('app.verified')} role="img">
-              ✓
-            </span>
-          </h1>
-        </div>
-        <nav aria-label={t('tabs.label')} className="flex">
-          {TABS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              aria-current={tab === key ? 'page' : undefined}
-              onClick={() => {
-                setTab(key);
-              }}
-              className="min-h-tap flex-1 border-b-[3px] border-transparent text-sm font-semibold text-white/75 aria-[current=page]:border-white aria-[current=page]:text-white"
-            >
-              {t(`tabs.${key}`)}
-            </button>
-          ))}
-        </nav>
-      </header>
-      <main className="ps-4 pe-4 pt-6 pb-[env(safe-area-inset-bottom)]">
-        <h2 className="text-xl font-bold">{t('placeholder.title')}</h2>
-        <p className="mt-2 text-base text-sub">{t('placeholder.body')}</p>
-      </main>
-    </div>
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   );
 }

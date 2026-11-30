@@ -5,6 +5,7 @@ dist-ssr/
 .env
 .env.*
 !.env.example
+!.env.e2e
 *.tsbuildinfo
 coverage/
 playwright-report/
@@ -23,3 +24,5 @@ supabase/.env
 .vscode/*
 !.vscode/extensions.json
 .idea/
+dist-e2e/
+e2e-artifacts/

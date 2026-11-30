@@ -6,7 +6,20 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', 'legacy', 'android', 'ios', 'supabase', 'src/types/database.ts'] },
+  {
+    ignores: [
+      'dist',
+      'dist-e2e',
+      'e2e-artifacts',
+      'test-results',
+      'playwright-report',
+      'legacy',
+      'android',
+      'ios',
+      'supabase',
+      'src/types/database.ts',
+    ],
+  },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, ...tseslint.configs.strictTypeChecked],
@@ -25,6 +38,7 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
     },
   },
   {
