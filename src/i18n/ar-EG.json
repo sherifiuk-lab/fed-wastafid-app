@@ -587,5 +587,22 @@
       "delivered": "اتسلم",
       "points": "{{count}} نقطة"
     }
+  },
+  "notifications": {
+    "title": "الإشعارات",
+    "unreadTab": "الإشعارات ({{count}} جديد)",
+    "empty": "لسه مفيش إشعارات. أول ما حد يفتح رابطك أو يبدأ سحب انضميت له هتلاقيه هنا.",
+    "signedOut": "ادخل علشان تشوف إشعاراتك",
+    "markAll": "علّم الكل مقروء",
+    "unread": "جديد",
+    "kind": {
+      "points": "نقاط",
+      "draw_join": "انضمام لسحب",
+      "draw_countdown": "عد تنازلي",
+      "draw_win": "فوز",
+      "draw_result": "نتيجة سحب",
+      "draw_refund": "استرجاع نقاط",
+      "system": "من الإدارة"
+    }
   }
 }

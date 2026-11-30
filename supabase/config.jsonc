@@ -465,6 +465,13 @@
     // },
   },
 
+  // push-dispatch is called by pg_cron (dispatch_push) with a shared secret header, not a user JWT.
+  "functions": {
+    "push-dispatch": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

@@ -65,6 +65,8 @@ jobs:
         run: npx supabase db reset
       - name: pgTAP tests
         run: npx supabase test db
+      - name: Type-check Edge Functions (Deno)
+        run: npx -y deno@2.9.6 check supabase/functions/push-dispatch/index.ts
       - name: Generated types are up to date
         run: |
           npm run db:types

@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { logoutSession } from '@/api/account';
+import { stopPush } from '@/features/notifications/push';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast } from '@/components/ui/toast';
@@ -16,6 +17,7 @@ export function LogoutSheet({ open, onClose }: { open: boolean; onClose: () => v
   const logout = async () => {
     setBusy(true);
     // Sign out locally even if the server call fails (offline): the token is forgotten either way.
+    await stopPush();
     await logoutSession().catch(() => undefined);
     signOut();
     queryClient.clear();

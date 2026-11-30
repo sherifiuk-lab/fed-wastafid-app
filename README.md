@@ -42,3 +42,27 @@ npm run dev
 
 Colors, radii, type scale and the system font stack from HANDOFF §9 are defined in
 `src/styles/index.css` (`@theme`). Use logical utilities (`ms-`, `me-`, `ps-`, `pe-`) for RTL.
+
+## Notifications and push
+
+Member notifications live in `user_notifications` and are written by database triggers (link-open
+and sign-up points, draw join, countdown start, win/result, refunds). The app shows them in
+«الإشعارات» with an unread badge.
+
+Push (Android/iOS app, FCM HTTP v1) is sent only for the countdown start and wins. `pg_cron`
+runs `dispatch_push()` every minute, which calls the `push-dispatch` Edge Function. It stays a
+no-op until a project owner configures it once (values never go in the repo):
+
+```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'fw_project_url');
+select vault.create_secret('<long random string>', 'fw_push_dispatch_secret');
+```
+
+```bash
+npx supabase secrets set PUSH_DISPATCH_SECRET=<same long random string>
+npx supabase secrets set FCM_SERVICE_ACCOUNT="$(cat firebase-service-account.json)"
+npx supabase functions deploy push-dispatch --no-verify-jwt
+```
+
+The Firebase service account comes from the Firebase console (Project settings → Service
+accounts). Web push for the PWA comes with the publishing phase.

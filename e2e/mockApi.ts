@@ -46,8 +46,19 @@ export interface MockDraw {
   winners: { rank: number; name: string; phone_hint: string; k: string; me: boolean }[];
 }
 
+export interface MockNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown>;
+  minutesAgo: number;
+  read: boolean;
+}
+
 export interface MockState {
   member: MockMember;
+  notifications: MockNotification[];
   draws: MockDraw[];
   prize: { code: string; link: string };
   ads: MockAd[];
@@ -75,6 +86,35 @@ export function defaultState(): MockState {
       governorate: 'الجيزة',
     },
     failedLogins: 0,
+    notifications: [
+      {
+        id: 'n-win',
+        kind: 'draw_win',
+        title: '🎉 مبروك! كسبت',
+        body: 'كسبت «هدية خاصة من الإدارة». افتح الجوايز ← السحب وحمّل جايزتك.',
+        data: { route: '/rewards/draw/aaaaaaaa-0000-4000-8000-000000000003' },
+        minutesAgo: 3,
+        read: false,
+      },
+      {
+        id: 'n-countdown',
+        kind: 'draw_countdown',
+        title: '⏳ بدأ العد التنازلي',
+        body: 'العدد اكتمل في سحب «باقة عروض VIP شهرية». السحب بعد 59 دقيقة، تابع العجلة!',
+        data: { route: '/rewards/draw/aaaaaaaa-0000-4000-8000-000000000002' },
+        minutesAgo: 40,
+        read: false,
+      },
+      {
+        id: 'n-points',
+        kind: 'points',
+        title: 'كسبت +1 نقطة',
+        body: 'حد فتح الرابط اللي بعته لشجرتك.',
+        data: { route: '/' },
+        minutesAgo: 60 * 26,
+        read: true,
+      },
+    ],
     draws: [
       {
         reward_id: 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -393,6 +433,23 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
               won: d.winners.some((w) => w.me),
             })),
         );
+      case 'my_notifications':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(route, {
+          unread: state.notifications.filter((n) => !n.read).length,
+          items: state.notifications.map(({ minutesAgo, ...n }) => ({
+            ...n,
+            created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+          })),
+        });
+      case 'mark_notifications_read': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const before = state.notifications.filter((n) => !n.read).length;
+        state.notifications.forEach((n) => {
+          n.read = true;
+        });
+        return json(route, before);
+      }
       case 'track_open':
         return json(route, { counted: true, awarded: 1 });
       case 'logout_session':

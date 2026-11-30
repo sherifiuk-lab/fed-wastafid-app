@@ -8,6 +8,7 @@ import { useAdmin } from '@/state/admin';
 import { AppShell } from '@/features/shell/AppShell';
 import { TreePage } from '@/features/profile/TreePage';
 import { HomePage } from '@/features/home/HomePage';
+import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { useSendState } from '@/features/home/sendState';
 import { PlaceholderPage } from '@/pages/PlaceholderPage';
 import { useTree } from '@/state/tree';
@@ -37,7 +38,7 @@ const router = createHashRouter([
       { path: 'rewards', lazy: rewardsRoute('prizes') },
       { path: 'rewards/draw', lazy: rewardsRoute('draw') },
       { path: 'rewards/draw/:rewardId', lazy: rewardsRoute('draw') },
-      { path: 'notifications', element: <PlaceholderPage /> },
+      { path: 'notifications', element: <NotificationsPage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],
   },

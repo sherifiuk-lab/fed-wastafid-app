@@ -223,8 +223,9 @@ export type Database = {
           sponsor_name: string;
           status: string;
           winners_count: number;
+          _draw_route: Json | null;
         };
-        ComputedFields: never;
+        ComputedFields: '_draw_route';
         Insert: {
           created_at?: string;
           deduct_points?: boolean;
@@ -379,6 +380,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      push_tokens: {
+        Row: {
+          created_at: string;
+          last_seen: string;
+          phone: string;
+          platform: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          last_seen?: string;
+          phone: string;
+          platform: string;
+          token: string;
+        };
+        Update: {
+          created_at?: string;
+          last_seen?: string;
+          phone?: string;
+          platform?: string;
+          token?: string;
+        };
+        Relationships: [];
+      };
       referral_signups: {
         Row: {
           awarded: number;
@@ -487,6 +513,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      user_notifications: {
+        Row: {
+          body: string;
+          created_at: string;
+          data: NonNullable<Json>;
+          id: string;
+          kind: string;
+          phone: string;
+          push: boolean;
+          pushed_at: string | null;
+          read_at: string | null;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body?: string;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          kind: string;
+          phone: string;
+          push?: boolean;
+          pushed_at?: string | null;
+          read_at?: string | null;
+          title: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          id?: string;
+          kind?: string;
+          phone?: string;
+          push?: boolean;
+          pushed_at?: string | null;
+          read_at?: string | null;
+          title?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -505,6 +571,15 @@ export type Database = {
         Returns: Json;
       };
       _draw_results_for: { Args: Record<PropertyKey, never>; Returns: string };
+      _draw_route: {
+        Args: {
+          p_round: Omit<
+            Database['public']['Tables']['draw_rounds']['Row'],
+            Database['public']['Tables']['draw_rounds']['ComputedFields']
+          >;
+        };
+        Returns: Json;
+      };
       _ensure_round: {
         Args: { p_reward_id: string };
         Returns: {
@@ -530,6 +605,17 @@ export type Database = {
       };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
       _new_session: { Args: { p_phone: string }; Returns: string };
+      _notify: {
+        Args: {
+          p_body: string;
+          p_data?: Json;
+          p_kind: string;
+          p_phone: string;
+          p_push?: boolean;
+          p_title: string;
+        };
+        Returns: undefined;
+      };
       _points_today: { Args: { p_phone: string }; Returns: number };
       _require_me: { Args: { p_phone: string }; Returns: undefined };
       _run_draw: { Args: { p_round_id: string }; Returns: undefined };
@@ -555,6 +641,7 @@ export type Database = {
       claim_pin: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       claim_reward: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       claim_reward__impl: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
+      dispatch_push: { Args: Record<PropertyKey, never>; Returns: boolean };
       draw_join: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       draws_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       get_my_points: { Args: { p_phone: string }; Returns: number };
@@ -562,6 +649,7 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       logout_session: { Args: Record<PropertyKey, never>; Returns: undefined };
+      mark_notifications_read: { Args: { p_ids?: string[]; p_phone: string }; Returns: number };
       my_claims: {
         Args: { p_phone: string };
         Returns: {
@@ -584,6 +672,7 @@ export type Database = {
       };
       my_contacts_sent: { Args: { p_phone: string }; Returns: Json };
       my_draws: { Args: { p_phone: string }; Returns: Json };
+      my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
       my_prize: { Args: { p_round_id: string }; Returns: Json };
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
@@ -597,6 +686,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      register_push_token: {
+        Args: { p_phone: string; p_platform: string; p_token: string };
+        Returns: undefined;
+      };
       register_user: {
         Args: { p_invited_by?: string; p_name: string; p_phone: string };
         Returns: number;
@@ -607,6 +700,7 @@ export type Database = {
         Args: { p_ad_id: string; p_device: string; p_ref_phone: string };
         Returns: Json;
       };
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_my_profile: {
         Args: { p_governorate: string; p_name: string; p_phone: string };
         Returns: Json;

@@ -9,8 +9,10 @@ select plan(29);
 select tables_are('public', array[
   'admins', 'members', 'member_sessions', 'contacts', 'ads', 'ad_opens', 'referral_signups',
   'rewards', 'reward_secrets', 'draw_rounds', 'draw_entries', 'draw_winners', 'claims',
-  'admin_notifications', 'settings'
-], 'public tables match HANDOFF §6.1');
+  'admin_notifications', 'settings',
+  -- phase 6
+  'user_notifications', 'push_tokens'
+], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
   (select count(*)::int from pg_class
@@ -56,7 +58,11 @@ select functions_are('public', array[
   '_members_registered_at', '_draw_countdown', '_draw_results_for',
   'get_my_points__impl', 'add_members__impl', 'claim_reward__impl', 'my_claims__impl',
   -- phase 4: scheduled draws
-  'run_due_draws'
+  'run_due_draws',
+  -- phase 6: notifications
+  '_notify', '_draw_route', '_notify_open_points', '_notify_signup_points', '_notify_draw_entry',
+  '_notify_draw_status', 'dispatch_push', 'my_notifications', 'mark_notifications_read',
+  'register_push_token', 'unregister_push_token'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -84,8 +90,10 @@ select is(
   array[
     '_require_me', 'account_status', 'add_members', 'change_pin', 'check_phones', 'claim_pin',
     'claim_reward', 'draw_join', 'draws_overview', 'get_my_points', 'is_admin', 'login_account',
-    'logout_session', 'my_claims', 'my_contacts_sent', 'my_draws', 'my_prize', 'my_share_stats',
-    'my_tree', 'register_account', 'set_my_avatar', 'track_open', 'update_my_profile'
+    'logout_session', 'mark_notifications_read', 'my_claims', 'my_contacts_sent', 'my_draws',
+    'my_notifications', 'my_prize', 'my_share_stats', 'my_tree', 'register_account',
+    'register_push_token', 'set_my_avatar', 'track_open', 'unregister_push_token',
+    'update_my_profile'
   ],
   'anon can execute exactly the public + member RPCs');
 

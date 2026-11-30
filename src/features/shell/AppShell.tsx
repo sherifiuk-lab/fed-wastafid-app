@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router';
+import { useEffect } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Toaster } from '@/components/ui/Toaster';
@@ -6,6 +7,8 @@ import { AuthSheet } from '@/features/auth/AuthSheet';
 import { usePoints } from '@/features/account/queries';
 import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
+import { useNotifications } from '@/features/notifications/queries';
+import { startPush } from '@/features/notifications/push';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { formatCount } from '@/lib/format';
 import { useAdmin } from '@/state/admin';
@@ -49,6 +52,13 @@ export function AppShell() {
   const openAuth = useSession((s) => s.openAuth);
   const isAdmin = useAdmin((s) => s.status === 'admin');
   const tabs = isAdmin ? [...TABS, { to: '/admin', key: 'admin' } as const] : TABS;
+  const unread = useNotifications().data?.unread ?? 0;
+  const navigate = useNavigate();
+  const phone = account?.phone;
+  // Native push: register this device for the signed-in member.
+  useEffect(() => {
+    if (phone) void startPush(phone, (route) => void navigate(route));
+  }, [phone, navigate]);
 
   return (
     <div className="min-h-dvh bg-surface text-ink">
@@ -76,7 +86,19 @@ export function AppShell() {
               end={tab.to === '/'}
               className={({ isActive }) => `${tabClass} ${isActive ? activeTab : inactiveTab}`}
             >
-              {t(`tabs.${tab.key}`)}
+              {tab.key === 'notifications' && unread > 0 ? (
+                <>
+                  <span className="sr-only">{t('notifications.unreadTab', { count: unread })}</span>
+                  <span aria-hidden className="inline-flex items-center gap-1">
+                    {t('tabs.notifications')}
+                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-xs font-bold text-brand tabular-nums">
+                      {unread > 99 ? '99+' : unread}
+                    </span>
+                  </span>
+                </>
+              ) : (
+                t(`tabs.${tab.key}`)
+              )}
             </NavLink>
           ))}
         </nav>
