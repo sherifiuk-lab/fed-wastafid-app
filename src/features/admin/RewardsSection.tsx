@@ -1,0 +1,359 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  deleteReward,
+  drawAction,
+  getAdminDraws,
+  listRewardsAdmin,
+  saveReward,
+  type AdminDraw,
+  type RewardRow,
+} from '@/api/admin';
+import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/Field';
+import { Sheet } from '@/components/ui/Sheet';
+import { formatDateTime } from '@/features/rewards/format';
+import { useServerNow } from '@/features/rewards/queries';
+import { digitsOnly } from '@/lib/phone';
+import { formatClock } from '@/lib/wheel';
+import { ConfirmSheet } from './ConfirmSheet';
+import { useAdminMutation } from './useAdminMutation';
+
+interface RewardDraft {
+  title: string;
+  description: string;
+  points: string;
+  min: string;
+  winners: string;
+  sponsor: string;
+  deduct: boolean;
+  codes: string;
+  link: string;
+}
+
+const clampInt = (v: string, min: number, max: number, fallback: number) => {
+  const n = Number.parseInt(digitsOnly(v), 10);
+  return Number.isNaN(n) ? fallback : Math.max(min, Math.min(max, n));
+};
+
+function RewardForm({
+  reward,
+  draw,
+  nextSort,
+  onDone,
+}: {
+  reward: RewardRow | null;
+  draw: AdminDraw | undefined;
+  nextSort: number;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation();
+  const [d, setD] = useState<RewardDraft>({
+    title: reward?.title ?? '',
+    description: reward?.description ?? '',
+    points: String(reward?.points ?? 10),
+    min: String(reward?.min_participants ?? 10),
+    winners: String(reward?.winners_count ?? 1),
+    sponsor: reward?.sponsor_name ?? '',
+    deduct: reward?.deduct_points ?? true,
+    codes: draw?.codes ?? '',
+    link: draw?.link ?? '',
+  });
+  const [error, setError] = useState<string | undefined>();
+  const set = (patch: Partial<RewardDraft>) => {
+    setD((x) => ({ ...x, ...patch }));
+    setError(undefined);
+  };
+  const save = useAdminMutation(
+    () =>
+      saveReward(
+        reward?.id ?? null,
+        {
+          title: d.title.trim(),
+          description: d.description.trim(),
+          points: clampInt(d.points, 1, 1_000_000, 10),
+          min_participants: clampInt(d.min, 1, 100_000, 10),
+          winners_count: clampInt(d.winners, 1, 100, 1),
+          sponsor_name: d.sponsor.trim().slice(0, 60),
+          deduct_points: d.deduct,
+        },
+        { codes: d.codes.trim(), link: d.link.trim() },
+        nextSort,
+      ),
+    t('admin.rewards.saved'),
+  );
+
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-3 pb-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!d.title.trim()) {
+          setError(t('auth.validation.name'));
+          return;
+        }
+        save.mutate(undefined, { onSuccess: onDone });
+      }}
+    >
+      <TextField
+        label={t('admin.rewards.title')}
+        value={d.title}
+        error={error}
+        onChange={(e) => set({ title: e.target.value })}
+      />
+      <TextField
+        label={t('admin.rewards.description')}
+        value={d.description}
+        onChange={(e) => set({ description: e.target.value })}
+      />
+      <div className="grid grid-cols-3 gap-2">
+        <TextField
+          label={t('admin.rewards.points')}
+          inputMode="numeric"
+          value={d.points}
+          onChange={(e) => set({ points: e.target.value })}
+        />
+        <TextField
+          label={t('admin.rewards.min')}
+          inputMode="numeric"
+          value={d.min}
+          onChange={(e) => set({ min: e.target.value })}
+        />
+        <TextField
+          label={t('admin.rewards.winners')}
+          inputMode="numeric"
+          value={d.winners}
+          onChange={(e) => set({ winners: e.target.value })}
+        />
+      </div>
+      <TextField
+        label={t('admin.rewards.sponsor')}
+        maxLength={60}
+        value={d.sponsor}
+        onChange={(e) => set({ sponsor: e.target.value })}
+      />
+      <label className="flex min-h-tap cursor-pointer items-center gap-2 text-sm font-semibold">
+        <input
+          type="checkbox"
+          checked={d.deduct}
+          onChange={(e) => set({ deduct: e.target.checked })}
+          className="size-5 accent-ink"
+        />
+        {t('admin.rewards.deduct')}
+      </label>
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-sub">{t('admin.rewards.codes')}</span>
+        <textarea
+          rows={3}
+          dir="ltr"
+          value={d.codes}
+          onChange={(e) => set({ codes: e.target.value })}
+          className="w-full rounded-chip border border-line bg-surface p-3 font-mono text-base outline-none focus:border-ink"
+        />
+      </label>
+      <TextField
+        label={t('admin.rewards.link')}
+        dir="ltr"
+        type="url"
+        value={d.link}
+        onChange={(e) => set({ link: e.target.value })}
+      />
+      <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
+        {save.isPending ? t('common.saving') : t('admin.rewards.save')}
+      </Button>
+    </form>
+  );
+}
+
+function DrawBlock({
+  draw,
+  now,
+  onAction,
+}: {
+  draw: AdminDraw;
+  now: number;
+  onAction: (a: 'draw_now' | 'new_round') => void;
+}) {
+  const { t } = useTranslation();
+  const [showEntries, setShowEntries] = useState(false);
+  const status =
+    draw.status === 'open'
+      ? t('admin.rewards.status.open', { joined: draw.joined, min: draw.min })
+      : draw.status === 'counting'
+        ? t('admin.rewards.status.counting', {
+            joined: draw.joined,
+            clock: formatClock(Date.parse(draw.draw_at ?? '') - now),
+          })
+        : draw.status === 'drawn'
+          ? t('admin.rewards.status.drawn', {
+              date: draw.drawn_at ? formatDateTime(draw.drawn_at) : '',
+            })
+          : t('admin.rewards.status.cancelled');
+  return (
+    <div className="mt-2 flex flex-col gap-1.5 border-s-2 border-line ps-3 text-sm">
+      <p className="font-semibold">🎡 {status}</p>
+      {draw.winners_full.map((w) => (
+        <p key={w.rank} className="text-xs">
+          {t('admin.rewards.winner', { rank: w.rank, name: w.name })} <bdi dir="ltr">{w.phone}</bdi>
+          {w.code ? ` • ${t('admin.rewards.code', { code: w.code })}` : ''} •{' '}
+          <span className={w.claimed ? 'text-ok' : 'text-sub'}>
+            {w.claimed ? t('admin.rewards.claimed') : t('admin.rewards.notClaimed')}
+          </span>
+        </p>
+      ))}
+      <div className="flex flex-wrap gap-1.5">
+        {draw.status === 'open' || draw.status === 'counting' ? (
+          <Button onClick={() => onAction('draw_now')}>{t('admin.rewards.drawNow')}</Button>
+        ) : null}
+        <Button onClick={() => onAction('new_round')}>{t('admin.rewards.newRound')}</Button>
+        <Button aria-expanded={showEntries} onClick={() => setShowEntries((v) => !v)}>
+          {t('admin.rewards.entries', { count: draw.entries.length })}
+        </Button>
+      </div>
+      {showEntries ? (
+        <ol className="max-h-52 overflow-y-auto text-xs">
+          {draw.entries.map((e, i) => (
+            <li key={e.phone}>
+              {i + 1}. {e.name}{' '}
+              <bdi dir="ltr" className="text-sub">
+                {e.phone}
+              </bdi>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </div>
+  );
+}
+
+/** Rewards with their draw settings, secret codes and live round status (HANDOFF §5). */
+export function RewardsSection() {
+  const { t } = useTranslation();
+  const rewards = useQuery({ queryKey: ['admin', 'rewards'], queryFn: listRewardsAdmin });
+  const draws = useQuery({
+    queryKey: ['admin', 'draws'],
+    queryFn: getAdminDraws,
+    refetchInterval: 15_000,
+  });
+  const now = useServerNow(draws.data?.clockOffset ?? 0);
+  const [form, setForm] = useState<{ reward: RewardRow | null } | null>(null);
+  const [deleting, setDeleting] = useState<RewardRow | null>(null);
+  const [action, setAction] = useState<{
+    reward: RewardRow;
+    action: 'draw_now' | 'new_round';
+  } | null>(null);
+  const list = rewards.data ?? [];
+  const drawFor = (id: string) => draws.data?.items.find((d) => d.reward_id === id);
+
+  const remove = useAdminMutation((id: string) => deleteReward(id), t('admin.rewards.deleted'));
+  const act = useAdminMutation(
+    (v: { id: string; action: 'draw_now' | 'new_round' }) => drawAction(v.id, v.action),
+    (v) => (v.action === 'draw_now' ? t('admin.rewards.drawn') : t('admin.rewards.newRoundDone')),
+  );
+
+  return (
+    <div className="ps-4 pe-4 py-4">
+      <div className="mb-3 flex justify-end">
+        <Button variant="primary" onClick={() => setForm({ reward: null })}>
+          {t('admin.rewards.new')}
+        </Button>
+      </div>
+      {list.length ? (
+        <ul className="divide-y divide-line">
+          {list.map((r) => {
+            const draw = drawFor(r.id);
+            return (
+              <li key={r.id} className="py-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold">{r.title}</p>
+                    <p className="text-xs text-sub">
+                      {t('rewards.points', { count: r.points })} •{' '}
+                      {r.winners_count > 1
+                        ? t('rewards.winnersMany', { count: r.winners_count })
+                        : t('rewards.winnersOne')}{' '}
+                      • {t('admin.rewards.min')}: {r.min_participants}
+                      {r.sponsor_name ? ` • ${t('rewards.sponsor', { name: r.sponsor_name })}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-1.5">
+                    <Button onClick={() => setForm({ reward: r })}>
+                      {t('admin.rewards.edit')}
+                    </Button>
+                    <Button variant="danger" onClick={() => setDeleting(r)}>
+                      {t('admin.rewards.delete')}
+                    </Button>
+                  </div>
+                </div>
+                {draw ? (
+                  <DrawBlock
+                    draw={draw}
+                    now={now}
+                    onAction={(a) => setAction({ reward: r, action: a })}
+                  />
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : rewards.isFetched ? (
+        <p className="py-8 text-center text-sm text-sub">{t('admin.rewards.empty')}</p>
+      ) : null}
+
+      <Sheet
+        open={form !== null}
+        onOpenChange={(o) => !o && setForm(null)}
+        title={form?.reward ? t('admin.rewards.edit') : t('admin.rewards.new')}
+      >
+        {form ? (
+          <RewardForm
+            key={form.reward?.id ?? 'new'}
+            reward={form.reward}
+            draw={form.reward ? drawFor(form.reward.id) : undefined}
+            nextSort={Math.max(0, ...list.map((r) => r.sort_order)) + 1}
+            onDone={() => setForm(null)}
+          />
+        ) : null}
+      </Sheet>
+      <ConfirmSheet
+        open={deleting !== null}
+        danger
+        title={t('admin.rewards.deleteTitle', { title: deleting?.title ?? '' })}
+        body={t('admin.rewards.deleteBody')}
+        confirmLabel={t('admin.rewards.delete')}
+        busy={remove.isPending}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) });
+        }}
+      />
+      <ConfirmSheet
+        open={action !== null}
+        title={
+          action?.action === 'draw_now'
+            ? t('admin.rewards.drawNowTitle')
+            : t('admin.rewards.newRoundTitle')
+        }
+        body={
+          action?.action === 'draw_now'
+            ? t('admin.rewards.drawNowBody')
+            : t('admin.rewards.newRoundBody')
+        }
+        confirmLabel={
+          action?.action === 'draw_now' ? t('admin.rewards.drawNow') : t('admin.rewards.newRound')
+        }
+        busy={act.isPending}
+        onClose={() => setAction(null)}
+        onConfirm={() => {
+          if (action)
+            act.mutate(
+              { id: action.reward.id, action: action.action },
+              { onSuccess: () => setAction(null) },
+            );
+        }}
+      />
+    </div>
+  );
+}

@@ -4,10 +4,18 @@ import { Button } from '@/components/ui/Button';
 import { Toaster } from '@/components/ui/Toaster';
 import { AuthSheet } from '@/features/auth/AuthSheet';
 import { usePoints } from '@/features/account/queries';
+import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { formatCount } from '@/lib/format';
+import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
+
+// Plain white text on the brand green (translucent white fails AA); the active tab gets the bar.
+const tabClass =
+  'flex min-h-tap flex-1 items-center justify-center border-b-[3px] text-sm text-white';
+const inactiveTab = 'border-transparent font-medium';
+const activeTab = 'border-white font-bold';
 
 const TABS = [
   { to: '/', key: 'home' },
@@ -39,6 +47,8 @@ export function AppShell() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
   const openAuth = useSession((s) => s.openAuth);
+  const isAdmin = useAdmin((s) => s.status === 'admin');
+  const tabs = isAdmin ? [...TABS, { to: '/admin', key: 'admin' } as const] : TABS;
 
   return (
     <div className="min-h-dvh bg-surface text-ink">
@@ -59,12 +69,12 @@ export function AppShell() {
           )}
         </div>
         <nav aria-label={t('tabs.label')} className="mx-auto flex max-w-2xl">
-          {TABS.map((tab) => (
+          {tabs.map((tab) => (
             <NavLink
               key={tab.key}
               to={tab.to}
               end={tab.to === '/'}
-              className="flex min-h-tap flex-1 items-center justify-center border-b-[3px] border-transparent text-sm font-semibold text-white/80 aria-[current=page]:border-white aria-[current=page]:text-white"
+              className={({ isActive }) => `${tabClass} ${isActive ? activeTab : inactiveTab}`}
             >
               {t(`tabs.${tab.key}`)}
             </NavLink>
@@ -76,6 +86,7 @@ export function AppShell() {
       </main>
       <AdLanding />
       <AuthSheet />
+      <AdminLoginSheet />
       <GovernorateGate />
       <Toaster />
     </div>

@@ -4,6 +4,7 @@ import { createHashRouter, RouterProvider } from 'react-router';
 import { createQueryClient } from '@/app/queryClient';
 import { promptForAccount } from '@/features/auth/promptForAccount';
 import { trackIncomingOpen } from '@/features/landing/trackIncomingOpen';
+import { useAdmin } from '@/state/admin';
 import { AppShell } from '@/features/shell/AppShell';
 import { TreePage } from '@/features/profile/TreePage';
 import { HomePage } from '@/features/home/HomePage';
@@ -17,6 +18,11 @@ const rewardsRoute = (tab: 'prizes' | 'draw') => async () => {
   return { element: <RewardsPage tab={tab} /> };
 };
 
+const adminRoute = async () => {
+  const { AdminPage } = await import('@/features/admin/AdminPage');
+  return { element: <AdminPage /> };
+};
+
 // Hash routing keeps the shared-link query string (?r=…&ad=…) on the base URL untouched,
 // and works on GitHub Pages and inside Capacitor without server rewrites.
 const router = createHashRouter([
@@ -26,6 +32,8 @@ const router = createHashRouter([
       { index: true, element: <HomePage /> },
       { path: 'tree', element: <TreePage /> },
       // Loaded on demand: the wheel, confetti and certificate code stay out of the first load.
+      { path: 'admin', lazy: adminRoute },
+      { path: 'admin/:section', lazy: adminRoute },
       { path: 'rewards', lazy: rewardsRoute('prizes') },
       { path: 'rewards/draw', lazy: rewardsRoute('draw') },
       { path: 'rewards/draw/:rewardId', lazy: rewardsRoute('draw') },
@@ -43,10 +51,18 @@ export function App() {
     void useSession
       .getState()
       .hydrate(window.location.search)
-      .then(() => {
+      .then(async () => {
         const { launch, account } = useSession.getState();
         void trackIncomingOpen(launch, account?.phone ?? null);
-        return promptForAccount();
+        // Restore an admin session first: admins on the admin pages are not asked to join as members.
+        await useAdmin.getState().check();
+        const admin = useAdmin.getState().status === 'admin';
+        if (launch.adminRequested && !admin) {
+          useAdmin.getState().openLogin();
+          return;
+        }
+        if (admin || window.location.hash.startsWith('#/admin')) return;
+        await promptForAccount();
       });
     void useSendState.getState().loadChoice();
   }, []);

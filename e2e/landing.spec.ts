@@ -86,11 +86,11 @@ test('a member opening their own link sees "continue" and is not counted', async
   expect(trackCalls(state)).toHaveLength(0);
 });
 
-test('?admin=1 does not push the member sign-up', async ({ page }) => {
+test('?admin=1 opens the admin sign-in, not the member sign-up', async ({ page }) => {
   await mockApi(page);
   await page.goto('/?admin=1');
-  await expect(page.getByRole('heading', { name: 'اعمل حسابك وابدأ تجمع نقاط' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'دخول الإدارة' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' })).toHaveCount(0);
 });
 
 test('forgot PIN uses the admin number from an old ?a= link', async ({ page }) => {

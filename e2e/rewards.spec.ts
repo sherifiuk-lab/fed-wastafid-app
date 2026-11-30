@@ -163,7 +163,11 @@ test('visitors see the rewards and are asked to sign up to join', async ({ page 
       JSON.stringify({ value: 'accepted', at: Date.now() }),
     );
   });
-  await page.goto('/?admin=1#/rewards');
+  await page.goto('/#/rewards');
+  await page
+    .getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' })
+    .getByRole('button', { name: 'اقفل' })
+    .click();
   await page.getByRole('button', { name: 'انضم للسحب' }).first().click();
   await expect(page.getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' })).toBeVisible();
 });

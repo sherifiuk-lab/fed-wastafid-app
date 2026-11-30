@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import {
+  adUrlProblem,
+  fromLocalInput,
+  normalizeAdUrl,
+  reorder,
+  toCsv,
+  toLocalInput,
+  weeksFromNow,
+} from './lib';
+
+describe('admin helpers', () => {
+  it('builds Excel-friendly CSV', () => {
+    expect(
+      toCsv([
+        ['الاسم', 'رقم'],
+        ['منى "م"', '010'],
+      ]),
+    ).toBe('﻿"الاسم","رقم"\n"منى ""م""","010"');
+  });
+
+  it('normalizes media links', () => {
+    expect(normalizeAdUrl('example.com/a.jpg')).toBe('https://example.com/a.jpg');
+    expect(normalizeAdUrl('http://cdn.x/v.mp4')).toBe('https://cdn.x/v.mp4');
+    expect(normalizeAdUrl('https://www.dropbox.com/s/abc/v.mp4?dl=0')).toBe(
+      'https://www.dropbox.com/s/abc/v.mp4?raw=1',
+    );
+    expect(normalizeAdUrl('https://drive.google.com/file/d/1AbC_d-9/view?usp=sharing')).toBe(
+      'https://drive.google.com/uc?export=view&id=1AbC_d-9',
+    );
+  });
+
+  it('rejects links that cannot play inline', () => {
+    expect(adUrlProblem('https://www.facebook.com/page/videos/1')).toBe('social');
+    expect(adUrlProblem('ftp://x')).toBe('badUrl');
+    expect(adUrlProblem('https://youtu.be/dQw4w9WgXcQ')).toBeNull();
+  });
+
+  it('handles expiry times', () => {
+    expect(weeksFromNow(2, Date.UTC(2026, 0, 1))).toBe('2026-01-15T00:00:00.000Z');
+    const iso = '2026-12-05T18:30:00.000Z';
+    expect(fromLocalInput(toLocalInput(iso))).toBe(iso);
+    expect(fromLocalInput('')).toBeNull();
+  });
+
+  it('reorders and renumbers', () => {
+    const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(reorder(list, 2, -1)).toEqual([
+      { id: 'a', sort_order: 1 },
+      { id: 'c', sort_order: 2 },
+      { id: 'b', sort_order: 3 },
+    ]);
+    expect(reorder(list, 0, -1)).toEqual([]);
+  });
+});
