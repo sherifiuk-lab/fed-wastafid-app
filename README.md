@@ -7,7 +7,7 @@ single-file app and its SQL history, kept **for reference only** (nothing is cop
 ## Stack
 
 TypeScript (strict) · React + Vite · Tailwind CSS v4 · i18next (Egyptian Arabic, RTL) ·
-Capacitor (Android/iOS, platforms added later) · Supabase (Postgres, RLS, RPC).
+Capacitor (Android/iOS) · vite-plugin-pwa · Supabase (Postgres, RLS, RPC, pg_cron, Edge Functions).
 
 ## Getting started
 
@@ -27,6 +27,8 @@ npm run dev
 | `npm run db:reset`                | Recreate the local DB from `supabase/migrations`     |
 | `npm run db:test`                 | Run pgTAP tests in `supabase/tests`                  |
 | `npm run db:types`                | Regenerate `src/types/database.ts` from the local DB |
+| `npm run e2e`                     | Playwright on 3 phone sizes + axe (mocked API)       |
+| `npm run cap:sync`                | Copy `dist/` and plugins into `android/` and `ios/`  |
 
 ## Database
 
@@ -65,4 +67,19 @@ npx supabase functions deploy push-dispatch --no-verify-jwt
 ```
 
 The Firebase service account comes from the Firebase console (Project settings → Service
-accounts). Web push for the PWA comes with the publishing phase.
+accounts). Native push stays off in the app until `VITE_NATIVE_PUSH=true` (see
+[`docs/RELEASE.md`](docs/RELEASE.md)); the web app shows every notification in-app.
+
+## Publishing
+
+- **Web (PWA):** `.github/workflows/pages.yml` builds with `.env.production` and deploys to
+  GitHub Pages on every push to `main`: <https://sherifiuk-lab.github.io/fed-wastafid-app/>.
+- **Old site:** `deploy/legacy-redirect/` replaces the old site's `index.html` and `sw.js` so
+  old links (`?r=`, `?ad=`, `?admin=1`) land on the new app with the member still signed in.
+- **Android:** CI builds a debug APK on every push (artifact `fed-wastafid-debug-apk`).
+- **iOS:** the Xcode project is in `ios/`; building needs a Mac with Xcode.
+- Icons and splash screens are generated from `assets/` with
+  `npx @capacitor/assets@4 generate --android --ios`.
+
+The full step-by-step release guide and the HANDOFF §12 checklist are in
+[`docs/RELEASE.md`](docs/RELEASE.md).

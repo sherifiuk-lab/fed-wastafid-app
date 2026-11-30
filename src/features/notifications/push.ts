@@ -8,10 +8,12 @@ let started = false;
 
 /**
  * Native app only (Android/iOS via FCM): asks permission once, saves the device token for this
- * member, and opens the right screen when a push is tapped. Web push comes with the PWA (phase 7).
+ * member, and opens the right screen when a push is tapped. Off until Firebase is configured
+ * (VITE_NATIVE_PUSH=true); members still get every notification in the Notifications tab.
  */
 export async function startPush(phone: string, navigate: (route: string) => void): Promise<void> {
-  if (!Capacitor.isNativePlatform() || started) return;
+  if (!Capacitor.isNativePlatform() || started || import.meta.env.VITE_NATIVE_PUSH !== 'true')
+    return;
   started = true;
   const platform = Capacitor.getPlatform() === 'ios' ? 'ios' : 'android';
 

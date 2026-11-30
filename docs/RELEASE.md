@@ -1,0 +1,129 @@
+# دليل النشر (المرحلة 7)
+
+الخطوات دي بتتعمل **مرة واحدة** من صاحب المشروع، بالترتيب. ولا خطوة فيهم محتاجة مفتاح
+`service_role` ولا باسورد قاعدة البيانات يتكتب في الكود أو يتبعت لحد.
+
+| | |
+|---|---|
+| الموقع الجديد | `https://sherifiuk-lab.github.io/fed-wastafid-app/` |
+| قاعدة البيانات دلوقتي | **fed-dev** (`slwjmnnbummyzrogsskq`) كنسخة تجريبية |
+| الإنتاج | `arpcorbyseqxuymmyvjg`: **ماتلمسوش** غير بقرار منفصل (آخر قسم) |
+| App ID | `com.fedwastafid.app` |
+
+---
+
+## 1. تطبيق الـ migrations على fed-dev
+
+الملفات التلاتة في `supabase/migrations/` لازم تتطبق **بالترتيب**:
+
+1. `20261130000000_baseline.sql`
+2. `20261201000000_draws_cron_realtime.sql`
+3. `20261202000000_user_notifications.sql`
+
+**الطريقة الأسهل (من غير أي أدوات):** افتح مشروع fed-dev في لوحة Supabase ← SQL Editor،
+والصق كل ملف لوحده وشغّله بالترتيب. كل الملفات بتتعاد من غير مشاكل لو اتشغلت مرتين.
+
+**أو بالـ CLI من جهازك:**
+
+```bash
+npx supabase login
+npx supabase link --project-ref slwjmnnbummyzrogsskq
+npx supabase db push
+```
+
+(الـ CLI هيطلب باسورد قاعدة البيانات على جهازك بس. ماتبعتهوش لحد.)
+
+بعدها من لوحة Supabase:
+
+- Database ← Extensions: اتأكد إن `pg_cron` و`pg_net` شغالين. لو `pg_cron` ماكانش شغال وقت
+  الـ migration، فعّله وشغّل ملف 2 و3 تاني (السحب كل دقيقة والإشعارات معتمدين عليه).
+- Advisors ← Security: المفروض مايطلعش أي تحذير عن RLS.
+
+## 2. حساب الإدارة
+
+1. Authentication ← Users ← Add user (إيميل وباسورد).
+2. SQL Editor:
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = '<الإيميل>'
+on conflict do nothing;
+```
+
+3. افتح `https://sherifiuk-lab.github.io/fed-wastafid-app/?admin=1` وادخل.
+4. من الإدارة ← الإعدادات: حط `public_url` = `https://sherifiuk-lab.github.io/fed-wastafid-app/`
+   ورقم واتساب الإدارة.
+
+## 3. نشر الويب على GitHub Pages
+
+1. الريبو ← Settings ← Pages ← Source: **GitHub Actions**.
+2. أي دمج في `main` بيشغّل `.github/workflows/pages.yml` وينشر لوحده (أو Actions ← Deploy web
+   app ← Run workflow).
+3. القيم العامة اللي بيتبني بيها موجودة في `.env.production` (رابط fed-dev ومفتاحه العام
+   `sb_publishable_…`). ده مفتاح عام بطبيعته؛ الحماية في RLS.
+
+## 4. تحويل الموقع القديم
+
+بعد ما تتأكد إن الجديد شغال: انسخ `deploy/legacy-redirect/index.html` و`sw.js` لريبو
+`sherifiuk-lab/Fed-what-sapp-` مكان الملفات القديمة. التفاصيل في
+`deploy/legacy-redirect/README.md`. الروابط القديمة بكل بارامتراتها هتفتح الجديد، والعضو
+هيفضل داخل بحسابه لأن الموقعين على نفس الدومين.
+
+> **مهم:** الحسابات القديمة موجودة في قاعدة الإنتاج مش fed-dev. طول ما الجديد شغال على
+> fed-dev، الأعضاء القدام مش هيلاقوا حساباتهم فيه. يعني التحويل ده يتعمل **بعد** نقل الجديد
+> للإنتاج (قسم 8)، أو لو قررت إن الموقع القديم يتقفل للتجربة بس.
+
+## 5. أندرويد
+
+- كل push بيبني **APK تجريبي** (debug) على CI: Actions ← آخر تشغيل لـ CI ← Artifacts ←
+  `fed-wastafid-debug-apk`. نزّله على الموبايل وثبّته (لازم تسمح بالتثبيت من مصادر غير معروفة).
+- **نسخة Google Play (release):** محتاجة مفتاح توقيع (keystore) بتعمله إنت وتحتفظ بيه برّه
+  الريبو. من Android Studio: Build ← Generate Signed Bundle ← Android App Bundle.
+- **فتح الروابط في التطبيق مباشرة (App Links):** محتاج ملف
+  `https://sherifiuk-lab.github.io/.well-known/assetlinks.json` في ريبو `sherifiuk-lab.github.io`
+  (الدومين الرئيسي)، وفيه SHA-256 بتاع مفتاح التوقيع. من غيره الروابط بتفتح في المتصفح عادي،
+  والتطبيق بيشتغل برضه.
+
+## 6. iOS
+
+محتاج جهاز Mac عليه Xcode، وحساب Apple Developer (اشتراك سنوي) للنشر.
+
+```bash
+npm ci
+npm run build
+npx cap sync ios
+npx cap open ios
+```
+
+في Xcode: اختار الـ Team في Signing & Capabilities، وضيف **Push Notifications** و
+**Associated Domains** (`applinks:sherifiuk-lab.github.io`) لو هتستخدمهم. رسالة إذن جهات
+الاتصال موجودة بالعربي في `Info.plist`.
+
+## 7. الإشعارات على الموبايل (Firebase)
+
+1. اعمل مشروع Firebase وضيف تطبيق أندرويد وiOS بنفس الـ ID `com.fedwastafid.app`.
+2. حط `google-services.json` في `android/app/` و`GoogleService-Info.plist` في `ios/App/App/`.
+3. خلّي `VITE_NATIVE_PUSH=true` في `.env.production` وابني تاني. (طول ما هي `false` التطبيق
+   مابيسجلش للـ push، علشان أندرويد بيقفل لو اتسجل من غير Firebase.)
+4. إعداد الإرسال من السيرفر (Vault وEdge Function): الخطوات في `README.md` قسم
+   «Notifications and push».
+
+## 8. النقل للإنتاج (بقرار منفصل)
+
+- [ ] نسخة احتياطية كاملة من الإنتاج (`pg_dump` من لوحة Supabase) قبل أي حاجة.
+- [ ] الـ baseline بيوصف الشكل الحالي للإنتاج بالظبط وبيستخدم `if not exists` و`create or
+      replace`، فتطبيقه على الإنتاج مابيمسحش بيانات. جرّبه الأول على نسخة من الإنتاج.
+- [ ] الفرق الوحيد المقصود: الدوال الداخلية والإدارية مابقتش تتنادى من `anon`.
+- [ ] غيّر `.env.production` لرابط الإنتاج ومفتاحه العام، وبعدها اعمل تحويل الموقع القديم.
+
+## 9. تشيك ليست قبل النشر (HANDOFF §12)
+
+- [ ] مفيش `service_role` ولا أي سر في الكود ولا في سجل git.
+- [ ] كل الجداول عليها RLS، وكل دالة `security definer` فيها `search_path` (اختبارات pgTAP
+      في CI بتتأكد من ده).
+- [ ] الروابط القديمة (`?r=` و`?ad=` و`?admin=1`) شغالة.
+- [ ] واتساب بيعرض صورة المعاينة الجديدة. اختبرها برابط جديد فيه `v=2`.
+- [ ] جرّبت على iPhone حقيقي وأندرويد حقيقي: الإضافة للشاشة الرئيسية، وجهات الاتصال،
+      والمشاركة، والإشعارات، والنوتش.
+- [ ] الحساب القديم يقدر يدخل بنفس الرقم والكود ويلاقي نقاطه.
+- [ ] نسخة احتياطية من Supabase قبل ما تشغّل أي migration.

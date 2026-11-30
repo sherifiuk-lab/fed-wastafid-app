@@ -14,6 +14,8 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${String(PORT)}`,
     locale: 'ar-EG',
     trace: 'off',
+    // The PWA service worker would bypass page.route() mocks; it is checked in pwa.spec.ts.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'pixel-7', use: { ...devices['Pixel 7'] } },

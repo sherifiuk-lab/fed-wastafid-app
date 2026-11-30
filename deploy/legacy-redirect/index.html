@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#008069" />
+    <title>فيد واستفيد</title>
+    <!-- Old shared links keep their WhatsApp preview (crawlers don't run the redirect). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="فيد واستفيد" />
+    <meta property="og:title" content="🎁 فيد واستفيد — هدايا وكروت شحن ببلاش" />
+    <meta property="og:description" content="شارك العروض مع أصحابك واكسب نقاطاً وهدايا مجانية" />
+    <meta
+      property="og:image"
+      content="https://sherifiuk-lab.github.io/fed-wastafid-app/og-image-v2.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://sherifiuk-lab.github.io/fed-wastafid-app/" />
+    <script>
+      // Moved to the new app. Same origin (sherifiuk-lab.github.io), so the saved account
+      // and points on this phone carry over. Every link parameter (?r= ?ad= ?admin=1 …) is kept.
+      (function () {
+        var target =
+          'https://sherifiuk-lab.github.io/fed-wastafid-app/' + location.search + location.hash;
+        try {
+          if (navigator.serviceWorker) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              regs.forEach(function (r) {
+                r.unregister();
+              });
+            });
+          }
+          if (window.caches) {
+            caches.keys().then(function (keys) {
+              keys.forEach(function (k) {
+                if (k.indexOf('fw-shell') === 0) caches.delete(k);
+              });
+            });
+          }
+        } catch (e) {}
+        location.replace(target);
+      })();
+    </script>
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, 'SF Arabic', 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+        background: #fff;
+        color: #0f0f0f;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        text-align: center;
+      }
+      a {
+        color: #008069;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      فيد واستفيد اتنقل لمكان جديد…
+      <a id="go" href="https://sherifiuk-lab.github.io/fed-wastafid-app/">افتح التطبيق</a>
+    </p>
+    <script>
+      document.getElementById('go').href += location.search + location.hash;
+    </script>
+  </body>
+</html>

@@ -16,6 +16,8 @@ export default tseslint.config(
       'legacy',
       'android',
       'ios',
+      'android',
+      'ios',
       'supabase',
       'src/types/database.ts',
     ],

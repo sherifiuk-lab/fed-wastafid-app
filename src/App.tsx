@@ -4,6 +4,7 @@ import { createHashRouter, RouterProvider } from 'react-router';
 import { createQueryClient } from '@/app/queryClient';
 import { promptForAccount } from '@/features/auth/promptForAccount';
 import { trackIncomingOpen } from '@/features/landing/trackIncomingOpen';
+import { launchSearch } from '@/lib/native/appLinks';
 import { useAdmin } from '@/state/admin';
 import { AppShell } from '@/features/shell/AppShell';
 import { TreePage } from '@/features/profile/TreePage';
@@ -49,9 +50,8 @@ export function App() {
   const ready = useSession((s) => s.ready);
 
   useEffect(() => {
-    void useSession
-      .getState()
-      .hydrate(window.location.search)
+    void launchSearch()
+      .then((search) => useSession.getState().hydrate(search))
       .then(async () => {
         const { launch, account } = useSession.getState();
         void trackIncomingOpen(launch, account?.phone ?? null);

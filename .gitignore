@@ -6,14 +6,18 @@ dist-ssr/
 .env.*
 !.env.example
 !.env.e2e
+!.env.production
 *.tsbuildinfo
 coverage/
 playwright-report/
 test-results/
 
-# Capacitor native projects are generated later (phase 7)
-/android/
-/ios/
+# Capacitor native build outputs (the projects themselves are committed)
+/android/app/build/
+/android/.gradle/
+/android/build/
+/ios/App/Pods/
+/ios/DerivedData/
 
 # Supabase local state
 supabase/.branches/

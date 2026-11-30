@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">فيد واستفيد</string>
+    <string name="title_activity_main">فيد واستفيد</string>
+    <string name="package_name">com.fedwastafid.app</string>
+    <string name="custom_url_scheme">com.fedwastafid.app</string>
+</resources>

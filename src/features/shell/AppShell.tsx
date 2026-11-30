@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { InstallIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Toaster } from '@/components/ui/Toaster';
 import { AuthSheet } from '@/features/auth/AuthSheet';
@@ -9,6 +10,8 @@ import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
 import { startPush } from '@/features/notifications/push';
+import { InstallSheet } from '@/features/install/InstallSheet';
+import { useInstall } from '@/features/install/installState';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { formatCount } from '@/lib/format';
 import { useAdmin } from '@/state/admin';
@@ -46,6 +49,24 @@ function PointsPill() {
   );
 }
 
+function InstallButton() {
+  const { t } = useTranslation();
+  const available = useInstall((s) => s.available);
+  const install = useInstall((s) => s.install);
+  if (!available) return null;
+  return (
+    <button
+      type="button"
+      aria-label={t('app.install')}
+      title={t('app.install')}
+      onClick={() => void install()}
+      className="relative grid size-9 shrink-0 place-items-center rounded-full bg-brand-dark text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-['']"
+    >
+      <InstallIcon />
+    </button>
+  );
+}
+
 export function AppShell() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
@@ -64,12 +85,20 @@ export function AppShell() {
     <div className="min-h-dvh bg-surface text-ink">
       <header className="sticky top-0 z-30 bg-brand pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4">
+          <img
+            src="icon-192.png"
+            alt=""
+            width={32}
+            height={32}
+            className="size-8 shrink-0 rounded-lg"
+          />
           <h1 className="min-w-0 flex-1 truncate text-lg font-bold">
             {t('app.name')}{' '}
             <span aria-label={t('app.verified')} role="img">
               ✓
             </span>
           </h1>
+          <InstallButton />
           {account ? (
             <PointsPill />
           ) : (
@@ -110,6 +139,7 @@ export function AppShell() {
       <AuthSheet />
       <AdminLoginSheet />
       <GovernorateGate />
+      <InstallSheet />
       <Toaster />
     </div>
   );
