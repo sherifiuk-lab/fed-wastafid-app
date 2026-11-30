@@ -1,3 +1,4 @@
+/* global self, caches */
 // Replaces the old app's service worker (cache "fw-shell-v2"): clears its caches,
 // unregisters itself and reloads open pages so they reach the redirect.
 self.addEventListener('install', () => self.skipWaiting());
