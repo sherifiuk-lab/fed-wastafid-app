@@ -199,7 +199,7 @@ test('settings: validates and saves point rules', async ({ page }, info) => {
   await expectAccessible(page);
 });
 
-test('notifications can be cleared; old claims are read-only; logout hides the tab', async ({
+test('notifications can be cleared; the old claims tab is gone; logout hides the tab', async ({
   page,
 }) => {
   const state = await openAdmin(page, '/#/admin/notifications');
@@ -212,10 +212,10 @@ test('notifications can be cleared; old claims are read-only; logout hides the t
   await expect(page.getByText('اتمسحت ✓')).toBeVisible();
   expect(calls(state, 'DELETE', '/rest/v1/admin_notifications')).toHaveLength(1);
 
-  await page.getByRole('link', { name: 'الطلبات القديمة' }).click();
-  await expect(page.getByText('نظام الاستبدال القديم اتلغى. السجل ده للقراءة بس.')).toBeVisible();
-  await expect(page.getByText('قسيمة قديمة')).toBeVisible();
-  await expect(page.getByRole('main').getByRole('button', { name: /حذف|تعديل/ })).toHaveCount(0);
+  // The legacy redemption log was dropped from the admin (old links fall back to the overview).
+  await expect(page.getByRole('link', { name: 'الطلبات القديمة' })).toHaveCount(0);
+  await page.goto('/#/admin/claims');
+  await expect(page).toHaveURL(/#\/admin$/);
 
   await page.getByRole('button', { name: 'خروج من الإدارة' }).click();
   await expect(page.getByRole('link', { name: 'الإدارة' })).toHaveCount(0);

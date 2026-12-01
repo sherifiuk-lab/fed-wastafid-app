@@ -85,19 +85,7 @@ export function AppShell() {
     <div className="min-h-dvh bg-surface text-ink">
       <header className="sticky top-0 z-30 bg-brand pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4">
-          <img
-            src="icon-192.png"
-            alt=""
-            width={32}
-            height={32}
-            className="size-8 shrink-0 rounded-lg"
-          />
-          <h1 className="min-w-0 flex-1 truncate text-lg font-bold">
-            {t('app.name')}{' '}
-            <span aria-label={t('app.verified')} role="img">
-              ✓
-            </span>
-          </h1>
+          <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{t('app.name')}</h1>
           <InstallButton />
           {account ? (
             <PointsPill />

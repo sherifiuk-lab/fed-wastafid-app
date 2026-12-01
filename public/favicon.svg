@@ -1,22 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00B386"/><stop offset="1" stop-color="#005E4C"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD54F"/><stop offset="1" stop-color="#F2A600"/></linearGradient><radialGradient id="glow" cx="0.5" cy="0.35" r="0.6"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="r"><rect x="40" y="40" width="944" height="944" rx="212"/></clipPath><g id="coin">
-    <circle cx="0" cy="0" r="62" fill="url(#gold)" stroke="#fff" stroke-width="14"/>
-    <path d="M0 -30 l9 19 21 3 -15 14 4 21 -19 -10 -19 10 4 -21 -15 -14 21 -3 z" fill="#C88A00"/>
-  </g></defs>
-  <g clip-path="url(#r)"><rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#glow)"/></g>
-  <g transform="translate(512 512) scale(0.86) translate(-512 -512)">
-  <ellipse cx="512" cy="846" rx="250" ry="26" fill="#003B30" opacity=".28"/>
-  <g stroke="url(#gold)" stroke-width="40" stroke-linecap="round" fill="none">
-    <path d="M512 456 C470 380 400 330 330 318"/>
-    <path d="M512 456 C554 380 624 330 694 318"/>
-    <path d="M512 456 V236"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254"><defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="520" y1="60" x2="740" y2="1190"><stop offset="0" stop-color="#2DEB45"/><stop offset=".55" stop-color="#0CC13A"/><stop offset="1" stop-color="#039636"/></linearGradient><filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#00561F" flood-opacity=".22"/></filter><mask id="gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="1254" height="1254"><rect width="1254" height="1254" fill="#fff"/><rect x="578" y="500" width="98" height="440" fill="#000"/><rect x="300" y="645" width="660" height="20" fill="#000"/></mask></defs><circle cx="627" cy="627" r="600" fill="url(#bg)"/><g transform="translate(627 627) scale(1.07) translate(-627 -627)"><g filter="url(#shadow)"><g mask="url(#gaps)" fill="#fff">
+    <path d="M330 555 A30 30 0 0 1 360 525 H892 A30 30 0 0 1 922 555 V615 A30 30 0 0 1 892 645 H360 A30 30 0 0 1 330 615 Z"/>
+    <path d="M382 665 H872 Q887 665 886 680 L871 866 Q866 920 812 920 H442 Q388 920 383 866 L368 680 Q367 665 382 665 Z"/>
+  </g></g>
+  <g fill="none" stroke="#fff" stroke-width="62" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M612 492 C566 402 486 342 436 366 C388 390 410 452 466 468 C520 484 572 490 612 492 Z"/>
+    <path d="M642 492 C688 402 768 342 818 366 C866 390 844 452 788 468 C734 484 682 490 642 492 Z"/>
   </g>
-  <use href="#coin" x="322" y="316"/>
-  <use href="#coin" x="702" y="316"/>
-  <use href="#coin" x="512" y="222"/>
-  <rect x="286" y="566" width="452" height="268" rx="44" fill="#fff"/>
-  <rect x="254" y="456" width="516" height="136" rx="40" fill="#fff"/>
-  <rect x="286" y="592" width="452" height="22" fill="#00543F" opacity=".12"/>
-  <rect x="470" y="456" width="84" height="378" fill="url(#gold)"/>
-  <rect x="470" y="592" width="84" height="22" fill="#9A6A00" opacity=".22"/>
-  </g>
-</svg>
+  <g fill="#fff">
+    <path d="M888 392 L912 306 A27 27 0 0 1 962 326 L918 404 A16 16 0 0 1 888 392 Z"/>
+    <path d="M948 452 L1022 398 A26 26 0 0 1 1050 442 L962 476 A14 14 0 0 1 948 452 Z"/>
+    <path d="M972 494 L1056 500 A27 27 0 0 1 1050 548 L968 520 A14 14 0 0 1 972 494 Z"/>
+  </g></g></svg>

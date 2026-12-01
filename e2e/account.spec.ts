@@ -110,7 +110,17 @@ test('settings sheets on the narrowest phone (320px)', async ({ page }, info) =>
   await page.goto('/#/tree');
   await expect(page.getByRole('heading', { name: 'منى علي' })).toBeVisible();
   await expectNoHorizontalScroll(page);
-  await page.getByRole('button', { name: 'عدّل الاسم والمحافظة' }).click();
+  // Account settings live in the «⋮» menu next to the profile photo.
+  await page.getByRole('button', { name: 'الحساب' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'عدّل الاسم والمحافظة',
+    'غيّر الكود السري',
+    'تسجيل الخروج',
+  ]);
+  await snap(page, info, '05-account-menu-320', false);
+  await expectAccessible(page);
+  await menu.getByRole('menuitem', { name: 'عدّل الاسم والمحافظة' }).click();
   await expect(page.getByRole('dialog', { name: 'بياناتك' })).toBeVisible();
   await snap(page, info, '04-edit-profile-320', false);
   await expectAccessible(page);

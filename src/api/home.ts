@@ -158,3 +158,16 @@ export async function trackOpen(refPhone: string, adId: string | null, device: s
   );
   return trackOpenSchema.parse(raw);
 }
+
+const communityStatsSchema = z.object({
+  members: z.coerce.number(),
+  registered: z.coerce.number(),
+  visitors: z.coerce.number(),
+});
+
+export type CommunityStats = z.infer<typeof communityStatsSchema>;
+
+/** Community size for the home page: all numbers, accounts, and distinct link visitors. */
+export async function getCommunityStats(): Promise<CommunityStats> {
+  return communityStatsSchema.parse(await call(getSupabase().rpc('community_stats')));
+}

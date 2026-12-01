@@ -8,9 +8,9 @@ export interface PreparedUpload {
 }
 
 export class UploadProblem extends Error {
-  readonly kind: 'badFile' | 'tooBig';
+  readonly kind: 'badFile' | 'tooBig' | 'badVideo';
 
-  constructor(kind: 'badFile' | 'tooBig') {
+  constructor(kind: 'badFile' | 'tooBig' | 'badVideo') {
     super(kind);
     this.kind = kind;
   }
@@ -64,4 +64,44 @@ export async function prepareAdUpload(file: File): Promise<PreparedUpload> {
   } finally {
     bitmap.close();
   }
+}
+
+/** Formats that phones (especially Android) often can't play; MP4 (H.264) and WebM are safe. */
+export const RISKY_VIDEO_EXT = new Set(['mov', 'mkv', '3gp', 'ogv']);
+
+/**
+ * Whether this browser can decode the video (picture, not just sound). A video that won't
+ * play on the admin's own device will fail for many members too, e.g. iPhone HEVC on Android.
+ */
+export function videoPlaysHere(blob: Blob, timeoutMs = 8000): Promise<boolean> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(blob);
+    const v = document.createElement('video');
+    let settled = false;
+    const done = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      v.removeAttribute('src');
+      v.load();
+      URL.revokeObjectURL(url);
+      resolve(ok);
+    };
+    // Unknown after the timeout (slow device): let the upload go ahead.
+    const timer = window.setTimeout(() => {
+      done(true);
+    }, timeoutMs);
+    v.muted = true;
+    v.preload = 'metadata';
+    v.addEventListener('loadeddata', () => {
+      done(v.videoWidth > 0);
+    });
+    v.addEventListener('loadedmetadata', () => {
+      if (v.videoWidth === 0) done(false);
+    });
+    v.addEventListener('error', () => {
+      done(false);
+    });
+    v.src = url;
+  });
 }

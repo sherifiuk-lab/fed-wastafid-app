@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import {
   clearNotifications,
   getSettings,
-  listClaims,
   listNotifications,
   saveSettings,
   type SettingsValues,
@@ -142,38 +141,4 @@ export function SettingsSection() {
   const q = useQuery({ queryKey: ['admin', 'settings'], queryFn: getSettings });
   if (!q.data) return <p className="py-8 text-center text-sm text-sub">{t('common.loading')}</p>;
   return <SettingsForm initial={q.data} />;
-}
-
-/** Legacy redemption requests, kept read-only (HANDOFF §7.8). */
-export function ClaimsSection() {
-  const { t } = useTranslation();
-  const q = useQuery({ queryKey: ['admin', 'claims'], queryFn: listClaims });
-  const rows = q.data ?? [];
-  return (
-    <div className="ps-4 pe-4 py-4">
-      <p className="mb-2 rounded-chip bg-chip px-3 py-2 text-sm text-sub">
-        {t('admin.claims.readOnly')}
-      </p>
-      {rows.length ? (
-        <ul className="divide-y divide-line">
-          {rows.map((c) => (
-            <li key={c.id} className="flex items-center justify-between gap-2 py-2.5">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-bold">{c.reward_title}</p>
-                <p className="text-xs text-sub">
-                  {c.member_name} <bdi dir="ltr">{c.member_phone}</bdi> •{' '}
-                  {t('admin.claims.points', { count: c.points })} • {formatDateTime(c.created_at)}
-                </p>
-              </div>
-              <span className="shrink-0 rounded-chip bg-chip px-2 py-0.5 text-xs font-semibold">
-                {c.status === 'delivered' ? t('admin.claims.delivered') : t('admin.claims.pending')}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : q.isFetched ? (
-        <p className="py-8 text-center text-sm text-sub">{t('admin.claims.empty')}</p>
-      ) : null}
-    </div>
-  );
 }

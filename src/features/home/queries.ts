@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { getAds, getRewardSummaries, getShareStats } from '@/api/home';
+import { getAds, getCommunityStats, getRewardSummaries, getShareStats } from '@/api/home';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
 
@@ -22,5 +22,13 @@ export function useShareStats() {
     queryFn: () => getShareStats(phone ?? ''),
     enabled: Boolean(phone),
     staleTime: 15_000,
+  });
+}
+
+export function useCommunityStats() {
+  return useQuery({
+    queryKey: ['communityStats'],
+    queryFn: getCommunityStats,
+    staleTime: 5 * 60_000,
   });
 }

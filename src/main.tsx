@@ -4,6 +4,7 @@ import './i18n';
 import './styles/index.css';
 import { App } from './App';
 import { listenForInstall } from './features/install/installState';
+import { Intro } from './features/intro/Intro';
 import { listenForAppLinks } from './lib/native/appLinks';
 import { setupNativeChrome } from './lib/native/chrome';
 import { registerServiceWorker } from './pwa';
@@ -18,6 +19,7 @@ void setupNativeChrome();
 
 createRoot(root).render(
   <StrictMode>
+    <Intro />
     <App />
   </StrictMode>,
 );

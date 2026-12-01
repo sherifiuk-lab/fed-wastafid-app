@@ -10,10 +10,10 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      // Hidden by the app as soon as it renders (src/lib/native/chrome.ts).
+      // Hidden as soon as the app renders; the in-app intro (src/features/intro) takes over.
       launchAutoHide: false,
       launchShowDuration: 3000,
-      backgroundColor: '#008069',
+      backgroundColor: '#0CC13A',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',
       splashFullScreen: false,

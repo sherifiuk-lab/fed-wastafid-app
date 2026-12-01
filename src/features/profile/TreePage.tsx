@@ -9,6 +9,7 @@ import { firstName, formatCount } from '@/lib/format';
 import { getRank } from '@/lib/rank';
 import { openExternal, whatsAppChatUrl, whatsAppShareUrl } from '@/lib/whatsapp';
 import { useSession } from '@/state/session';
+import { AccountMenu } from './AccountMenu';
 import { AvatarEditor } from './AvatarEditor';
 import { ChangePinSheet } from './ChangePinSheet';
 import { EditProfileSheet } from './EditProfileSheet';
@@ -77,7 +78,10 @@ export function TreePage() {
 
   return (
     <div className="divide-y divide-line">
-      <section className="flex flex-col items-center gap-2 ps-4 pe-4 pt-6 pb-4 text-center">
+      <section className="relative flex flex-col items-center gap-2 ps-4 pe-4 pt-6 pb-4 text-center">
+        <div className="absolute start-4 top-4">
+          <AccountMenu onSelect={setSheet} />
+        </div>
         <AvatarEditor />
         <h2 className="text-xl font-bold">{account.name}</h2>
         {account.governorate ? (
@@ -164,19 +168,6 @@ export function TreePage() {
             {t('tree.more', { count: members.length - LIST_LIMIT })}
           </p>
         ) : null}
-      </section>
-
-      <section className="flex flex-col gap-2 ps-4 pe-4 py-4">
-        <h3 className="mb-1 text-lg font-bold">{t('profile.settings')}</h3>
-        <Button block onClick={() => setSheet('edit')}>
-          {t('profile.edit')}
-        </Button>
-        <Button block onClick={() => setSheet('pin')}>
-          {t('profile.changePin')}
-        </Button>
-        <Button block variant="danger" onClick={() => setSheet('logout')}>
-          {t('profile.logout')}
-        </Button>
       </section>
 
       <EditProfileSheet open={sheet === 'edit'} onClose={close} />

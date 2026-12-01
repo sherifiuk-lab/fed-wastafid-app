@@ -641,6 +641,7 @@ export type Database = {
       claim_pin: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       claim_reward: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       claim_reward__impl: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
+      community_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       dispatch_push: { Args: Record<PropertyKey, never>; Returns: boolean };
       draw_join: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       draws_overview: { Args: Record<PropertyKey, never>; Returns: Json };
