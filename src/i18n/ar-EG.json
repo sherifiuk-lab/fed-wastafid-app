@@ -174,13 +174,19 @@
         "telegram": "تيليجرام",
         "x": "X",
         "store": "المتجر",
-        "web": "زيارة الموقع"
+        "web": "الموقع"
       },
       "playVideo": "شغّل الفيديو",
       "videoUnsupported": "الفيديو ده مش بيشتغل على الموبايل ده",
       "pauseVideo": "وقّف الفيديو",
       "soundOn": "شغّل الصوت",
-      "soundOff": "اقفل الصوت"
+      "soundOff": "اقفل الصوت",
+      "views": "⁦{{formatted}}⁩ مشاهدة",
+      "more": "المزيد",
+      "less": "أقل",
+      "count": "⁦{{count}}⁩ إعلان",
+      "publish": "انشر إعلان",
+      "viewsLabel": "عدد المشاهدات: {{count}}"
     },
     "tree": {
       "title": "شجرتك",
@@ -595,7 +601,37 @@
         "number": "اكتب رقم من 0 لـ {{max}}",
         "phone": "اكتب رقم واتساب صحيح",
         "url": "الرابط لازم يبدأ بـ https://"
-      }
+      },
+      "memberContent": "إعلانات وجوايز الأعضاء",
+      "needsApproval": "محتاجة موافقة الإدارة قبل ما تتنشر",
+      "needsApprovalHint": "لو قفلتها، اللي المعلنين وصنّاع الجوايز بيبعتوه يتنشر على طول."
+    },
+    "roles": {
+      "grantAdvertiser": "اديله صلاحية معلن",
+      "revokeAdvertiser": "اسحب صلاحية المعلن",
+      "grantRewards": "اديله صلاحية إنشاء جوايز",
+      "revokeRewards": "اسحب صلاحية الجوايز",
+      "advertiserOn": "بقى معلن ✓",
+      "advertiserOff": "اتسحبت صلاحية المعلن",
+      "rewardsOn": "يقدر ينشئ جوايز ✓",
+      "rewardsOff": "اتسحبت صلاحية الجوايز",
+      "advertiserBadge": "معلن",
+      "rewardsBadge": "جوايز"
+    },
+    "review": {
+      "pendingAds": "⁦{{count}}⁩ إعلان مستني موافقتك",
+      "pendingRewards": "⁦{{count}}⁩ جايزة مستنية موافقتك",
+      "by": "من: {{name}} • {{governorate}} •",
+      "views": "⁦{{count}}⁩ مشاهدة",
+      "approve": "وافق وانشر",
+      "reject": "ارفض",
+      "approved": "اتنشر ✓",
+      "rejected": "اترفض",
+      "rejectTitle": "ترفض «{{title}}»؟",
+      "rejectBody": "هيوصل لصاحبه إشعار بالرفض والسبب.",
+      "reason": "السبب (اختياري)",
+      "requests": "طلبات جوايز من الأعضاء",
+      "owner": "صاحب الجايزة"
     }
   },
   "notifications": {
@@ -628,5 +664,42 @@
   },
   "intro": {
     "tagline": "شارك العروض واكسب هدايا"
+  },
+  "advertiser": {
+    "myAds": "إعلاناتي",
+    "myRewards": "جوايزي",
+    "createReward": "أنشئ جايزة",
+    "editAd": "تعديل إعلانك",
+    "edit": "تعديل",
+    "confirmDelete": "متأكد؟ احذف",
+    "submitAd": "ابعت الإعلان",
+    "submitReward": "ابعت الجايزة",
+    "replaceFile": "غيّر الصورة أو الفيديو (اختياري)",
+    "youtubeLabel": "رابط فيديو يوتيوب",
+    "source": {
+      "file": "صورة أو فيديو من جهازك",
+      "youtube": "فيديو يوتيوب"
+    },
+    "reviewNote": "الإدارة هتراجعه الأول، وهيوصلك إشعار أول ما يتنشر.",
+    "sentForReview": "اتبعت للإدارة ✓ هيوصلك إشعار لما يتنشر",
+    "published": "اتنشر إعلانك ✓",
+    "rewardSent": "اتبعتت الجايزة للإدارة ✓",
+    "rewardPublished": "اتنشرت جايزتك ✓",
+    "noAds": "لسه مانشرتش إعلانات",
+    "noRewards": "لسه ماعملتش جوايز",
+    "reason": "السبب: {{note}}",
+    "adNumbers": "⁦{{views}}⁩ مشاهدة • ⁦{{opens}}⁩ فتح من روابط الأعضاء",
+    "status": {
+      "pending": "مستني موافقة",
+      "published": "منشور",
+      "approved": "اتنشرت",
+      "rejected": "اترفض"
+    },
+    "errors": {
+      "noTitle": "اكتب عنوان للإعلان",
+      "noExpiry": "اختار إمتى الإعلان ينتهي (لازم في المستقبل)",
+      "badYoutube": "حط رابط فيديو يوتيوب صحيح",
+      "noRewardTitle": "اكتب اسم الجايزة"
+    }
   }
 }

@@ -129,6 +129,21 @@ function SettingsForm({ initial }: { initial: SettingsValues }) {
         error={errors.public_url}
         onChange={(e) => setV({ ...v, public_url: e.target.value })}
       />
+      <h3 className="pt-2 text-base font-bold">{t('admin.settings.memberContent')}</h3>
+      <label className="flex min-h-tap cursor-pointer items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={v.member_content_needs_approval !== 'false'}
+          onChange={(e) =>
+            setV({ ...v, member_content_needs_approval: e.target.checked ? 'true' : 'false' })
+          }
+          className="mt-0.5 size-5 shrink-0 accent-ink"
+        />
+        <span>
+          <span className="font-semibold">{t('admin.settings.needsApproval')}</span>
+          <span className="block text-xs text-sub">{t('admin.settings.needsApprovalHint')}</span>
+        </span>
+      </label>
       <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
         {save.isPending ? t('common.saving') : t('admin.settings.save')}
       </Button>

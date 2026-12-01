@@ -24,6 +24,22 @@ export interface MockAd {
   title: string;
   description: string;
   expires_at: string | null;
+  advertiser?: { name: string; avatar: string; governorate: string } | null;
+}
+
+export interface MockMyAd {
+  id: string;
+  url: string;
+  link: string;
+  media_type: string;
+  title: string;
+  description: string;
+  expires_at: string | null;
+  status: 'pending' | 'published' | 'rejected';
+  review_note: string;
+  created_at: string;
+  views: number;
+  opens: number;
 }
 
 export interface MockDraw {
@@ -74,6 +90,19 @@ export interface MockState {
   failedLogins: number;
   tree: { name: string; phone: string; registered: boolean; at: string }[];
   calls: { fn: string; args: Record<string, unknown>; token: string | null }[];
+  roles: { advertiser: boolean; rewards: boolean; needs_approval: boolean };
+  adViews: Record<string, number>;
+  myAds: MockMyAd[];
+  myRewards: {
+    id: string;
+    title: string;
+    points: number;
+    status: 'pending' | 'approved' | 'rejected';
+    review_note: string;
+    created_at: string;
+  }[];
+  /** Files uploaded through advertiser tickets. */
+  uploads: string[];
 }
 
 export function defaultState(): MockState {
@@ -216,6 +245,11 @@ export function defaultState(): MockState {
       { id: 'r3', title: 'هدية خاصة من الإدارة', points: 20 },
     ],
     adminPhones: new Set(['01022222222', '01133333333', '01244444444']),
+    roles: { advertiser: false, rewards: false, needs_approval: true },
+    adViews: { '11111111-1111-4111-8111-111111111111': 1234 },
+    myAds: [],
+    myRewards: [],
+    uploads: [],
     stats: {
       opens_total: 9,
       signups: 2,
@@ -284,6 +318,16 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const url = new URL(req.url());
     if (url.pathname === '/rest/v1/ads') return json(route, state.ads);
+    if (url.pathname === '/rest/v1/ad_stats') {
+      return json(
+        route,
+        Object.entries(state.adViews).map(([ad_id, views]) => ({ ad_id, views })),
+      );
+    }
+    if (url.pathname.startsWith('/storage/v1/object/ads/members/')) {
+      state.uploads.push(url.pathname.replace('/storage/v1/object/ads/', ''));
+      return json(route, { Key: url.pathname.replace('/storage/v1/object/', '') });
+    }
     if (url.pathname === '/rest/v1/rewards') return json(route, state.rewards);
     if (url.pathname === '/rest/v1/settings') {
       return json(route, [
@@ -452,6 +496,59 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       }
       case 'track_open':
         return json(route, { counted: true, awarded: 1 });
+      case 'ads_feed':
+        return json(
+          route,
+          state.ads.map((a) => ({ ...a, advertiser: a.advertiser ?? null })),
+        );
+      case 'record_visit':
+      case 'record_ad_view':
+        return json(route, null);
+      case 'my_roles':
+        return authed ? json(route, state.roles) : pgError(route, 'expired', '28000');
+      case 'request_ad_upload':
+        return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
+      case 'advertiser_save_ad': {
+        const id = (args.p_id as string | null) ?? crypto.randomUUID();
+        const status = state.roles.needs_approval ? 'pending' : 'published';
+        state.myAds = [
+          {
+            id,
+            url: String(args.p_url),
+            link: String(args.p_link),
+            media_type: String(args.p_media_type),
+            title: String(args.p_title),
+            description: String(args.p_description),
+            expires_at: String(args.p_expires_at),
+            status,
+            review_note: '',
+            created_at: new Date().toISOString(),
+            views: 0,
+            opens: 0,
+          },
+          ...state.myAds.filter((a) => a.id !== id),
+        ];
+        return json(route, { id, status });
+      }
+      case 'advertiser_delete_ad':
+        state.myAds = state.myAds.filter((a) => a.id !== args.p_id);
+        return json(route, null);
+      case 'my_ads':
+        return json(route, state.myAds);
+      case 'member_submit_reward': {
+        const status = state.roles.needs_approval ? 'pending' : 'approved';
+        state.myRewards.unshift({
+          id: crypto.randomUUID(),
+          title: String(args.p_title),
+          points: Number(args.p_points),
+          status,
+          review_note: '',
+          created_at: new Date().toISOString(),
+        });
+        return json(route, { id: 'rq', status });
+      }
+      case 'my_reward_requests':
+        return json(route, state.myRewards);
       case 'community_stats':
         return json(route, { members: 999, registered: 855, visitors: 1234 });
       case 'logout_session':

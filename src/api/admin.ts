@@ -408,6 +408,7 @@ export const SETTING_KEYS = [
   'points_per_open',
   'points_per_signup',
   'daily_points_cap',
+  'member_content_needs_approval',
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type SettingsValues = Record<SettingKey, string>;
@@ -440,7 +441,105 @@ export async function saveSettings(values: SettingsValues): Promise<void> {
   ]);
   const rows = SETTING_KEYS.map((key) => ({
     key,
-    value: numeric.has(key) ? Number(values[key]) : values[key],
+    value:
+      key === 'member_content_needs_approval'
+        ? values[key] !== 'false'
+        : numeric.has(key)
+          ? Number(values[key])
+          : values[key],
   }));
   await call(getSupabase().from('settings').upsert(rows, { onConflict: 'key' }));
+}
+
+// ---------------------------------------------------------------------------
+// Advertisers and reward creators
+// ---------------------------------------------------------------------------
+
+export interface MemberRolesRow {
+  phone: string;
+  can_advertise: boolean;
+  can_create_rewards: boolean;
+}
+
+/** Roles of the given members (admin reads members directly under RLS). */
+export async function getMemberRoles(phones: readonly string[]): Promise<MemberRolesRow[]> {
+  if (!phones.length) return [];
+  return (
+    (await call(
+      getSupabase()
+        .from('members')
+        .select('phone, can_advertise, can_create_rewards')
+        .in('phone', [...phones]),
+    )) ?? []
+  );
+}
+
+/** Grant or withdraw a role; null leaves it as it is. */
+export async function setMemberRoles(
+  phone: string,
+  roles: { advertise?: boolean; rewards?: boolean },
+): Promise<void> {
+  await call(
+    getSupabase().rpc('admin_set_member_roles', {
+      p_phone: phone,
+      // null keeps the current value (see the SQL function).
+      p_advertise: (roles.advertise ?? null) as unknown as boolean,
+      p_rewards: (roles.rewards ?? null) as unknown as boolean,
+    }),
+  );
+}
+
+export interface OwnerInfo {
+  phone: string;
+  name: string;
+  governorate: string;
+  avatar: string;
+}
+
+/** Name, governorate and photo of the members who own ads or rewards. */
+export async function getOwners(phones: readonly string[]): Promise<Record<string, OwnerInfo>> {
+  const unique = [...new Set(phones.filter(Boolean))];
+  if (!unique.length) return {};
+  const rows =
+    (await call(
+      getSupabase().from('members').select('phone, name, governorate, avatar').in('phone', unique),
+    )) ?? [];
+  return Object.fromEntries(rows.map((r) => [r.phone, r]));
+}
+
+export type RewardRequestRow = Tables['reward_requests']['Row'];
+
+export async function listRewardRequests(): Promise<RewardRequestRow[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('reward_requests')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100),
+    )) ?? []
+  );
+}
+
+export async function reviewRewardRequest(id: string, approve: boolean, note = ''): Promise<void> {
+  await call(
+    getSupabase().rpc('admin_review_reward_request', {
+      p_id: id,
+      p_approve: approve,
+      p_note: note,
+    }),
+  );
+}
+
+/** Approve (publish) or reject an advertiser's ad, with an optional reason. */
+export async function reviewAd(id: string, approve: boolean, note = ''): Promise<void> {
+  await call(
+    getSupabase()
+      .from('ads')
+      .update({
+        status: approve ? 'published' : 'rejected',
+        review_note: approve ? '' : note.trim(),
+      })
+      .eq('id', id),
+  );
 }

@@ -44,6 +44,7 @@ export interface AdminMock {
   rewards: Record<string, unknown>[];
   settings: { key: string; value: unknown }[];
   notifications: { id: string; title: string; body: string; created_at: string }[];
+  rewardRequests: Record<string, unknown>[];
 }
 
 export function adminState(): AdminMock {
@@ -109,6 +110,41 @@ export function adminState(): AdminMock {
         sort_order: 2,
         status: 'published',
         created_at: iso(20),
+      },
+      {
+        id: 'ad-3',
+        url: 'https://cdn.e2e.test/ad-1.svg',
+        link: 'https://shop.example/',
+        media_type: 'image',
+        title: 'عرض من معلن',
+        description: 'خصم للأعضاء',
+        expires_at: iso(-60 * 24 * 7),
+        sort_order: 3,
+        status: 'pending',
+        owner_phone: '01010000001',
+        review_note: '',
+        created_at: iso(5),
+      },
+    ],
+    rewardRequests: [
+      {
+        id: 'rq-1',
+        owner_phone: '01010000001',
+        title: 'كارت 50 جنيه',
+        description: 'من سعيد',
+        points: 5,
+        min_participants: 3,
+        winners_count: 1,
+        countdown_minutes: 90,
+        deduct_points: true,
+        sponsor_name: '',
+        prize_codes: 'X-1',
+        prize_link: '',
+        status: 'pending',
+        review_note: '',
+        reward_id: null,
+        created_at: iso(3),
+        reviewed_at: null,
       },
     ],
     rewards: [
@@ -260,6 +296,8 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         });
       }
       if (fn === 'admin_draw_action') return json(route, { ok: true });
+      if (fn === 'admin_set_member_roles') return json(route, { advertiser: true, rewards: false });
+      if (fn === 'admin_review_reward_request') return json(route, { ok: true });
     }
 
     // --- Tables (admin JWT only) ---
@@ -279,7 +317,9 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
                 ? state.settings
                 : name === 'admin_notifications'
                   ? state.notifications
-                  : [];
+                  : name === 'reward_requests'
+                    ? state.rewardRequests
+                    : [];
       if (method === 'HEAD') {
         let rows = list(table);
         if (url.searchParams.get('is_new') === 'eq.true') rows = rows.filter((r) => r.is_new);

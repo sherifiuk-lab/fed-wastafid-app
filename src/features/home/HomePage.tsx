@@ -12,7 +12,11 @@ import { ConsentSheet } from './ConsentSheet';
 import { DevicePickerSheet } from './DevicePickerSheet';
 import { Hero } from './Hero';
 import { InviteSection } from './InviteSection';
-import { useAds, useShareStats } from './queries';
+import { useAds, useAdViews, useShareStats } from './queries';
+import { useRoles } from '@/features/advertiser/roles';
+import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
+import { Button } from '@/components/ui/Button';
+import { formatCount } from '@/lib/format';
 import { useSendState } from './sendState';
 import { TreeSection } from './TreeSection';
 import { useAddContacts } from './useAddContacts';
@@ -24,7 +28,10 @@ export function HomePage() {
   const account = useSession((s) => s.account);
   const openAuth = useSession((s) => s.openAuth);
   const ads = useAds();
+  const views = useAdViews();
   const stats = useShareStats();
+  const roles = useRoles();
+  const openSheet = useAdvertiserSheets((s) => s.open);
   const textFor = useShareTextFor();
   const addContacts = useAddContacts();
   const [consentList, setConsentList] = useState<ContactCandidate[] | null>(null);
@@ -65,15 +72,28 @@ export function HomePage() {
     <div className="divide-y divide-line pb-24">
       <Hero />
       <section aria-labelledby="ads-title" className="pt-4">
-        <h2 id="ads-title" className="mb-3 ps-4 pe-4 text-lg font-bold">
-          {t('home.ads.title')}
-        </h2>
+        <div className="mb-3 flex items-center gap-2 ps-4 pe-4">
+          <h2 id="ads-title" className="text-lg font-bold">
+            {t('home.ads.title')}
+          </h2>
+          {ads.data ? (
+            <span className="text-sm text-sub tabular-nums">
+              {t('home.ads.count', { count: formatCount(ads.data.length) })}
+            </span>
+          ) : null}
+          {account && roles.advertiser ? (
+            <Button variant="primary" className="ms-auto" onClick={() => openSheet('ad')}>
+              + {t('home.ads.publish')}
+            </Button>
+          ) : null}
+        </div>
         {ads.isPending ? (
           <div className="aspect-video animate-pulse bg-chip" />
         ) : (
           <AdCarousel
             ads={ads.data ?? []}
             perAd={stats.data?.perAd ?? {}}
+            views={views.data ?? {}}
             onSendToTree={sendToTree}
             onShareStatus={(ad) => void shareStatus(ad)}
           />

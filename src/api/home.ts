@@ -2,6 +2,13 @@ import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
 
+export interface Advertiser {
+  name: string;
+  /** Small data-URL photo, or '' for none. */
+  avatar: string;
+  governorate: string;
+}
+
 export interface Ad {
   id: string;
   url: string;
@@ -9,19 +16,30 @@ export interface Ad {
   mediaType: '' | 'image' | 'video';
   title: string;
   description: string;
+  /** The member who published it; null for the admin's own ads. */
+  advertiser: Advertiser | null;
 }
 
-/** Live ads (RLS already hides unpublished/expired ones). Admin order first, newest next. */
+const feedSchema = z.array(
+  z.object({
+    id: z.string(),
+    url: z.string(),
+    link: z.string(),
+    media_type: z.string(),
+    title: z.string(),
+    description: z.string(),
+    expires_at: z.string().nullable(),
+    advertiser: z
+      .object({ name: z.string(), avatar: z.string(), governorate: z.string() })
+      .nullable(),
+  }),
+);
+
+/** Live ads in the admin's order, each with its advertiser (published and not expired only). */
 export async function getAds(): Promise<Ad[]> {
-  const rows = await call(
-    getSupabase()
-      .from('ads')
-      .select('id, url, link, media_type, title, description, expires_at')
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: false }),
-  );
+  const rows = feedSchema.parse(await call(getSupabase().rpc('ads_feed')));
   const now = Date.now();
-  return (rows ?? [])
+  return rows
     .filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now)
     .map((r) => ({
       id: r.id,
@@ -30,6 +48,7 @@ export async function getAds(): Promise<Ad[]> {
       mediaType: r.media_type === 'image' || r.media_type === 'video' ? r.media_type : '',
       title: r.title,
       description: r.description,
+      advertiser: r.advertiser,
     }));
 }
 

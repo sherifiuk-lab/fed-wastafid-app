@@ -1,10 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
+import { getAdViews } from '@/api/advertisers';
 import { getAds, getCommunityStats, getRewardSummaries, getShareStats } from '@/api/home';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
 
 export function useAds() {
-  return useQuery({ queryKey: queryKeys.ads, queryFn: getAds, staleTime: 60_000 });
+  return useQuery({
+    queryKey: queryKeys.ads,
+    queryFn: getAds,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
 }
 
 export function useRewardSummaries() {
@@ -21,14 +27,27 @@ export function useShareStats() {
     queryKey: queryKeys.shareStats(phone ?? ''),
     queryFn: () => getShareStats(phone ?? ''),
     enabled: Boolean(phone),
-    staleTime: 15_000,
+    staleTime: 10_000,
+    refetchInterval: 15_000,
   });
 }
 
 export function useCommunityStats() {
   return useQuery({
-    queryKey: ['communityStats'],
+    queryKey: queryKeys.communityStats,
     queryFn: getCommunityStats,
-    staleTime: 5 * 60_000,
+    staleTime: 30_000,
+    // Realtime keeps it live; this is only a fallback if the live connection drops.
+    refetchInterval: 60_000,
+  });
+}
+
+/** Views per ad (live through Realtime). */
+export function useAdViews() {
+  return useQuery({
+    queryKey: queryKeys.adViews,
+    queryFn: getAdViews,
+    staleTime: 15_000,
+    refetchInterval: 60_000,
   });
 }

@@ -5,8 +5,13 @@ import {
   deleteReward,
   drawAction,
   getAdminDraws,
+  getOwners,
+  listRewardRequests,
   listRewardsAdmin,
+  reviewRewardRequest,
   saveReward,
+  type OwnerInfo,
+  type RewardRequestRow,
   type AdminDraw,
   type RewardRow,
 } from '@/api/admin';
@@ -279,6 +284,95 @@ function DrawBlock({
 }
 
 /** Rewards with their draw settings, secret codes and live round status (HANDOFF §5). */
+/** Rewards proposed by members with the «إنشاء جوايز» role, waiting for the admin. */
+function RewardRequests({ owners }: { owners: Record<string, OwnerInfo> }) {
+  const { t } = useTranslation();
+  const q = useQuery({ queryKey: ['admin', 'reward-requests'], queryFn: listRewardRequests });
+  const [rejecting, setRejecting] = useState<RewardRequestRow | null>(null);
+  const [reason, setReason] = useState('');
+  const review = useAdminMutation(
+    (v: { id: string; approve: boolean; note?: string }) =>
+      reviewRewardRequest(v.id, v.approve, v.note),
+    (v) => (v.approve ? t('admin.review.approved') : t('admin.review.rejected')),
+  );
+  const pending = (q.data ?? []).filter((r) => r.status === 'pending');
+  if (!pending.length) return null;
+  return (
+    <section className="mb-4 rounded-chip bg-gold-soft/60 p-3">
+      <h3 className="mb-1 font-bold">{t('admin.review.requests')}</h3>
+      <p className="mb-2 text-sm text-sub">
+        {t('admin.review.pendingRewards', { count: pending.length })}
+      </p>
+      <ul className="divide-y divide-line">
+        {pending.map((r) => {
+          const owner = owners[r.owner_phone];
+          return (
+            <li key={r.id} className="flex flex-col gap-1 py-2.5">
+              <p className="font-bold">{r.title}</p>
+              <p className="text-xs text-sub">
+                {t('admin.review.by', {
+                  name: owner?.name ?? '',
+                  governorate: owner?.governorate || '—',
+                })}{' '}
+                <bdi dir="ltr" className="tabular-nums">
+                  {r.owner_phone}
+                </bdi>
+              </p>
+              <p className="text-xs text-sub">
+                {t('rewards.points', { count: r.points })} • {t('admin.rewards.min')}:{' '}
+                {r.min_participants} • {t('admin.rewards.winners')}: {r.winners_count} •{' '}
+                {t('admin.rewards.countdownShort')}: {formatCountdownLength(t, r.countdown_minutes)}
+              </p>
+              {r.description ? <p className="text-sm">{r.description}</p> : null}
+              <div className="mt-1 flex gap-2">
+                <Button
+                  variant="primary"
+                  disabled={review.isPending}
+                  onClick={() => review.mutate({ id: r.id, approve: true })}
+                >
+                  {t('admin.review.approve')}
+                </Button>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    setReason('');
+                    setRejecting(r);
+                  }}
+                >
+                  {t('admin.review.reject')}
+                </Button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <ConfirmSheet
+        open={rejecting !== null}
+        danger
+        title={t('admin.review.rejectTitle', { title: rejecting?.title ?? '' })}
+        body={t('admin.review.rejectBody')}
+        confirmLabel={t('admin.review.reject')}
+        busy={review.isPending}
+        onClose={() => setRejecting(null)}
+        onConfirm={() => {
+          if (rejecting)
+            review.mutate(
+              { id: rejecting.id, approve: false, note: reason },
+              { onSuccess: () => setRejecting(null) },
+            );
+        }}
+      >
+        <TextField
+          label={t('admin.review.reason')}
+          maxLength={200}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </ConfirmSheet>
+    </section>
+  );
+}
+
 export function RewardsSection() {
   const { t } = useTranslation();
   const rewards = useQuery({ queryKey: ['admin', 'rewards'], queryFn: listRewardsAdmin });
@@ -295,6 +389,19 @@ export function RewardsSection() {
     action: 'draw_now' | 'new_round';
   } | null>(null);
   const list = rewards.data ?? [];
+  const requests = useQuery({
+    queryKey: ['admin', 'reward-requests'],
+    queryFn: listRewardRequests,
+  });
+  const ownerPhones = [
+    ...list.flatMap((r) => (r.owner_phone ? [r.owner_phone] : [])),
+    ...(requests.data ?? []).map((r) => r.owner_phone),
+  ];
+  const owners = useQuery({
+    queryKey: ['admin', 'owners', ownerPhones],
+    queryFn: () => getOwners(ownerPhones),
+    enabled: ownerPhones.length > 0,
+  });
   const drawFor = (id: string) => draws.data?.items.find((d) => d.reward_id === id);
 
   const remove = useAdminMutation((id: string) => deleteReward(id), t('admin.rewards.deleted'));
@@ -305,6 +412,7 @@ export function RewardsSection() {
 
   return (
     <div className="ps-4 pe-4 py-4">
+      <RewardRequests owners={owners.data ?? {}} />
       <div className="mb-3 flex justify-end">
         <Button variant="primary" onClick={() => setForm({ reward: null })}>
           {t('admin.rewards.new')}
@@ -319,6 +427,17 @@ export function RewardsSection() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-bold">{r.title}</p>
+                    {r.owner_phone ? (
+                      <p className="text-xs text-sub">
+                        {t('admin.review.owner')}: {owners.data?.[r.owner_phone]?.name ?? ''}{' '}
+                        <bdi dir="ltr" className="tabular-nums">
+                          {r.owner_phone}
+                        </bdi>
+                        {owners.data?.[r.owner_phone]?.governorate
+                          ? ` • ${owners.data[r.owner_phone]?.governorate ?? ''}`
+                          : ''}
+                      </p>
+                    ) : null}
                     <p className="text-xs text-sub">
                       {t('rewards.points', { count: r.points })} •{' '}
                       {r.winners_count > 1

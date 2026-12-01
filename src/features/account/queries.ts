@@ -12,6 +12,9 @@ export const queryKeys = {
   ads: ['ads'] as const,
   rewards: ['rewards'] as const,
   shareStats: (phone: string) => ['share-stats', phone] as const,
+  adViews: ['ad-views'] as const,
+  communityStats: ['communityStats'] as const,
+  roles: (phone: string) => ['roles', phone] as const,
 };
 
 export function usePublicSettings() {
@@ -30,7 +33,8 @@ export function usePoints() {
     queryKey: queryKeys.points(account?.phone ?? ''),
     queryFn: () => getMyPoints(account?.phone ?? ''),
     enabled: Boolean(account),
-    staleTime: 30_000,
+    staleTime: 10_000,
+    refetchInterval: 15_000,
   });
   useEffect(() => {
     if (query.data !== undefined && query.data !== account?.points) update({ points: query.data });
@@ -44,7 +48,8 @@ export function useTree() {
     queryKey: queryKeys.tree(phone ?? ''),
     queryFn: () => getMyTree(phone ?? ''),
     enabled: Boolean(phone),
-    staleTime: 20_000,
+    staleTime: 10_000,
+    refetchInterval: 30_000,
   });
 }
 

@@ -5,11 +5,15 @@ import { EyeIcon, PlayIcon, SoundOffIcon, SoundOnIcon, WhatsAppIcon } from '@/co
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { adKind, linkKind, safeLink, youTubeId } from '@/lib/ads';
-import { formatCount } from '@/lib/format';
+import { Avatar } from '@/components/ui/Avatar';
+import { formatCompact, formatCount } from '@/lib/format';
+import { recordAdView } from '@/api/advertisers';
 import { AD_VIDEO_ATTR, useAdSound } from './adSound';
 
 /** Images (and YouTube before the user presses play) advance after 8 s (HANDOFF §3.2). */
 export const IMAGE_MS = 8000;
+/** An ad counts as viewed after this long on screen. */
+const VIEW_AFTER_MS = 2000;
 /** After the user touches the strip, auto-advance resumes once they leave it alone. */
 const RESUME_AFTER_TOUCH_MS = 6000;
 
@@ -29,12 +33,74 @@ interface SlideProps {
   /** The strip is on screen (and the app in front): the current video may play. */
   playing: boolean;
   opens: number;
+  /** Everyone's views of this ad (live). */
+  views: number;
   /** Image/YouTube timer progress is drawn by CSS; videos report their own progress. */
   onVideoEnded: () => void;
   onYouTubePlaying: (playing: boolean) => void;
   onYouTubeEnded: () => void;
   onSendToTree: (ad: Ad) => void;
   onShareStatus: (ad: Ad) => void;
+}
+
+/** Who published the ad (photo, name, governorate) and how many times it was seen. */
+function AdvertiserLine({ ad, views }: { ad: Ad; views: number }) {
+  const { t } = useTranslation();
+  const who = ad.advertiser;
+  return (
+    <div className="flex min-w-0 items-center gap-2 text-sm text-sub">
+      {who ? (
+        <Avatar name={who.name} seed={who.name} src={who.avatar || undefined} size={24} />
+      ) : (
+        <img src="icon-192.png" alt="" width={24} height={24} className="size-6 rounded-full" />
+      )}
+      <span className="min-w-0 truncate">
+        <span className="font-semibold text-ink">{who ? who.name : t('app.name')}</span>
+        {who?.governorate ? ` · ${who.governorate}` : ''}
+      </span>
+      <span
+        className="ms-auto inline-flex shrink-0 items-center gap-1 tabular-nums"
+        aria-label={t('home.ads.viewsLabel', { count: views })}
+      >
+        <EyeIcon aria-hidden />
+        {t('home.ads.views', { formatted: formatCompact(views) })}
+      </span>
+    </div>
+  );
+}
+
+/** One line; «المزيد» opens the rest (and «أقل» closes it). */
+function Description({ text }: { text: string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const measure = useCallback((el: HTMLParagraphElement | null) => {
+    if (el) setLong(el.scrollWidth > el.clientWidth + 1 || /\n/.test(el.textContent));
+  }, []);
+  const body = text.trim();
+  if (!body) return null;
+  return (
+    <div className="flex items-baseline gap-1 text-sm text-sub">
+      <p
+        ref={open ? undefined : measure}
+        className={open ? 'min-w-0 flex-1 whitespace-pre-line' : 'min-w-0 flex-1 truncate'}
+      >
+        {open ? body : body.replace(/\s*\n+\s*/g, ' ')}
+      </p>
+      {long || open ? (
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen((o) => !o);
+          }}
+          className="relative shrink-0 font-semibold text-ink after:absolute after:-inset-2 after:content-['']"
+        >
+          {open ? t('home.ads.less') : t('home.ads.more')}
+        </button>
+      ) : null}
+    </div>
+  );
 }
 
 function Slide({
@@ -45,6 +111,7 @@ function Slide({
   running,
   playing,
   opens,
+  views,
   onVideoEnded,
   onYouTubePlaying,
   onYouTubeEnded,
@@ -102,6 +169,17 @@ function Slide({
   useEffect(() => {
     if (video.current) video.current.muted = muted;
   }, [muted]);
+
+  // A view = the ad stayed on screen for 2 s; every time it comes back counts again (owner's choice).
+  useEffect(() => {
+    if (!current || !playing) return;
+    const timer = window.setTimeout(() => {
+      void recordAdView(ad.id).catch(() => undefined);
+    }, VIEW_AFTER_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [current, playing, ad.id]);
 
   // A slide that goes off screen starts again unpaused next time (state adjusted during render).
   const [wasCurrent, setWasCurrent] = useState(current);
@@ -298,9 +376,8 @@ function Slide({
 
       <div className="flex flex-col gap-2 ps-4 pe-4 pt-3">
         {title ? <h3 className="truncate text-base font-bold">{title}</h3> : null}
-        {ad.description.trim() ? (
-          <p className="line-clamp-2 text-sm whitespace-pre-line text-sub">{ad.description}</p>
-        ) : null}
+        <AdvertiserLine ad={ad} views={views} />
+        <Description text={ad.description} />
         <div className="-ms-1 flex gap-2 overflow-x-auto ps-1 pb-1 [scrollbar-width:none]">
           <Button variant="primary" onClick={() => onSendToTree(ad)}>
             {t('home.ads.sendToTree')}
@@ -336,6 +413,8 @@ function Slide({
 export interface AdCarouselProps {
   ads: readonly Ad[];
   perAd: Record<string, number>;
+  /** Views per ad id, for everyone. */
+  views: Record<string, number>;
   onSendToTree: (ad: Ad) => void;
   onShareStatus: (ad: Ad) => void;
 }
@@ -347,7 +426,7 @@ export interface AdCarouselProps {
  * rotation holds while touched and for a few seconds after, and doesn't run at all for
  * reduced-motion users. Videos pause and play with a tap and have their own sound button.
  */
-export function AdCarousel({ ads, perAd, onSendToTree, onShareStatus }: AdCarouselProps) {
+export function AdCarousel({ ads, perAd, views, onSendToTree, onShareStatus }: AdCarouselProps) {
   const { t } = useTranslation();
   const strip = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -484,6 +563,7 @@ export function AdCarousel({ ads, perAd, onSendToTree, onShareStatus }: AdCarous
             running={running}
             playing={active}
             opens={perAd[ad.id] ?? 0}
+            views={views[ad.id] ?? 0}
             onVideoEnded={next}
             onYouTubePlaying={setYtPlaying}
             onYouTubeEnded={next}

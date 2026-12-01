@@ -1,0 +1,187 @@
+import { z } from 'zod';
+import { call } from './call';
+import { getSupabase } from './client';
+import { ApiError } from './errors';
+
+// ---------------------------------------------------------------------------
+// Roles
+// ---------------------------------------------------------------------------
+
+const rolesSchema = z.object({
+  advertiser: z.boolean(),
+  rewards: z.boolean(),
+  needs_approval: z.boolean(),
+});
+
+export interface MemberRoles {
+  advertiser: boolean;
+  rewards: boolean;
+  /** Whether the admin reviews member ads/rewards before they go live. */
+  needsApproval: boolean;
+}
+
+export async function getMyRoles(phone: string): Promise<MemberRoles> {
+  const r = rolesSchema.parse(await call(getSupabase().rpc('my_roles', { p_phone: phone })));
+  return { advertiser: r.advertiser, rewards: r.rewards, needsApproval: r.needs_approval };
+}
+
+// ---------------------------------------------------------------------------
+// Advertiser ads
+// ---------------------------------------------------------------------------
+
+/**
+ * Uploads a file for the advertiser: the database hands out a one-time path (ticket), and
+ * the storage policy only lets that exact path in. No admin account or secret key involved.
+ */
+export async function uploadMemberAdFile(
+  phone: string,
+  file: Blob,
+  extension: string,
+): Promise<string> {
+  const supabase = getSupabase();
+  const path = await call(supabase.rpc('request_ad_upload', { p_phone: phone, p_ext: extension }));
+  if (!path) throw new ApiError('upload-ticket-missing');
+  const { error } = await supabase.storage.from('ads').upload(path, file, {
+    contentType: file.type || undefined,
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (error) throw new ApiError(error.message);
+  return supabase.storage.from('ads').getPublicUrl(path).data.publicUrl;
+}
+
+export interface MemberAdInput {
+  url: string;
+  mediaType: '' | 'image' | 'video';
+  title: string;
+  description: string;
+  link: string;
+  /** Required for advertisers (ISO time). */
+  expiresAt: string;
+}
+
+export type ReviewStatus = 'pending' | 'published' | 'rejected';
+
+export async function saveMyAd(
+  phone: string,
+  id: string | null,
+  input: MemberAdInput,
+): Promise<{ id: string; status: ReviewStatus }> {
+  const r = z
+    .object({ id: z.string(), status: z.enum(['pending', 'published', 'rejected']) })
+    .parse(
+      await call(
+        getSupabase().rpc('advertiser_save_ad', {
+          p_phone: phone,
+          // Supabase types the optional uuid as string; null means "new ad".
+          p_id: id as unknown as string,
+          p_url: input.url,
+          p_media_type: input.mediaType,
+          p_title: input.title,
+          p_description: input.description,
+          p_link: input.link,
+          p_expires_at: input.expiresAt,
+        }),
+      ),
+    );
+  return r;
+}
+
+export async function deleteMyAd(phone: string, id: string): Promise<void> {
+  await call(getSupabase().rpc('advertiser_delete_ad', { p_phone: phone, p_id: id }));
+}
+
+const myAdSchema = z.object({
+  id: z.string(),
+  url: z.string(),
+  link: z.string(),
+  media_type: z.string(),
+  title: z.string(),
+  description: z.string(),
+  expires_at: z.string().nullable(),
+  status: z.enum(['pending', 'published', 'rejected']),
+  review_note: z.string(),
+  created_at: z.string(),
+  views: z.coerce.number(),
+  opens: z.coerce.number(),
+});
+export type MyAd = z.infer<typeof myAdSchema>;
+
+export async function getMyAds(phone: string): Promise<MyAd[]> {
+  return z.array(myAdSchema).parse(await call(getSupabase().rpc('my_ads', { p_phone: phone })));
+}
+
+// ---------------------------------------------------------------------------
+// Member rewards
+// ---------------------------------------------------------------------------
+
+export interface MemberRewardInput {
+  title: string;
+  description: string;
+  points: number;
+  min: number;
+  winners: number;
+  countdownMinutes: number;
+  deduct: boolean;
+  codes: string;
+  link: string;
+}
+
+export async function submitMyReward(
+  phone: string,
+  input: MemberRewardInput,
+): Promise<'pending' | 'approved'> {
+  const r = z.object({ status: z.enum(['pending', 'approved']) }).parse(
+    await call(
+      getSupabase().rpc('member_submit_reward', {
+        p_phone: phone,
+        p_title: input.title,
+        p_description: input.description,
+        p_points: input.points,
+        p_min: input.min,
+        p_winners: input.winners,
+        p_countdown: input.countdownMinutes,
+        p_deduct: input.deduct,
+        p_codes: input.codes,
+        p_link: input.link,
+      }),
+    ),
+  );
+  return r.status;
+}
+
+const myRewardSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  points: z.coerce.number(),
+  status: z.enum(['pending', 'approved', 'rejected']),
+  review_note: z.string(),
+  created_at: z.string(),
+});
+export type MyRewardRequest = z.infer<typeof myRewardSchema>;
+
+export async function getMyRewardRequests(phone: string): Promise<MyRewardRequest[]> {
+  return z
+    .array(myRewardSchema)
+    .parse(await call(getSupabase().rpc('my_reward_requests', { p_phone: phone })));
+}
+
+// ---------------------------------------------------------------------------
+// Visits and views (public)
+// ---------------------------------------------------------------------------
+
+/** One more app open (refreshes included). Never blocks the app. */
+export async function recordVisit(): Promise<void> {
+  await call(getSupabase().rpc('record_visit'));
+}
+
+/** One more view: the ad stayed on screen for 2 s. */
+export async function recordAdView(adId: string): Promise<void> {
+  await call(getSupabase().rpc('record_ad_view', { p_ad_id: adId }));
+}
+
+/** Views per ad id (public table, kept live through Realtime). */
+export async function getAdViews(): Promise<Record<string, number>> {
+  const rows = (await call(getSupabase().from('ad_stats').select('ad_id, views'))) ?? [];
+  return Object.fromEntries(rows.map((r) => [r.ad_id, r.views]));
+}

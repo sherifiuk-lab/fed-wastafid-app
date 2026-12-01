@@ -34,6 +34,52 @@ export type Database = {
         };
         Relationships: [];
       };
+      ad_stats: {
+        Row: {
+          ad_id: string;
+          updated_at: string;
+          views: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          ad_id: string;
+          updated_at?: string;
+          views?: number;
+        };
+        Update: {
+          ad_id?: string;
+          updated_at?: string;
+          views?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ad_stats_ad_id_fkey';
+            columns: ['ad_id'];
+            isOneToOne: true;
+            referencedRelation: 'ads';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      ad_upload_tickets: {
+        Row: {
+          created_at: string;
+          path: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          path: string;
+          phone: string;
+        };
+        Update: {
+          created_at?: string;
+          path?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       admin_notifications: {
         Row: {
           body: string;
@@ -77,6 +123,8 @@ export type Database = {
           id: string;
           link: string;
           media_type: string;
+          owner_phone: string | null;
+          review_note: string;
           sort_order: number;
           status: string;
           title: string;
@@ -90,6 +138,8 @@ export type Database = {
           id?: string;
           link?: string;
           media_type?: string;
+          owner_phone?: string | null;
+          review_note?: string;
           sort_order?: number;
           status?: string;
           title?: string;
@@ -102,6 +152,8 @@ export type Database = {
           id?: string;
           link?: string;
           media_type?: string;
+          owner_phone?: string | null;
+          review_note?: string;
           sort_order?: number;
           status?: string;
           title?: string;
@@ -153,6 +205,31 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      community_counters: {
+        Row: {
+          id: number;
+          members: number;
+          registered: number;
+          updated_at: string;
+          visits: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: number;
+          members?: number;
+          registered?: number;
+          updated_at?: string;
+          visits?: number;
+        };
+        Update: {
+          id?: number;
+          members?: number;
+          registered?: number;
+          updated_at?: string;
+          visits?: number;
+        };
+        Relationships: [];
       };
       contacts: {
         Row: {
@@ -333,6 +410,8 @@ export type Database = {
           avatar: string;
           ban_reason: string;
           banned_until: string | null;
+          can_advertise: boolean;
+          can_create_rewards: boolean;
           created_at: string;
           failed_logins: number;
           governorate: string;
@@ -351,6 +430,8 @@ export type Database = {
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
+          can_advertise?: boolean;
+          can_create_rewards?: boolean;
           created_at?: string;
           failed_logins?: number;
           governorate?: string;
@@ -368,6 +449,8 @@ export type Database = {
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
+          can_advertise?: boolean;
+          can_create_rewards?: boolean;
           created_at?: string;
           failed_logins?: number;
           governorate?: string;
@@ -433,6 +516,75 @@ export type Database = {
         };
         Relationships: [];
       };
+      reward_requests: {
+        Row: {
+          countdown_minutes: number;
+          created_at: string;
+          deduct_points: boolean;
+          description: string;
+          id: string;
+          min_participants: number;
+          owner_phone: string;
+          points: number;
+          prize_codes: string;
+          prize_link: string;
+          review_note: string;
+          reviewed_at: string | null;
+          reward_id: string | null;
+          sponsor_name: string;
+          status: string;
+          title: string;
+          winners_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          countdown_minutes?: number;
+          created_at?: string;
+          deduct_points?: boolean;
+          description?: string;
+          id?: string;
+          min_participants?: number;
+          owner_phone: string;
+          points: number;
+          prize_codes?: string;
+          prize_link?: string;
+          review_note?: string;
+          reviewed_at?: string | null;
+          reward_id?: string | null;
+          sponsor_name?: string;
+          status?: string;
+          title: string;
+          winners_count?: number;
+        };
+        Update: {
+          countdown_minutes?: number;
+          created_at?: string;
+          deduct_points?: boolean;
+          description?: string;
+          id?: string;
+          min_participants?: number;
+          owner_phone?: string;
+          points?: number;
+          prize_codes?: string;
+          prize_link?: string;
+          review_note?: string;
+          reviewed_at?: string | null;
+          reward_id?: string | null;
+          sponsor_name?: string;
+          status?: string;
+          title?: string;
+          winners_count?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'reward_requests_reward_id_fkey';
+            columns: ['reward_id'];
+            isOneToOne: false;
+            referencedRelation: 'rewards';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       reward_secrets: {
         Row: {
           prize_codes: string;
@@ -468,6 +620,7 @@ export type Database = {
           description: string;
           id: string;
           min_participants: number;
+          owner_phone: string | null;
           points: number;
           sort_order: number;
           sponsor_name: string;
@@ -482,6 +635,7 @@ export type Database = {
           description?: string;
           id?: string;
           min_participants?: number;
+          owner_phone?: string | null;
           points: number;
           sort_order?: number;
           sponsor_name?: string;
@@ -495,6 +649,7 @@ export type Database = {
           description?: string;
           id?: string;
           min_participants?: number;
+          owner_phone?: string | null;
           points?: number;
           sort_order?: number;
           sponsor_name?: string;
@@ -565,6 +720,7 @@ export type Database = {
     };
     Functions: {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
+      _approve_reward_request: { Args: { p_id: string }; Returns: string };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _draw_countdown: { Args: Record<PropertyKey, never>; Returns: string };
       _draw_item: {
@@ -612,6 +768,7 @@ export type Database = {
         };
       };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
+      _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
       _notify: {
         Args: {
@@ -625,10 +782,12 @@ export type Database = {
         Returns: undefined;
       };
       _points_today: { Args: { p_phone: string }; Returns: number };
+      _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
       _require_me: { Args: { p_phone: string }; Returns: undefined };
       _run_draw: { Args: { p_round_id: string }; Returns: undefined };
       _session_phone: { Args: Record<PropertyKey, never>; Returns: string };
       _setting_int: { Args: { p_default: number; p_key: string }; Returns: number };
+      _upload_ticket_ok: { Args: { p_name: string }; Returns: boolean };
       account_status: { Args: { p_phone: string }; Returns: Json };
       add_members: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
       add_members__impl: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
@@ -643,7 +802,30 @@ export type Database = {
         Returns: Json;
       };
       admin_reset_pin: { Args: { p_phone: string }; Returns: undefined };
+      admin_review_reward_request: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string };
+        Returns: Json;
+      };
+      admin_set_member_roles: {
+        Args: { p_advertise: boolean; p_phone: string; p_rewards: boolean };
+        Returns: Json;
+      };
       admin_share_stats: { Args: Record<PropertyKey, never>; Returns: Json };
+      ads_feed: { Args: Record<PropertyKey, never>; Returns: Json };
+      advertiser_delete_ad: { Args: { p_id: string; p_phone: string }; Returns: undefined };
+      advertiser_save_ad: {
+        Args: {
+          p_description: string;
+          p_expires_at: string;
+          p_id: string;
+          p_link: string;
+          p_media_type: string;
+          p_phone: string;
+          p_title: string;
+          p_url: string;
+        };
+        Returns: Json;
+      };
       change_pin: { Args: { p_new: string; p_old: string; p_phone: string }; Returns: undefined };
       check_phones: { Args: { p_phones: string[] }; Returns: string[] };
       claim_pin: { Args: { p_phone: string; p_pin: string }; Returns: Json };
@@ -659,6 +841,22 @@ export type Database = {
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       logout_session: { Args: Record<PropertyKey, never>; Returns: undefined };
       mark_notifications_read: { Args: { p_ids?: string[]; p_phone: string }; Returns: number };
+      member_submit_reward: {
+        Args: {
+          p_codes: string;
+          p_countdown: number;
+          p_deduct: boolean;
+          p_description: string;
+          p_link: string;
+          p_min: number;
+          p_phone: string;
+          p_points: number;
+          p_title: string;
+          p_winners: number;
+        };
+        Returns: Json;
+      };
+      my_ads: { Args: { p_phone: string }; Returns: Json };
       my_claims: {
         Args: { p_phone: string };
         Returns: {
@@ -683,8 +881,12 @@ export type Database = {
       my_draws: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
       my_prize: { Args: { p_round_id: string }; Returns: Json };
+      my_reward_requests: { Args: { p_phone: string }; Returns: Json };
+      my_roles: { Args: { p_phone: string }; Returns: Json };
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
+      record_ad_view: { Args: { p_ad_id: string }; Returns: undefined };
+      record_visit: { Args: Record<PropertyKey, never>; Returns: undefined };
       register_account: {
         Args: {
           p_invited_by: string;
@@ -703,6 +905,7 @@ export type Database = {
         Args: { p_invited_by?: string; p_name: string; p_phone: string };
         Returns: number;
       };
+      request_ad_upload: { Args: { p_ext: string; p_phone: string }; Returns: string };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       track_open: {
