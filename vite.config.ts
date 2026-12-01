@@ -14,7 +14,7 @@ export default defineConfig({
       // Registered from src/pwa.ts, and only on the web (not inside the native app).
       injectRegister: false,
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'og-image-v2.jpg'],
+      includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'og-image-v2.jpg'],
       manifest: {
         id: './',
         name: 'فيد واستفيد - مجتمع العروض والمكافآت',
