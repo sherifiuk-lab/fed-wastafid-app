@@ -13,6 +13,8 @@ const config: CapacitorConfig = {
       // Hidden as soon as the app renders; the in-app intro (src/features/intro) takes over.
       launchAutoHide: false,
       launchShowDuration: 3000,
+      // Plain green, like the intro's first frame: no visible fade between them.
+      launchFadeOutDuration: 0,
       backgroundColor: '#0CC13A',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',
