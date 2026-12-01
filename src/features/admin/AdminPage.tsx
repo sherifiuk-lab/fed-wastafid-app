@@ -8,7 +8,7 @@ import { toast } from '@/components/ui/toast';
 import { useAdmin } from '@/state/admin';
 import { AdsSection } from './AdsSection';
 import { NumbersSection } from './NumbersSection';
-import { ClaimsSection, NotificationsSection, SettingsSection } from './OtherSections';
+import { NotificationsSection, SettingsSection } from './OtherSections';
 import { OverviewSection } from './OverviewSection';
 import { RegisteredSection } from './RegisteredSection';
 import { RewardsSection } from './RewardsSection';
@@ -21,7 +21,6 @@ const SECTIONS = {
   rewards: RewardsSection,
   notifications: NotificationsSection,
   settings: SettingsSection,
-  claims: ClaimsSection,
 } satisfies Record<string, () => ReactElement>;
 type SectionKey = keyof typeof SECTIONS;
 

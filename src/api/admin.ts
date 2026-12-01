@@ -12,7 +12,6 @@ export type MemberRow = Pick<
   'id' | 'name' | 'phone' | 'invited_by' | 'is_new' | 'created_at' | 'registered_at' | 'points'
 >;
 export type NotificationRow = Tables['admin_notifications']['Row'];
-export type ClaimRow = Tables['claims']['Row'];
 
 // ---------------------------------------------------------------------------
 // Admin session (Supabase Auth + admins table, checked by is_admin()).
@@ -381,7 +380,7 @@ export async function drawAction(
 }
 
 // ---------------------------------------------------------------------------
-// Notifications, settings, legacy claims
+// Notifications and settings
 // ---------------------------------------------------------------------------
 
 export async function listNotifications(limit = 100): Promise<NotificationRow[]> {
@@ -443,12 +442,4 @@ export async function saveSettings(values: SettingsValues): Promise<void> {
     value: numeric.has(key) ? Number(values[key]) : values[key],
   }));
   await call(getSupabase().from('settings').upsert(rows, { onConflict: 'key' }));
-}
-
-export async function listClaims(): Promise<ClaimRow[]> {
-  return (
-    (await call(
-      getSupabase().from('claims').select('*').order('created_at', { ascending: false }).limit(500),
-    )) ?? []
-  );
 }

@@ -156,6 +156,7 @@ function ContactRow({
         type="button"
         onClick={onSendWa}
         aria-label={t('home.tree.sendOneWa', { name })}
+        data-brand-green=""
         className="relative grid size-9 shrink-0 place-items-center rounded-full bg-wa text-on-wa after:absolute after:-inset-1 after:content-['']"
       >
         <WhatsAppIcon />

@@ -62,7 +62,9 @@ select functions_are('public', array[
   -- phase 6: notifications
   '_notify', '_draw_route', '_notify_open_points', '_notify_signup_points', '_notify_draw_entry',
   '_notify_draw_status', 'dispatch_push', 'my_notifications', 'mark_notifications_read',
-  'register_push_token', 'unregister_push_token'
+  'register_push_token', 'unregister_push_token',
+  -- home page community numbers
+  'community_stats'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -89,7 +91,7 @@ select is(
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
     '_require_me', 'account_status', 'add_members', 'change_pin', 'check_phones', 'claim_pin',
-    'claim_reward', 'draw_join', 'draws_overview', 'get_my_points', 'is_admin', 'login_account',
+    'claim_reward', 'community_stats', 'draw_join', 'draws_overview', 'get_my_points', 'is_admin', 'login_account',
     'logout_session', 'mark_notifications_read', 'my_claims', 'my_contacts_sent', 'my_draws',
     'my_notifications', 'my_prize', 'my_share_stats', 'my_tree', 'register_account',
     'register_push_token', 'set_my_avatar', 'track_open', 'unregister_push_token',

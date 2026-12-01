@@ -23,7 +23,10 @@ interface SlideProps {
   index: number;
   count: number;
   current: boolean;
+  /** Auto-advance timer running (more than one ad, nothing holding the strip). */
   running: boolean;
+  /** The strip is on screen and not paused: the current video may play, even if it's the only ad. */
+  playing: boolean;
   opens: number;
   /** Image/YouTube timer progress is drawn by CSS; videos report their own progress. */
   onVideoEnded: () => void;
@@ -39,6 +42,7 @@ function Slide({
   count,
   current,
   running,
+  playing,
   opens,
   onVideoEnded,
   onYouTubePlaying,
@@ -54,16 +58,31 @@ function Slide({
   const link = kind === 'youtube' ? safeLink(ad.url) : safeLink(ad.link);
   const ytId = kind === 'youtube' ? youTubeId(ad.url) : null;
 
-  // Only the current slide plays, and only while the strip is running.
+  // Autoplay can be refused (iPhone Low Power Mode, data saver): then a play button shows.
+  const [needsTap, setNeedsTap] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);
+  const play = useCallback(() => {
+    const v = video.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.play().then(
+      () => {
+        setNeedsTap(false);
+      },
+      (e: unknown) => {
+        if (!(e instanceof DOMException && e.name === 'AbortError')) setNeedsTap(true);
+      },
+    );
+  }, []);
+
+  // Only the current slide plays, and only while the strip is on screen and not paused.
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    if (current && running) {
-      v.play().catch(() => undefined);
-    } else {
-      v.pause();
-    }
-  }, [current, running]);
+    if (current && playing) play();
+    else v.pause();
+  }, [current, playing, play]);
 
   useEffect(() => {
     if (current) return;
@@ -136,21 +155,43 @@ function Slide({
             />
           )
         ) : kind === 'video' ? (
-          <video
-            ref={video}
-            src={ad.url}
-            muted
-            playsInline
-            preload="metadata"
-            loop={count === 1}
-            aria-label={title}
-            className="size-full object-contain"
-            onEnded={onVideoEnded}
-            onTimeUpdate={(e) => {
-              const v = e.currentTarget;
-              if (v.duration) setVideoProgress((v.currentTime / v.duration) * 100);
-            }}
-          />
+          <>
+            <video
+              ref={video}
+              src={ad.url}
+              muted
+              playsInline
+              preload={current ? 'auto' : 'metadata'}
+              loop={count === 1}
+              aria-label={title}
+              className="size-full object-contain"
+              onEnded={onVideoEnded}
+              onPlaying={() => {
+                setNeedsTap(false);
+              }}
+              onError={() => {
+                setUnsupported(true);
+              }}
+              onTimeUpdate={(e) => {
+                const v = e.currentTarget;
+                if (v.duration) setVideoProgress((v.currentTime / v.duration) * 100);
+              }}
+            />
+            {unsupported ? (
+              <p className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-pill bg-black/70 px-3 py-1.5 text-sm text-white">
+                {t('home.ads.videoUnsupported')}
+              </p>
+            ) : needsTap && current ? (
+              <button
+                type="button"
+                aria-label={t('home.ads.playVideo')}
+                onClick={play}
+                className="absolute inset-0 m-auto grid size-16 place-items-center rounded-full bg-black/60 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              >
+                <PlayIcon size={30} />
+              </button>
+            ) : null}
+          </>
         ) : (
           <iframe
             ref={frame}
@@ -243,7 +284,8 @@ export function AdCarousel({ ads, perAd, onSendToTree, onShareStatus }: AdCarous
   const [userPaused, setUserPaused] = useState(prefersReducedMotion);
   const [ytPlaying, setYtPlaying] = useState(false);
   const count = ads.length;
-  const running = count > 1 && visible && pageVisible && !held && !userPaused;
+  const active = visible && pageVisible && !held && !userPaused;
+  const running = count > 1 && active;
   const current = ads[Math.min(index, count - 1)];
   const currentKind = current ? adKind(current) : 'image';
 
@@ -367,6 +409,7 @@ export function AdCarousel({ ads, perAd, onSendToTree, onShareStatus }: AdCarous
             count={count}
             current={i === index}
             running={running}
+            playing={active}
             opens={perAd[ad.id] ?? 0}
             onVideoEnded={next}
             onYouTubePlaying={setYtPlaying}
@@ -376,27 +419,29 @@ export function AdCarousel({ ads, perAd, onSendToTree, onShareStatus }: AdCarous
           />
         ))}
       </div>
-      {count > 1 ? (
+      {count > 1 || currentKind === 'video' ? (
         <div className="flex items-center justify-center gap-1 pt-2">
-          {ads.map((ad, i) => (
-            <button
-              key={ad.id}
-              type="button"
-              aria-label={t('home.ads.goTo', { index: i + 1 })}
-              aria-current={i === index ? 'true' : undefined}
-              onClick={() => {
-                goTo(i);
-              }}
-              className="group grid size-6 place-items-center"
-            >
-              <span
-                className={cn(
-                  'block h-1.5 rounded-pill transition-all',
-                  i === index ? 'w-4 bg-ink' : 'w-1.5 bg-line group-hover:bg-sub',
-                )}
-              />
-            </button>
-          ))}
+          {count > 1
+            ? ads.map((ad, i) => (
+                <button
+                  key={ad.id}
+                  type="button"
+                  aria-label={t('home.ads.goTo', { index: i + 1 })}
+                  aria-current={i === index ? 'true' : undefined}
+                  onClick={() => {
+                    goTo(i);
+                  }}
+                  className="group grid size-6 place-items-center"
+                >
+                  <span
+                    className={cn(
+                      'block h-1.5 rounded-pill transition-all',
+                      i === index ? 'w-4 bg-ink' : 'w-1.5 bg-line group-hover:bg-sub',
+                    )}
+                  />
+                </button>
+              ))
+            : null}
           <button
             type="button"
             aria-label={userPaused ? t('home.ads.play') : t('home.ads.pause')}

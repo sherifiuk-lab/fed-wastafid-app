@@ -21,8 +21,13 @@
   --color-gold-ink: var(--fw-gold-ink);
   --color-gold-soft: var(--fw-gold-soft);
   --color-wa: var(--fw-wa);
-  /* Text on WhatsApp green: white fails WCAG AA on #1DAA5A, near-black passes (~7:1). */
-  --color-on-wa: #0f0f0f;
+  /*
+   * Text and icons on WhatsApp green are white, by the owner's choice (2026-12): the bright
+   * brand green #25D366 matches the logo. White on it is ~2:1, below WCAG AA, so these
+   * controls are bold and carry data-brand-green; e2e/helpers.ts checks every other
+   * element's contrast and skips only these.
+   */
+  --color-on-wa: #ffffff;
   /* Same for gold (#F2B100): gold-ink text there is ~4.3:1, near-black ~10:1. */
   --color-on-gold: #0f0f0f;
   /* Positive status text (e.g. "registered"), readable on chip backgrounds. */
@@ -73,7 +78,7 @@
   --fw-gold: #f2b100;
   --fw-gold-ink: #6b4a00;
   --fw-gold-soft: #fff3cc;
-  --fw-wa: #1daa5a;
+  --fw-wa: #25d366;
   --fw-ok: #075e54;
   --fw-live-soft: #ffe5e8;
   --fw-danger: #cc0000;

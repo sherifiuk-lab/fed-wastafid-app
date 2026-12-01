@@ -298,21 +298,6 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
             'content-range': `${String(offset)}-${String(offset + page.length - 1)}/${String(rows.length)}`,
           });
         }
-        if (table === 'claims') {
-          return json(route, [
-            {
-              id: 'c1',
-              member_name: 'سعيد',
-              member_phone: '01010000001',
-              reward_id: null,
-              reward_title: 'قسيمة قديمة',
-              points: 5,
-              status: 'delivered',
-              created_at: new Date().toISOString(),
-              delivered_at: null,
-            },
-          ]);
-        }
         if (table === 'rewards' && url.searchParams.get('select') === 'id')
           return json(route, { id: 'rw-new' });
         return json(route, rows);

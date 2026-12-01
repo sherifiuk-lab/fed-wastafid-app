@@ -2,10 +2,10 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { usePoints } from '@/features/account/queries';
-import { firstName, formatCount } from '@/lib/format';
+import { firstName, formatCompact, formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { useTree } from '@/state/tree';
-import { useRewardSummaries, useShareStats } from './queries';
+import { useCommunityStats, useRewardSummaries, useShareStats } from './queries';
 import { nextRewardProgress } from './rewardProgress';
 
 function Stat({ value, label }: { value: number; label: string }) {
@@ -26,6 +26,7 @@ export function Hero() {
   const points = usePoints();
   const rewards = useRewardSummaries();
   const stats = useShareStats();
+  const community = useCommunityStats().data;
   const localSent = useTree((s) => s.contacts.filter((c) => c.adminSentAt).length);
 
   if (!account) {
@@ -49,11 +50,20 @@ export function Hero() {
 
   return (
     <section className="ps-4 pe-4 pt-5 pb-1">
+      <div className="flex items-baseline justify-between gap-2 text-sm text-sub">
+        <p className="shrink-0">{t('home.hello', { name: firstName(account.name) })}</p>
+        {community ? (
+          <p className="min-w-0 truncate tabular-nums">
+            {t('home.community', {
+              members: formatCompact(community.members),
+              registered: formatCompact(community.registered),
+              visitors: formatCompact(community.visitors),
+            })}
+          </p>
+        ) : null}
+      </div>
       <div className="flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm text-sub">{t('home.hello', { name: firstName(account.name) })}</p>
-          <p className="text-3xl leading-tight font-bold tabular-nums">{formatCount(points)}</p>
-        </div>
+        <p className="text-3xl leading-tight font-bold tabular-nums">{formatCount(points)}</p>
         <Button onClick={() => void navigate('/rewards')}>{t('home.rewardsButton')}</Button>
       </div>
 

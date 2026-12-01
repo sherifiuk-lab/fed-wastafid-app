@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
-import { toast } from '@/components/ui/toast';
+import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatDateTime } from '@/features/rewards/format';
 import { adKind } from '@/lib/ads';
@@ -27,7 +27,7 @@ import {
   toLocalInput,
   weeksFromNow,
 } from './lib';
-import { prepareAdUpload, UploadProblem } from './media';
+import { prepareAdUpload, RISKY_VIDEO_EXT, UploadProblem, videoPlaysHere } from './media';
 import { useAdminMutation } from './useAdminMutation';
 
 interface Draft {
@@ -103,9 +103,11 @@ function AdForm({
       if (editing) {
         setBusy('save');
         await updateAd(editing.id, meta);
+        toast(t('admin.ads.saved'));
       } else {
         let url = '';
         let mediaType: AdRow['media_type'] = '';
+        let riskyFormat = false;
         if (draft.source === 'file') {
           if (!draft.file) {
             setError(t('admin.ads.errors.noMedia'));
@@ -113,6 +115,10 @@ function AdForm({
           }
           setBusy('upload');
           const prepared = await prepareAdUpload(draft.file);
+          if (prepared.mediaType === 'video') {
+            if (!(await videoPlaysHere(prepared.blob))) throw new UploadProblem('badVideo');
+            riskyFormat = RISKY_VIDEO_EXT.has(prepared.extension);
+          }
           url = await uploadAdFile(prepared.blob, prepared.extension);
           mediaType = prepared.mediaType;
         } else {
@@ -131,8 +137,9 @@ function AdForm({
         }
         setBusy('save');
         await createAd({ url, media_type: mediaType, ...meta }, nextSort);
+        if (riskyFormat) toastError(t('admin.ads.riskyVideo'));
+        else toast(t('admin.ads.saved'));
       }
-      toast(t('admin.ads.saved'));
       onDone();
     } catch (e) {
       setError(e instanceof UploadProblem ? t(`admin.ads.errors.${e.kind}`) : errorText(e));

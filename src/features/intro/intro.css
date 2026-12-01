@@ -1,0 +1,146 @@
+/* Launch intro (src/features/intro/Intro.tsx). Timings sum to ~1.9 s, then a 320 ms exit. */
+.fw-intro {
+  background: linear-gradient(170deg, #2deb45 0%, #0cc13a 55%, #039636 100%);
+  /* A modal sheet opening underneath sets pointer-events: none on <body>; taps still skip. */
+  pointer-events: auto;
+}
+.fw-intro.is-leaving {
+  animation: fw-intro-out 320ms ease-in forwards;
+}
+.fw-intro .fw-i-box,
+.fw-intro .fw-i-lid,
+.fw-intro .fw-i-bow,
+.fw-intro .fw-i-spark {
+  transform-box: fill-box;
+}
+.fw-intro .fw-i-box {
+  transform-origin: 50% 100%;
+  animation: fw-i-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.fw-intro .fw-i-lid {
+  transform-origin: 50% 100%;
+  animation: fw-i-hop 520ms cubic-bezier(0.3, 0.7, 0.4, 1) 420ms both;
+}
+.fw-intro .fw-i-bow {
+  transform-origin: 50% 100%;
+  animation: fw-i-bow 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 560ms both;
+}
+.fw-intro .fw-i-spark {
+  transform-origin: 0% 100%;
+  animation: fw-i-spark 460ms ease-out both;
+}
+.fw-intro .fw-i-spark:nth-child(1) {
+  animation-delay: 860ms;
+}
+.fw-intro .fw-i-spark:nth-child(2) {
+  animation-delay: 940ms;
+}
+.fw-intro .fw-i-spark:nth-child(3) {
+  animation-delay: 1020ms;
+}
+.fw-intro .fw-i-burst {
+  animation: fw-i-burst 900ms ease-out 820ms both;
+}
+.fw-intro .fw-i-name {
+  animation: fw-i-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 1000ms both;
+}
+.fw-intro .fw-i-tagline {
+  animation: fw-i-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 1140ms both;
+}
+
+@keyframes fw-i-pop {
+  0% {
+    transform: scale(0.35);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08, 0.94);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.97, 1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes fw-i-hop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  45% {
+    transform: translateY(-14%) rotate(-5deg);
+  }
+  75% {
+    transform: translateY(-4%) rotate(2deg);
+  }
+}
+@keyframes fw-i-bow {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes fw-i-spark {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes fw-i-burst {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@keyframes fw-i-rise {
+  0% {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes fw-intro-out {
+  to {
+    opacity: 0;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-intro *,
+  .fw-intro.is-leaving {
+    animation: none !important;
+  }
+  .fw-intro.is-leaving {
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+}
