@@ -72,10 +72,11 @@ accounts). Native push stays off in the app until `VITE_NATIVE_PUSH=true` (see
 
 ## Publishing
 
-- **Web (PWA):** `.github/workflows/pages.yml` builds with `.env.production` and deploys to
-  GitHub Pages on every push to `main`: <https://sherifiuk-lab.github.io/fed-wastafid-app/>.
-- **Old site:** `deploy/legacy-redirect/` replaces the old site's `index.html` and `sw.js` so
-  old links (`?r=`, `?ad=`, `?admin=1`) land on the new app with the member still signed in.
+- **Web (PWA):** Cloudflare Pages builds `main` and serves it at <https://rontab.com/>
+  (`npm run build`, output `dist`, `NODE_VERSION=24`). `public/_headers` sets caching.
+- **Old addresses:** `.github/workflows/pages.yml` publishes `deploy/github-pages-redirect/` to the
+  former GitHub Pages address, and `deploy/legacy-redirect/` replaces the old site's files: both
+  forward every link parameter and carry the member's session to rontab.com.
 - **Android:** CI builds a debug APK on every push (artifact `fed-wastafid-debug-apk`).
 - **iOS:** the Xcode project is in `ios/`; building needs a Mac with Xcode.
 - Icons and splash screens are generated from `assets/` with

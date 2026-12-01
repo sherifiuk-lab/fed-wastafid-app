@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.fedwastafid.app",
+      "sha256_cert_fingerprints": [
+        "88:FE:F6:F4:1F:F3:6F:C1:4D:5D:E7:FC:29:03:E6:31:91:25:2D:EE:94:36:AB:50:F1:6C:68:22:D4:04:35:18"
+      ]
+    }
+  }
+]

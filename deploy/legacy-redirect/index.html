@@ -10,20 +10,46 @@
     <meta property="og:site_name" content="فيد واستفيد" />
     <meta property="og:title" content="🎁 فيد واستفيد — هدايا وكروت شحن ببلاش" />
     <meta property="og:description" content="شارك العروض مع أصحابك واكسب نقاطاً وهدايا مجانية" />
-    <meta
-      property="og:image"
-      content="https://sherifiuk-lab.github.io/fed-wastafid-app/og-image-v2.jpg"
-    />
+    <meta property="og:image" content="https://rontab.com/og-image-v2.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="canonical" href="https://sherifiuk-lab.github.io/fed-wastafid-app/" />
+    <link rel="canonical" href="https://rontab.com/" />
     <script>
-      // Moved to the new app. Same origin (sherifiuk-lab.github.io), so the saved account
-      // and points on this phone carry over. Every link parameter (?r= ?ad= ?admin=1 …) is kept.
+      // Fed Wastafid moved to https://rontab.com/. Every link parameter (?r= ?ad= ?admin=1 …)
+      // and route is kept. The member's saved session moves along in the URL fragment
+      // (#fw-handoff=…, never sent to a server; the app removes it at once), so nobody has to
+      // sign in again on the new address.
       (function () {
-        var target =
-          'https://sherifiuk-lab.github.io/fed-wastafid-app/' + location.search + location.hash;
+        var NEW = 'https://rontab.com/';
+        var keys = [
+          'CapacitorStorage.fw_session_v1',
+          'CapacitorStorage.fw_referral_v1',
+          'wa_fb_user_v6',
+          'fw_device_id',
+        ];
+        var carry = {};
+        var any = false;
+        try {
+          keys.forEach(function (k) {
+            var v = localStorage.getItem(k);
+            if (v) {
+              carry[k] = v;
+              any = true;
+            }
+          });
+        } catch (e) {}
+        var hash = location.hash || '';
+        if (any) {
+          try {
+            var json = JSON.stringify(carry);
+            var b64 = btoa(unescape(encodeURIComponent(json)))
+              .replace(/\+/g, '-')
+              .replace(/\//g, '_');
+            // A route (#/rewards…) can't travel with the handoff; the app opens home.
+            hash = '#fw-handoff=' + b64;
+          } catch (e) {}
+        }
         try {
           if (navigator.serviceWorker) {
             navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -32,15 +58,8 @@
               });
             });
           }
-          if (window.caches) {
-            caches.keys().then(function (keys) {
-              keys.forEach(function (k) {
-                if (k.indexOf('fw-shell') === 0) caches.delete(k);
-              });
-            });
-          }
         } catch (e) {}
-        location.replace(target);
+        location.replace(NEW + location.search + hash);
       })();
     </script>
     <style>
@@ -61,12 +80,9 @@
     </style>
   </head>
   <body>
-    <p>
-      فيد واستفيد اتنقل لمكان جديد…
-      <a id="go" href="https://sherifiuk-lab.github.io/fed-wastafid-app/">افتح التطبيق</a>
-    </p>
+    <p>فيد واستفيد اتنقل لعنوان جديد… <a id="go" href="https://rontab.com/">افتح التطبيق</a></p>
     <script>
-      document.getElementById('go').href += location.search + location.hash;
+      document.getElementById('go').href += location.search;
     </script>
   </body>
 </html>

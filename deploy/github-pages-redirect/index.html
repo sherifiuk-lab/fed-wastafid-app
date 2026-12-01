@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#008069" />
+    <title>فيد واستفيد</title>
+    <!-- Old shared links keep their WhatsApp preview (crawlers don't run the redirect). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="فيد واستفيد" />
+    <meta property="og:title" content="🎁 فيد واستفيد — هدايا وكروت شحن ببلاش" />
+    <meta property="og:description" content="شارك العروض مع أصحابك واكسب نقاطاً وهدايا مجانية" />
+    <meta property="og:image" content="https://rontab.com/og-image-v2.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://rontab.com/" />
+    <script>
+      // Fed Wastafid moved to https://rontab.com/. Every link parameter (?r= ?ad= ?admin=1 …)
+      // and route is kept. The member's saved session moves along in the URL fragment
+      // (#fw-handoff=…, never sent to a server; the app removes it at once), so nobody has to
+      // sign in again on the new address.
+      (function () {
+        var NEW = 'https://rontab.com/';
+        var keys = [
+          'CapacitorStorage.fw_session_v1',
+          'CapacitorStorage.fw_referral_v1',
+          'wa_fb_user_v6',
+          'fw_device_id',
+        ];
+        var carry = {};
+        var any = false;
+        try {
+          keys.forEach(function (k) {
+            var v = localStorage.getItem(k);
+            if (v) {
+              carry[k] = v;
+              any = true;
+            }
+          });
+        } catch (e) {}
+        var hash = location.hash || '';
+        if (any) {
+          try {
+            var json = JSON.stringify(carry);
+            var b64 = btoa(unescape(encodeURIComponent(json)))
+              .replace(/\+/g, '-')
+              .replace(/\//g, '_');
+            // A route (#/rewards…) can't travel with the handoff; the app opens home.
+            hash = '#fw-handoff=' + b64;
+          } catch (e) {}
+        }
+        try {
+          if (navigator.serviceWorker) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              regs.forEach(function (r) {
+                r.unregister();
+              });
+            });
+          }
+        } catch (e) {}
+        location.replace(NEW + location.search + hash);
+      })();
+    </script>
+    <style>
+      body {
+        margin: 0;
+        font-family: -apple-system, 'SF Arabic', 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+        background: #fff;
+        color: #0f0f0f;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        text-align: center;
+      }
+      a {
+        color: #008069;
+        font-weight: 700;
+      }
+    </style>
+  </head>
+  <body>
+    <p>فيد واستفيد اتنقل لعنوان جديد… <a id="go" href="https://rontab.com/">افتح التطبيق</a></p>
+    <script>
+      document.getElementById('go').href += location.search;
+    </script>
+  </body>
+</html>
