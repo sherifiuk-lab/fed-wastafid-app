@@ -1,8 +1,15 @@
-name: Deploy web app (GitHub Pages)
+name: Redirect github.io to rontab.com (GitHub Pages)
+
+# The app now lives on Cloudflare Pages at https://rontab.com/ (built from main there).
+# GitHub Pages keeps serving the old address with a redirect that carries every link
+# parameter and the member's saved session (see deploy/github-pages-redirect/README.md).
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'deploy/github-pages-redirect/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
@@ -19,19 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      # Uses .env.production (public Supabase URL + publishable key, public site URL).
-      - run: npm run build
-      # Plain static hosting: no Jekyll processing of files that start with "_".
-      - run: touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: deploy/github-pages-redirect
 
   deploy:
     needs: build

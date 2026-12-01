@@ -58,13 +58,26 @@ on conflict do nothing;
 4. من الإدارة ← الإعدادات: حط `public_url` = `https://sherifiuk-lab.github.io/fed-wastafid-app/`
    ورقم واتساب الإدارة.
 
-## 3. نشر الويب على GitHub Pages
+## 3. نشر الويب على Cloudflare Pages (rontab.com)
 
-1. الريبو ← Settings ← Pages ← Source: **GitHub Actions**.
-2. أي دمج في `main` بيشغّل `.github/workflows/pages.yml` وينشر لوحده (أو Actions ← Deploy web
-   app ← Run workflow).
-3. القيم العامة اللي بيتبني بيها موجودة في `.env.production` (رابط fed-dev ومفتاحه العام
-   `sb_publishable_…`). ده مفتاح عام بطبيعته؛ الحماية في RLS.
+التطبيق متنشر على **https://rontab.com/** من Cloudflare Pages، وبيتبني لوحده من فرع `main`.
+
+**الإعداد (مرة واحدة):**
+
+1. لوحة Cloudflare ← **Workers & Pages** ← **Create** ← **Pages** ← **Connect to Git** ← GitHub ←
+   اختار `sherifiuk-lab/fed-wastafid-app`.
+2. **Production branch:** `main` • **Framework preset:** None • **Build command:** `npm run build` •
+   **Build output directory:** `dist` • **Environment variables:** `NODE_VERSION` = `24`.
+3. **Save and Deploy**، وجرّب الرابط `….pages.dev`.
+4. **Custom domains** ← ضيف `rontab.com` (ووافق على استبدال سجلات DNS القديمة)، وبعدين `www.rontab.com`.
+5. من الإدارة ← الإعدادات: `public_url` = `https://rontab.com/`.
+
+**العنوان القديم:** `.github/workflows/pages.yml` بينشر على `sherifiuk-lab.github.io/fed-wastafid-app/`
+صفحة تحويل لـ rontab.com، بتنقل بارامترات الرابط وجلسة العضو (`deploy/github-pages-redirect/`).
+
+**فتح الروابط في تطبيق أندرويد:** `/.well-known/assetlinks.json` على rontab.com فيه بصمة مفتاح النسخ
+التجريبية (`android/app/debug.keystore`، مفتاح علني مش سري). لما نعمل نسخة Google Play بمفتاحك
+الخاص، نضيف بصمته في نفس الملف.
 
 ## 4. تحويل الموقع القديم
 
