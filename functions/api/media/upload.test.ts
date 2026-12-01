@@ -74,6 +74,25 @@ describe('media upload endpoint', () => {
     expect(put).not.toHaveBeenCalled();
   });
 
+  it('works out the size itself when the phone does not send it', async () => {
+    const { env, put, fetchMock } = setup();
+    const req = new Request(
+      `https://rontab.com/api/media/upload?path=${encodeURIComponent(PATH)}`,
+      { method: 'PUT', body: new Uint8Array(7) },
+    );
+    req.headers.delete('Content-Length');
+    const res = await handleUpload(req, env);
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        body: JSON.stringify({ p_path: PATH, p_bytes: 7, p_mime: 'video/mp4' }),
+      }),
+    );
+    // R2 gets the whole file with a known size.
+    expect(put).toHaveBeenCalledWith(PATH, expect.any(ArrayBuffer), expect.anything());
+  });
+
   it('refuses files over 50 MB', async () => {
     const { env, fetchMock } = setup();
     const req = new Request(`https://rontab.com/api/media/upload?path=${PATH}`, {
