@@ -31,7 +31,11 @@ describe('admin helpers', () => {
   });
 
   it('rejects links that cannot play inline', () => {
-    expect(adUrlProblem('https://www.facebook.com/page/videos/1')).toBe('social');
+    expect(adUrlProblem('https://www.facebook.com/page/videos/1')).toBeNull();
+    expect(adUrlProblem('https://www.tiktok.com/@shop/video/7300000000000000001')).toBeNull();
+    expect(adUrlProblem('https://vm.tiktok.com/ZMabc/')).toBeNull();
+    expect(adUrlProblem('https://www.facebook.com/somepage')).toBe('social');
+    expect(adUrlProblem('https://x.com/shop/status/1')).toBe('social');
     expect(adUrlProblem('ftp://x')).toBe('badUrl');
     expect(adUrlProblem('https://youtu.be/dQw4w9WgXcQ')).toBeNull();
   });

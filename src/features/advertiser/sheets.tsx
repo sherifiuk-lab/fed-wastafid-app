@@ -16,7 +16,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
-import { fromLocalInput, toLocalInput, weeksFromNow } from '@/features/admin/lib';
+import { fromLocalInput, normalizeAdUrl, toLocalInput, weeksFromNow } from '@/features/admin/lib';
 import {
   prepareAdUpload,
   RISKY_VIDEO_EXT,
@@ -24,7 +24,8 @@ import {
   videoPlaysHere,
 } from '@/features/admin/media';
 import { formatDateTime } from '@/features/rewards/format';
-import { youTubeId } from '@/lib/ads';
+import { isPlayableLink } from '@/lib/ads';
+import { resolveAdLink } from '@/api/media';
 import { digitsOnly } from '@/lib/phone';
 import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
@@ -57,10 +58,10 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
   const phone = useSession((s) => s.account?.phone ?? '');
   const fileInput = useRef<HTMLInputElement>(null);
   const [source, setSource] = useState<'file' | 'youtube'>(
-    editing && youTubeId(editing.url) ? 'youtube' : 'file',
+    editing && isPlayableLink(editing.url) ? 'youtube' : 'file',
   );
   const [file, setFile] = useState<File | null>(null);
-  const [youtube, setYoutube] = useState(editing && youTubeId(editing.url) ? editing.url : '');
+  const [youtube, setYoutube] = useState(editing && isPlayableLink(editing.url) ? editing.url : '');
   const [title, setTitle] = useState(editing?.title ?? '');
   const [description, setDescription] = useState(editing?.description ?? '');
   const [link, setLink] = useState(editing?.link ?? '');
@@ -89,11 +90,13 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
       let mediaType: '' | 'image' | 'video' = (editing?.media_type ?? '') as '' | 'image' | 'video';
       let risky = false;
       if (source === 'youtube') {
-        if (!youTubeId(youtube.trim())) {
+        const typed = normalizeAdUrl(youtube);
+        if (!isPlayableLink(typed)) {
           setError(t('advertiser.errors.badYoutube'));
           return;
         }
-        url = youtube.trim();
+        setBusy('save');
+        url = await resolveAdLink(typed);
         mediaType = '';
       } else if (file) {
         setBusy('upload');

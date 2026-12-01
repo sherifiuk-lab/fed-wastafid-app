@@ -5,7 +5,8 @@ import type { Ad } from '@/api/home';
 import { Button } from '@/components/ui/Button';
 import { promptForAccount } from '@/features/auth/promptForAccount';
 import { useAds } from '@/features/home/queries';
-import { adKind, linkKind, safeLink, youTubeId } from '@/lib/ads';
+import { LinkCard } from '@/features/home/AdCarousel';
+import { adKind, adTarget, linkKind, socialEmbed, youTubeEmbedSrc } from '@/lib/ads';
 import { useSession } from '@/state/session';
 
 function AdMedia({ ad }: { ad: Ad }) {
@@ -29,13 +30,27 @@ function AdMedia({ ad }: { ad: Ad }) {
     return (
       <iframe
         title={t('home.ads.youtubeTitle', { title })}
-        src={`https://www.youtube-nocookie.com/embed/${youTubeId(ad.url) ?? ''}?playsinline=1&rel=0`}
+        src={youTubeEmbedSrc(ad.url) ?? ''}
         allow="autoplay; encrypted-media; picture-in-picture"
         allowFullScreen
         className="size-full border-0"
       />
     );
   }
+  const embed = kind === 'embed' ? socialEmbed(ad.url) : null;
+  if (embed) {
+    return (
+      <iframe
+        title={t('home.ads.videoTitle', { site: t(`home.ads.link.${embed.platform}`), title })}
+        src={embed.src}
+        allow="autoplay; encrypted-media; picture-in-picture; clipboard-write; web-share; fullscreen"
+        allowFullScreen
+        referrerPolicy="strict-origin-when-cross-origin"
+        className="size-full border-0 bg-black"
+      />
+    );
+  }
+  if (kind === 'link') return <LinkCard url={ad.url} title={ad.title.trim()} />;
   return (
     <img src={ad.url} alt={t('landing.media', { title })} className="size-full object-cover" />
   );
@@ -74,7 +89,7 @@ export function AdLanding() {
     setDismissed(true);
     if (!signedIn) openAuth({ mode: 'signup' });
   };
-  const link = adKind(ad) === 'youtube' ? safeLink(ad.url) : safeLink(ad.link);
+  const link = adTarget(ad);
 
   return (
     <Dialog.Root

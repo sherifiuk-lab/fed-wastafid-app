@@ -95,13 +95,17 @@ test('ads: add a YouTube link, reorder, stop now', async ({ page }, info) => {
 
   await page.getByRole('button', { name: 'إعلان جديد' }).click();
   const form = page.getByRole('dialog', { name: 'إعلان جديد' });
-  await form.getByRole('button', { name: 'رابط (يوتيوب أو صورة/فيديو)' }).click();
   await form
-    .getByLabel('رابط الصورة أو الفيديو أو يوتيوب')
-    .fill('https://www.facebook.com/x/videos/1');
+    .getByRole('button', {
+      name: 'رابط (فيديو يوتيوب أو فيسبوك أو تيك توك أو إنستجرام، أو صورة/فيديو)',
+    })
+    .click();
+  const urlField = form.getByLabel('رابط الفيديو أو الصورة');
+  // A Facebook page (not a video or a post) can't be played inside the app.
+  await urlField.fill('https://www.facebook.com/x');
   await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
-  await expect(form.getByRole('alert')).toContainText('منصة تواصل');
-  await form.getByLabel('رابط الصورة أو الفيديو أو يوتيوب').fill('youtu.be/dQw4w9WgXcQ');
+  await expect(form.getByRole('alert')).toContainText('مايشتغلش جوه التطبيق');
+  await urlField.fill('youtu.be/dQw4w9WgXcQ');
   await form.getByLabel('العنوان').fill('فيديو العرض');
   await form.getByRole('button', { name: '2 أسبوع' }).click();
   await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
