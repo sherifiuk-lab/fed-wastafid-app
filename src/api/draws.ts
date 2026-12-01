@@ -18,6 +18,8 @@ const itemSchema = z.object({
   results_until: z.string().nullish(),
   joined: z.coerce.number(),
   me_joined: z.boolean(),
+  /** Countdown length once full, in minutes (59 on databases before the setting existed). */
+  countdown: z.coerce.number().default(59),
   wheel: z.array(z.object({ n: z.string(), k: z.string() })),
   winners: z.array(
     z.object({
@@ -48,6 +50,8 @@ export interface DrawItem {
   resultsUntil: string | null;
   joined: number;
   meJoined: boolean;
+  /** Minutes the countdown runs once the draw is full (admin setting, up to 23:59). */
+  countdownMinutes: number;
   /** Up to 24 entrants (first two words of the name) and a stable key per entrant. */
   wheel: { name: string; key: string }[];
   winners: { rank: number; name: string; phoneHint: string; key: string; me: boolean }[];
@@ -64,6 +68,7 @@ function toItem(raw: unknown): DrawItem {
     winnersCount: i.winners_count,
     min: i.min,
     deduct: i.deduct,
+    countdownMinutes: i.countdown,
     roundId: i.round_id,
     status: i.status,
     drawAt: i.draw_at ?? null,

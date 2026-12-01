@@ -307,6 +307,7 @@ export type RewardInput = Pick<
   | 'winners_count'
   | 'sponsor_name'
   | 'deduct_points'
+  | 'countdown_minutes'
 >;
 
 export async function saveReward(

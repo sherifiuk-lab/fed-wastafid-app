@@ -5,6 +5,7 @@ import { createQueryClient } from '@/app/queryClient';
 import { promptForAccount } from '@/features/auth/promptForAccount';
 import { trackIncomingOpen } from '@/features/landing/trackIncomingOpen';
 import { launchSearch } from '@/lib/native/appLinks';
+import { startPresence } from '@/features/home/online';
 import { useAdmin } from '@/state/admin';
 import { AppShell } from '@/features/shell/AppShell';
 import { TreePage } from '@/features/profile/TreePage';
@@ -67,6 +68,9 @@ export function App() {
       });
     void useSendState.getState().loadChoice();
   }, []);
+
+  // «أونلاين» on the home page: this device counts while the app is open.
+  useEffect(() => startPresence(), []);
 
   // The tree list belongs to the signed-in member.
   const phone = useSession((s) => s.account?.phone ?? null);

@@ -29,11 +29,11 @@ select columns_are('public', 'ads', array[
 ], 'ads columns');
 select columns_are('public', 'rewards', array[
   'id', 'title', 'description', 'points', 'sort_order', 'created_at',
-  'min_participants', 'winners_count', 'sponsor_name', 'deduct_points'
+  'min_participants', 'winners_count', 'sponsor_name', 'deduct_points', 'countdown_minutes'
 ], 'rewards columns');
 select columns_are('public', 'draw_rounds', array[
   'id', 'reward_id', 'status', 'reward_title', 'points', 'deduct_points', 'min_participants',
-  'winners_count', 'sponsor_name', 'draw_at', 'drawn_at', 'created_at'
+  'winners_count', 'sponsor_name', 'draw_at', 'drawn_at', 'created_at', 'countdown_minutes'
 ], 'draw_rounds columns');
 select col_is_unique('public', 'ad_opens', array['sharer_phone', 'ad_key', 'device_id'],
   'one open per (sharer, ad, device)');
@@ -64,7 +64,10 @@ select functions_are('public', array[
   '_notify_draw_status', 'dispatch_push', 'my_notifications', 'mark_notifications_read',
   'register_push_token', 'unregister_push_token',
   -- home page community numbers
-  'community_stats'
+  'community_stats',
+  -- countdown length per reward
+  '_countdown_text', '_draw_rounds_countdown_from_reward', '_draw_rounds_apply_countdown',
+  '_rewards_sync_countdown', '_admin_notice_countdown'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
