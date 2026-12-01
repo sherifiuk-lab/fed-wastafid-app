@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
+import { resolveAdLink } from './media';
+import { needsResolve } from '@/lib/ads';
 
 export interface Advertiser {
   /** Public id for the advertiser's page (older databases don't send it). */
@@ -46,9 +48,9 @@ const feedSchema = z.array(
 export async function getAds(): Promise<Ad[]> {
   const rows = feedSchema.parse(await call(getSupabase().rpc('ads_feed')));
   const now = Date.now();
-  return rows
+  const ads = rows
     .filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now)
-    .map((r) => ({
+    .map((r): Ad => ({
       id: r.id,
       url: r.url,
       link: r.link,
@@ -57,6 +59,12 @@ export async function getAds(): Promise<Ad[]> {
       description: r.description,
       advertiser: r.advertiser,
     }));
+  // Share links saved before they could be followed (the endpoint caches the answer).
+  return Promise.all(
+    ads.map(async (ad) =>
+      needsResolve(ad.url) ? { ...ad, url: await resolveAdLink(ad.url) } : ad,
+    ),
+  );
 }
 
 export interface RewardSummary {

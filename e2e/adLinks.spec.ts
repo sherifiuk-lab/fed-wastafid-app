@@ -91,3 +91,50 @@ test('the strip is endless: past the last ad comes the first, before the first t
   await expect(dot(1)).toHaveAttribute('aria-current', 'true');
   await expect.poll(shown).toBe(1);
 });
+
+test('YouTube starts by itself, the next ad follows when it ends, and blocked videos show a card', async ({
+  page,
+}) => {
+  const state = defaultState();
+  state.ads = [
+    ad(1, 'https://youtu.be/dQw4w9WgXcQ'),
+    // The owner turned off playing on other sites.
+    ad(2, 'https://youtu.be/BADBADBAD01'),
+    ad(3, 'https://cdn.e2e.test/ad-1.svg', 'image'),
+  ];
+  await mockApi(page, state);
+  // A stand-in for the YouTube player that speaks its postMessage protocol.
+  await page.route(/youtube-nocookie\.com\/embed\//, (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: `<script>
+        const bad = location.pathname.endsWith('BADBADBAD01');
+        const say = (m) => parent.postMessage(JSON.stringify(m), '*');
+        addEventListener('message', (e) => {
+          let d; try { d = JSON.parse(e.data); } catch { return; }
+          if (d.event === 'listening') say(bad ? { event: 'onError', info: 150 } : { event: 'onReady' });
+          if (d.event === 'command' && d.func === 'playVideo') {
+            say({ event: 'onStateChange', info: 1 });
+            setTimeout(() => say({ event: 'onStateChange', info: 0 }), 1500);
+          }
+        });
+      </script>`,
+    }),
+  );
+  await page.route(/ytimg\.com/, (r) => r.fulfill({ status: 404, body: '' }));
+  await signedIn(page, state);
+  await page.goto('/');
+  const dot = (n: number) => page.getByRole('button', { name: `روح للإعلان ${String(n)}` });
+  const slide = (n: number) => page.getByRole('article', { name: `إعلان ${String(n)} من 3` });
+
+  // Playing: the 7-second timer stops and the strip waits for the end of the video.
+  await expect(slide(1).locator('.fw-ad-progress')).toHaveCSS('animation-play-state', 'paused');
+  await expect(dot(1)).toHaveAttribute('aria-current', 'true');
+  await expect(dot(2)).toHaveAttribute('aria-current', 'true', { timeout: 5000 });
+  await expect(slide(2).getByRole('link', { name: /افتحه على يوتيوب/ })).toHaveAttribute(
+    'href',
+    'https://youtu.be/BADBADBAD01',
+  );
+  await expect(slide(2).locator('iframe')).toHaveCount(0);
+});
