@@ -20,8 +20,10 @@ import { formatCompact, formatCount } from '@/lib/format';
 import { recordAdView } from '@/api/advertisers';
 import { AD_VIDEO_ATTR, useAdSound } from './adSound';
 
-/** Images (and YouTube before the user presses play) advance after 8 s (HANDOFF §3.2). */
+/** Images advance after 8 s (HANDOFF §3.2). */
 export const IMAGE_MS = 8000;
+/** Video links (YouTube, Facebook, TikTok, Instagram) that haven't started: 7 s (owner's choice). */
+export const LINK_MS = 7000;
 /** An ad counts as viewed after this long on screen. */
 const VIEW_AFTER_MS = 2000;
 /** After the user touches the strip, auto-advance resumes once they leave it alone. */
@@ -128,12 +130,21 @@ function Description({ text }: { text: string }) {
 }
 
 /** A social page we can't play here (or a picture that didn't load): a card that opens it. */
-export function LinkCard({ url, title }: { url: string; title: string }) {
+export function LinkCard({
+  url,
+  title,
+  image = null,
+}: {
+  url: string;
+  title: string;
+  /** Still picture behind the card (a YouTube video that can't play here). */
+  image?: string | null;
+}) {
   const { t } = useTranslation();
   const target = safeLink(url);
   const site = t(`home.ads.link.${linkKind(url)}`);
   const body = (
-    <span className="flex max-w-[85%] flex-col items-center gap-3 text-center text-white">
+    <span className="relative flex max-w-[85%] flex-col items-center gap-3 text-center text-white">
       <span className="line-clamp-2 text-lg font-bold">
         {title || t('home.ads.linkCard', { site })}
       </span>
@@ -144,13 +155,27 @@ export function LinkCard({ url, title }: { url: string; title: string }) {
       ) : null}
     </span>
   );
-  const box = 'grid size-full place-items-center bg-gradient-to-br from-neutral-800 to-black';
+  const box =
+    'relative grid size-full place-items-center bg-gradient-to-br from-neutral-800 to-black';
+  const inside = (
+    <>
+      {image ? (
+        <img
+          src={image}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 size-full object-cover opacity-40"
+        />
+      ) : null}
+      {body}
+    </>
+  );
   return target ? (
     <a href={target} target="_blank" rel="noopener noreferrer" className={box}>
-      {body}
+      {inside}
     </a>
   ) : (
-    <div className={box}>{body}</div>
+    <div className={box}>{inside}</div>
   );
 }
 
@@ -277,10 +302,6 @@ function Slide({
   useEffect(() => {
     if (current) return;
     if (video.current) video.current.currentTime = 0;
-    frame.current?.contentWindow?.postMessage(
-      JSON.stringify({ event: 'command', func: 'pauseVideo', args: '' }),
-      '*',
-    );
   }, [current]);
 
   // Tapping inside a player moves the focus into its frame: the member is watching it.
@@ -300,11 +321,64 @@ function Slide({
     };
   }, [current, clone, ytSrc, embed, onEngage]);
 
-  // YouTube player events via postMessage (no extra script): 1 = playing, 2 = paused, 0 = ended.
+  // YouTube and TikTok players are driven with postMessage (no extra scripts): they start by
+  // themselves on the current slide and stop on the others. Facebook starts with ?autoplay.
+  const tiktok = embed?.platform === 'tiktok';
+  const driven = !clone && Boolean(ytSrc ?? tiktok);
+  const [frameLoaded, setFrameLoaded] = useState(false);
+  const [playerReady, setPlayerReady] = useState(false);
+  // The owner turned off playing on other sites, or the video is gone: show a card instead.
+  const [playerFailed, setPlayerFailed] = useState(false);
+  const send = useCallback(
+    (message: Record<string, unknown>) => {
+      frame.current?.contentWindow?.postMessage(
+        ytSrc ? JSON.stringify(message) : { ...message, 'x-tiktok-player': true },
+        '*',
+      );
+    },
+    [ytSrc],
+  );
+
+  // YouTube only talks after it is told someone listens; ask until it answers.
   useEffect(() => {
-    if (!ytSrc || clone) return;
+    if (!ytSrc || !driven || !frameLoaded || playerReady) return;
+    let tries = 0;
+    const ask = () => {
+      send({ event: 'listening', id: ad.id, channel: 'widget' });
+      tries += 1;
+      if (tries >= 10) window.clearInterval(timer);
+    };
+    ask();
+    const timer = window.setInterval(ask, 500);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [ytSrc, driven, frameLoaded, playerReady, send, ad.id]);
+
+  useEffect(() => {
+    if (!driven || !playerReady) return;
+    const on = current && playing;
+    if (ytSrc) {
+      if (on) {
+        send({ event: 'command', func: muted ? 'mute' : 'unMute', args: '' });
+        send({ event: 'command', func: 'playVideo', args: '' });
+      } else {
+        send({ event: 'command', func: 'pauseVideo', args: '' });
+      }
+    } else if (on) {
+      send({ type: muted ? 'mute' : 'unMute' });
+      send({ type: 'play' });
+    } else {
+      send({ type: 'pause' });
+    }
+  }, [driven, playerReady, current, playing, muted, ytSrc, send]);
+
+  // Player events: playing → stay on this ad until it ends; ended → next ad.
+  useEffect(() => {
+    if (!driven) return;
     const onMessage = (e: MessageEvent) => {
-      if (!YT_ORIGIN.test(e.origin) || e.source !== frame.current?.contentWindow) return;
+      if (e.source !== frame.current?.contentWindow) return;
+      if (ytSrc ? !YT_ORIGIN.test(e.origin) : e.origin !== 'https://www.tiktok.com') return;
       let data: unknown = e.data;
       if (typeof data === 'string') {
         try {
@@ -313,11 +387,22 @@ function Slide({
           return;
         }
       }
-      const d = data as { event?: string; info?: unknown };
-      const state =
-        d.event === 'onStateChange'
-          ? d.info
-          : (d.info as { playerState?: unknown } | undefined)?.playerState;
+      if (!data || typeof data !== 'object') return;
+      const d = data as { event?: string; info?: unknown; type?: string; value?: unknown };
+      let state: unknown;
+      if (ytSrc) {
+        if (d.event === 'onReady' || d.event === 'initialDelivery') setPlayerReady(true);
+        if (d.event === 'onError') setPlayerFailed(true);
+        state =
+          d.event === 'onStateChange'
+            ? d.info
+            : (d.info as { playerState?: unknown } | null | undefined)?.playerState;
+      } else {
+        if (d.type === 'onPlayerReady') setPlayerReady(true);
+        if (d.type === 'onError') setPlayerFailed(true);
+        if (d.type === 'onStateChange') state = d.value;
+      }
+      if (!current) return;
       if (state === 1) onEngage();
       else if (state === 0) onYouTubeEnded();
     };
@@ -325,13 +410,11 @@ function Slide({
     return () => {
       window.removeEventListener('message', onMessage);
     };
-  }, [ytSrc, clone, onEngage, onYouTubeEnded]);
+  }, [driven, ytSrc, current, onEngage, onYouTubeEnded]);
 
-  const listen = () => {
-    frame.current?.contentWindow?.postMessage(
-      JSON.stringify({ event: 'listening', id: ad.id, channel: 'widget' }),
-      '*',
-    );
+  const frameLoad = () => {
+    setPlayerReady(false);
+    setFrameLoaded(true);
   };
 
   const title = ad.title.trim();
@@ -449,6 +532,8 @@ function Slide({
         )}
       </>
     );
+  } else if (playerFailed) {
+    media = <LinkCard url={ad.url} title={title} image={youTubeThumb(ad.url)} />;
   } else if (clone || !near) {
     media = <Poster ad={ad} title={title} />;
   } else if (ytSrc) {
@@ -459,7 +544,7 @@ function Slide({
         src={`${ytSrc}&origin=${encodeURIComponent(window.location.origin)}`}
         allow="autoplay; encrypted-media; picture-in-picture"
         allowFullScreen
-        onLoad={listen}
+        onLoad={frameLoad}
         className="size-full border-0"
       />
     );
@@ -469,7 +554,12 @@ function Slide({
         key={frameKey}
         ref={frame}
         title={frameTitle}
-        src={embed.src}
+        src={
+          embed.platform === 'facebook' && current && playing
+            ? `${embed.src}&autoplay=true`
+            : embed.src
+        }
+        onLoad={frameLoad}
         allow="autoplay; encrypted-media; picture-in-picture; clipboard-write; web-share; fullscreen"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
@@ -505,7 +595,10 @@ function Slide({
             <div
               key={`${ad.id}-${String(index)}`}
               className="fw-ad-progress h-full bg-live"
-              style={{ animationPlayState: running ? 'running' : 'paused' }}
+              style={{
+                animationPlayState: running ? 'running' : 'paused',
+                animationDuration: `${String(kind === 'image' ? IMAGE_MS : LINK_MS)}ms`,
+              }}
             />
           ) : null}
         </div>
@@ -707,8 +800,8 @@ export function AdCarousel({ ads, perAd, views, onSendToTree, onShareStatus }: A
   // Timer for images and players the member hasn't started, resumable after pauses.
   const remaining = useRef(IMAGE_MS);
   useEffect(() => {
-    remaining.current = IMAGE_MS;
-  }, [safeIndex]);
+    remaining.current = currentKind === 'image' ? IMAGE_MS : LINK_MS;
+  }, [safeIndex, currentKind]);
   useEffect(() => {
     const timed = currentKind !== 'video' && !engaged;
     if (!running || !timed) return;
@@ -809,7 +902,7 @@ export function AdCarousel({ ads, perAd, views, onSendToTree, onShareStatus }: A
             current={!s.clone && s.real === safeIndex}
             near={!s.clone && isNear(s.real)}
             clone={s.clone}
-            running={running}
+            running={running && !engaged}
             playing={active}
             opens={perAd[s.ad.id] ?? 0}
             views={views[s.ad.id] ?? 0}

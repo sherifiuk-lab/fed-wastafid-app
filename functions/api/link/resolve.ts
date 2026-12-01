@@ -46,21 +46,48 @@ export async function resolveLink(
   const start = new URL(request.url).searchParams.get('url') ?? '';
   if (!START.test(start) || start.length > 500) return reply(400, { error: 'unsupported link' });
 
+  const browser = await follow(start, BROWSER_UA, fetcher);
+  if (!browser) return reply(502, { error: 'unreachable' });
+  let found = browser.url;
+  if (!isResolved(found)) {
+    // Facebook keeps its share links behind a login page for unknown visitors, but tells its
+    // own link-preview robot the real page (og:url), as it does for any site showing a preview.
+    const preview = await follow(start, PREVIEW_UA, fetcher);
+    const page = preview && (isResolved(preview.url) ? preview.url : await pageAddress(preview));
+    if (page) found = page;
+  }
+  return reply(200, { url: found }, 'public, max-age=86400');
+}
+
+const BROWSER_UA =
+  'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
+const PREVIEW_UA = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
+
+/** Still a share/login address (not the video's own page)? */
+function isResolved(url: string): boolean {
+  const u = new URL(url);
+  if (/(^|\.)fb\.watch$/i.test(u.hostname)) return false;
+  if (/^(vm|vt)\.tiktok\.com$/i.test(u.hostname)) return false;
+  return !/^\/(share|t|login)(\/|$)/.test(u.pathname);
+}
+
+/** Follows redirects by hand, only on TikTok/Facebook. Null when the site can't be reached. */
+async function follow(
+  start: string,
+  userAgent: string,
+  fetcher: typeof fetch,
+): Promise<{ url: string; res: Response } | null> {
   let current = new URL(start);
+  let res: Response | null = null;
   for (let hop = 0; hop < MAX_HOPS; hop++) {
-    let res: Response;
     try {
       res = await fetcher(current.toString(), {
         method: 'GET',
         redirect: 'manual',
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36',
-          Accept: 'text/html',
-        },
+        headers: { 'User-Agent': userAgent, Accept: 'text/html' },
       });
     } catch {
-      return reply(502, { error: 'unreachable' });
+      return null;
     }
     const location = res.headers.get('Location');
     if (res.status < 300 || res.status > 399 || !location) break;
@@ -73,9 +100,45 @@ export async function resolveLink(
     if (next.protocol !== 'https:' || !ALLOWED_HOST.test(next.hostname)) break;
     current = next;
   }
-  current = unwrapLogin(current);
-  return reply(200, { url: current.toString() }, 'public, max-age=86400');
+  if (!res) return null;
+  return { url: unwrapLogin(current).toString(), res };
+}
+
+/** The page's own address from its preview tags (og:url, else canonical). */
+async function pageAddress(found: { res: Response } | null): Promise<string | null> {
+  if (!found || found.res.status !== 200) return null;
+  const html = (await found.res.text().catch(() => '')).slice(0, 500_000);
+  const raw =
+    /<meta[^>]+property=["']og:url["'][^>]+content=["']([^"']+)["']/i.exec(html)?.[1] ??
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:url["']/i.exec(html)?.[1] ??
+    /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i.exec(html)?.[1];
+  if (!raw) return null;
+  try {
+    const u = new URL(raw.replace(/&amp;/g, '&'));
+    return u.protocol === 'https:' && ALLOWED_HOST.test(u.hostname) && isResolved(u.toString())
+      ? u.toString()
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+interface EdgeCache {
+  match(key: Request): Promise<Response | undefined>;
+  put(key: Request, value: Response): Promise<void>;
+}
+
+/** Same link asked again (every member's phone): answered from Cloudflare's cache for a day. */
+async function cached(request: Request): Promise<Response> {
+  const cache = (globalThis as { caches?: { default?: EdgeCache } }).caches?.default;
+  if (!cache || request.method !== 'GET') return resolveLink(request);
+  const key = new Request(request.url, { method: 'GET' });
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await resolveLink(request);
+  if (res.status === 200) await cache.put(key, res.clone()).catch(() => undefined);
+  return res;
 }
 
 export const onRequest = (context: { request: Request }): Promise<Response> =>
-  resolveLink(context.request);
+  cached(context.request);

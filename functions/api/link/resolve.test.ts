@@ -46,7 +46,26 @@ describe('resolveLink', () => {
     const fetcher = vi.fn(() => Promise.resolve(redirect('https://evil.example/x')));
     const res = await resolveLink(ask('https://vm.tiktok.com/ZMabc/'), fetcher);
     await expect(res.json()).resolves.toEqual({ url: 'https://vm.tiktok.com/ZMabc/' });
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    // Once as a browser, once as a link preview: neither leaves.
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks as a link preview when Facebook only shows a login page', async () => {
+    const fetcher = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
+      const ua = new Headers(init?.headers).get('User-Agent') ?? '';
+      return Promise.resolve(
+        ua.startsWith('facebookexternalhit')
+          ? new Response(
+              '<html><head><meta property="og:url" content="https://www.facebook.com/reel/987654321/?a=1&amp;b=2" /></head></html>',
+              { status: 200 },
+            )
+          : redirect('https://www.facebook.com/login/'),
+      );
+    });
+    const res = await resolveLink(ask('https://www.facebook.com/share/r/1AbCdEf/'), fetcher);
+    await expect(res.json()).resolves.toEqual({
+      url: 'https://www.facebook.com/reel/987654321/?a=1&b=2',
+    });
   });
 
   it('only accepts share links', async () => {
