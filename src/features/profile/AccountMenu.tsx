@@ -36,6 +36,9 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
               <Menu.Item className={item} onSelect={() => openSheet('myAds')}>
                 {t('advertiser.myAds')}
               </Menu.Item>
+              <Menu.Item className={item} onSelect={() => openSheet('myOffers')}>
+                {t('advertiser.coupon.mine')}
+              </Menu.Item>
             </>
           ) : null}
           {roles.rewards ? (

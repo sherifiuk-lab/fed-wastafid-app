@@ -11,6 +11,7 @@ const rolesSchema = z.object({
   advertiser: z.boolean(),
   rewards: z.boolean(),
   needs_approval: z.boolean(),
+  min_reward_points: z.coerce.number().default(5),
 });
 
 export interface MemberRoles {
@@ -18,11 +19,18 @@ export interface MemberRoles {
   rewards: boolean;
   /** Whether the admin reviews member ads/rewards before they go live. */
   needsApproval: boolean;
+  /** Lowest entry cost for a member's reward (admin setting). */
+  minRewardPoints: number;
 }
 
 export async function getMyRoles(phone: string): Promise<MemberRoles> {
   const r = rolesSchema.parse(await call(getSupabase().rpc('my_roles', { p_phone: phone })));
-  return { advertiser: r.advertiser, rewards: r.rewards, needsApproval: r.needs_approval };
+  return {
+    advertiser: r.advertiser,
+    rewards: r.rewards,
+    needsApproval: r.needs_approval,
+    minRewardPoints: r.min_reward_points,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -122,9 +130,10 @@ export interface MemberRewardInput {
   min: number;
   winners: number;
   countdownMinutes: number;
-  deduct: boolean;
   codes: string;
   link: string;
+  /** Optional e-mail the winner can write to. */
+  email: string;
 }
 
 export async function submitMyReward(
@@ -141,9 +150,11 @@ export async function submitMyReward(
         p_min: input.min,
         p_winners: input.winners,
         p_countdown: input.countdownMinutes,
-        p_deduct: input.deduct,
+        // Always deducted for members' rewards (the database enforces it too).
+        p_deduct: true,
         p_codes: input.codes,
         p_link: input.link,
+        p_email: input.email,
       }),
     ),
   );

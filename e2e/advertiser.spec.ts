@@ -118,6 +118,7 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
   await expect(page.getByRole('menuitem')).toHaveText([
     '+ انشر إعلان',
     'إعلاناتي',
+    'كوبوناتي (معلن)',
     '+ أنشئ جايزة',
     'جوايزي',
     'عدّل الاسم والمحافظة',

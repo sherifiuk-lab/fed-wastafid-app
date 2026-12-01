@@ -45,6 +45,7 @@ export interface AdminMock {
   settings: { key: string; value: unknown }[];
   notifications: { id: string; title: string; body: string; created_at: string }[];
   rewardRequests: Record<string, unknown>[];
+  coupons: Record<string, unknown>[];
 }
 
 export function adminState(): AdminMock {
@@ -126,6 +127,21 @@ export function adminState(): AdminMock {
         created_at: iso(5),
       },
     ],
+    coupons: [
+      {
+        id: 'cp-9',
+        owner_phone: '01010000001',
+        title: 'خصم 10% من سعيد',
+        description: '',
+        points_cost: 8,
+        quantity: 30,
+        remaining: 30,
+        expires_at: iso(-60 * 24 * 7),
+        status: 'pending',
+        review_note: '',
+        created_at: iso(2),
+      },
+    ],
     rewardRequests: [
       {
         id: 'rq-1',
@@ -169,6 +185,11 @@ export function adminState(): AdminMock {
       { key: 'points_per_open', value: 1 },
       { key: 'points_per_signup', value: 5 },
       { key: 'daily_points_cap', value: 20 },
+      { key: 'member_content_needs_approval', value: true },
+      { key: 'advertiser_min_reward_points', value: 5 },
+      { key: 'points_per_checkin', value: 1 },
+      { key: 'streak_bonus', value: 5 },
+      { key: 'leaderboard_prize', value: '' },
     ],
     notifications: [
       {
@@ -298,6 +319,15 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
       if (fn === 'admin_draw_action') return json(route, { ok: true });
       if (fn === 'admin_set_member_roles') return json(route, { advertiser: true, rewards: false });
       if (fn === 'admin_review_reward_request') return json(route, { ok: true });
+      if (fn === 'admin_fraud_signals')
+        return json(route, {
+          same_network_signups: [
+            { phone: '01010000003', name: 'كريم', count: 5, last_at: new Date().toISOString() },
+          ],
+          unanswered_contacts: [],
+          capped_often: [],
+          busy_networks: [],
+        });
     }
 
     // --- Tables (admin JWT only) ---
@@ -319,7 +349,9 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
                   ? state.notifications
                   : name === 'reward_requests'
                     ? state.rewardRequests
-                    : [];
+                    : name === 'coupons'
+                      ? state.coupons
+                      : [];
       if (method === 'HEAD') {
         let rows = list(table);
         if (url.searchParams.get('is_new') === 'eq.true') rows = rows.filter((r) => r.is_new);

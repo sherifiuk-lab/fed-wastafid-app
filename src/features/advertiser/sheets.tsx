@@ -28,6 +28,11 @@ import { youTubeId } from '@/lib/ads';
 import { digitsOnly } from '@/lib/phone';
 import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
+import { getMyRewardResults } from '@/api/engagement';
+import { WhatsAppIcon } from '@/components/icons';
+import { prizeCodes } from '@/lib/prizeCodes';
+import { whatsAppChatUrl } from '@/lib/whatsapp';
+import { CouponForm, MyCouponOffers } from './couponSheets';
 import { useRoles } from './roles';
 import { useAdvertiserSheets } from './sheetsStore';
 
@@ -337,21 +342,31 @@ function RewardForm({ onDone }: { onDone: () => void }) {
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
-  const [d, setD] = useState({
+  const roles = useRoles();
+  const [d, setD] = useState(() => ({
     title: '',
     description: '',
-    points: '10',
+    points: String(Math.max(10, roles.minRewardPoints)),
     min: '10',
     winners: '1',
     hours: '0',
     minutes: '59',
-    deduct: true,
-    codes: '',
+    codes: prizeCodes(1),
     link: '',
-  });
+    email: '',
+  }));
+  // Codes follow the number of winners until the creator edits them by hand.
+  const [codesEdited, setCodesEdited] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<typeof d>) => {
-    setD((x) => ({ ...x, ...patch }));
+    setD((x) => {
+      const next = { ...x, ...patch };
+      if (patch.winners !== undefined && !codesEdited) {
+        const n = toInt(patch.winners, 0);
+        if (n >= 1 && n <= 100) next.codes = prizeCodes(n);
+      }
+      return next;
+    });
     setError(null);
   };
   const submit = useMutation({
@@ -365,9 +380,9 @@ function RewardForm({ onDone }: { onDone: () => void }) {
         min: toInt(d.min, 0),
         winners: toInt(d.winners, 0),
         countdownMinutes: h * 60 + m,
-        deduct: d.deduct,
         codes: d.codes.trim(),
         link: d.link.trim(),
+        email: d.email.trim(),
       });
     },
     onSuccess: (status) => {
@@ -386,6 +401,10 @@ function RewardForm({ onDone }: { onDone: () => void }) {
         e.preventDefault();
         if (!d.title.trim()) {
           setError(t('advertiser.errors.noRewardTitle'));
+          return;
+        }
+        if (toInt(d.points, 0) < roles.minRewardPoints) {
+          setError(t('advertiser.errors.minPoints', { count: roles.minRewardPoints }));
           return;
         }
         const h = toInt(d.hours, 0);
@@ -458,24 +477,22 @@ function RewardForm({ onDone }: { onDone: () => void }) {
         </div>
         <p className="text-xs text-sub">{t('admin.rewards.countdownHint')}</p>
       </fieldset>
-      <label className="flex min-h-tap cursor-pointer items-center gap-2 text-sm font-semibold">
-        <input
-          type="checkbox"
-          checked={d.deduct}
-          onChange={(e) => set({ deduct: e.target.checked })}
-          className="size-5 accent-ink"
-        />
-        {t('admin.rewards.deduct')}
-      </label>
+      <p className="rounded-chip bg-chip px-3 py-2 text-sm">
+        {t('advertiser.deductAlways', { count: roles.minRewardPoints })}
+      </p>
       <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-sub">{t('admin.rewards.codes')}</span>
+        <span className="text-sm font-semibold text-sub">{t('advertiser.codesLabel')}</span>
         <textarea
           rows={3}
           dir="ltr"
           value={d.codes}
-          onChange={(e) => set({ codes: e.target.value })}
+          onChange={(e) => {
+            setCodesEdited(true);
+            set({ codes: e.target.value });
+          }}
           className="w-full rounded-chip border border-line bg-surface p-3 font-mono text-base outline-none focus:border-ink"
         />
+        <span className="text-xs text-sub">{t('advertiser.codesHint')}</span>
       </label>
       <TextField
         label={t('admin.rewards.link')}
@@ -483,6 +500,15 @@ function RewardForm({ onDone }: { onDone: () => void }) {
         type="url"
         value={d.link}
         onChange={(e) => set({ link: e.target.value })}
+      />
+      <TextField
+        label={t('advertiser.emailLabel')}
+        dir="ltr"
+        type="email"
+        inputMode="email"
+        hint={t('advertiser.emailHint')}
+        value={d.email}
+        onChange={(e) => set({ email: e.target.value })}
       />
       <Button type="submit" variant="primary" size="lg" block disabled={submit.isPending}>
         {submit.isPending ? t('common.saving') : t('advertiser.submitReward')}
@@ -501,12 +527,67 @@ function MyRewards() {
     enabled: Boolean(phone),
     refetchInterval: 15_000,
   });
+  const results = useQuery({
+    queryKey: ['my-reward-results', phone],
+    queryFn: () => getMyRewardResults(phone),
+    enabled: Boolean(phone),
+    refetchInterval: 15_000,
+  });
   const rows = q.data ?? [];
   return (
     <div className="flex flex-col gap-3 pb-2">
       <Button variant="primary" onClick={() => open('reward')} className="self-start">
         + {t('advertiser.createReward')}
       </Button>
+      {(results.data ?? []).length ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="font-bold">{t('advertiser.results.title')}</h3>
+          <ul className="flex flex-col gap-3">
+            {(results.data ?? []).map((r) => (
+              <li key={r.reward_id} className="rounded-chip bg-chip p-3">
+                <p className="font-bold">{r.title}</p>
+                <p className="text-xs text-sub">
+                  {r.round_status === 'counting'
+                    ? t('advertiser.results.counting')
+                    : t('advertiser.results.joined', { count: r.joined, min: r.min ?? 0 })}
+                </p>
+                {r.winners.length ? (
+                  <ul className="mt-2 flex flex-col gap-1.5">
+                    {r.winners.map((w) => (
+                      <li key={w.rank} className="flex items-center gap-2 text-sm">
+                        <span className="font-bold tabular-nums">#{w.rank}</span>
+                        <span className="min-w-0 flex-1 truncate">
+                          {w.name}{' '}
+                          <bdi dir="ltr" className="text-sub tabular-nums">
+                            {w.phone}
+                          </bdi>
+                        </span>
+                        <span className={w.claimed ? 'text-xs text-ok' : 'text-xs text-sub'}>
+                          {w.claimed
+                            ? t('advertiser.results.claimed')
+                            : t('advertiser.results.notYet')}
+                        </span>
+                        <a
+                          href={whatsAppChatUrl(w.phone, '')}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={t('advertiser.results.whatsapp', { name: w.name })}
+                          data-brand-green=""
+                          className="relative grid size-9 shrink-0 place-items-center rounded-full bg-wa text-on-wa after:absolute after:-inset-1 after:content-['']"
+                        >
+                          <WhatsAppIcon />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                ) : r.last_drawn_at === null ? null : (
+                  <p className="mt-1 text-xs text-sub">{t('advertiser.results.noWinners')}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {q.isPending ? (
         <p className="py-6 text-center text-sm text-sub">{t('common.loading')}</p>
       ) : rows.length === 0 ? (
@@ -583,6 +664,21 @@ export function AdvertiserSheets() {
         title={t('advertiser.myRewards')}
       >
         <MyRewards />
+      </Sheet>
+      <Sheet
+        open={sheet === 'coupon' && roles.advertiser}
+        onOpenChange={onOpenChange}
+        title={t('advertiser.coupon.new')}
+        description={roles.needsApproval ? t('advertiser.reviewNote') : undefined}
+      >
+        <CouponForm />
+      </Sheet>
+      <Sheet
+        open={sheet === 'myOffers' && roles.advertiser}
+        onOpenChange={onOpenChange}
+        title={t('advertiser.coupon.mine')}
+      >
+        <MyCouponOffers />
       </Sheet>
     </>
   );

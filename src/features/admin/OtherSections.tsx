@@ -64,6 +64,9 @@ const NUMBER_FIELDS = [
   { key: 'points_per_open', label: 'perOpen', max: 100 },
   { key: 'points_per_signup', label: 'perSignup', max: 1000 },
   { key: 'daily_points_cap', label: 'dailyCap', max: 100000 },
+  { key: 'points_per_checkin', label: 'perCheckin', max: 100 },
+  { key: 'streak_bonus', label: 'streakBonus', max: 1000 },
+  { key: 'advertiser_min_reward_points', label: 'minRewardPoints', max: 100000 },
 ] as const;
 
 function SettingsForm({ initial }: { initial: SettingsValues }) {
@@ -128,6 +131,13 @@ function SettingsForm({ initial }: { initial: SettingsValues }) {
         value={v.public_url}
         error={errors.public_url}
         onChange={(e) => setV({ ...v, public_url: e.target.value })}
+      />
+      <TextField
+        label={t('admin.settings.leaderboardPrize')}
+        maxLength={120}
+        hint={t('admin.settings.leaderboardPrizeHint')}
+        value={v.leaderboard_prize}
+        onChange={(e) => setV({ ...v, leaderboard_prize: e.target.value })}
       />
       <h3 className="pt-2 text-base font-bold">{t('admin.settings.memberContent')}</h3>
       <label className="flex min-h-tap cursor-pointer items-start gap-2 text-sm">

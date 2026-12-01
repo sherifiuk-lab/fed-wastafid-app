@@ -3,7 +3,12 @@ import { getMyRoles, type MemberRoles } from '@/api/advertisers';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
 
-const NONE: MemberRoles = { advertiser: false, rewards: false, needsApproval: true };
+const NONE: MemberRoles = {
+  advertiser: false,
+  rewards: false,
+  needsApproval: true,
+  minRewardPoints: 5,
+};
 
 /** What the admin allowed this member to do (publish ads, create rewards); refreshed live. */
 export function useRoles(): MemberRoles {

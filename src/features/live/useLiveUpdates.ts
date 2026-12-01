@@ -39,6 +39,9 @@ export function useLiveUpdates() {
         { event: '*', schema: 'public', table: 'community_counters' },
         refresh(queryKeys.communityStats),
       )
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'coupons' }, () => {
+        void queryClient.invalidateQueries({ queryKey: ['coupons'] });
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'rewards' }, () => {
         void queryClient.invalidateQueries({ queryKey: queryKeys.rewards });
         void queryClient.invalidateQueries({ queryKey: ['draws'] });

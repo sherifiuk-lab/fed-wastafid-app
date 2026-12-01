@@ -15,6 +15,7 @@ import { useInstall } from '@/features/install/installState';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { formatCount } from '@/lib/format';
 import { useLiveUpdates } from '@/features/live/useLiveUpdates';
+import { useDailyCheckin } from '@/features/engagement/streak';
 import { AdvertiserSheets } from '@/features/advertiser/sheets';
 import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
@@ -78,6 +79,7 @@ export function AppShell() {
   const unread = useNotifications().data?.unread ?? 0;
   const navigate = useNavigate();
   useLiveUpdates();
+  useDailyCheckin();
   const phone = account?.phone;
   // Native push: register this device for the signed-in member.
   useEffect(() => {
