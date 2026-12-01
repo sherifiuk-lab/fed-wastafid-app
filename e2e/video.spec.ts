@@ -34,15 +34,42 @@ async function openWithVideo(page: Page, file: 'clip.webm' | 'broken.mp4') {
 const isPlaying = (page: Page) =>
   page.locator('video').evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0);
 
-test('a video that is the only ad plays by itself', async ({ page }) => {
+test('a video that is the only ad plays by itself, and a tap pauses and plays it', async ({
+  page,
+}) => {
   await openWithVideo(page, 'clip.webm');
   await expect.poll(() => isPlaying(page), { timeout: 10_000 }).toBe(true);
-  // One ad: no dots, but the pause button is there.
-  await expect(page.getByRole('button', { name: /روح للإعلان/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'وقّف التقليب' }).click();
+  // One ad: no dots and no strip pause button (ads have fixed durations).
+  await expect(page.getByRole('button', { name: /روح للإعلان|التقليب/ })).toHaveCount(0);
+
+  // The reported bug: a tap paused it and a second tap didn't bring it back.
+  await page.getByRole('button', { name: 'وقّف الفيديو' }).click();
   await expect
     .poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.paused))
     .toBe(true);
+  await page.getByRole('button', { name: 'شغّل الفيديو' }).click();
+  await expect
+    .poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => !v.paused))
+    .toBe(true);
+});
+
+test('sound turns on with the first tap, and the speaker button turns it off', async ({ page }) => {
+  await openWithVideo(page, 'clip.webm');
+  const muted = () => page.locator('video').evaluate((v: HTMLVideoElement) => v.muted);
+  await expect.poll(() => isPlaying(page), { timeout: 10_000 }).toBe(true);
+  expect(await muted()).toBe(true);
+  await expect(page.getByRole('button', { name: 'شغّل الصوت' })).toBeVisible();
+
+  // Any tap in the app counts (here: the section title).
+  await page.getByRole('heading', { name: 'إعلانات اليوم' }).click();
+  await expect.poll(muted).toBe(false);
+  await expect(page.getByRole('button', { name: 'اقفل الصوت' })).toBeVisible();
+
+  // The member's own choice sticks.
+  await page.getByRole('button', { name: 'اقفل الصوت' }).click();
+  await expect.poll(muted).toBe(true);
+  await page.getByRole('heading', { name: 'إعلانات اليوم' }).click();
+  expect(await muted()).toBe(true);
 });
 
 test('when the phone blocks autoplay, a tap on the play button starts the video', async ({

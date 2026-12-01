@@ -3,6 +3,7 @@ import type { DrawItem } from '@/api/draws';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { formatCount } from '@/lib/format';
+import { formatCountdownLength } from './format';
 import { useJoinDraw } from './useJoinDraw';
 
 /** Confirmation before joining: says how many points will be deducted. */
@@ -37,7 +38,10 @@ export function JoinSheet({
               : t('rewards.confirm.noDeduct', { points: formatCount(item.points) })}
           </p>
           <p className="text-sm text-sub">
-            {t('rewards.confirm.rules', { min: formatCount(item.min) })}
+            {t('rewards.confirm.rules', {
+              min: formatCount(item.min),
+              countdown: formatCountdownLength(t, item.countdownMinutes),
+            })}
           </p>
           <div className="flex gap-2">
             <Button size="lg" className="flex-1" onClick={onClose}>

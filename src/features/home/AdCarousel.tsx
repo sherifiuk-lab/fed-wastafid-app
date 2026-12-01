@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Ad } from '@/api/home';
-import { EyeIcon, PauseIcon, PlayIcon, WhatsAppIcon } from '@/components/icons';
+import { EyeIcon, PlayIcon, SoundOffIcon, SoundOnIcon, WhatsAppIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { adKind, linkKind, safeLink, youTubeId } from '@/lib/ads';
 import { formatCount } from '@/lib/format';
+import { AD_VIDEO_ATTR, useAdSound } from './adSound';
 
 /** Images (and YouTube before the user presses play) advance after 8 s (HANDOFF §3.2). */
 export const IMAGE_MS = 8000;
@@ -25,7 +26,7 @@ interface SlideProps {
   current: boolean;
   /** Auto-advance timer running (more than one ad, nothing holding the strip). */
   running: boolean;
-  /** The strip is on screen and not paused: the current video may play, even if it's the only ad. */
+  /** The strip is on screen (and the app in front): the current video may play. */
   playing: boolean;
   opens: number;
   /** Image/YouTube timer progress is drawn by CSS; videos report their own progress. */
@@ -58,31 +59,68 @@ function Slide({
   const link = kind === 'youtube' ? safeLink(ad.url) : safeLink(ad.link);
   const ytId = kind === 'youtube' ? youTubeId(ad.url) : null;
 
+  const muted = useAdSound((st) => st.muted);
+  const setMuted = useAdSound((st) => st.setMuted);
+  // Tapping the video pauses it (and tapping again plays it): the member's choice.
+  const [userPaused, setUserPaused] = useState(false);
   // Autoplay can be refused (iPhone Low Power Mode, data saver): then a play button shows.
   const [needsTap, setNeedsTap] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+
   const play = useCallback(() => {
     const v = video.current;
     if (!v) return;
-    v.muted = true;
-    v.defaultMuted = true;
+    v.muted = useAdSound.getState().muted;
     v.play().then(
       () => {
         setNeedsTap(false);
       },
       (e: unknown) => {
-        if (!(e instanceof DOMException && e.name === 'AbortError')) setNeedsTap(true);
+        if (e instanceof DOMException && e.name === 'AbortError') return;
+        // Sound not allowed yet: play silently instead, the first tap turns sound on.
+        if (!v.muted) {
+          v.muted = true;
+          v.play().catch(() => {
+            setNeedsTap(true);
+          });
+          return;
+        }
+        setNeedsTap(true);
       },
     );
   }, []);
 
-  // Only the current slide plays, and only while the strip is on screen and not paused.
+  // Only the current slide plays, while the strip is on screen and the member hasn't paused it.
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    if (current && playing) play();
+    if (current && playing && !userPaused) play();
     else v.pause();
-  }, [current, playing, play]);
+  }, [current, playing, userPaused, play]);
+
+  useEffect(() => {
+    if (video.current) video.current.muted = muted;
+  }, [muted]);
+
+  // A slide that goes off screen starts again unpaused next time (state adjusted during render).
+  const [wasCurrent, setWasCurrent] = useState(current);
+  if (wasCurrent !== current) {
+    setWasCurrent(current);
+    if (!current) setUserPaused(false);
+  }
+
+  const togglePlay = () => {
+    const v = video.current;
+    if (!v) return;
+    if (needsTap || v.paused) {
+      setUserPaused(false);
+      play(); // inside the tap: allowed even where autoplay is blocked
+    } else {
+      setUserPaused(true);
+      v.pause();
+    }
+  };
 
   useEffect(() => {
     if (current) return;
@@ -159,6 +197,7 @@ function Slide({
             <video
               ref={video}
               src={ad.url}
+              {...{ [AD_VIDEO_ATTR]: '' }}
               muted
               playsInline
               preload={current ? 'auto' : 'metadata'}
@@ -166,11 +205,19 @@ function Slide({
               aria-label={title}
               className="size-full object-contain"
               onEnded={onVideoEnded}
+              onWaiting={() => {
+                setBuffering(true);
+              }}
               onPlaying={() => {
                 setNeedsTap(false);
+                setBuffering(false);
+              }}
+              onCanPlay={() => {
+                setBuffering(false);
               }}
               onError={() => {
                 setUnsupported(true);
+                setBuffering(false);
               }}
               onTimeUpdate={(e) => {
                 const v = e.currentTarget;
@@ -181,16 +228,41 @@ function Slide({
               <p className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-pill bg-black/70 px-3 py-1.5 text-sm text-white">
                 {t('home.ads.videoUnsupported')}
               </p>
-            ) : needsTap && current ? (
-              <button
-                type="button"
-                aria-label={t('home.ads.playVideo')}
-                onClick={play}
-                className="absolute inset-0 m-auto grid size-16 place-items-center rounded-full bg-black/60 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-              >
-                <PlayIcon size={30} />
-              </button>
-            ) : null}
+            ) : (
+              <>
+                {/* The whole picture is the play/pause control. */}
+                <button
+                  type="button"
+                  aria-label={
+                    needsTap || userPaused ? t('home.ads.playVideo') : t('home.ads.pauseVideo')
+                  }
+                  onClick={togglePlay}
+                  className="absolute inset-0 grid place-items-center focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
+                >
+                  {needsTap || userPaused ? (
+                    <span className="grid size-16 place-items-center rounded-full bg-black/60 text-white">
+                      <PlayIcon size={30} />
+                    </span>
+                  ) : buffering && current ? (
+                    <span
+                      aria-hidden
+                      className="size-10 animate-spin rounded-full border-4 border-white/30 border-t-white"
+                    />
+                  ) : null}
+                </button>
+                <button
+                  type="button"
+                  aria-label={muted ? t('home.ads.soundOn') : t('home.ads.soundOff')}
+                  aria-pressed={!muted}
+                  onClick={() => {
+                    setMuted(!muted);
+                  }}
+                  className="absolute bottom-3 start-2.5 grid size-9 place-items-center rounded-full bg-black/60 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-['']"
+                >
+                  {muted ? <SoundOffIcon /> : <SoundOnIcon />}
+                </button>
+              </>
+            )}
           </>
         ) : (
           <iframe
@@ -270,9 +342,10 @@ export interface AdCarouselProps {
 
 /**
  * Horizontal, scroll-snapped strip of today's ads that advances by itself (HANDOFF §3.2):
- * images after 8 s, videos (muted) when they end, YouTube after 8 s unless the user starts it,
- * then when it ends. Stops while touched, off-screen, or the page/tab is hidden. A pause
- * button keeps it WCAG 2.2.2 compliant; reduced-motion users start paused.
+ * images after 8 s, videos when they end, YouTube after 8 s unless the user starts it, then
+ * when it ends. Ads have fixed durations, so there is no pause button (owner's choice): the
+ * rotation holds while touched and for a few seconds after, and doesn't run at all for
+ * reduced-motion users. Videos pause and play with a tap and have their own sound button.
  */
 export function AdCarousel({ ads, perAd, onSendToTree, onShareStatus }: AdCarouselProps) {
   const { t } = useTranslation();
@@ -281,11 +354,11 @@ export function AdCarousel({ ads, perAd, onSendToTree, onShareStatus }: AdCarous
   const [visible, setVisible] = useState(false);
   const [pageVisible, setPageVisible] = useState(() => !document.hidden);
   const [held, setHeld] = useState(false);
-  const [userPaused, setUserPaused] = useState(prefersReducedMotion);
   const [ytPlaying, setYtPlaying] = useState(false);
   const count = ads.length;
-  const active = visible && pageVisible && !held && !userPaused;
-  const running = count > 1 && active;
+  // On screen and in front: the current video may play. Touching only holds the rotation.
+  const active = visible && pageVisible;
+  const running = count > 1 && active && !held && !prefersReducedMotion();
   const current = ads[Math.min(index, count - 1)];
   const currentKind = current ? adKind(current) : 'image';
 
@@ -419,40 +492,27 @@ export function AdCarousel({ ads, perAd, onSendToTree, onShareStatus }: AdCarous
           />
         ))}
       </div>
-      {count > 1 || currentKind === 'video' ? (
+      {count > 1 ? (
         <div className="flex items-center justify-center gap-1 pt-2">
-          {count > 1
-            ? ads.map((ad, i) => (
-                <button
-                  key={ad.id}
-                  type="button"
-                  aria-label={t('home.ads.goTo', { index: i + 1 })}
-                  aria-current={i === index ? 'true' : undefined}
-                  onClick={() => {
-                    goTo(i);
-                  }}
-                  className="group grid size-6 place-items-center"
-                >
-                  <span
-                    className={cn(
-                      'block h-1.5 rounded-pill transition-all',
-                      i === index ? 'w-4 bg-ink' : 'w-1.5 bg-line group-hover:bg-sub',
-                    )}
-                  />
-                </button>
-              ))
-            : null}
-          <button
-            type="button"
-            aria-label={userPaused ? t('home.ads.play') : t('home.ads.pause')}
-            aria-pressed={userPaused}
-            onClick={() => {
-              setUserPaused((p) => !p);
-            }}
-            className="ms-2 grid size-9 place-items-center rounded-full bg-chip text-ink hover:bg-chip-hover"
-          >
-            {userPaused ? <PlayIcon /> : <PauseIcon />}
-          </button>
+          {ads.map((ad, i) => (
+            <button
+              key={ad.id}
+              type="button"
+              aria-label={t('home.ads.goTo', { index: i + 1 })}
+              aria-current={i === index ? 'true' : undefined}
+              onClick={() => {
+                goTo(i);
+              }}
+              className="group grid size-6 place-items-center"
+            >
+              <span
+                className={cn(
+                  'block h-1.5 rounded-pill transition-all',
+                  i === index ? 'w-4 bg-ink' : 'w-1.5 bg-line group-hover:bg-sub',
+                )}
+              />
+            </button>
+          ))}
         </div>
       ) : null}
     </section>

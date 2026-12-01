@@ -4,6 +4,7 @@ import './i18n';
 import './styles/index.css';
 import { App } from './App';
 import { listenForInstall } from './features/install/installState';
+import { unmuteAdsOnFirstInteraction } from './features/home/adSound';
 import { Intro } from './features/intro/Intro';
 import { listenForAppLinks } from './lib/native/appLinks';
 import { setupNativeChrome } from './lib/native/chrome';
@@ -13,6 +14,7 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
 listenForInstall();
+unmuteAdsOnFirstInteraction();
 listenForAppLinks();
 registerServiceWorker();
 void setupNativeChrome();

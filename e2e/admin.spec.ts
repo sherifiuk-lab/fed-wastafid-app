@@ -149,6 +149,14 @@ test('rewards: edit draw settings and secret codes, draw now', async ({ page }, 
   const form = page.getByRole('dialog', { name: 'تعديل الجايزة' });
   await expect(form.getByLabel(/أكواد الجايزة/)).toHaveValue('CODE-1');
   await form.getByLabel('عدد الفايزين').fill('2');
+  // Countdown once full: 59 minutes by default, up to 23:59.
+  await expect(form.getByLabel('ساعات')).toHaveValue('0');
+  await expect(form.getByLabel('دقايق')).toHaveValue('59');
+  await form.getByLabel('ساعات').fill('24');
+  await form.getByRole('button', { name: 'احفظ الجايزة' }).click();
+  await expect(form.getByRole('alert')).toHaveText('المدة لازم تكون من دقيقة لحد 23:59');
+  await form.getByLabel('ساعات').fill('2');
+  await form.getByLabel('دقايق').fill('30');
   await form.getByLabel(/أكواد الجايزة/).fill('CODE-1\nCODE-2');
   await snap(page, info, '43-admin-reward-form', false);
   await form.getByRole('button', { name: 'احفظ الجايزة' }).click();
@@ -157,6 +165,7 @@ test('rewards: edit draw settings and secret codes, draw now', async ({ page }, 
     winners_count: 2,
     min_participants: 10,
     points: 5,
+    countdown_minutes: 150,
   });
   expect(calls(state, 'POST', '/rest/v1/reward_secrets').at(-1)?.body).toMatchObject({
     reward_id: 'rw-1',

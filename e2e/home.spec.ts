@@ -61,7 +61,9 @@ test('home shows balance, nearest reward, today and the three numbers', async ({
   await expectAccessible(page);
 });
 
-test('the ad strip advances by itself and can be paused', async ({ page }) => {
+test('the ad strip advances by itself and holds while touched (no pause button)', async ({
+  page,
+}) => {
   await page.clock.install();
   await openHome(page);
   const dot = (n: number) => page.getByRole('button', { name: `روح للإعلان ${String(n)}` });
@@ -69,18 +71,22 @@ test('the ad strip advances by itself and can be paused', async ({ page }) => {
   // wait for the progress line to run before moving the fake clock.
   const progress = page.locator('.fw-ad-progress');
   const waitRunning = () => expect(progress).toHaveCSS('animation-play-state', 'running');
+  await expect(page.getByRole('button', { name: /التقليب/ })).toHaveCount(0);
   await expect(dot(1)).toHaveAttribute('aria-current', 'true');
   await waitRunning();
   await page.clock.runFor(8_500);
   await expect(dot(2)).toHaveAttribute('aria-current', 'true');
-  await page.getByRole('button', { name: 'وقّف التقليب' }).click();
+
+  // A finger on the strip holds it; it carries on a few seconds after the finger leaves.
+  const strip = page.locator('section[aria-roledescription="carousel"] > div').first();
+  await strip.dispatchEvent('pointerdown');
   await expect(progress).toHaveCSS('animation-play-state', 'paused');
   await page.clock.runFor(20_000);
   await expect(dot(2)).toHaveAttribute('aria-current', 'true');
-  await page.getByRole('button', { name: 'شغّل التقليب' }).click();
-  await page.mouse.move(0, 0);
+  await strip.dispatchEvent('pointerup');
+  await page.clock.runFor(6_500);
   await waitRunning();
-  await page.clock.runFor(15_000);
+  await page.clock.runFor(8_500);
   await expect(dot(1)).toHaveAttribute('aria-current', 'true');
 });
 

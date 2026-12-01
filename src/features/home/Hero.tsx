@@ -5,6 +5,7 @@ import { usePoints } from '@/features/account/queries';
 import { firstName, formatCompact, formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { useTree } from '@/state/tree';
+import { useOnline } from './online';
 import { useCommunityStats, useRewardSummaries, useShareStats } from './queries';
 import { nextRewardProgress } from './rewardProgress';
 
@@ -27,6 +28,7 @@ export function Hero() {
   const rewards = useRewardSummaries();
   const stats = useShareStats();
   const community = useCommunityStats().data;
+  const online = useOnline((s) => s.count);
   const localSent = useTree((s) => s.contacts.filter((c) => c.adminSentAt).length);
 
   if (!account) {
@@ -50,15 +52,22 @@ export function Hero() {
 
   return (
     <section className="ps-4 pe-4 pt-5 pb-1">
-      <div className="flex items-baseline justify-between gap-2 text-sm text-sub">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm text-sub">
         <p className="shrink-0">{t('home.hello', { name: firstName(account.name) })}</p>
-        {community ? (
-          <p className="min-w-0 truncate tabular-nums">
-            {t('home.community', {
-              members: formatCompact(community.members),
-              registered: formatCompact(community.registered),
-              visitors: formatCompact(community.visitors),
-            })}
+        {community || online ? (
+          <p className="ms-auto tabular-nums">
+            {[
+              online ? t('home.online', { online: formatCompact(online) }) : null,
+              community
+                ? t('home.community', {
+                    members: formatCompact(community.members),
+                    registered: formatCompact(community.registered),
+                    visitors: formatCompact(community.visitors),
+                  })
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' - ')}
           </p>
         ) : null}
       </div>

@@ -157,8 +157,6 @@
       "goTo": "روح للإعلان {{index}}",
       "badge": "إعلان",
       "empty": "مفيش إعلانات النهارده، ارجع بعدين",
-      "pause": "وقّف التقليب",
-      "play": "شغّل التقليب",
       "sendToTree": "ابعت لشجرتك",
       "toStatus": "حطه حالة",
       "opens": "{{count}} فتح",
@@ -179,7 +177,10 @@
         "web": "زيارة الموقع"
       },
       "playVideo": "شغّل الفيديو",
-      "videoUnsupported": "الفيديو ده مش بيشتغل على الموبايل ده"
+      "videoUnsupported": "الفيديو ده مش بيشتغل على الموبايل ده",
+      "pauseVideo": "وقّف الفيديو",
+      "soundOn": "شغّل الصوت",
+      "soundOff": "اقفل الصوت"
     },
     "tree": {
       "title": "شجرتك",
@@ -261,7 +262,8 @@
       "copy": "انسخ الرابط",
       "copied": "اتنسخ رابطك ✓"
     },
-    "community": "⁦{{members}}⁩ عضوًا - ⁦{{registered}}⁩ مسجّل - ⁦{{visitors}}⁩ زائر"
+    "community": "⁦{{members}}⁩ عضوًا - ⁦{{registered}}⁩ مسجّل - ⁦{{visitors}}⁩ زائر",
+    "online": "⁦{{online}}⁩ أونلاين"
   },
   "landing": {
     "fromName": "📩 وصلك من {{name}}",
@@ -302,7 +304,7 @@
       "title": "تنضم للسحب على «{{title}}»؟",
       "deduct": "هيتخصم ⁦{{points}}⁩ نقطة من رصيدك (معاك {{have}}).",
       "noDeduct": "محتاج يكون معاك {{points}} نقطة، ومش هيتخصم منهم حاجة.",
-      "rules": "السحب بيبدأ لما يكمل {{min}} مشترك، وبعدها بـ 59 دقيقة.",
+      "rules": "السحب بيبدأ لما يكمل {{min}} مشترك، وبعدها بـ {{countdown}}.",
       "join": "انضم",
       "joined": "انضميت للسحب ✓ بالتوفيق!"
     },
@@ -323,7 +325,7 @@
       "joinedOf": "انضم {{joined}} من {{min}}",
       "remaining": "باقي {{count}}",
       "complete": "اكتمل العدد",
-      "openHint": "السحب هيبدأ تلقائي لما يكمل العدد، وبعدها عد تنازلي 59 دقيقة",
+      "openHint": "السحب هيبدأ تلقائي لما يكمل العدد، وبعدها عد تنازلي {{countdown}}",
       "countdownHint": "اكتمل العدد ✓ السحب هيبدأ بعد",
       "drawingNow": "جاري السحب دلوقتي…",
       "countdownLabel": "الوقت الباقي على السحب",
@@ -368,6 +370,11 @@
         "footer": "الجايزة دي باسم الفايز فقط",
         "fileName": "fed-wastafid-prize.png"
       }
+    },
+    "countdownLength": {
+      "minutes": "{{m}} دقيقة",
+      "hours": "{{h}} ساعة",
+      "both": "{{h}} ساعة و {{m}} دقيقة"
     }
   },
   "admin": {
@@ -559,7 +566,13 @@
       "winner": "🏆 {{rank}}. {{name}}",
       "claimed": "استلم",
       "notClaimed": "لسه مااستلمش",
-      "code": "كود: {{code}}"
+      "code": "كود: {{code}}",
+      "countdown": "مدة العد التنازلي بعد ما العدد يكمل",
+      "countdownHours": "ساعات",
+      "countdownMinutes": "دقايق",
+      "countdownHint": "من دقيقة لحد 23 ساعة و 59 دقيقة. الافتراضي 59 دقيقة.",
+      "countdownInvalid": "المدة لازم تكون من دقيقة لحد 23:59",
+      "countdownShort": "العد التنازلي"
     },
     "notifications": {
       "empty": "مفيش إشعارات",

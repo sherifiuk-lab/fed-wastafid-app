@@ -13,13 +13,17 @@ test('the launch intro plays, then hands over to the app', async ({ page }, info
   const intro = page.getByTestId('intro');
   await expect(intro).toBeVisible();
   await expect(intro.getByText('فيد واستفيد')).toBeAttached();
-  for (const at of [200, 650, 1250]) {
-    await page.waitForTimeout(at === 200 ? 200 : at === 650 ? 450 : 600);
+  for (const [at, wait] of [
+    [300, 300],
+    [1300, 1000],
+    [2300, 1000],
+  ] as const) {
+    await page.waitForTimeout(wait);
     await page.screenshot({
       path: `e2e-artifacts/${info.project.name}/00-intro-${String(at)}ms.png`,
     });
   }
-  await expect(intro).toBeHidden({ timeout: 3_000 });
+  await expect(intro).toBeHidden({ timeout: 4_000 });
   // A first-time visitor then lands on the app, which asks them to join.
   await expect(page.getByRole('dialog')).toBeVisible();
 });

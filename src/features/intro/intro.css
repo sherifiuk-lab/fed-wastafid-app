@@ -1,11 +1,11 @@
-/* Launch intro (src/features/intro/Intro.tsx). Timings sum to ~1.9 s, then a 320 ms exit. */
+/* Launch intro (src/features/intro/Intro.tsx). ~2.9 s on screen, then a 420 ms exit. */
 .fw-intro {
   background: linear-gradient(170deg, #2deb45 0%, #0cc13a 55%, #039636 100%);
   /* A modal sheet opening underneath sets pointer-events: none on <body>; taps still skip. */
   pointer-events: auto;
 }
 .fw-intro.is-leaving {
-  animation: fw-intro-out 320ms ease-in forwards;
+  animation: fw-intro-out 420ms ease-in forwards;
 }
 .fw-intro .fw-i-box,
 .fw-intro .fw-i-lid,
@@ -15,37 +15,37 @@
 }
 .fw-intro .fw-i-box {
   transform-origin: 50% 100%;
-  animation: fw-i-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: fw-i-pop 820ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .fw-intro .fw-i-lid {
   transform-origin: 50% 100%;
-  animation: fw-i-hop 520ms cubic-bezier(0.3, 0.7, 0.4, 1) 420ms both;
+  animation: fw-i-hop 760ms cubic-bezier(0.3, 0.7, 0.4, 1) 620ms both;
 }
 .fw-intro .fw-i-bow {
   transform-origin: 50% 100%;
-  animation: fw-i-bow 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 560ms both;
+  animation: fw-i-bow 760ms cubic-bezier(0.34, 1.56, 0.64, 1) 820ms both;
 }
 .fw-intro .fw-i-spark {
   transform-origin: 0% 100%;
-  animation: fw-i-spark 460ms ease-out both;
+  animation: fw-i-spark 640ms ease-out both;
 }
 .fw-intro .fw-i-spark:nth-child(1) {
-  animation-delay: 860ms;
+  animation-delay: 1200ms;
 }
 .fw-intro .fw-i-spark:nth-child(2) {
-  animation-delay: 940ms;
+  animation-delay: 1320ms;
 }
 .fw-intro .fw-i-spark:nth-child(3) {
-  animation-delay: 1020ms;
+  animation-delay: 1440ms;
 }
 .fw-intro .fw-i-burst {
-  animation: fw-i-burst 900ms ease-out 820ms both;
+  animation: fw-i-burst 1300ms ease-out 1240ms both;
 }
 .fw-intro .fw-i-name {
-  animation: fw-i-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 1000ms both;
+  animation: fw-i-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 1500ms both;
 }
 .fw-intro .fw-i-tagline {
-  animation: fw-i-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 1140ms both;
+  animation: fw-i-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) 1700ms both;
 }
 
 @keyframes fw-i-pop {
@@ -110,10 +110,13 @@
 @keyframes fw-i-burst {
   0% {
     transform: scale(0.3);
+    opacity: 0;
+  }
+  12% {
     opacity: 0.6;
   }
   100% {
-    transform: scale(2.4);
+    transform: scale(2);
     opacity: 0;
   }
 }

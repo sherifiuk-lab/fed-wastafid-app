@@ -211,6 +211,7 @@ export type Database = {
       };
       draw_rounds: {
         Row: {
+          countdown_minutes: number;
           created_at: string;
           deduct_points: boolean;
           draw_at: string | null;
@@ -227,6 +228,7 @@ export type Database = {
         };
         ComputedFields: '_draw_route';
         Insert: {
+          countdown_minutes?: number;
           created_at?: string;
           deduct_points?: boolean;
           draw_at?: string | null;
@@ -241,6 +243,7 @@ export type Database = {
           winners_count?: number;
         };
         Update: {
+          countdown_minutes?: number;
           created_at?: string;
           deduct_points?: boolean;
           draw_at?: string | null;
@@ -459,6 +462,7 @@ export type Database = {
       };
       rewards: {
         Row: {
+          countdown_minutes: number;
           created_at: string;
           deduct_points: boolean;
           description: string;
@@ -472,6 +476,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          countdown_minutes?: number;
           created_at?: string;
           deduct_points?: boolean;
           description?: string;
@@ -484,6 +489,7 @@ export type Database = {
           winners_count?: number;
         };
         Update: {
+          countdown_minutes?: number;
           created_at?: string;
           deduct_points?: boolean;
           description?: string;
@@ -559,6 +565,7 @@ export type Database = {
     };
     Functions: {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
+      _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _draw_countdown: { Args: Record<PropertyKey, never>; Returns: string };
       _draw_item: {
         Args: {
@@ -583,6 +590,7 @@ export type Database = {
       _ensure_round: {
         Args: { p_reward_id: string };
         Returns: {
+          countdown_minutes: number;
           created_at: string;
           deduct_points: boolean;
           draw_at: string | null;

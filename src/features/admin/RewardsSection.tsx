@@ -13,7 +13,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
-import { formatDateTime } from '@/features/rewards/format';
+import { formatCountdownLength, formatDateTime } from '@/features/rewards/format';
 import { useServerNow } from '@/features/rewards/queries';
 import { digitsOnly } from '@/lib/phone';
 import { formatClock } from '@/lib/wheel';
@@ -28,9 +28,23 @@ interface RewardDraft {
   winners: string;
   sponsor: string;
   deduct: boolean;
+  /** Countdown once the draw is full: hours (0–23) and minutes (0–59), at least 1 minute. */
+  hours: string;
+  minutes: string;
   codes: string;
   link: string;
 }
+
+/** 1 minute to 23:59 (database check: 1–1439). */
+export const MAX_COUNTDOWN_MINUTES = 23 * 60 + 59;
+
+/** Total minutes, or null when out of range (hours 0–23, minutes 0–59, at least 1 minute). */
+const countdownMinutes = (d: Pick<RewardDraft, 'hours' | 'minutes'>): number | null => {
+  const h = Number.parseInt(digitsOnly(d.hours) || '0', 10);
+  const m = Number.parseInt(digitsOnly(d.minutes) || '0', 10);
+  const total = h * 60 + m;
+  return h > 23 || m > 59 || total < 1 || total > MAX_COUNTDOWN_MINUTES ? null : total;
+};
 
 const clampInt = (v: string, min: number, max: number, fallback: number) => {
   const n = Number.parseInt(digitsOnly(v), 10);
@@ -57,13 +71,17 @@ function RewardForm({
     winners: String(reward?.winners_count ?? 1),
     sponsor: reward?.sponsor_name ?? '',
     deduct: reward?.deduct_points ?? true,
+    hours: String(Math.floor((reward?.countdown_minutes ?? 59) / 60)),
+    minutes: String((reward?.countdown_minutes ?? 59) % 60),
     codes: draw?.codes ?? '',
     link: draw?.link ?? '',
   });
   const [error, setError] = useState<string | undefined>();
+  const [countdownError, setCountdownError] = useState<string | undefined>();
   const set = (patch: Partial<RewardDraft>) => {
     setD((x) => ({ ...x, ...patch }));
     setError(undefined);
+    setCountdownError(undefined);
   };
   const save = useAdminMutation(
     () =>
@@ -77,6 +95,7 @@ function RewardForm({
           winners_count: clampInt(d.winners, 1, 100, 1),
           sponsor_name: d.sponsor.trim().slice(0, 60),
           deduct_points: d.deduct,
+          countdown_minutes: countdownMinutes(d) ?? 59,
         },
         { codes: d.codes.trim(), link: d.link.trim() },
         nextSort,
@@ -92,6 +111,10 @@ function RewardForm({
         e.preventDefault();
         if (!d.title.trim()) {
           setError(t('auth.validation.name'));
+          return;
+        }
+        if (countdownMinutes(d) === null) {
+          setCountdownError(t('admin.rewards.countdownInvalid'));
           return;
         }
         save.mutate(undefined, { onSuccess: onDone });
@@ -128,6 +151,33 @@ function RewardForm({
           onChange={(e) => set({ winners: e.target.value })}
         />
       </div>
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-semibold text-sub">
+          {t('admin.rewards.countdown')}
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          <TextField
+            label={t('admin.rewards.countdownHours')}
+            inputMode="numeric"
+            maxLength={2}
+            value={d.hours}
+            onChange={(e) => set({ hours: e.target.value })}
+          />
+          <TextField
+            label={t('admin.rewards.countdownMinutes')}
+            inputMode="numeric"
+            maxLength={2}
+            value={d.minutes}
+            onChange={(e) => set({ minutes: e.target.value })}
+          />
+        </div>
+        <p
+          role={countdownError ? 'alert' : undefined}
+          className={countdownError ? 'text-sm text-danger' : 'text-xs text-sub'}
+        >
+          {countdownError ?? t('admin.rewards.countdownHint')}
+        </p>
+      </fieldset>
       <TextField
         label={t('admin.rewards.sponsor')}
         maxLength={60}
@@ -274,7 +324,9 @@ export function RewardsSection() {
                       {r.winners_count > 1
                         ? t('rewards.winnersMany', { count: r.winners_count })
                         : t('rewards.winnersOne')}{' '}
-                      • {t('admin.rewards.min')}: {r.min_participants}
+                      • {t('admin.rewards.min')}: {r.min_participants} •{' '}
+                      {t('admin.rewards.countdownShort')}:{' '}
+                      {formatCountdownLength(t, r.countdown_minutes)}
                       {r.sponsor_name ? ` • ${t('rewards.sponsor', { name: r.sponsor_name })}` : ''}
                     </p>
                   </div>

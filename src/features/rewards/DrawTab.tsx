@@ -7,7 +7,7 @@ import { cn } from '@/components/ui/cn';
 import { formatCount } from '@/lib/format';
 import { buildSegments, formatClock } from '@/lib/wheel';
 import { useSession } from '@/state/session';
-import { formatDateTime } from './format';
+import { formatCountdownLength, formatDateTime } from './format';
 import { JoinSheet } from './JoinSheet';
 import { PrizeSheet } from './PrizeSheet';
 import { canJoin, isDrawing } from './status';
@@ -153,7 +153,11 @@ function DrawStage({ item, balance, now }: { item: DrawItem; balance: number; no
       </div>
 
       {item.status === 'open' ? (
-        <p className="text-sm text-sub">{t('rewards.draw.openHint')}</p>
+        <p className="text-sm text-sub">
+          {t('rewards.draw.openHint', {
+            countdown: formatCountdownLength(t, item.countdownMinutes),
+          })}
+        </p>
       ) : null}
       {item.status === 'counting' ? (
         <div className="flex flex-col items-center gap-1 text-center">

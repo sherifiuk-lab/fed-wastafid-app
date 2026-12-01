@@ -123,6 +123,7 @@ export function adminState(): AdminMock {
         winners_count: 1,
         sponsor_name: 'متجر النور',
         deduct_points: true,
+        countdown_minutes: 59,
       },
     ],
     settings: [
