@@ -9,6 +9,7 @@ const ad = {
   mediaType: 'image' as const,
   title: 'خصم 50%',
   description: 'ع'.repeat(200),
+  advertiser: null,
 };
 
 describe('buildShareText', () => {

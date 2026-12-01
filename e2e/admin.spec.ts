@@ -111,13 +111,15 @@ test('ads: add a YouTube link, reorder, stop now', async ({ page }, info) => {
     url: 'https://youtu.be/dQw4w9WgXcQ',
     media_type: '',
     title: 'فيديو العرض',
-    sort_order: 3,
+    // After the three fixture ads (the third is an advertiser's, waiting for review).
+    sort_order: 4,
   });
   expect(Date.parse(String(created.expires_at)) - Date.now()).toBeGreaterThan(13 * 86_400_000);
 
   await page.getByRole('button', { name: 'لتحت: خصم 30% على الشحن' }).click();
-  await expect.poll(() => calls(state, 'PATCH', '/rest/v1/ads').length).toBe(2);
-  await page.getByRole('button', { name: 'وقّف النشر دلوقتي' }).click();
+  // Moving renumbers the three ads in the list.
+  await expect.poll(() => calls(state, 'PATCH', '/rest/v1/ads').length).toBe(3);
+  await page.getByRole('button', { name: 'وقّف النشر دلوقتي' }).first().click();
   await expect(page.getByText('اتوقف النشر ✓')).toBeVisible();
 });
 
@@ -236,4 +238,49 @@ test('a member without admin rights does not see the admin tab', async ({ page }
   await page.goto('/#/admin');
   await expect(page.getByRole('link', { name: 'الإدارة' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'دخول الإدارة' })).toBeVisible();
+});
+
+test('advertisers: grant the role, approve a pending ad, review a member reward', async ({
+  page,
+}, info) => {
+  const state = await openAdmin(page, '/#/admin/registered');
+  await page.getByRole('button', { name: 'إجراءات منى علي' }).click();
+  await page.getByRole('button', { name: 'اديله صلاحية معلن' }).click();
+  await expect(page.getByText('بقى معلن ✓')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_set_member_roles').at(-1)?.body).toEqual({
+    p_phone: '01010000000',
+    p_advertise: true,
+    p_rewards: null,
+  });
+
+  // The advertiser's ad waits in the ads section, with who sent it.
+  await page.goto('/#/admin/ads');
+  await expect(page.getByText(/إعلان مستني موافقتك/)).toBeVisible();
+  const pending = page.getByRole('listitem').filter({ hasText: 'عرض من معلن' });
+  await expect(pending.getByText('مستني موافقة')).toBeVisible();
+  await expect(pending.getByText(/من: سعيد حسن/)).toBeVisible();
+  await snap(page, info, '45-admin-pending-ad');
+  await expectAccessible(page);
+  await pending.getByRole('button', { name: 'وافق وانشر' }).click();
+  await expect(page.getByText('اتنشر ✓')).toBeVisible();
+  expect(calls(state, 'PATCH', '/rest/v1/ads').at(-1)?.body).toEqual({
+    status: 'published',
+    review_note: '',
+  });
+
+  // A member's reward request, with its owner, in the rewards section.
+  await page.goto('/#/admin/rewards');
+  const request = page.getByRole('listitem').filter({ hasText: 'كارت 50 جنيه' });
+  await expect(request.getByText(/من: سعيد حسن/)).toBeVisible();
+  await expect(request.getByText(/1 ساعة و 30 دقيقة/)).toBeVisible();
+  await request.getByRole('button', { name: 'ارفض' }).click();
+  const reject = page.getByRole('dialog', { name: 'ترفض «كارت 50 جنيه»؟' });
+  await reject.getByLabel('السبب (اختياري)').fill('الأكواد ناقصة');
+  await reject.getByRole('button', { name: 'ارفض' }).click();
+  await expect(page.getByText('اترفض')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_review_reward_request').at(-1)?.body).toEqual({
+    p_id: 'rq-1',
+    p_approve: false,
+    p_note: 'الأكواد ناقصة',
+  });
 });

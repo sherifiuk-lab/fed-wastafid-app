@@ -14,6 +14,8 @@ import { InstallSheet } from '@/features/install/InstallSheet';
 import { useInstall } from '@/features/install/installState';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { formatCount } from '@/lib/format';
+import { useLiveUpdates } from '@/features/live/useLiveUpdates';
+import { AdvertiserSheets } from '@/features/advertiser/sheets';
 import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
 
@@ -75,6 +77,7 @@ export function AppShell() {
   const tabs = isAdmin ? [...TABS, { to: '/admin', key: 'admin' } as const] : TABS;
   const unread = useNotifications().data?.unread ?? 0;
   const navigate = useNavigate();
+  useLiveUpdates();
   const phone = account?.phone;
   // Native push: register this device for the signed-in member.
   useEffect(() => {
@@ -128,6 +131,7 @@ export function AppShell() {
       <AdminLoginSheet />
       <GovernorateGate />
       <InstallSheet />
+      <AdvertiserSheets />
       <Toaster />
     </div>
   );

@@ -1,7 +1,14 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getRegistered, memberAction, type MemberAction, type RegisteredMember } from '@/api/admin';
+import {
+  getMemberRoles,
+  getRegistered,
+  memberAction,
+  setMemberRoles,
+  type MemberAction,
+  type RegisteredMember,
+} from '@/api/admin';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
@@ -39,6 +46,20 @@ export function RegisteredSection() {
   });
   const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
   const first = q.data?.pages[0];
+  const phones = rows.map((m) => m.phone);
+  const rolesQ = useQuery({
+    queryKey: ['admin', 'roles', phones],
+    queryFn: () => getMemberRoles(phones),
+    enabled: phones.length > 0,
+  });
+  const roles = Object.fromEntries((rolesQ.data ?? []).map((r) => [r.phone, r]));
+  const grant = useAdminMutation(
+    (v: { phone: string; advertise?: boolean; rewards?: boolean }) => setMemberRoles(v.phone, v),
+    (v) =>
+      v.advertise !== undefined
+        ? t(v.advertise ? 'admin.roles.advertiserOn' : 'admin.roles.advertiserOff')
+        : t(v.rewards ? 'admin.roles.rewardsOn' : 'admin.roles.rewardsOff'),
+  );
 
   const act = useAdminMutation(
     (v: { phone: string; action: MemberAction; days?: number; reason?: string }) =>
@@ -105,6 +126,16 @@ export function RegisteredSection() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">
                   {m.name}
+                  {roles[m.phone]?.can_advertise ? (
+                    <span className="ms-1.5 rounded-chip bg-chip px-1.5 text-xs font-semibold text-ok">
+                      {t('admin.roles.advertiserBadge')}
+                    </span>
+                  ) : null}
+                  {roles[m.phone]?.can_create_rewards ? (
+                    <span className="ms-1.5 rounded-chip bg-gold-soft px-1.5 text-xs font-semibold text-gold-ink">
+                      {t('admin.roles.rewardsBadge')}
+                    </span>
+                  ) : null}
                   {m.banned_until ? (
                     <span className="ms-1.5 rounded-chip bg-live-soft px-1.5 text-xs font-semibold text-danger">
                       {t('admin.registered.bannedUntil', { date: formatDateTime(m.banned_until) })}
@@ -167,6 +198,31 @@ export function RegisteredSection() {
               onClick={() => openExternal(whatsAppChatUrl(menu.phone, ''))}
             >
               {t('admin.registered.actions.whatsapp')}
+            </Button>
+            <Button
+              block
+              onClick={() => {
+                setMenu(null);
+                grant.mutate({ phone: menu.phone, advertise: !roles[menu.phone]?.can_advertise });
+              }}
+            >
+              {roles[menu.phone]?.can_advertise
+                ? t('admin.roles.revokeAdvertiser')
+                : t('admin.roles.grantAdvertiser')}
+            </Button>
+            <Button
+              block
+              onClick={() => {
+                setMenu(null);
+                grant.mutate({
+                  phone: menu.phone,
+                  rewards: !roles[menu.phone]?.can_create_rewards,
+                });
+              }}
+            >
+              {roles[menu.phone]?.can_create_rewards
+                ? t('admin.roles.revokeRewards')
+                : t('admin.roles.grantRewards')}
             </Button>
             {menu.banned_until ? (
               <Button block onClick={() => run(menu, 'unban')}>

@@ -1,4 +1,4 @@
--- Community numbers for the home page. Run with: supabase test db
+-- Community numbers for the home page (live counters since 20261205). Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
@@ -15,7 +15,12 @@ select track_open('01000000001', null, 'device-stats-2');
 
 select is((community_stats() ->> 'members')::int, 3, 'members counts every number in the community');
 select is((community_stats() ->> 'registered')::int, 2, 'registered counts only accounts with a PIN');
-select is((community_stats() ->> 'visitors')::int, 2, 'visitors counts distinct devices, not opens');
+create temp table v0 as select (community_stats() ->> 'visitors')::int as n;
+select record_visit();
+select record_visit();
+select record_visit();
+select is((community_stats() ->> 'visitors')::int - (select n from v0), 3,
+  'visitors count every app open (refresh included), not link opens');
 select ok(has_function_privilege('anon', 'public.community_stats()', 'execute'), 'visitors can read the numbers');
 select ok((select prosecdef from pg_proc where proname = 'community_stats'), 'runs as security definer');
 select is(array(select jsonb_object_keys(community_stats()) order by 1),

@@ -11,7 +11,9 @@ select tables_are('public', array[
   'rewards', 'reward_secrets', 'draw_rounds', 'draw_entries', 'draw_winners', 'claims',
   'admin_notifications', 'settings',
   -- phase 6
-  'user_notifications', 'push_tokens'
+  'user_notifications', 'push_tokens',
+  -- advertisers and reward creators
+  'reward_requests', 'ad_upload_tickets', 'community_counters', 'ad_stats'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -21,15 +23,18 @@ select is(
 
 select columns_are('public', 'members', array[
   'id', 'name', 'phone', 'invited_by', 'points', 'is_new', 'created_at', 'avatar', 'pin_hash',
-  'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason'
+  'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason',
+  'can_advertise', 'can_create_rewards'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
-  'id', 'url', 'link', 'media_type', 'title', 'description', 'status', 'expires_at', 'sort_order', 'created_at'
+  'id', 'url', 'link', 'media_type', 'title', 'description', 'status', 'expires_at', 'sort_order', 'created_at',
+  'owner_phone', 'review_note'
 ], 'ads columns');
 select columns_are('public', 'rewards', array[
   'id', 'title', 'description', 'points', 'sort_order', 'created_at',
-  'min_participants', 'winners_count', 'sponsor_name', 'deduct_points', 'countdown_minutes'
+  'min_participants', 'winners_count', 'sponsor_name', 'deduct_points', 'countdown_minutes',
+  'owner_phone'
 ], 'rewards columns');
 select columns_are('public', 'draw_rounds', array[
   'id', 'reward_id', 'status', 'reward_title', 'points', 'deduct_points', 'min_participants',
@@ -67,7 +72,12 @@ select functions_are('public', array[
   'community_stats',
   -- countdown length per reward
   '_countdown_text', '_draw_rounds_countdown_from_reward', '_draw_rounds_apply_countdown',
-  '_rewards_sync_countdown', '_admin_notice_countdown'
+  '_rewards_sync_countdown', '_admin_notice_countdown',
+  -- advertisers and reward creators
+  '_members_count', '_needs_approval', '_require_advertiser', '_upload_ticket_ok', '_notify_ad_review',
+  '_approve_reward_request', 'record_visit', 'record_ad_view', 'ads_feed', 'my_roles',
+  'admin_set_member_roles', 'request_ad_upload', 'advertiser_save_ad', 'advertiser_delete_ad', 'my_ads',
+  'member_submit_reward', 'my_reward_requests', 'admin_review_reward_request'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -93,12 +103,14 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
-    '_require_me', 'account_status', 'add_members', 'change_pin', 'check_phones', 'claim_pin',
-    'claim_reward', 'community_stats', 'draw_join', 'draws_overview', 'get_my_points', 'is_admin', 'login_account',
-    'logout_session', 'mark_notifications_read', 'my_claims', 'my_contacts_sent', 'my_draws',
-    'my_notifications', 'my_prize', 'my_share_stats', 'my_tree', 'register_account',
-    'register_push_token', 'set_my_avatar', 'track_open', 'unregister_push_token',
-    'update_my_profile'
+    '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed',
+    'advertiser_delete_ad', 'advertiser_save_ad', 'change_pin', 'check_phones', 'claim_pin',
+    'claim_reward', 'community_stats', 'draw_join', 'draws_overview', 'get_my_points',
+    'is_admin', 'login_account', 'logout_session', 'mark_notifications_read', 'member_submit_reward',
+    'my_ads', 'my_claims', 'my_contacts_sent', 'my_draws', 'my_notifications',
+    'my_prize', 'my_reward_requests', 'my_roles', 'my_share_stats', 'my_tree',
+    'record_ad_view', 'record_visit', 'register_account', 'register_push_token', 'request_ad_upload',
+    'set_my_avatar', 'track_open', 'unregister_push_token', 'update_my_profile'
   ],
   'anon can execute exactly the public + member RPCs');
 
@@ -113,7 +125,7 @@ select ok(has_function_privilege('authenticated', 'public.admin_draws()', 'execu
 select set_eq(
   $$select key from public.settings$$,
   array['admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
-        'points_per_signup', 'daily_points_cap'],
+        'points_per_signup', 'daily_points_cap', 'member_content_needs_approval'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

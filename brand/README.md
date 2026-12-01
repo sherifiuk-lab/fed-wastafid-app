@@ -1,6 +1,6 @@
 # Brand: Fed Wastafid
 
-**Mark:** a white gift on WhatsApp-bright green, with three sparks: open it and you get a gift.
+**Mark:** a white gift on WhatsApp-bright green, with three sparks on each side: open it and you get a gift.
 Drawn from the owner's artwork (2026-12) as a vector, so it stays sharp at every size.
 
 | File                                                 | Use                                                                                                              |

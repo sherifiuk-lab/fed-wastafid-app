@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next';
 import {
   createAd,
   deleteAd,
+  getOwners,
   getShareStatsAdmin,
   listAdsAdmin,
+  reviewAd,
   updateAd,
   uploadAdFile,
   type AdRow,
@@ -16,7 +18,9 @@ import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatDateTime } from '@/features/rewards/format';
+import { getAdViews } from '@/api/advertisers';
 import { adKind } from '@/lib/ads';
+import { formatCompact } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
 import { ConfirmSheet } from './ConfirmSheet';
 import {
@@ -264,7 +268,17 @@ export function AdsSection() {
   const stats = useQuery({ queryKey: ['admin', 'share-stats'], queryFn: getShareStatsAdmin });
   const [form, setForm] = useState<{ editing: AdRow | null } | null>(null);
   const [deleting, setDeleting] = useState<AdRow | null>(null);
+  const [rejecting, setRejecting] = useState<AdRow | null>(null);
+  const [reason, setReason] = useState('');
   const list = ads.data ?? [];
+  const ownerPhones = list.flatMap((a) => (a.owner_phone ? [a.owner_phone] : []));
+  const owners = useQuery({
+    queryKey: ['admin', 'owners', ownerPhones],
+    queryFn: () => getOwners(ownerPhones),
+    enabled: ownerPhones.length > 0,
+  });
+  const views = useQuery({ queryKey: ['admin', 'ad-views'], queryFn: getAdViews });
+  const pendingCount = list.filter((a) => a.status === 'pending').length;
   // Fixed at mount: enough to tell live from expired ads.
   const [now] = useState(() => Date.now());
 
@@ -277,6 +291,10 @@ export function AdsSection() {
     t('admin.ads.stopped'),
   );
   const remove = useAdminMutation((ad: AdRow) => deleteAd(ad), t('admin.ads.deleted'));
+  const review = useAdminMutation(
+    (v: { id: string; approve: boolean; note?: string }) => reviewAd(v.id, v.approve, v.note),
+    (v) => (v.approve ? t('admin.review.approved') : t('admin.review.rejected')),
+  );
 
   return (
     <div className="ps-4 pe-4 py-4">
@@ -286,6 +304,11 @@ export function AdsSection() {
           {t('admin.ads.new')}
         </Button>
       </div>
+      {pendingCount ? (
+        <p className="mb-2 rounded-chip bg-gold-soft px-3 py-2 text-sm font-semibold text-gold-ink">
+          {t('admin.review.pendingAds', { count: pendingCount })}
+        </p>
+      ) : null}
       {list.length ? (
         <ul className="divide-y divide-line">
           {list.map((ad, i) => {
@@ -320,19 +343,69 @@ export function AdsSection() {
                     {ad.title || t('home.share.untitled')}
                   </p>
                   <p className="text-xs text-sub">
-                    <span className={expired ? 'text-danger' : 'text-ok'}>
-                      {expired ? t('admin.ads.expired') : t('admin.ads.live')}
-                    </span>
+                    {ad.status === 'published' || expired ? (
+                      <span className={expired ? 'text-danger' : 'text-ok'}>
+                        {expired ? t('admin.ads.expired') : t('admin.ads.live')}
+                      </span>
+                    ) : null}
                     {ad.expires_at
                       ? ` • ${t('admin.ads.until', { date: formatDateTime(ad.expires_at) })}`
                       : ''}
                   </p>
-                  {s ? (
-                    <p className="text-xs text-sub">
-                      {t('admin.ads.opens', { count: s.opens, sharers: s.sharers })}
+                  {ad.owner_phone ? (
+                    <p className="truncate text-xs text-sub">
+                      {t('admin.review.by', {
+                        name: owners.data?.[ad.owner_phone]?.name ?? '',
+                        governorate: owners.data?.[ad.owner_phone]?.governorate || '—',
+                      })}{' '}
+                      <bdi dir="ltr" className="tabular-nums">
+                        {ad.owner_phone}
+                      </bdi>
                     </p>
                   ) : null}
+                  {ad.status !== 'published' ? (
+                    <p className="text-xs font-semibold">
+                      <span
+                        className={
+                          ad.status === 'pending'
+                            ? 'rounded-chip bg-gold-soft px-1.5 text-gold-ink'
+                            : 'rounded-chip bg-live-soft px-1.5 text-danger'
+                        }
+                      >
+                        {t(`advertiser.status.${ad.status === 'pending' ? 'pending' : 'rejected'}`)}
+                      </span>
+                      {ad.status === 'rejected' && ad.review_note
+                        ? ` ${t('advertiser.reason', { note: ad.review_note })}`
+                        : ''}
+                    </p>
+                  ) : null}
+                  <p className="text-xs text-sub">
+                    {t('admin.review.views', {
+                      count: formatCompact(views.data?.[ad.id] ?? 0),
+                    })}
+                    {s ? ` • ${t('admin.ads.opens', { count: s.opens, sharers: s.sharers })}` : ''}
+                  </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
+                    {ad.status !== 'published' ? (
+                      <Button
+                        variant="primary"
+                        disabled={review.isPending}
+                        onClick={() => review.mutate({ id: ad.id, approve: true })}
+                      >
+                        {t('admin.review.approve')}
+                      </Button>
+                    ) : null}
+                    {ad.status === 'pending' ? (
+                      <Button
+                        variant="danger"
+                        onClick={() => {
+                          setReason('');
+                          setRejecting(ad);
+                        }}
+                      >
+                        {t('admin.review.reject')}
+                      </Button>
+                    ) : null}
                     <Button
                       aria-label={`${t('admin.ads.up')}: ${ad.title}`}
                       disabled={i === 0 || move.isPending}
@@ -382,6 +455,29 @@ export function AdsSection() {
           />
         ) : null}
       </Sheet>
+      <ConfirmSheet
+        open={rejecting !== null}
+        danger
+        title={t('admin.review.rejectTitle', { title: rejecting?.title ?? '' })}
+        body={t('admin.review.rejectBody')}
+        confirmLabel={t('admin.review.reject')}
+        busy={review.isPending}
+        onClose={() => setRejecting(null)}
+        onConfirm={() => {
+          if (rejecting)
+            review.mutate(
+              { id: rejecting.id, approve: false, note: reason },
+              { onSuccess: () => setRejecting(null) },
+            );
+        }}
+      >
+        <TextField
+          label={t('admin.review.reason')}
+          maxLength={200}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </ConfirmSheet>
       <ConfirmSheet
         open={deleting !== null}
         danger
