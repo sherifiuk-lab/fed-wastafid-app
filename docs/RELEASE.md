@@ -5,7 +5,7 @@
 
 | | |
 |---|---|
-| الموقع الجديد | `https://sherifiuk-lab.github.io/fed-wastafid-app/` |
+| الموقع الجديد | `https://rontab.com/` (Cloudflare Pages) |
 | قاعدة البيانات دلوقتي | **fed-dev** (`slwjmnnbummyzrogsskq`) كنسخة تجريبية |
 | الإنتاج | `arpcorbyseqxuymmyvjg`: **ماتلمسوش** غير بقرار منفصل (آخر قسم) |
 | App ID | `com.fedwastafid.app` |
@@ -54,9 +54,8 @@ select id from auth.users where email = '<الإيميل>'
 on conflict do nothing;
 ```
 
-3. افتح `https://sherifiuk-lab.github.io/fed-wastafid-app/?admin=1` وادخل.
-4. من الإدارة ← الإعدادات: حط `public_url` = `https://sherifiuk-lab.github.io/fed-wastafid-app/`
-   ورقم واتساب الإدارة.
+3. افتح `https://rontab.com/?admin=1` وادخل.
+4. من الإدارة ← الإعدادات: حط `public_url` = `https://rontab.com/` ورقم واتساب الإدارة.
 
 ## 3. نشر الويب على Cloudflare Pages (rontab.com)
 
@@ -70,7 +69,9 @@ on conflict do nothing;
    **Build output directory:** `dist` • **Environment variables:** `NODE_VERSION` = `24`.
 3. **Save and Deploy**، وجرّب الرابط `….pages.dev`.
 4. **Custom domains** ← ضيف `rontab.com` (ووافق على استبدال سجلات DNS القديمة)، وبعدين `www.rontab.com`.
-5. من الإدارة ← الإعدادات: `public_url` = `https://rontab.com/`.
+5. **Rules ← Redirect Rules ← Redirect from WWW to root** (`https://www.*` ← `https://${1}`، 301،
+   مع **Preserve query string**)، علشان يبقى للأعضاء عنوان واحد وجلسة واحدة.
+6. من الإدارة ← الإعدادات: `public_url` = `https://rontab.com/`.
 
 **العنوان القديم:** `.github/workflows/pages.yml` بينشر على `sherifiuk-lab.github.io/fed-wastafid-app/`
 صفحة تحويل لـ rontab.com، بتنقل بارامترات الرابط وجلسة العضو (`deploy/github-pages-redirect/`).
@@ -96,10 +97,9 @@ on conflict do nothing;
   `fed-wastafid-debug-apk`. نزّله على الموبايل وثبّته (لازم تسمح بالتثبيت من مصادر غير معروفة).
 - **نسخة Google Play (release):** محتاجة مفتاح توقيع (keystore) بتعمله إنت وتحتفظ بيه برّه
   الريبو. من Android Studio: Build ← Generate Signed Bundle ← Android App Bundle.
-- **فتح الروابط في التطبيق مباشرة (App Links):** محتاج ملف
-  `https://sherifiuk-lab.github.io/.well-known/assetlinks.json` في ريبو `sherifiuk-lab.github.io`
-  (الدومين الرئيسي)، وفيه SHA-256 بتاع مفتاح التوقيع. من غيره الروابط بتفتح في المتصفح عادي،
-  والتطبيق بيشتغل برضه.
+- **فتح الروابط في التطبيق مباشرة (App Links):** الملف
+  `https://rontab.com/.well-known/assetlinks.json` جاي من `public/.well-known/` وفيه بصمة مفتاح
+  النسخ التجريبية. لما تعمل مفتاح Google Play ضيف بصمته SHA-256 في نفس الملف.
 
 ## 6. iOS
 
@@ -113,7 +113,7 @@ npx cap open ios
 ```
 
 في Xcode: اختار الـ Team في Signing & Capabilities، وضيف **Push Notifications** و
-**Associated Domains** (`applinks:sherifiuk-lab.github.io`) لو هتستخدمهم. رسالة إذن جهات
+**Associated Domains** (`applinks:rontab.com`) لو هتستخدمهم. رسالة إذن جهات
 الاتصال موجودة بالعربي في `Info.plist`.
 
 ## 7. الإشعارات على الموبايل (Firebase)
