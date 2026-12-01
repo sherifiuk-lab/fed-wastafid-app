@@ -103,6 +103,10 @@ export interface MockState {
   }[];
   /** Files uploaded through advertiser tickets. */
   uploads: string[];
+  checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
+  coupons: Record<string, unknown>[];
+  myCoupons: Record<string, unknown>[];
+  following: boolean;
 }
 
 export function defaultState(): MockState {
@@ -250,6 +254,22 @@ export function defaultState(): MockState {
     myAds: [],
     myRewards: [],
     uploads: [],
+    checkin: { already: true, streak: 3, awarded: 0 },
+    coupons: [
+      {
+        id: 'cp-1',
+        title: 'خصم 20% على أي شاحن',
+        description: 'في كل فروع متجر النور',
+        points_cost: 10,
+        quantity: 50,
+        remaining: 12,
+        expires_at: null,
+        mine: false,
+        advertiser: { id: 'adv-1', name: 'متجر النور', avatar: '', governorate: 'أسوان' },
+      },
+    ],
+    myCoupons: [],
+    following: false,
     stats: {
       opens_total: 9,
       signups: 2,
@@ -505,7 +525,89 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       case 'record_ad_view':
         return json(route, null);
       case 'my_roles':
-        return authed ? json(route, state.roles) : pgError(route, 'expired', '28000');
+        return authed
+          ? json(route, { ...state.roles, min_reward_points: 5 })
+          : pgError(route, 'expired', '28000');
+      case 'daily_checkin':
+        return json(route, state.checkin);
+      case 'leaderboard':
+        return json(route, {
+          month_start: new Date().toISOString(),
+          prize: 'كارت شحن 100 جنيه',
+          top: [
+            { rank: 1, score: 42, name: 'بسمة', governorate: 'القاهرة', avatar: '', me: false },
+            { rank: 2, score: 30, name: 'منى', governorate: 'الجيزة', avatar: '', me: true },
+            { rank: 3, score: 12, name: 'كريم', governorate: 'أسوان', avatar: '', me: false },
+          ].filter((r) => !args.p_governorate || r.governorate === args.p_governorate),
+          me: { rank: 2, score: 30 },
+        });
+      case 'advertiser_profile':
+        return json(route, {
+          id: String(args.p_id),
+          name: 'متجر النور',
+          avatar: '',
+          governorate: 'أسوان',
+          followers: state.following ? 8 : 7,
+          following: state.following,
+          ads: [
+            {
+              id: 'ad-x',
+              url: `${CDN}/ad-1.svg`,
+              media_type: 'image',
+              title: 'عرض الشتا',
+              description: 'خصم على الشواحن',
+              link: '',
+              views: 1500,
+            },
+          ],
+          rewards: [{ id: 'r1', title: 'كارت 50', points: 5 }],
+          coupons: [{ id: 'cp-1', title: 'خصم 20% على أي شاحن', points_cost: 10, remaining: 12 }],
+        });
+      case 'follow_advertiser':
+        state.following = Boolean(args.p_follow);
+        return json(route, { following: state.following, followers: state.following ? 8 : 7 });
+      case 'coupons_feed':
+        return json(route, state.coupons);
+      case 'redeem_coupon': {
+        const code = 'FW-7K2D-9QXA';
+        state.coupons = state.coupons.map((c) =>
+          c.id === args.p_coupon_id ? { ...c, mine: true, remaining: Number(c.remaining) - 1 } : c,
+        );
+        state.member.points -= 10;
+        state.myCoupons.unshift({
+          code,
+          created_at: new Date().toISOString(),
+          used_at: null,
+          points: 10,
+          title: 'خصم 20% على أي شاحن',
+          description: '',
+          expires_at: null,
+          advertiser: 'متجر النور',
+        });
+        return json(route, { code, points: state.member.points });
+      }
+      case 'my_coupons':
+        return json(route, state.myCoupons);
+      case 'advertiser_submit_coupon':
+        return json(route, {
+          id: 'cp-new',
+          status: state.roles.needs_approval ? 'pending' : 'published',
+        });
+      case 'my_coupon_offers':
+        return json(route, []);
+      case 'confirm_coupon_code':
+        return String(args.p_code) === 'FW-7K2D-9QXA'
+          ? json(route, { ok: true, title: 'خصم 20% على أي شاحن', member: 'أحمد' })
+          : pgError(route, 'الكود ده مش صحيح أو مش لكوبوناتك');
+      case 'my_reward_results':
+        return json(route, []);
+      case 'prize_contact':
+        return json(route, {
+          kind: 'owner',
+          name: 'متجر النور',
+          phone: '01099999999',
+          email: 'shop@example.com',
+        });
       case 'request_ad_upload':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
       case 'advertiser_save_ad': {

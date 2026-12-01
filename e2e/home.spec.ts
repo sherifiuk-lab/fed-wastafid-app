@@ -51,7 +51,7 @@ test('home shows balance, nearest reward, today and the three numbers', async ({
   await expect(page.getByText('باقي 3 على «باقة عروض VIP شهرية»')).toBeVisible();
   await expect(page.getByText('نقاط النشر النهارده 3/20')).toBeVisible();
   const hero = page.locator('section').first();
-  await expect(hero.getByText('وصلوا للإدارة').locator('..')).toContainText('5');
+  await expect(hero.getByText('وصلوا للشجرة').locator('..')).toContainText('5');
   await expect(hero.getByText('فتحوا رابطك').locator('..')).toContainText('9');
   await expect(hero.getByText('سجّلوا منك').locator('..')).toContainText('2');
   await expect(page.getByRole('img', { name: 'خصم 30% على الشحن' })).toBeVisible();
@@ -106,10 +106,10 @@ test('pasted numbers join the tree and known ones are marked', async ({ page }) 
 
 test('+1 sends a new number to the admin and updates the balance', async ({ page }) => {
   const state = await openHome(page);
-  await page.getByRole('button', { name: 'ابعت أحمد سمير للإدارة واكسب 1' }).click();
-  await expect(page.getByText(/\+1\u2069? نقطة ✓ وصل 1 رقم للإدارة/)).toBeVisible();
+  await page.getByRole('button', { name: 'ابعت أحمد سمير للشجرة واكسب 1' }).click();
+  await expect(page.getByText(/\+1\u2069? نقطة ✓ وصل 1 رقم للشجرة/)).toBeVisible();
   const row = page.getByRole('listitem').filter({ hasText: 'أحمد سمير' });
-  await expect(row.getByText('✓ وصل للإدارة')).toBeVisible();
+  await expect(row.getByText('✓ وصل للشجرة')).toBeVisible();
   await expect(page.getByLabel('13 نقطة')).toBeVisible();
   expect(state.member.points).toBe(13);
 });
@@ -123,7 +123,7 @@ test('selection bar has only the two actions; WhatsApp goes one chat per tap', a
   await page.getByLabel('تحديد دينا فؤاد').check();
   const bar = page.getByRole('region', { name: 'الأرقام المحددة' });
   await expect(bar.getByRole('button')).toHaveCount(2);
-  await expect(bar.getByRole('button', { name: /^ابعت للإدارة \u2066?\+2/ })).toBeVisible();
+  await expect(bar.getByRole('button', { name: /^ابعت للشجرة \u2066?\+2/ })).toBeVisible();
   await expect(bar.getByRole('button', { name: 'ابعت واتساب (2)' })).toBeVisible();
   await expect(bar).not.toContainText('محدد');
   await snap(page, info, '11-selection', false);

@@ -11,5 +11,5 @@ export async function setupNativeChrome(): Promise<void> {
   if (Capacitor.getPlatform() === 'android') {
     await StatusBar.setBackgroundColor({ color: '#008069' }).catch(() => undefined);
   }
-  await SplashScreen.hide().catch(() => undefined);
+  await SplashScreen.hide({ fadeOutDuration: 0 }).catch(() => undefined);
 }

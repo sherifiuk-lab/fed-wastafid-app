@@ -3,6 +3,8 @@ import { call } from './call';
 import { getSupabase } from './client';
 
 export interface Advertiser {
+  /** Public id for the advertiser's page (older databases don't send it). */
+  id?: string | undefined;
   name: string;
   /** Small data-URL photo, or '' for none. */
   avatar: string;
@@ -30,7 +32,12 @@ const feedSchema = z.array(
     description: z.string(),
     expires_at: z.string().nullable(),
     advertiser: z
-      .object({ name: z.string(), avatar: z.string(), governorate: z.string() })
+      .object({
+        id: z.string().optional(),
+        name: z.string(),
+        avatar: z.string(),
+        governorate: z.string(),
+      })
       .nullable(),
   }),
 );

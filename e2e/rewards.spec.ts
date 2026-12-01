@@ -145,6 +145,16 @@ test('only the winner can download the prize: code, link and certificate', async
   );
   await sheet.getByRole('button', { name: 'انسخ الكود' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('FW-7788');
+  // Who gives the prize and how to reach them.
+  await expect(sheet.getByText('للاستلام كلّم صاحب الجايزة: متجر النور')).toBeVisible();
+  await expect(sheet.getByRole('link', { name: 'واتساب' })).toHaveAttribute(
+    'href',
+    /^https:\/\/wa\.me\/201099999999\?text=/,
+  );
+  await expect(sheet.getByRole('link', { name: 'إيميل' })).toHaveAttribute(
+    'href',
+    /^mailto:shop@example\.com/,
+  );
   await snap(page, info, '35-prize', false);
   const download = page.waitForEvent('download');
   await sheet.getByRole('button', { name: '⬇ حمّل الجايزة كصورة' }).click();

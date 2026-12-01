@@ -6,6 +6,7 @@ import { firstName, formatCompact, formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { useTree } from '@/state/tree';
 import { useOnline } from './online';
+import { useStreak } from '@/features/engagement/streak';
 import { useCommunityStats, useRewardSummaries, useShareStats } from './queries';
 import { nextRewardProgress } from './rewardProgress';
 
@@ -29,6 +30,7 @@ export function Hero() {
   const stats = useShareStats();
   const community = useCommunityStats().data;
   const online = useOnline((s) => s.count);
+  const streak = useStreak((s) => s.days);
   const localSent = useTree((s) => s.contacts.filter((c) => c.adminSentAt).length);
 
   if (!account) {
@@ -73,7 +75,19 @@ export function Hero() {
       </div>
       <div className="flex items-end justify-between gap-3">
         <p className="text-3xl leading-tight font-bold tabular-nums">{formatCount(points)}</p>
-        <Button onClick={() => void navigate('/rewards')}>{t('home.rewardsButton')}</Button>
+        <div className="flex items-center gap-2">
+          {streak ? (
+            <span
+              className="inline-flex h-9 items-center gap-1 rounded-pill bg-gold-soft px-3 text-sm font-bold text-gold-ink tabular-nums"
+              title={t('streak.label', { days: streak })}
+              aria-label={t('streak.label', { days: streak })}
+            >
+              <span aria-hidden>🔥</span>
+              {formatCount(streak)}
+            </span>
+          ) : null}
+          <Button onClick={() => void navigate('/rewards')}>{t('home.rewardsButton')}</Button>
+        </div>
       </div>
 
       <div className="mt-3">

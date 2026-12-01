@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { Ad } from '@/api/home';
 import { EyeIcon, PlayIcon, SoundOffIcon, SoundOnIcon, WhatsAppIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
@@ -55,7 +56,16 @@ function AdvertiserLine({ ad, views }: { ad: Ad; views: number }) {
         <img src="icon-192.png" alt="" width={24} height={24} className="size-6 rounded-full" />
       )}
       <span className="min-w-0 truncate">
-        <span className="font-semibold text-ink">{who ? who.name : t('app.name')}</span>
+        {who?.id ? (
+          <Link
+            to={`/advertiser/${who.id}`}
+            className="font-semibold text-ink underline-offset-2 hover:underline"
+          >
+            {who.name}
+          </Link>
+        ) : (
+          <span className="font-semibold text-ink">{who ? who.name : t('app.name')}</span>
+        )}
         {who?.governorate ? ` · ${who.governorate}` : ''}
       </span>
       <span

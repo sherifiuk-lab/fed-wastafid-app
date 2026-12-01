@@ -409,6 +409,10 @@ export const SETTING_KEYS = [
   'points_per_signup',
   'daily_points_cap',
   'member_content_needs_approval',
+  'advertiser_min_reward_points',
+  'points_per_checkin',
+  'streak_bonus',
+  'leaderboard_prize',
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type SettingsValues = Record<SettingKey, string>;
@@ -438,6 +442,9 @@ export async function saveSettings(values: SettingsValues): Promise<void> {
     'points_per_open',
     'points_per_signup',
     'daily_points_cap',
+    'advertiser_min_reward_points',
+    'points_per_checkin',
+    'streak_bonus',
   ]);
   const rows = SETTING_KEYS.map((key) => ({
     key,
@@ -542,4 +549,69 @@ export async function reviewAd(id: string, approve: boolean, note = ''): Promise
       })
       .eq('id', id),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Coupons and fraud signals
+// ---------------------------------------------------------------------------
+
+export type CouponRow = Tables['coupons']['Row'];
+
+export async function listCouponsAdmin(): Promise<CouponRow[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('coupons')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200),
+    )) ?? []
+  );
+}
+
+export interface AdminCouponInput {
+  title: string;
+  description: string;
+  points_cost: number;
+  quantity: number;
+  expires_at: string | null;
+}
+
+/** The admin's own coupon: live at once. */
+export async function createCouponAdmin(input: AdminCouponInput): Promise<void> {
+  await call(
+    getSupabase()
+      .from('coupons')
+      .insert({ ...input, remaining: input.quantity, status: 'published' }),
+  );
+}
+
+export async function reviewCoupon(id: string, approve: boolean, note = ''): Promise<void> {
+  await call(
+    getSupabase()
+      .from('coupons')
+      .update({
+        status: approve ? 'published' : 'rejected',
+        review_note: approve ? '' : note.trim(),
+      })
+      .eq('id', id),
+  );
+}
+
+/** Stop selling a coupon now (codes already bought stay valid). */
+export async function stopCoupon(id: string): Promise<void> {
+  await call(getSupabase().from('coupons').update({ remaining: 0 }).eq('id', id));
+}
+
+const signalRow = z.record(z.string(), z.unknown());
+const fraudSchema = z.object({
+  same_network_signups: z.array(signalRow),
+  unanswered_contacts: z.array(signalRow),
+  capped_often: z.array(signalRow),
+  busy_networks: z.array(signalRow),
+});
+export type FraudSignals = z.infer<typeof fraudSchema>;
+
+export async function getFraudSignals(): Promise<FraudSignals> {
+  return fraudSchema.parse(await call(getSupabase().rpc('admin_fraud_signals')));
 }

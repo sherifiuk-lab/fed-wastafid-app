@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/toast';
 import { useAdmin } from '@/state/admin';
 import { AdsSection } from './AdsSection';
+import { CouponsSection } from './CouponsSection';
+import { FraudSection } from './FraudSection';
 import { NumbersSection } from './NumbersSection';
 import { NotificationsSection, SettingsSection } from './OtherSections';
 import { OverviewSection } from './OverviewSection';
@@ -19,6 +21,8 @@ const SECTIONS = {
   numbers: NumbersSection,
   ads: AdsSection,
   rewards: RewardsSection,
+  coupons: CouponsSection,
+  fraud: FraudSection,
   notifications: NotificationsSection,
   settings: SettingsSection,
 } satisfies Record<string, () => ReactElement>;

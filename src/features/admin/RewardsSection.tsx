@@ -21,6 +21,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { formatCountdownLength, formatDateTime } from '@/features/rewards/format';
 import { useServerNow } from '@/features/rewards/queries';
 import { digitsOnly } from '@/lib/phone';
+import { prizeCodes } from '@/lib/prizeCodes';
 import { formatClock } from '@/lib/wheel';
 import { ConfirmSheet } from './ConfirmSheet';
 import { useAdminMutation } from './useAdminMutation';
@@ -78,13 +79,23 @@ function RewardForm({
     deduct: reward?.deduct_points ?? true,
     hours: String(Math.floor((reward?.countdown_minutes ?? 59) / 60)),
     minutes: String((reward?.countdown_minutes ?? 59) % 60),
-    codes: draw?.codes ?? '',
+    // A new reward starts with one generated code per winner.
+    codes: draw?.codes ?? (reward ? '' : prizeCodes(1)),
     link: draw?.link ?? '',
   });
   const [error, setError] = useState<string | undefined>();
   const [countdownError, setCountdownError] = useState<string | undefined>();
+  // Codes follow the number of winners on a new reward until the admin edits them.
+  const [codesEdited, setCodesEdited] = useState(Boolean(reward));
   const set = (patch: Partial<RewardDraft>) => {
-    setD((x) => ({ ...x, ...patch }));
+    setD((x) => {
+      const next = { ...x, ...patch };
+      if (patch.winners !== undefined && !codesEdited) {
+        const n = Number.parseInt(digitsOnly(patch.winners), 10);
+        if (n >= 1 && n <= 100) next.codes = prizeCodes(n);
+      }
+      return next;
+    });
     setError(undefined);
     setCountdownError(undefined);
   };
@@ -204,7 +215,10 @@ function RewardForm({
           rows={3}
           dir="ltr"
           value={d.codes}
-          onChange={(e) => set({ codes: e.target.value })}
+          onChange={(e) => {
+            setCodesEdited(true);
+            set({ codes: e.target.value });
+          }}
           className="w-full rounded-chip border border-line bg-surface p-3 font-mono text-base outline-none focus:border-ink"
         />
       </label>

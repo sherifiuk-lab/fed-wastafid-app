@@ -284,3 +284,26 @@ test('advertisers: grant the role, approve a pending ad, review a member reward'
     p_note: 'الأكواد ناقصة',
   });
 });
+
+test('coupons and fraud signals: approve an advertiser coupon, open a suspicious account', async ({
+  page,
+}, info) => {
+  const state = await openAdmin(page, '/#/admin/coupons');
+  await expect(page.getByText(/كوبون مستني موافقتك/)).toBeVisible();
+  const row = page.getByRole('listitem').filter({ hasText: 'خصم 10% من سعيد' });
+  await expect(row.getByText(/من: سعيد حسن/)).toBeVisible();
+  await row.getByRole('button', { name: 'وافق وانشر' }).click();
+  await expect(page.getByText('اتنشر ✓')).toBeVisible();
+  expect(calls(state, 'PATCH', '/rest/v1/coupons').at(-1)?.body).toEqual({
+    status: 'published',
+    review_note: '',
+  });
+
+  await page.goto('/#/admin/fraud');
+  await expect(page.getByRole('heading', { name: /تسجيلات كتير من نفس الشبكة/ })).toBeVisible();
+  await expect(page.getByText('5 تسجيل')).toBeVisible();
+  await snap(page, info, '46-admin-fraud');
+  await expectAccessible(page);
+  await page.getByRole('link', { name: 'افتح' }).click();
+  await expect(page.getByLabel('دوّر بالاسم أو الرقم')).toHaveValue('01010000003');
+});

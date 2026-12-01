@@ -18,9 +18,10 @@
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
         <item name="android:background">@drawable/splash</item>
-        <!-- Android 12+ system launch screen: brand green with the app icon. -->
+        <!-- Android 12+ system launch screen: brand green only (no still icon that would fade
+             out before the animated intro). -->
         <item name="windowSplashScreenBackground">@color/fw_splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

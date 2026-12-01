@@ -17,9 +17,14 @@ import { PlaceholderPage } from '@/pages/PlaceholderPage';
 import { useTree } from '@/state/tree';
 import { useSession } from '@/state/session';
 
-const rewardsRoute = (tab: 'prizes' | 'draw') => async () => {
+const rewardsRoute = (tab: 'prizes' | 'draw' | 'coupons' | 'leaders') => async () => {
   const { RewardsPage } = await import('@/features/rewards/RewardsPage');
   return { element: <RewardsPage tab={tab} /> };
+};
+
+const advertiserRoute = async () => {
+  const { AdvertiserPage } = await import('@/features/engagement/AdvertiserPage');
+  return { element: <AdvertiserPage /> };
 };
 
 const adminRoute = async () => {
@@ -41,6 +46,9 @@ const router = createHashRouter([
       { path: 'rewards', lazy: rewardsRoute('prizes') },
       { path: 'rewards/draw', lazy: rewardsRoute('draw') },
       { path: 'rewards/draw/:rewardId', lazy: rewardsRoute('draw') },
+      { path: 'rewards/coupons', lazy: rewardsRoute('coupons') },
+      { path: 'rewards/leaders', lazy: rewardsRoute('leaders') },
+      { path: 'advertiser/:id', lazy: advertiserRoute },
       { path: 'notifications', element: <NotificationsPage /> },
       { path: '*', element: <PlaceholderPage /> },
     ],

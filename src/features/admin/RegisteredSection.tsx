@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import {
   getMemberRoles,
   getRegistered,
@@ -27,7 +28,9 @@ type Pending = { member: RegisteredMember; action: 'ban' | 'delete' | 'reset_pin
 /** Registered members (have a PIN), searched and paged on the server, with a ⋮ menu each. */
 export function RegisteredSection() {
   const { t } = useTranslation();
-  const [search, setSearch] = useState('');
+  // «?q=» opens the list already searched (links from «كشف التلاعب»).
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(() => params.get('q') ?? '');
   const [governorate, setGovernorate] = useState('');
   const [menu, setMenu] = useState<RegisteredMember | null>(null);
   const [pending, setPending] = useState<Pending>(null);

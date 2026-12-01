@@ -3,6 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getMyPrize } from '@/api/draws';
+import { getPrizeContact, type PrizeContact } from '@/api/engagement';
+import { WhatsAppIcon } from '@/components/icons';
+import { whatsAppChatUrl } from '@/lib/whatsapp';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
@@ -10,6 +13,64 @@ import { useErrorText } from '@/features/account/useErrorText';
 import { firstName } from '@/lib/format';
 import { renderCertificate, shareOrDownload } from './certificate';
 import { formatDate } from './format';
+
+const linkBtn =
+  "relative inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']";
+
+/** Who gives the prize and how to reach them (WhatsApp, call, e-mail). */
+function ContactBlock({ contact, title }: { contact: PrizeContact; title: string }) {
+  const { t } = useTranslation();
+  if (!contact.phone && !contact.email) return null;
+  return (
+    <section className="rounded-sheet bg-chip p-3 text-start">
+      <p className="text-sm font-bold">
+        {contact.kind === 'owner'
+          ? t('rewards.prize.contactOwner', { name: contact.name })
+          : t('rewards.prize.contactAdmin')}
+      </p>
+      {contact.phone ? (
+        <p className="text-sm text-sub">
+          <bdi dir="ltr" className="tabular-nums">
+            {contact.phone}
+          </bdi>
+          {contact.email ? (
+            <>
+              {' • '}
+              <bdi dir="ltr">{contact.email}</bdi>
+            </>
+          ) : null}
+        </p>
+      ) : null}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {contact.phone ? (
+          <>
+            <a
+              href={whatsAppChatUrl(contact.phone, t('rewards.prize.contactMessage', { title }))}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-brand-green=""
+              className={`${linkBtn} bg-wa font-bold text-on-wa`}
+            >
+              <WhatsAppIcon />
+              {t('rewards.prize.contactWhatsapp')}
+            </a>
+            <a href={`tel:${contact.phone}`} className={`${linkBtn} bg-surface`}>
+              {t('rewards.prize.contactCall')}
+            </a>
+          </>
+        ) : null}
+        {contact.email ? (
+          <a
+            href={`mailto:${contact.email}?subject=${encodeURIComponent(title)}`}
+            className={`${linkBtn} bg-surface`}
+          >
+            {t('rewards.prize.contactEmail')}
+          </a>
+        ) : null}
+      </div>
+    </section>
+  );
+}
 
 /** «🎁 حمّل جايزتك»: code, link and a certificate image — the winner only (HANDOFF §3.5). */
 export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClose: () => void }) {
@@ -23,6 +84,12 @@ export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClo
     retry: false,
   });
   const p = prize.data;
+  const contact = useQuery({
+    queryKey: ['prize-contact', roundId],
+    queryFn: () => getPrizeContact(roundId ?? ''),
+    enabled: Boolean(roundId) && prize.isSuccess,
+    retry: false,
+  });
 
   const copy = async () => {
     if (!p?.code) return;
@@ -98,6 +165,7 @@ export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClo
                 {t('rewards.prize.openLink')}
               </a>
             ) : null}
+            {contact.data ? <ContactBlock contact={contact.data} title={p.title} /> : null}
             <Button variant="primary" block disabled={busy} onClick={() => void certificate()}>
               {t('rewards.prize.certificate')}
             </Button>
