@@ -43,6 +43,8 @@ export default defineConfig({
         // App shell only. Supabase (another origin) is never cached: points and draws are live.
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
         navigateFallback: 'index.html',
+        // Cloudflare Functions and App Links files are never the app shell.
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,

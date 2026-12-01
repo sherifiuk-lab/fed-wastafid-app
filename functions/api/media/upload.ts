@@ -93,14 +93,21 @@ export async function handleUpload(request: Request, env: Env): Promise<Response
   const type = match?.[2] ? TYPES[match[2]] : undefined;
   if (!match || !type) return reply(400, { error: 'نوع الملف غير مدعوم' });
 
-  const bytes = Number(request.headers.get('Content-Length') ?? '0');
-  if (!Number.isFinite(bytes) || bytes < 1) return reply(411, { error: 'الملف فاضي' });
+  let bytes = Number(request.headers.get('Content-Length') ?? 'NaN');
+  if (bytes > MAX_BYTES) return reply(413, { error: 'الملف أكبر من 50 ميجا' });
+  // Some phones and newer HTTP versions don't send the size; R2 needs it, so read the file.
+  let body: ReadableStream | ArrayBuffer | null = request.body;
+  if (!Number.isFinite(bytes) || bytes < 1) {
+    body = await request.arrayBuffer();
+    bytes = body.byteLength;
+  }
+  if (bytes < 1) return reply(411, { error: 'الملف فاضي' });
   if (bytes > MAX_BYTES) return reply(413, { error: 'الملف أكبر من 50 ميجا' });
 
   const refused = await claim(env, path, bytes, type);
   if (refused) return reply(403, { error: refused });
 
-  await env.MEDIA.put(path, request.body, {
+  await env.MEDIA.put(path, body, {
     httpMetadata: { contentType: type, cacheControl: 'public, max-age=31536000, immutable' },
   });
   return reply(200, { url: `${env.MEDIA_PUBLIC_URL.replace(/\/$/, '')}/${path}` });
