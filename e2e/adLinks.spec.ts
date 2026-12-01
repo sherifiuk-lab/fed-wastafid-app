@@ -1,0 +1,93 @@
+import { expect, test, type Page } from '@playwright/test';
+import { defaultState, mockApi, signedIn, type MockAd } from './mockApi';
+
+const ad = (n: number, url: string, media_type = ''): MockAd => ({
+  id: `0000000${String(n)}-0000-4000-8000-000000000000`,
+  url,
+  link: '',
+  media_type,
+  title: `إعلان رابط ${String(n)}`,
+  description: '',
+  expires_at: null,
+});
+
+async function openWith(page: Page, ads: MockAd[]) {
+  const state = defaultState();
+  state.ads = ads;
+  await mockApi(page, state);
+  // The players themselves are other sites: answer with an empty page.
+  await page.route(
+    /youtube-nocookie\.com|facebook\.com|tiktok\.com|instagram\.com|ytimg\.com/,
+    (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }),
+  );
+  await signedIn(page, state);
+  await page.goto('/');
+}
+
+test('video links from YouTube, Facebook, TikTok and Instagram play in their own players', async ({
+  page,
+}) => {
+  await openWith(page, [
+    // Saved by the old admin form as an "image": a YouTube mix shared from the app.
+    ad(1, 'https://youtube.com/playlist?list=RD9YzG5nVc6sg&playnext=1', 'image'),
+    ad(2, 'https://www.facebook.com/shop/videos/123456/'),
+    ad(3, 'https://www.tiktok.com/@shop/video/7300000000000000001'),
+    ad(4, 'https://www.instagram.com/reel/C0deAbc/'),
+    ad(5, 'https://vm.tiktok.com/ZMabc/'),
+  ]);
+  const slide = (n: number) => page.getByRole('article', { name: `إعلان ${String(n)} من 5` });
+  await expect(slide(1).locator('iframe')).toHaveAttribute(
+    'src',
+    /^https:\/\/www\.youtube-nocookie\.com\/embed\/9YzG5nVc6sg\?/,
+  );
+  await expect(slide(2).locator('iframe')).toHaveAttribute(
+    'src',
+    /^https:\/\/www\.facebook\.com\/plugins\/video\.php\?href=/,
+  );
+  await page.getByRole('button', { name: 'روح للإعلان 3' }).click();
+  await expect(slide(3).locator('iframe')).toHaveAttribute(
+    'src',
+    'https://www.tiktok.com/player/v1/7300000000000000001?music_info=1&description=1&rel=0',
+  );
+  await expect(slide(4).locator('iframe')).toHaveAttribute(
+    'src',
+    'https://www.instagram.com/reel/C0deAbc/embed/',
+  );
+  // A share link that wasn't followed when saved: a card that opens it.
+  await expect(slide(5).getByRole('link', { name: /افتحه على تيك توك/ })).toHaveAttribute(
+    'href',
+    'https://vm.tiktok.com/ZMabc/',
+  );
+  await expect(page.locator('img[src=""]')).toHaveCount(0);
+});
+
+test('the strip is endless: past the last ad comes the first, before the first the last', async ({
+  page,
+}) => {
+  await openWith(page, [
+    ad(1, 'https://cdn.e2e.test/ad-1.svg', 'image'),
+    ad(2, 'https://cdn.e2e.test/ad-2.svg', 'image'),
+    ad(3, 'https://cdn.e2e.test/ad-1.svg', 'image'),
+  ]);
+  const dot = (n: number) => page.getByRole('button', { name: `روح للإعلان ${String(n)}` });
+  const strip = page.locator('section[aria-roledescription="carousel"] > div').first();
+  // Which slide position the strip shows (0 = the copy of the last ad before the first).
+  const shown = () => strip.evaluate((el) => Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
+  await expect(dot(1)).toHaveAttribute('aria-current', 'true');
+  await expect.poll(shown).toBe(1);
+
+  // Swipe back from the first ad: the last one, then the strip quietly moves onto the real one.
+  await strip.evaluate((el) => {
+    el.scrollTo({ left: 0, behavior: 'instant' });
+  });
+  await expect(dot(3)).toHaveAttribute('aria-current', 'true');
+  await expect.poll(shown).toBe(3);
+
+  // Swipe forward from the last ad: the first one again.
+  await strip.evaluate((el) => {
+    const rtl = getComputedStyle(el).direction === 'rtl';
+    el.scrollTo({ left: (rtl ? -1 : 1) * 4 * el.clientWidth, behavior: 'instant' });
+  });
+  await expect(dot(1)).toHaveAttribute('aria-current', 'true');
+  await expect.poll(shown).toBe(1);
+});

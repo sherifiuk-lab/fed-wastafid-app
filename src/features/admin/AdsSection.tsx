@@ -19,7 +19,8 @@ import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatDateTime } from '@/features/rewards/format';
 import { getAdViews } from '@/api/advertisers';
-import { adKind } from '@/lib/ads';
+import { adKind, linkKind, youTubeThumb } from '@/lib/ads';
+import { resolveAdLink } from '@/api/media';
 import { formatCompact } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
 import { ConfirmSheet } from './ConfirmSheet';
@@ -131,6 +132,8 @@ function AdForm({
             setError(t('admin.ads.errors.noMedia'));
             return;
           }
+          setBusy('save');
+          url = await resolveAdLink(url);
           const problem = adUrlProblem(url);
           if (problem) {
             setError(t(`admin.ads.errors.${problem}`));
@@ -334,8 +337,18 @@ export function AdsSection() {
                       className="size-full object-cover"
                     />
                   ) : null}
-                  {kind === 'youtube' ? (
-                    <span className="grid size-full place-items-center text-white">▶</span>
+                  {kind === 'youtube' || kind === 'embed' || kind === 'link' ? (
+                    youTubeThumb(ad.url) ? (
+                      <img
+                        src={youTubeThumb(ad.url) ?? ''}
+                        alt=""
+                        className="size-full object-cover"
+                      />
+                    ) : (
+                      <span className="grid size-full place-items-center text-xs font-semibold text-white">
+                        ▶ {t(`home.ads.link.${linkKind(ad.url)}`)}
+                      </span>
+                    )
                   ) : null}
                 </div>
                 <div className="min-w-0 flex-1">

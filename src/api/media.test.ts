@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from './errors';
-import { putMediaFile } from './media';
+import { putMediaFile, resolveAdLink } from './media';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -48,5 +48,36 @@ describe('putMediaFile', () => {
     const err = await putMediaFile('members/a.mp4', new Blob(['x'])).catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).kind).toBe('network');
+  });
+});
+
+describe('resolveAdLink', () => {
+  it('asks the endpoint where a TikTok share link goes', async () => {
+    vi.stubEnv('VITE_MEDIA_UPLOAD_URL', 'https://rontab.com/api/media/upload');
+    const fetchMock = vi.fn(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ url: 'https://www.tiktok.com/@shop/video/7300000000000000001' }),
+        ),
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(resolveAdLink('https://vm.tiktok.com/ZMabc/')).resolves.toBe(
+      'https://www.tiktok.com/@shop/video/7300000000000000001',
+    );
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://rontab.com/api/link/resolve?url=https%3A%2F%2Fvm.tiktok.com%2FZMabc%2F',
+    );
+  });
+
+  it('keeps links that need nothing, and the original when the endpoint fails', async () => {
+    vi.stubEnv('VITE_MEDIA_UPLOAD_URL', 'https://rontab.com/api/media/upload');
+    const fetchMock = vi.fn(() => Promise.reject(new Error('offline')));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(resolveAdLink('https://youtu.be/dQw4w9WgXcQ')).resolves.toBe(
+      'https://youtu.be/dQw4w9WgXcQ',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(resolveAdLink('https://fb.watch/abc/')).resolves.toBe('https://fb.watch/abc/');
   });
 });

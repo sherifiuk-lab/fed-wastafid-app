@@ -1,3 +1,5 @@
+import { isPlayableLink, socialPlatform } from '@/lib/ads';
+
 const BOM = String.fromCharCode(0xfeff);
 
 /** CSV for Excel: UTF-8 BOM (so Arabic opens correctly), every cell quoted. */
@@ -28,16 +30,10 @@ export function normalizeAdUrl(raw: string): string {
 
 export type AdUrlProblem = 'badUrl' | 'social' | null;
 
-/** Social pages can't be played inline; YouTube can. */
+/** Videos on YouTube, Facebook, TikTok and Instagram play inline; other social pages don't. */
 export function adUrlProblem(url: string): AdUrlProblem {
   if (!/^https:\/\//i.test(url)) return 'badUrl';
-  if (
-    /^https:\/\/([a-z0-9-]+\.)*(instagram\.com|facebook\.com|fb\.watch|tiktok\.com|twitter\.com|x\.com)\//i.test(
-      url,
-    )
-  ) {
-    return 'social';
-  }
+  if (socialPlatform(url) && !isPlayableLink(url)) return 'social';
   return null;
 }
 
