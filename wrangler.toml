@@ -1,0 +1,16 @@
+# Cloudflare Pages project settings (read by Pages on every deploy).
+# Only public values here: the publishable key is public by design (HANDOFF §0).
+# NEVER put a service_role key, secret key or database password in this file.
+name = "fed-wastafid-app"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+[vars]
+SUPABASE_URL = "https://slwjmnnbummyzrogsskq.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_sFQPyC870eTaqueRMDUnog_4b5vMuoL"
+MEDIA_PUBLIC_URL = "https://media.rontab.com"
+
+# Ad photos and videos (functions/api/media/upload.ts). Create the bucket with this exact name.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "fed-wastafid-media"
