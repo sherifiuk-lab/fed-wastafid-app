@@ -63,20 +63,29 @@ export type Database = {
       };
       ad_upload_tickets: {
         Row: {
+          bytes: number | null;
           created_at: string;
+          mime: string | null;
           path: string;
           phone: string;
+          uploaded_at: string | null;
         };
         ComputedFields: never;
         Insert: {
+          bytes?: number | null;
           created_at?: string;
+          mime?: string | null;
           path: string;
           phone: string;
+          uploaded_at?: string | null;
         };
         Update: {
+          bytes?: number | null;
           created_at?: string;
+          mime?: string | null;
           path?: string;
           phone?: string;
+          uploaded_at?: string | null;
         };
         Relationships: [];
       };
@@ -898,6 +907,7 @@ export type Database = {
         };
       };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
+      _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
       _notify: {
@@ -937,6 +947,7 @@ export type Database = {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
       };
+      admin_request_upload: { Args: { p_ext: string }; Returns: string };
       admin_reset_pin: { Args: { p_phone: string }; Returns: undefined };
       admin_review_reward_request: {
         Args: { p_approve: boolean; p_id: string; p_note?: string };
@@ -976,6 +987,10 @@ export type Database = {
       };
       change_pin: { Args: { p_new: string; p_old: string; p_phone: string }; Returns: undefined };
       check_phones: { Args: { p_phones: string[] }; Returns: string[] };
+      claim_media_upload: {
+        Args: { p_bytes: number; p_mime: string; p_path: string };
+        Returns: boolean;
+      };
       claim_pin: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       claim_reward: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       claim_reward__impl: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };

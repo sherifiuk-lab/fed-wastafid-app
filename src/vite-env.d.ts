@@ -10,6 +10,11 @@ interface ImportMetaEnv {
    * GoogleService-Info.plist). Without it, registering for push crashes the Android app.
    */
   readonly VITE_NATIVE_PUSH?: string;
+  /**
+   * Cloudflare upload endpoint for ad photos and videos (R2), e.g.
+   * https://rontab.com/api/media/upload. Empty: Supabase Storage.
+   */
+  readonly VITE_MEDIA_UPLOAD_URL?: string;
 }
 
 interface ImportMeta {

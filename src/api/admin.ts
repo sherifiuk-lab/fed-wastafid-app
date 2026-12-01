@@ -3,6 +3,7 @@ import type { Database } from '@/types/database';
 import { call } from './call';
 import { getSupabase } from './client';
 import { ApiError, toApiError } from './errors';
+import { mediaUploadUrl, putMediaFile } from './media';
 
 type Tables = Database['public']['Tables'];
 export type AdRow = Tables['ads']['Row'];
@@ -270,6 +271,11 @@ export async function deleteAd(ad: AdRow): Promise<void> {
 }
 
 export async function uploadAdFile(file: Blob, extension: string): Promise<string> {
+  if (mediaUploadUrl()) {
+    const ticket = await call(getSupabase().rpc('admin_request_upload', { p_ext: extension }));
+    if (!ticket) throw new ApiError('upload-ticket-missing');
+    return putMediaFile(ticket, file);
+  }
   const path = `admin/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${extension}`;
   const { error } = await getSupabase()
     .storage.from('ads')

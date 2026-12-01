@@ -84,7 +84,9 @@ select functions_are('public', array[
   '_prize_code', '_cairo_today', 'my_reward_results', 'prize_contact', 'daily_checkin', 'leaderboard',
   'advertiser_profile', 'follow_advertiser', '_notify_followers', '_ads_tell_followers',
   '_rewards_tell_followers', 'coupons_feed', 'redeem_coupon', 'my_coupons', 'advertiser_submit_coupon',
-  'my_coupon_offers', 'confirm_coupon_code', '_notify_coupon_review', 'admin_fraud_signals'
+  'my_coupon_offers', 'confirm_coupon_code', '_notify_coupon_review', 'admin_fraud_signals',
+  -- ad files on Cloudflare R2
+  '_media_base', 'admin_request_upload', 'claim_media_upload'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -112,7 +114,7 @@ select is(
   array[
     '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed',
     'advertiser_delete_ad', 'advertiser_profile', 'advertiser_save_ad', 'advertiser_submit_coupon', 'change_pin',
-    'check_phones', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
+    'check_phones', 'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
     'coupons_feed', 'daily_checkin', 'draw_join', 'draws_overview', 'follow_advertiser',
     'get_my_points', 'is_admin', 'leaderboard', 'login_account', 'logout_session',
     'mark_notifications_read', 'member_submit_reward', 'my_ads', 'my_claims', 'my_contacts_sent',
@@ -136,7 +138,8 @@ select set_eq(
   $$select key from public.settings$$,
   array['admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
         'points_per_signup', 'daily_points_cap', 'member_content_needs_approval',
-        'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize'],
+        'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',
+        'media_base_url'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

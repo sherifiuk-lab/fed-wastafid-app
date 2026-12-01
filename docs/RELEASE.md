@@ -23,6 +23,7 @@
 5. `20261204000000_draw_countdown.sql` (مدة العد التنازلي لكل جايزة)
 6. `20261205000000_advertisers.sql` (المعلنين وصناع الجوايز، الزوار والمشاهدات اللحظية)
 7. `20261206000000_engagement.sql` (السلسلة اليومية، الأبطال، صفحة المعلن والمتابعة، الكوبونات، كشف التلاعب)
+8. `20261207000000_media_r2.sql` (رفع صور وفيديوهات الإعلانات على Cloudflare R2)
 
 **الطريقة الأسهل (من غير أي أدوات):** افتح مشروع fed-dev في لوحة Supabase ← SQL Editor،
 والصق كل ملف لوحده وشغّله بالترتيب. كل الملفات بتتعاد من غير مشاكل لو اتشغلت مرتين.
@@ -72,6 +73,21 @@ on conflict do nothing;
 5. **Rules ← Redirect Rules ← Redirect from WWW to root** (`https://www.*` ← `https://${1}`، 301،
    مع **Preserve query string**)، علشان يبقى للأعضاء عنوان واحد وجلسة واحدة.
 6. من الإدارة ← الإعدادات: `public_url` = `https://rontab.com/`.
+
+**صور وفيديوهات الإعلانات على R2 (تحميل مجاني مهما زاد المشاهدين):**
+
+اعمل الخطوات دي **قبل** دمج أي نسخة فيها `wrangler.toml`، لأن النشر بيفشل لو الـ bucket مش موجود:
+
+1. **R2 Object Storage** ← فعّل الخدمة (Cloudflare بيطلب كارت، ومفيش دفع تحت 10 جيجا).
+2. **Create bucket** باسم `fed-wastafid-media` بالظبط (Location: Automatic).
+3. افتح الـ bucket ← **Settings** ← **Custom Domains** ← **Connect Domain** ← `media.rontab.com`.
+4. طبّق migration رقم 8 على fed-dev.
+
+إعدادات الرفع موجودة في `wrangler.toml`: اسم الـ bucket، ورابط Supabase، والمفتاح العام، وعنوان
+`media.rontab.com`. ودالة الرفع موجودة في `functions/api/media/upload.ts`. الدالة بتسأل
+قاعدة البيانات (`claim_media_upload`) عن تذكرة الرفع قبل ما تحفظ أي ملف، ومن غير أي مفتاح سري.
+لو `VITE_MEDIA_UPLOAD_URL` فاضي في `.env.production`، الرفع بيرجع لـ Supabase Storage زي الأول.
+والإعلانات القديمة تفضل شغالة من مكانها.
 
 **العنوان القديم:** `.github/workflows/pages.yml` بينشر على `sherifiuk-lab.github.io/fed-wastafid-app/`
 صفحة تحويل لـ rontab.com، بتنقل بارامترات الرابط وجلسة العضو (`deploy/github-pages-redirect/`).

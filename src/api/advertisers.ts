@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
 import { ApiError } from './errors';
+import { mediaUploadUrl, putMediaFile } from './media';
 
 // ---------------------------------------------------------------------------
 // Roles
@@ -39,7 +40,8 @@ export async function getMyRoles(phone: string): Promise<MemberRoles> {
 
 /**
  * Uploads a file for the advertiser: the database hands out a one-time path (ticket), and
- * the storage policy only lets that exact path in. No admin account or secret key involved.
+ * only that exact path is let in (by the R2 upload endpoint, or the Supabase Storage policy
+ * when no endpoint is set). No admin account or secret key involved.
  */
 export async function uploadMemberAdFile(
   phone: string,
@@ -49,6 +51,7 @@ export async function uploadMemberAdFile(
   const supabase = getSupabase();
   const path = await call(supabase.rpc('request_ad_upload', { p_phone: phone, p_ext: extension }));
   if (!path) throw new ApiError('upload-ticket-missing');
+  if (mediaUploadUrl()) return putMediaFile(path, file);
   const { error } = await supabase.storage.from('ads').upload(path, file, {
     contentType: file.type || undefined,
     cacheControl: '31536000',
