@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import type { ContactCandidate } from '@/lib/contacts/parse';
+import { legalUrl } from '@/lib/legal';
 import { useSession } from '@/state/session';
 import { useOpenDeviceContacts } from './useOpenDeviceContacts';
 import { readConsent, saveConsent, shouldAskConsent } from './consent';
@@ -39,6 +40,14 @@ export function ConsentSheet({ onNative }: { onNative: (list: ContactCandidate[]
       title={t('home.consent.title')}
       description={t('home.consent.body')}
     >
+      <a
+        href={legalUrl('privacy')}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mb-3 inline-block text-sm font-semibold text-ink underline underline-offset-2"
+      >
+        {t('home.consent.privacy')}
+      </a>
       <div className="flex gap-2 pb-2">
         <Button
           variant="primary"

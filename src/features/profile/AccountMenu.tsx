@@ -3,8 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { cn } from '@/components/ui/cn';
 import { useRoles } from '@/features/advertiser/roles';
 import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
+import { legalUrl } from '@/lib/legal';
 
-export type AccountAction = 'edit' | 'pin' | 'logout';
+export type AccountAction = 'edit' | 'pin' | 'logout' | 'delete';
 
 const item =
   'flex min-h-tap cursor-pointer items-center rounded-lg ps-3 pe-3 text-base outline-none select-none data-[highlighted]:bg-chip';
@@ -66,6 +67,20 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
             onSelect={() => onSelect('logout')}
           >
             {t('profile.logout')}
+          </Menu.Item>
+          <Menu.Separator className="my-1 h-px bg-line" />
+          <Menu.Item className={cn(item, 'text-sm')} asChild>
+            <a href={legalUrl('privacy')} target="_blank" rel="noopener noreferrer">
+              {t('profile.privacy')}
+            </a>
+          </Menu.Item>
+          <Menu.Item className={cn(item, 'text-sm')} asChild>
+            <a href={legalUrl('terms')} target="_blank" rel="noopener noreferrer">
+              {t('profile.terms')}
+            </a>
+          </Menu.Item>
+          <Menu.Item className={cn(item, 'text-sm text-sub')} onSelect={() => onSelect('delete')}>
+            {t('profile.deleteAccount')}
           </Menu.Item>
         </Menu.Content>
       </Menu.Portal>

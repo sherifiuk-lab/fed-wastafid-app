@@ -906,6 +906,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      _erase_member: { Args: { p_phone: string }; Returns: undefined };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -998,6 +999,7 @@ export type Database = {
       confirm_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       coupons_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       daily_checkin: { Args: { p_phone: string }; Returns: Json };
+      delete_my_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       dispatch_push: { Args: Record<PropertyKey, never>; Returns: boolean };
       draw_join: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       draws_overview: { Args: Record<PropertyKey, never>; Returns: Json };
