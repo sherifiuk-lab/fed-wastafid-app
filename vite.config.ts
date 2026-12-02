@@ -48,6 +48,7 @@ export default defineConfig({
           /^\/api\//,
           /^\/\.well-known\//,
           /^\/(privacy|terms|delete-account)(\/|$)/,
+          /^\/app\.apk$/,
         ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,

@@ -1,0 +1,116 @@
+# New Android version, started by hand: Actions → "Android release" → Run workflow.
+#
+# Builds two copies of the same app, signed with the owner's private key (GitHub secrets):
+#   * fed-wastafid.apk: for download from the site (rontab.com/app.apk). It shows
+#     "a new version is out" when a newer release exists.
+#   * fed-wastafid.aab: for Google Play. Google Play updates it, so it never points to the site.
+# The APK is published as a GitHub release (this repository is public); the AAB stays a
+# workflow artifact to upload to Play Console.
+#
+# Secrets (Settings → Secrets and variables → Actions), see docs/RELEASE.md:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+name: Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: 'What changed (shown to members in the update message)'
+        required: false
+        default: 'تحسينات وإصلاحات'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Signed APK and AAB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Version
+        # versionCode: above the test builds' 1, one more for every release.
+        run: |
+          echo "ANDROID_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_NAME=1.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+      - name: Signing secrets are set
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE STORE_PASSWORD ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::A signing secret is missing (see docs/RELEASE.md, Android release key)."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - run: npm ci
+
+      - name: Release key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: APK for the site
+        env:
+          VITE_ANDROID_CHANNEL: site
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          npm run build
+          npx cap sync android
+          (cd android && ./gradlew assembleRelease --no-daemon --stacktrace)
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/fed-wastafid.apk"
+
+      - name: AAB for Google Play
+        env:
+          VITE_ANDROID_CHANNEL: play
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          npm run build
+          npx cap sync android
+          (cd android && ./gradlew bundleRelease --no-daemon --stacktrace)
+          cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/fed-wastafid.aab"
+
+      - name: Key fingerprint (for assetlinks.json and Play Console)
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          keytool -list -v -keystore "$ANDROID_KEYSTORE_FILE" -alias "$ALIAS" -storepass "$STORE_PASSWORD" \
+            | grep 'SHA256:' | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -f "$ANDROID_KEYSTORE_FILE"
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          gh release create "app-${ANDROID_VERSION_CODE}" "$RUNNER_TEMP/fed-wastafid.apk" \
+            --title "فيد واستفيد ${ANDROID_VERSION_NAME}" --notes "$NOTES" --latest
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fed-wastafid-play-aab-${{ env.ANDROID_VERSION_NAME }}
+          path: ${{ runner.temp }}/fed-wastafid.aab
+          retention-days: 90

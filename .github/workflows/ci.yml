@@ -93,6 +93,16 @@ jobs:
       - name: Gradle assembleDebug
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
+      # The release build (minified, signed) must keep working too: a throwaway key here,
+      # the owner's key only in the "Android release" workflow.
+      - name: Gradle release build (throwaway key)
+        working-directory: android
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.jks" -alias ci -keyalg RSA -keysize 2048 \
+            -validity 2 -storepass ci-only -keypass ci-only -dname "CN=CI"
+          ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/ci.jks" ANDROID_KEYSTORE_PASSWORD=ci-only \
+          ANDROID_KEY_ALIAS=ci ANDROID_KEY_PASSWORD=ci-only \
+            ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: fed-wastafid-debug-apk

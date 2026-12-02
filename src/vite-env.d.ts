@@ -15,6 +15,8 @@ interface ImportMetaEnv {
    * https://rontab.com/api/media/upload. Empty: Supabase Storage.
    */
   readonly VITE_MEDIA_UPLOAD_URL?: string;
+  /** Android build: 'site' (APK from rontab.com, checks for updates) or 'play' (Google Play). */
+  readonly VITE_ANDROID_CHANNEL?: 'site' | 'play';
 }
 
 interface ImportMeta {

@@ -10,6 +10,7 @@ import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
 import { startPush } from '@/features/notifications/push';
+import { AppUpdateSheet } from '@/features/install/AppUpdateSheet';
 import { InstallSheet } from '@/features/install/InstallSheet';
 import { useInstall } from '@/features/install/installState';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
@@ -133,6 +134,7 @@ export function AppShell() {
       <AdminLoginSheet />
       <GovernorateGate />
       <InstallSheet />
+      <AppUpdateSheet />
       <AdvertiserSheets />
       <Toaster />
     </div>
