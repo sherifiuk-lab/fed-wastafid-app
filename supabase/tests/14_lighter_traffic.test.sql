@@ -68,9 +68,9 @@ insert into ads (url, title, status) values ('https://youtu.be/dQw4w9WgXcQ', 'إ
 select ok((select bool_and(push_at >= now() and push_at <= now() + interval '2 minutes 1 second')
              from user_notifications where kind = 'ad_new' and push),
   'every new-ad push is due within 2 minutes');
-select ok((select max(push_at) - min(push_at) > interval '20 seconds'
+select ok((select max(push_at) - min(push_at) < interval '1 second'
              from user_notifications where kind = 'ad_new' and push),
-  'and they are spread out, not all at once');
+  'up to 100 members all hear at once (waves: 16_welcome_and_waves)');
 select ok(not exists (select 1 from user_notifications where kind <> 'ad_new' and push_at is not null),
   'only new ads are delayed');
 insert into user_notifications (phone, kind, title, push) values ('01000000083', 'draw_win', 'كسبت', true);

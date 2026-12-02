@@ -44,7 +44,7 @@ Deno.serve(async (req) => {
     // every other kind).
     .or(`push_at.is.null,push_at.lte.${new Date().toISOString()}`)
     .order('created_at')
-    .limit(500);
+    .limit(1000);
   if (pendingError) return json({ error: pendingError.message }, 500);
   if (!pending?.length) return json({ sent: 0 });
 
@@ -67,6 +67,15 @@ Deno.serve(async (req) => {
     .in('phone', phones);
   if (!tokens?.length) return json({ sent: 0, withoutDevice: claimed.length });
 
+  // The number on the app icon: each member's unread notifications.
+  const { data: unreadRows } = await supabase.rpc('push_unread_counts', { p_phones: phones });
+  const unread = new Map<string, number>(
+    ((unreadRows as { phone: string; unread: number }[] | null) ?? []).map((r) => [
+      r.phone,
+      Number(r.unread),
+    ]),
+  );
+
   const bearer = await accessToken(account);
   let sent = 0;
   let failed = 0;
@@ -81,7 +90,7 @@ Deno.serve(async (req) => {
         const res = await fetch(sendUrl(account.project_id), {
           method: 'POST',
           headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(buildMessage(token, n)),
+          body: JSON.stringify(buildMessage(token, n, unread.get(n.phone) ?? 0)),
         });
         if (res.ok) {
           sent += 1;

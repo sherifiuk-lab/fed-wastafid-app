@@ -1085,6 +1085,13 @@ export type Database = {
       my_tree: { Args: { p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
       prize_contact: { Args: { p_round_id: string }; Returns: Json };
+      push_unread_counts: {
+        Args: { p_phones: string[] };
+        Returns: {
+          phone: string;
+          unread: number;
+        }[];
+      };
       record_ad_view: { Args: { p_ad_id: string }; Returns: undefined };
       record_visit: { Args: Record<PropertyKey, never>; Returns: undefined };
       redeem_coupon: { Args: { p_coupon_id: string; p_phone: string }; Returns: Json };

@@ -6,6 +6,9 @@ set search_path = public, extensions;
 
 select plan(42);
 
+-- These checks count from the old single starting point (welcome points: 16_welcome_and_waves).
+update settings set value = '1'::jsonb where key = 'welcome_points';
+
 create function pg_temp.hdr(p_token text, p_ip text) returns void language sql as $$
   select set_config('request.headers',
                     json_build_object('x-fw-token', coalesce(p_token, ''), 'cf-connecting-ip', p_ip)::text, true);

@@ -94,7 +94,9 @@ select functions_are('public', array[
   -- more notifications on the phone
   '_push_policy', '_ads_tell_everyone',
   -- lighter traffic
-  'ads_feed_v2', 'advertiser_avatars', 'ping_online'
+  'ads_feed_v2', 'advertiser_avatars', 'ping_online',
+  -- icon badge
+  'push_unread_counts'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -147,7 +149,7 @@ select set_eq(
   array['admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
         'points_per_signup', 'daily_points_cap', 'member_content_needs_approval',
         'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',
-        'media_base_url'],
+        'media_base_url', 'welcome_points'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

@@ -9,6 +9,7 @@ import { usePoints } from '@/features/account/queries';
 import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
+import { showAppBadge } from '@/lib/appBadge';
 import { startPush } from '@/features/notifications/push';
 import { ApkPromptSheet } from '@/features/install/ApkPromptSheet';
 import { AppUpdateSheet } from '@/features/install/AppUpdateSheet';
@@ -78,7 +79,13 @@ export function AppShell() {
   const openAuth = useSession((s) => s.openAuth);
   const isAdmin = useAdmin((s) => s.status === 'admin');
   const tabs = isAdmin ? [...TABS, { to: '/admin', key: 'admin' } as const] : TABS;
-  const unread = useNotifications().data?.unread ?? 0;
+  const notifications = useNotifications();
+  const unread = notifications.data?.unread ?? 0;
+  // The same number on the app icon (installed web app and Android/iOS app).
+  const unreadKnown = notifications.isSuccess;
+  useEffect(() => {
+    if (unreadKnown) showAppBadge(unread);
+  }, [unread, unreadKnown]);
   const navigate = useNavigate();
   useLiveUpdates();
   useDailyCheckin();

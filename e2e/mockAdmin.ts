@@ -184,6 +184,7 @@ export function adminState(): AdminMock {
       { key: 'points_per_contact', value: 1 },
       { key: 'points_per_open', value: 1 },
       { key: 'points_per_signup', value: 5 },
+      { key: 'welcome_points', value: 100 },
       { key: 'daily_points_cap', value: 20 },
       { key: 'member_content_needs_approval', value: true },
       { key: 'advertiser_min_reward_points', value: 5 },

@@ -6,6 +6,9 @@ set search_path = public, extensions;
 
 select plan(34);
 
+-- These checks count from the old single starting point (welcome points: 16_welcome_and_waves).
+update settings set value = '1'::jsonb where key = 'welcome_points';
+
 -- Helpers -------------------------------------------------------------
 create function pg_temp.use_token(p_token text) returns void language sql as $$
   select set_config('request.headers',

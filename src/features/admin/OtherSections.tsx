@@ -62,6 +62,7 @@ export function NotificationsSection() {
 const NUMBER_FIELDS = [
   { key: 'points_per_contact', label: 'perContact', max: 100 },
   { key: 'points_per_open', label: 'perOpen', max: 100 },
+  { key: 'welcome_points', label: 'welcomePoints', max: 100000 },
   { key: 'points_per_signup', label: 'perSignup', max: 1000 },
   { key: 'daily_points_cap', label: 'dailyCap', max: 100000 },
   { key: 'points_per_checkin', label: 'perCheckin', max: 100 },

@@ -97,7 +97,7 @@ test('ads: add a YouTube link, reorder, stop now', async ({ page }, info) => {
   const form = page.getByRole('dialog', { name: 'إعلان جديد' });
   await form
     .getByRole('button', {
-      name: 'رابط (فيديو يوتيوب أو فيسبوك أو تيك توك أو إنستجرام، أو صورة/فيديو)',
+      name: 'رابط',
     })
     .click();
   const urlField = form.getByLabel('رابط الفيديو أو الصورة');
