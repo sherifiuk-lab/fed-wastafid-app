@@ -32,8 +32,9 @@ import {
   type SignupValues,
 } from './schemas';
 
-type Translate = ReturnType<typeof useTranslation>['t'];
-const fieldError = (t: Translate, message: string | undefined) =>
+// A plain signature: the full typed `t` is too deep for TypeScript once the strings grow.
+type Translate = (key: 'auth.validation.name') => string;
+const fieldError = (t: Translate, message: string | undefined): string | undefined =>
   message ? t(message as 'auth.validation.name') : undefined;
 
 /** Server messages that mean "use the other form" (kept identical to the old app). */
