@@ -103,6 +103,8 @@ export interface MockState {
   }[];
   /** Files uploaded through advertiser tickets. */
   uploads: string[];
+  /** delete_my_account succeeded. */
+  accountDeleted?: boolean;
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
   coupons: Record<string, unknown>[];
   myCoupons: Record<string, unknown>[];
@@ -655,6 +657,16 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, { members: 999, registered: 855, visitors: 1234 });
       case 'logout_session':
         return json(route, null);
+      case 'delete_my_account': {
+        if (args.p_pin !== m.pin) {
+          state.failedLogins += 1;
+          return json(route, {
+            error: `الكود السري غير صحيح (متبقي ${String(5 - state.failedLogins)} محاولات)`,
+          });
+        }
+        state.accountDeleted = true;
+        return json(route, { ok: true });
+      }
       default:
         return pgError(route, `unmocked rpc ${fn}`);
     }

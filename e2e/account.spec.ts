@@ -117,6 +117,9 @@ test('settings sheets on the narrowest phone (320px)', async ({ page }, info) =>
     'عدّل الاسم والمحافظة',
     'غيّر الكود السري',
     'تسجيل الخروج',
+    'سياسة الخصوصية',
+    'الشروط وقواعد السحوبات',
+    'احذف حسابي',
   ]);
   await snap(page, info, '05-account-menu-320', false);
   await expectAccessible(page);
@@ -124,4 +127,42 @@ test('settings sheets on the narrowest phone (320px)', async ({ page }, info) =>
   await expect(page.getByRole('dialog', { name: 'بياناتك' })).toBeVisible();
   await snap(page, info, '04-edit-profile-320', false);
   await expectAccessible(page);
+});
+
+test('a member deletes their own account after typing the PIN (Google Play)', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/tree');
+  await page.getByRole('button', { name: 'الحساب' }).click();
+  // The policies open on the site.
+  await expect(page.getByRole('menuitem', { name: 'سياسة الخصوصية' })).toHaveAttribute(
+    'href',
+    /\/privacy\/$/,
+  );
+  await page.getByRole('menuitem', { name: 'احذف حسابي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'تحذف حسابك نهائياً؟' });
+  await expect(sheet).toContainText('الحذف مايترجعش');
+  await sheet.getByLabel('اكتب الكود السري للتأكيد').fill('9999');
+  await sheet.getByRole('button', { name: 'احذف حسابي نهائياً' }).click();
+  await expect(sheet).toContainText('الكود السري غير صحيح');
+  expect(state.accountDeleted).toBeFalsy();
+  await sheet.getByLabel('اكتب الكود السري للتأكيد').fill(state.member.pin);
+  await sheet.getByRole('button', { name: 'احذف حسابي نهائياً' }).click();
+  await expect(page.getByText('اتحذف حسابك')).toBeVisible();
+  expect(state.accountDeleted).toBe(true);
+  await expect(page.getByRole('heading', { name: 'منى علي' })).toHaveCount(0);
+});
+
+test('privacy, terms and account deletion pages are plain pages on the site', async ({ page }) => {
+  for (const [path, heading] of [
+    ['/privacy/', 'سياسة الخصوصية'],
+    ['/terms/', 'الشروط وقواعد السحوبات'],
+    ['/delete-account/', 'حذف حسابك في «فيد واستفيد»'],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'sherifiuk@gmail.com' }).first()).toBeVisible();
+    await expectNoHorizontalScroll(page);
+  }
 });

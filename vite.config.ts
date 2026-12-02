@@ -44,7 +44,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
         navigateFallback: 'index.html',
         // Cloudflare Functions and App Links files are never the app shell.
-        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//],
+        navigateFallbackDenylist: [
+          /^\/api\//,
+          /^\/\.well-known\//,
+          /^\/(privacy|terms|delete-account)(\/|$)/,
+        ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,

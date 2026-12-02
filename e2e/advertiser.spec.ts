@@ -64,6 +64,9 @@ test('members without roles see no publishing tools', async ({ page }) => {
     'عدّل الاسم والمحافظة',
     'غيّر الكود السري',
     'تسجيل الخروج',
+    'سياسة الخصوصية',
+    'الشروط وقواعد السحوبات',
+    'احذف حسابي',
   ]);
 });
 
@@ -124,6 +127,9 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
     'عدّل الاسم والمحافظة',
     'غيّر الكود السري',
     'تسجيل الخروج',
+    'سياسة الخصوصية',
+    'الشروط وقواعد السحوبات',
+    'احذف حسابي',
   ]);
   await page.getByRole('menuitem', { name: '+ أنشئ جايزة' }).click();
   const form = page.getByRole('dialog', { name: 'أنشئ جايزة' });

@@ -86,6 +86,13 @@ export async function changePin(phone: string, oldPin: string, newPin: string): 
   await call(getSupabase().rpc('change_pin', { p_phone: phone, p_old: oldPin, p_new: newPin }));
 }
 
+/** Deletes the signed-in member's account and data for good (PIN asked again). */
+export async function deleteMyAccount(phone: string, pin: string): Promise<void> {
+  const raw = await call(getSupabase().rpc('delete_my_account', { p_phone: phone, p_pin: pin }));
+  const failure = z.object({ error: z.string() }).safeParse(raw);
+  if (failure.success) throw new ApiError(failure.data.error);
+}
+
 export async function logoutSession(): Promise<void> {
   await call(getSupabase().rpc('logout_session'));
 }

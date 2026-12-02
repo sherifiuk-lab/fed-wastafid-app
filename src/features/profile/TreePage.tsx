@@ -9,7 +9,8 @@ import { firstName, formatCount } from '@/lib/format';
 import { getRank } from '@/lib/rank';
 import { openExternal, whatsAppChatUrl, whatsAppShareUrl } from '@/lib/whatsapp';
 import { useSession } from '@/state/session';
-import { AccountMenu } from './AccountMenu';
+import { AccountMenu, type AccountAction } from './AccountMenu';
+import { DeleteAccountSheet } from './DeleteAccountSheet';
 import { AvatarEditor } from './AvatarEditor';
 import { ChangePinSheet } from './ChangePinSheet';
 import { EditProfileSheet } from './EditProfileSheet';
@@ -47,7 +48,7 @@ export function TreePage() {
   const points = usePoints();
   const tree = useTree();
   const link = usePersonalLink();
-  const [sheet, setSheet] = useState<'edit' | 'pin' | 'logout' | null>(null);
+  const [sheet, setSheet] = useState<AccountAction | null>(null);
 
   if (!account) return <SignedOut />;
 
@@ -173,6 +174,7 @@ export function TreePage() {
       <EditProfileSheet open={sheet === 'edit'} onClose={close} />
       <ChangePinSheet open={sheet === 'pin'} onClose={close} />
       <LogoutSheet open={sheet === 'logout'} onClose={close} />
+      <DeleteAccountSheet open={sheet === 'delete'} onClose={close} />
     </div>
   );
 }
