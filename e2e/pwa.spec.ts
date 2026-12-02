@@ -53,3 +53,31 @@ test('the header install button explains how to add the app', async ({ page }, i
   await sheet.getByRole('button', { name: 'تمام' }).click();
   await expect(sheet).toBeHidden();
 });
+
+test('Android phones can download the Android app from the site', async ({ page }, info) => {
+  test.skip(info.project.name === 'iphone-15', 'Android only');
+  await mockApi(page);
+  await page.route('https://fed.e2e.test/api/app/latest', (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        versionCode: 3,
+        versionName: '1.0.2',
+        notes: '',
+        bytes: 4_404_019,
+        url: 'https://rontab.com/app.apk',
+      },
+    }),
+  );
+  await page.goto('/');
+  const signup = page.getByRole('dialog');
+  if (await signup.isVisible()) await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'تثبيت التطبيق' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ثبّت فيد واستفيد' });
+  await expect(sheet.getByRole('link', { name: 'نزّل تطبيق أندرويد (4.2 ميجا)' })).toHaveAttribute(
+    'href',
+    'https://rontab.com/app.apk',
+  );
+  await expect(sheet).toContainText('اسمح بالتثبيت من المصدر ده');
+  await expectAccessible(page);
+});

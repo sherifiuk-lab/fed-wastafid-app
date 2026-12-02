@@ -12,7 +12,10 @@ interface InstallState {
   available: boolean;
   deferred: BeforeInstallPromptEvent | null;
   helpOpen: boolean;
+  /** Header button: the steps sheet (with the Android app on Android phones) or the dialog. */
   install: () => Promise<void>;
+  /** The browser's own install dialog, when it offered one. */
+  promptBrowser: () => Promise<void>;
   setHelpOpen: (open: boolean) => void;
 }
 
@@ -32,6 +35,14 @@ export const useInstall = create<InstallState>()((set, get) => ({
   deferred: null,
   helpOpen: false,
   install: async () => {
+    // Android phones: offer the Android app download first (the sheet also has the browser way).
+    if (isAndroidWeb()) {
+      set({ helpOpen: true });
+      return;
+    }
+    await get().promptBrowser();
+  },
+  promptBrowser: async () => {
     const { deferred } = get();
     if (!deferred) {
       // iPhone Safari and browsers without the event: show the manual steps.
@@ -60,4 +71,9 @@ export function listenForInstall(): void {
 export function isIos(): boolean {
   const ua = navigator.userAgent;
   return /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+}
+
+/** An Android phone's browser (not the installed app). */
+export function isAndroidWeb(): boolean {
+  return !Capacitor.isNativePlatform() && /Android/i.test(navigator.userAgent);
 }

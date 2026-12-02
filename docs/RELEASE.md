@@ -95,8 +95,8 @@ on conflict do nothing;
 صفحة تحويل لـ rontab.com، بتنقل بارامترات الرابط وجلسة العضو (`deploy/github-pages-redirect/`).
 
 **فتح الروابط في تطبيق أندرويد:** `/.well-known/assetlinks.json` على rontab.com فيه بصمة مفتاح النسخ
-التجريبية (`android/app/debug.keystore`، مفتاح علني مش سري). لما نعمل نسخة Google Play بمفتاحك
-الخاص، نضيف بصمته في نفس الملف.
+التجريبية (`android/app/debug.keystore`، مفتاح علني مش سري). بصمة مفتاح الإصدار بتتضاف في نفس الملف
+(قسم 5).
 
 ## 4. تحويل الموقع القديم
 
@@ -112,12 +112,54 @@ on conflict do nothing;
 ## 5. أندرويد
 
 - كل push بيبني **APK تجريبي** (debug) على CI: Actions ← آخر تشغيل لـ CI ← Artifacts ←
-  `fed-wastafid-debug-apk`. نزّله على الموبايل وثبّته (لازم تسمح بالتثبيت من مصادر غير معروفة).
-- **نسخة Google Play (release):** محتاجة مفتاح توقيع (keystore) بتعمله إنت وتحتفظ بيه برّه
-  الريبو. من Android Studio: Build ← Generate Signed Bundle ← Android App Bundle.
-- **فتح الروابط في التطبيق مباشرة (App Links):** الملف
-  `https://rontab.com/.well-known/assetlinks.json` جاي من `public/.well-known/` وفيه بصمة مفتاح
-  النسخ التجريبية. لما تعمل مفتاح Google Play ضيف بصمته SHA-256 في نفس الملف.
+  `fed-wastafid-debug-apk`. ده للتجربة بس، وموقّع بمفتاح علني.
+- CI كمان بيبني نسخة release بمفتاح مؤقت، عشان يتأكد إن نسخة الإصدار بتتبني من غير مشاكل.
+
+### مفتاح التوقيع (مرة واحدة بس)
+
+المفتاح ده هو «إثبات» إن أي تحديث جاي منك. **لو ضاع، مش هتقدر تحدّث التطبيق تاني أبداً**، لا على
+الموقع ولا على Google Play. اعمله مرة واحدة واحفظه في مكانين آمنين.
+
+1. نزّل Java على الكمبيوتر: [Temurin JDK 21](https://adoptium.net/temurin/releases/?version=21)
+   (Windows، ملف `.msi`) وثبّته بالإعدادات العادية.
+2. افتح **PowerShell** واعمل المفتاح (هيسألك على باسورد مرتين، وعلى اسمك وبلدك):
+   ```powershell
+   keytool -genkeypair -v -keystore fed-wastafid-release.jks -alias fedwastafid -keyalg RSA -keysize 2048 -validity 10000
+   ```
+3. حوّل الملف لنص عشان GitHub (بيتنسخ على طول في الحافظة):
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("fed-wastafid-release.jks")) | Set-Clipboard
+   ```
+4. في GitHub: الريبو ← **Settings ← Secrets and variables ← Actions ← New repository secret**، وضيف
+   أربع secrets:
+   | الاسم | القيمة |
+   | --- | --- |
+   | `ANDROID_KEYSTORE_BASE64` | النص اللي اتنسخ في خطوة 3 (الصقه) |
+   | `ANDROID_KEYSTORE_PASSWORD` | الباسورد اللي كتبته |
+   | `ANDROID_KEY_ALIAS` | `fedwastafid` |
+   | `ANDROID_KEY_PASSWORD` | نفس الباسورد |
+5. **احفظ** ملف `fed-wastafid-release.jks` والباسورد في مكانين آمنين (مثلاً Google Drive + فلاشة).
+   متبعتهمش في أي شات، ومتحطهمش في الريبو.
+
+### نسخة جديدة من التطبيق
+
+Actions ← **Android release** ← **Run workflow** (اكتب اللي اتغيّر لو حابب) ← Run.
+بعد حوالي 10 دقايق:
+
+- **APK للموقع:** بيتنشر لوحده، ورابط التحميل الثابت `https://rontab.com/app.apk` بيجيب أحدث نسخة.
+  الموقع بيعرض زرار «نزّل تطبيق أندرويد» على موبايلات أندرويد، والتطبيق اللي اتنزّل من الموقع بيقول
+  «في نسخة جديدة» لما تنشر واحدة أحدث.
+- **AAB لجوجل بلاي:** في نفس التشغيل ← Artifacts ← `fed-wastafid-play-aab-…`، ده اللي بيترفع على Play
+  Console. النسخة دي مش بتقول للناس ينزّلوا من الموقع (سياسة جوجل)، جوجل بلاي هو اللي بيحدّثها.
+- **بصمة المفتاح (SHA-256):** في ملخص التشغيل. ابعتها عشان تتضاف في `assetlinks.json`، وده اللي بيخلي
+  روابط rontab.com تفتح التطبيق مباشرة. البصمة مش سر.
+
+**مهم لما ترفع على Google Play:** في Play Console ← App signing، اختار إنك تستخدم **نفس مفتاحك**
+(Use your own key / Export and upload a key)، عشان النسخة اللي على الموقع واللي على جوجل بلاي يبقوا
+نفس التوقيع، والناس تقدر تنقل من واحدة للتانية من غير ما تمسح التطبيق.
+
+**أول مرة بس:** أي حد عنده النسخة التجريبية (debug) لازم يمسحها الأول قبل ما يثبّت نسخة الإصدار،
+لأن المفتاحين مختلفين.
 
 ## 6. iOS
 
