@@ -17,7 +17,9 @@ export function LeadersTab() {
   const q = useQuery({
     queryKey: ['leaderboard', governorate],
     queryFn: () => getLeaderboard(governorate),
-    refetchInterval: 30_000,
+    // Up to 20 profile photos per call: the board moves slowly, so look every 5 minutes.
+    staleTime: 120_000,
+    refetchInterval: 300_000,
   });
   const board = q.data;
   const inTop = board?.top.some((r) => r.me) ?? false;

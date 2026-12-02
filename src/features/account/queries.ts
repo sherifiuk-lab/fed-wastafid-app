@@ -33,8 +33,9 @@ export function usePoints() {
     queryKey: queryKeys.points(account?.phone ?? ''),
     queryFn: () => getMyPoints(account?.phone ?? ''),
     enabled: Boolean(account),
-    staleTime: 10_000,
-    refetchInterval: 15_000,
+    staleTime: 30_000,
+    // Push and focus refresh it too; a minute is plenty (15 s cost the free plan its egress).
+    refetchInterval: 60_000,
   });
   useEffect(() => {
     if (query.data !== undefined && query.data !== account?.points) update({ points: query.data });
@@ -48,8 +49,9 @@ export function useTree() {
     queryKey: queryKeys.tree(phone ?? ''),
     queryFn: () => getMyTree(phone ?? ''),
     enabled: Boolean(phone),
-    staleTime: 10_000,
-    refetchInterval: 30_000,
+    staleTime: 30_000,
+    // Only on «شجرتي» (up to 118 KB per call); a new sign-up shows after at most 2 minutes.
+    refetchInterval: 120_000,
   });
 }
 

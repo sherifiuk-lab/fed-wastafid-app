@@ -24,7 +24,7 @@ select is((community_stats() ->> 'visitors')::int - (select n from v0), 3,
 select ok(has_function_privilege('anon', 'public.community_stats()', 'execute'), 'visitors can read the numbers');
 select ok((select prosecdef from pg_proc where proname = 'community_stats'), 'runs as security definer');
 select is(array(select jsonb_object_keys(community_stats()) order by 1),
-  array['members', 'registered', 'visitors'], 'counts only, no personal data');
+  array['members', 'online', 'registered', 'visitors'], 'counts only, no personal data');
 
 select * from finish();
 rollback;

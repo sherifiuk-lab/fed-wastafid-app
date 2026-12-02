@@ -8,8 +8,9 @@ export function useAds() {
   return useQuery({
     queryKey: queryKeys.ads,
     queryFn: getAds,
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+    staleTime: 60_000,
+    // Realtime tells the page the moment an ad changes; this is only the safety net.
+    refetchInterval: 300_000,
   });
 }
 
@@ -27,8 +28,8 @@ export function useShareStats() {
     queryKey: queryKeys.shareStats(phone ?? ''),
     queryFn: () => getShareStats(phone ?? ''),
     enabled: Boolean(phone),
-    staleTime: 10_000,
-    refetchInterval: 15_000,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 }
 
@@ -47,7 +48,7 @@ export function useAdViews() {
   return useQuery({
     queryKey: queryKeys.adViews,
     queryFn: getAdViews,
-    staleTime: 15_000,
-    refetchInterval: 60_000,
+    staleTime: 60_000,
+    refetchInterval: 120_000,
   });
 }

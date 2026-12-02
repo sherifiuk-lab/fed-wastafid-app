@@ -1,53 +1,24 @@
-import { create } from 'zustand';
-import { getSupabase } from '@/api/client';
+import { pingOnline } from '@/api/home';
 import { getDeviceId } from '@/lib/device';
 
-/** How many devices have the app open right now (Supabase Realtime Presence). */
-export const useOnline = create<{ count: number | null }>()(() => ({ count: null }));
-
-/** The parts of a Realtime channel this module uses (so tests can pass a fake). */
-export interface PresenceChannel {
-  on(type: 'presence', filter: { event: 'sync' }, callback: () => void): PresenceChannel;
-  subscribe(callback?: (status: string) => void): PresenceChannel;
-  presenceState(): Record<string, unknown>;
-  track(payload: Record<string, unknown>): Promise<unknown>;
-  untrack(): Promise<unknown>;
-}
-
-export interface PresenceClient {
-  channel(name: string, opts: { config: { presence: { key: string } } }): PresenceChannel;
-}
+/** How often a device with the app open says so (the server counts devices seen in 2.5 min). */
+export const ONLINE_PING_MS = 60_000;
 
 /**
- * Joins the shared «online» channel keyed by device (several tabs on one phone count once),
- * and leaves it while the app is in the background. Returns a stop function.
+ * «أونلاين» on the home page: this device pings once a minute while the app is in front, and
+ * right away when it comes back. (Realtime Presence told every connected member about every
+ * join and leave, which grows with the square of the audience.) Returns a stop function.
  */
-export function startPresence(client?: PresenceClient): () => void {
-  let supabase: PresenceClient;
-  try {
-    supabase = client ?? getSupabase();
-  } catch {
-    return () => undefined;
-  }
-  const channel = supabase.channel('online', {
-    config: { presence: { key: getDeviceId() } },
-  });
-  let joined = false;
-  const announce = () => {
-    if (joined && !document.hidden) void channel.track({ at: Date.now() }).catch(() => undefined);
-    else if (joined) void channel.untrack().catch(() => undefined);
+export function startOnlinePing(ping: (device: string) => Promise<void> = pingOnline): () => void {
+  const send = () => {
+    if (document.hidden) return;
+    void ping(getDeviceId()).catch(() => undefined);
   };
-  channel
-    .on('presence', { event: 'sync' }, () => {
-      useOnline.setState({ count: Object.keys(channel.presenceState()).length });
-    })
-    .subscribe((status) => {
-      joined = status === 'SUBSCRIBED';
-      announce();
-    });
-  document.addEventListener('visibilitychange', announce);
+  send();
+  const timer = window.setInterval(send, ONLINE_PING_MS);
+  document.addEventListener('visibilitychange', send);
   return () => {
-    document.removeEventListener('visibilitychange', announce);
-    void channel.untrack().catch(() => undefined);
+    window.clearInterval(timer);
+    document.removeEventListener('visibilitychange', send);
   };
 }

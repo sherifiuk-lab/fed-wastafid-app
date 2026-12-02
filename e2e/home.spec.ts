@@ -86,8 +86,12 @@ test('the ad strip advances by itself and holds while touched (no pause button)'
   await strip.dispatchEvent('pointerup');
   await page.clock.runFor(6_500);
   await waitRunning();
-  await page.clock.runFor(8_500);
-  await expect(dot(1)).toHaveAttribute('aria-current', 'true');
+  // It carries on by itself and loops back to the first ad. The fake clock jumps ahead of the
+  // browser's real smooth-scroll animation, so look every half second instead of at one instant.
+  await expect(async () => {
+    await page.clock.runFor(500);
+    await expect(dot(1)).toHaveAttribute('aria-current', 'true', { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
 });
 
 test('pasted numbers join the tree and known ones are marked', async ({ page }) => {
@@ -177,4 +181,12 @@ test('first visit asks before reading contacts', async ({ page }, info) => {
   await page.reload();
   await expect(page.getByText('أهلاً منى، رصيدك')).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
+});
+
+test('«أونلاين» comes from the server count and the device pings once on open', async ({
+  page,
+}) => {
+  const state = await openHome(page);
+  await expect(page.getByText(/\u20667\u2069 أونلاين/)).toBeVisible();
+  expect(state.calls.filter((c) => c.fn === 'ping_online').length).toBeGreaterThanOrEqual(1);
 });

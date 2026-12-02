@@ -15,7 +15,9 @@ select tables_are('public', array[
   -- advertisers and reward creators
   'reward_requests', 'ad_upload_tickets', 'community_counters', 'ad_stats',
   -- engagement round
-  'daily_checkins', 'follows', 'coupons', 'coupon_redemptions'
+  'daily_checkins', 'follows', 'coupons', 'coupon_redemptions',
+  -- lighter traffic
+  'online_devices'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -90,7 +92,9 @@ select functions_are('public', array[
   -- account deletion
   '_erase_member', 'delete_my_account',
   -- more notifications on the phone
-  '_push_policy', '_ads_tell_everyone'
+  '_push_policy', '_ads_tell_everyone',
+  -- lighter traffic
+  'ads_feed_v2', 'advertiser_avatars', 'ping_online'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -116,7 +120,7 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
-    '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed',
+    '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed', 'ads_feed_v2', 'advertiser_avatars',
     'advertiser_delete_ad', 'advertiser_profile', 'advertiser_save_ad', 'advertiser_submit_coupon', 'change_pin',
     'check_phones', 'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
     'coupons_feed', 'daily_checkin', 'delete_my_account', 'draw_join', 'draws_overview', 'follow_advertiser',
@@ -124,7 +128,7 @@ select is(
     'mark_notifications_read', 'member_submit_reward', 'my_ads', 'my_claims', 'my_contacts_sent',
     'my_coupon_offers', 'my_coupons', 'my_draws', 'my_notifications', 'my_prize',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
-    'prize_contact', 'record_ad_view', 'record_visit', 'redeem_coupon', 'register_account',
+    'ping_online', 'prize_contact', 'record_ad_view', 'record_visit', 'redeem_coupon', 'register_account',
     'register_push_token', 'request_ad_upload', 'set_my_avatar', 'track_open', 'unregister_push_token',
     'update_my_profile'
   ],

@@ -3,9 +3,6 @@ import { useEffect } from 'react';
 import { getSupabase } from '@/api/client';
 import { queryKeys } from '@/features/account/queries';
 
-/** How often personal data (points, notifications, numbers) refreshes while the app is open. */
-export const PERSONAL_REFRESH_MS = 15_000;
-
 /**
  * Public data updates the moment it changes, through Supabase Realtime: ads, rewards,
  * community numbers and ad views. (Draw rounds have their own channel in rewards/queries.)

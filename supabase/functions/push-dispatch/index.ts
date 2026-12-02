@@ -40,6 +40,9 @@ Deno.serve(async (req) => {
     .eq('push', true)
     .is('pushed_at', null)
     .gt('created_at', since)
+    // A new ad's push is spread over 2 minutes: send only what is due (push_at is null for
+    // every other kind).
+    .or(`push_at.is.null,push_at.lte.${new Date().toISOString()}`)
     .order('created_at')
     .limit(500);
   if (pendingError) return json({ error: pendingError.message }, 500);
