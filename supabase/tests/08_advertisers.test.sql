@@ -118,8 +118,8 @@ select is((select owner_phone from rewards where title = 'كارت 50'), '010000
 select is((select countdown_minutes from rewards where title = 'كارت 50'), 90, 'with the member''s settings');
 select is((select prize_codes from reward_secrets s join rewards w on w.id = s.reward_id where w.title = 'كارت 50'),
   'CODE-A', 'and the prize codes kept secret');
-select is((select title from user_notifications where phone = '01000000002' order by created_at desc limit 1),
-  'جايزتك اتنشرت ✓', 'the creator is told');
+select ok(exists (select 1 from user_notifications
+                   where phone = '01000000002' and title = 'جايزتك اتنشرت ✓'), 'the creator is told');
 
 select * from finish();
 rollback;

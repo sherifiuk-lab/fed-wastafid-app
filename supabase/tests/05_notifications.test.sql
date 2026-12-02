@@ -27,7 +27,8 @@ select pg_temp.hdr(null, '8.8.8.1');
 select track_open('01000000001', null, 'device-notif-1');
 select is(pg_temp.kinds('01000000001'), array['points'], 'a rewarded link open notifies the link owner');
 select is((select title from user_notifications where phone = '01000000001'), 'كسبت +1 نقطة', 'with the points');
-select ok(not (select push from user_notifications where phone = '01000000001'), 'points are in-app only (no push)');
+select ok((select push from user_notifications where phone = '01000000001'),
+  'the first points of the half hour reach the phone (migration 20261210)');
 select track_open('01000000001', null, 'device-notif-2');
 select is((select count(*)::int from user_notifications where phone = '01000000001'), 1,
   'an open that earns nothing (same network) does not notify');
@@ -58,7 +59,8 @@ select is((select phone from user_notifications where kind = 'draw_win'),
   (select phone from draw_winners w join draw_rounds r on r.id = w.round_id where r.reward_title = 'كارت'),
   'the win goes to the actual winner');
 select ok((select push from user_notifications where kind = 'draw_win'), 'wins are pushed');
-select ok(not (select push from user_notifications where kind = 'draw_result'), 'results are not pushed');
+select ok((select bool_and(push) from user_notifications where kind = 'draw_result'),
+  'results reach the phone too (migration 20261210)');
 
 select pg_temp.hdr(pg_temp.t('a'));
 select draw_join('01000000001', (select id from rewards where title = 'مرتجع'));
