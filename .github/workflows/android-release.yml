@@ -9,6 +9,7 @@
 #
 # Secrets (Settings → Secrets and variables → Actions), see docs/RELEASE.md:
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+#   GOOGLE_SERVICES_JSON_BASE64 (optional: Firebase config, turns push notifications on)
 name: Android release
 
 on:
@@ -60,6 +61,20 @@ jobs:
           java-version: '21'
           cache: gradle
       - run: npm ci
+
+      # Firebase (push notifications): only when its config is in the secrets. Without it the
+      # app must not register for push (Android closes the app), so VITE_NATIVE_PUSH stays off.
+      - name: Firebase config
+        env:
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES" ]; then
+            echo "$GOOGLE_SERVICES" | base64 -d > android/app/google-services.json
+            echo "VITE_NATIVE_PUSH=true" >> "$GITHUB_ENV"
+            echo "Push notifications: on" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Push notifications: off (no GOOGLE_SERVICES_JSON_BASE64 secret)" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Release key
         env:

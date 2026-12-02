@@ -186,12 +186,60 @@ npx cap open ios
 
 ## 7. الإشعارات على الموبايل (Firebase)
 
-1. اعمل مشروع Firebase وضيف تطبيق أندرويد وiOS بنفس الـ ID `com.fedwastafid.app`.
-2. حط `google-services.json` في `android/app/` و`GoogleService-Info.plist` في `ios/App/App/`.
-3. خلّي `VITE_NATIVE_PUSH=true` في `.env.production` وابني تاني. (طول ما هي `false` التطبيق
-   مابيسجلش للـ push، علشان أندرويد بيقفل لو اتسجل من غير Firebase.)
-4. إعداد الإرسال من السيرفر (Vault وEdge Function): الخطوات في `README.md` قسم
-   «Notifications and push».
+الإشعارات بتوصل للموبايل والتطبيق مقفول لما: يبدأ العد التنازلي لسحب العضو مشترك فيه، أو يكسب.
+وكل الإشعارات بتفضل ظاهرة جوه التطبيق في «الإشعارات» برضه.
+
+**أ) ملف إعدادات التطبيق (google-services.json) في GitHub**
+
+1. Firebase console ← المشروع `fed-wastafid` ← تطبيق الأندرويد ← نزّل `google-services.json`
+   واحفظه في `C:\fed-key`.
+2. في PowerShell (نفس طريقة مفتاح التوقيع):
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\fed-key\google-services.json")) | Out-File -Encoding ascii C:\fed-key\gs-base64.txt
+   notepad C:\fed-key\gs-base64.txt
+   ```
+3. في Notepad: Ctrl+A ثم Ctrl+C. في GitHub ← Settings ← Secrets and variables ← Actions ← New
+   repository secret: الاسم `GOOGLE_SERVICES_JSON_BASE64` والقيمة Ctrl+V.
+4. امسح الملف المؤقت: `Remove-Item C:\fed-key\gs-base64.txt`
+
+من هنا ورايح «Android release» بيحط الملف في التطبيق ويشغّل الإشعارات لوحده (الملخص بيكتب
+«Push notifications: on»).
+
+**ب) مفتاح الإرسال من السيرفر (سري جداً)**
+
+1. Firebase console ← ⚙️ Project settings ← **Service accounts** ← **Generate new private key** ←
+   Generate key. هيتنزّل ملف JSON: احفظه في `C:\fed-key`. **ده مفتاح إدارة كامل لـ Firebase:
+   ماتبعتهوش لحد ولا تحطه في الريبو.**
+2. اعمل كلمة سر عشوائية للإرسال (انسخ الناتج):
+   ```powershell
+   [guid]::NewGuid().ToString("N") + [guid]::NewGuid().ToString("N")
+   ```
+3. Supabase (fed-dev) ← **Edge Functions** ← **Secrets** ← ضيف:
+   | Name | Value |
+   | --- | --- |
+   | `FCM_SERVICE_ACCOUNT` | محتوى ملف JSON كله (افتحه في Notepad، Ctrl+A، Ctrl+C، الصق) |
+   | `PUSH_DISPATCH_SECRET` | كلمة السر العشوائية من خطوة 2 |
+4. Supabase ← **SQL Editor** (نفس كلمة السر بالظبط):
+   ```sql
+   select vault.create_secret('https://slwjmnnbummyzrogsskq.supabase.co', 'fw_project_url');
+   select vault.create_secret('<كلمة السر العشوائية>', 'fw_push_dispatch_secret');
+   ```
+5. Supabase ← Database ← **Extensions**: اتأكد إن `pg_net` و`pg_cron` شغالين.
+
+**ج) رفع دالة الإرسال (push-dispatch)**
+
+1. من صفحة الريبو على GitHub ← **Code** ← **Download ZIP**، وفك الضغط (مثلاً في `C:\fed-app`).
+2. في PowerShell، ادخل الفولدر اللي فيه `supabase` (اسمه غالباً `fed-wastafid-app-main`):
+   ```powershell
+   cd C:\fed-app\fed-wastafid-app-main
+   npx supabase functions deploy push-dispatch --no-verify-jwt --project-ref slwjmnnbummyzrogsskq
+   ```
+   (لو طلب تسجيل دخول: `npx supabase login` الأول.)
+
+**د) نسخة جديدة من التطبيق**
+
+Actions ← Android release ← Run workflow. التطبيق اللي متسطّب من الموقع هيقول «في نسخة جديدة»،
+نزّلها، وأول ما تفتح التطبيق هيسألك تسمح بالإشعارات.
 
 ## 8. النقل للإنتاج (بقرار منفصل)
 
