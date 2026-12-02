@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     .is('pushed_at', null)
     .gt('created_at', since)
     .order('created_at')
-    .limit(200);
+    .limit(500);
   if (pendingError) return json({ error: pendingError.message }, 500);
   if (!pending?.length) return json({ sent: 0 });
 
@@ -68,20 +68,26 @@ Deno.serve(async (req) => {
   let sent = 0;
   let failed = 0;
   const dead: string[] = [];
-  for (const n of claimed as (PendingNotification & { phone: string })[]) {
-    for (const t of tokens.filter((x) => x.phone === n.phone)) {
-      const res = await fetch(sendUrl(account.project_id), {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildMessage(t.token as string, n)),
-      });
-      if (res.ok) {
-        sent += 1;
-        continue;
-      }
-      failed += 1;
-      if (isDeadToken(res.status, await res.text())) dead.push(t.token as string);
-    }
+  // A new ad goes to every member at once: send 20 at a time instead of one by one.
+  const jobs = (claimed as (PendingNotification & { phone: string })[]).flatMap((n) =>
+    tokens.filter((x) => x.phone === n.phone).map((t) => ({ n, token: t.token as string })),
+  );
+  for (let i = 0; i < jobs.length; i += 20) {
+    await Promise.all(
+      jobs.slice(i, i + 20).map(async ({ n, token }) => {
+        const res = await fetch(sendUrl(account.project_id), {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(buildMessage(token, n)),
+        });
+        if (res.ok) {
+          sent += 1;
+          return;
+        }
+        failed += 1;
+        if (isDeadToken(res.status, await res.text())) dead.push(token);
+      }),
+    );
   }
   if (dead.length) await supabase.from('push_tokens').delete().in('token', dead);
   return json({ sent, failed, removedTokens: dead.length });

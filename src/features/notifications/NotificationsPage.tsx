@@ -21,6 +21,7 @@ const ICONS: Record<string, string> = {
   draw_result: '🎡',
   draw_refund: '↩️',
   system: '📣',
+  ad_new: '📢',
 };
 
 const routeOf = (n: MemberNotification) => {

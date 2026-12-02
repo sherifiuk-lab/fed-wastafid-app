@@ -88,7 +88,9 @@ select functions_are('public', array[
   -- ad files on Cloudflare R2
   '_media_base', 'admin_request_upload', 'claim_media_upload',
   -- account deletion
-  '_erase_member', 'delete_my_account'
+  '_erase_member', 'delete_my_account',
+  -- more notifications on the phone
+  '_push_policy', '_ads_tell_everyone'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
