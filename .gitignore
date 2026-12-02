@@ -30,3 +30,7 @@ supabase/.env
 .idea/
 dist-e2e/
 e2e-artifacts/
+
+# Firebase config: added by the release workflow from GitHub secrets, never committed.
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist

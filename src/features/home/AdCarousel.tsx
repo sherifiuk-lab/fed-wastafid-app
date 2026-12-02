@@ -448,16 +448,8 @@ function Slide({
         img
       );
   } else if (kind === 'video' && clone) {
-    // First frame only: the real slide takes over as soon as the strip settles.
-    media = (
-      <video
-        src={`${ad.url}#t=0.1`}
-        muted
-        playsInline
-        preload="metadata"
-        className="size-full object-contain"
-      />
-    );
+    // Seen only for a moment while the strip wraps around: a dark frame, nothing downloaded.
+    media = <div className="size-full bg-black" />;
   } else if (kind === 'video') {
     media = (
       <>
@@ -467,7 +459,8 @@ function Slide({
           {...{ [AD_VIDEO_ATTR]: '' }}
           muted
           playsInline
-          preload={current ? 'auto' : 'metadata'}
+          // Downloaded only once it is the ad on screen (strip visible, app in front).
+          preload={current && playing ? 'auto' : 'none'}
           loop={count === 1}
           aria-label={title}
           className="size-full object-contain"
@@ -694,6 +687,9 @@ export function AdCarousel({ ads, perAd, views, onSendToTree, onShareStatus }: A
   const safeIndex = Math.min(index, Math.max(0, count - 1));
   // On screen and in front: the current video may play. Touching only holds the rotation.
   const active = visible && pageVisible;
+  // Players (YouTube, Facebook…) load only after the strip has been on screen once.
+  const [seen, setSeen] = useState(false);
+  if (active && !seen) setSeen(true);
   const running = count > 1 && active && !held && !prefersReducedMotion();
   const current = ads[safeIndex];
   const currentKind = current ? adKind(current) : 'image';
@@ -900,7 +896,7 @@ export function AdCarousel({ ads, perAd, views, onSendToTree, onShareStatus }: A
             index={s.real}
             count={count}
             current={!s.clone && s.real === safeIndex}
-            near={!s.clone && isNear(s.real)}
+            near={!s.clone && seen && isNear(s.real)}
             clone={s.clone}
             running={running && !engaged}
             playing={active}
