@@ -99,3 +99,33 @@ test('a video format the phone cannot play says so', async ({ page }) => {
   await openWithVideo(page, 'broken.mp4');
   await expect(page.getByText('الفيديو ده مش بيشتغل على الموبايل ده')).toBeVisible();
 });
+
+test('only the video on screen is downloaded; the next one waits for its turn', async ({
+  page,
+}) => {
+  const state = defaultState();
+  const ad = (n: number) => ({
+    id: `4444444${String(n)}-4444-4444-8444-444444444444`,
+    url: `${CDN}/clip-${String(n)}.webm`,
+    link: '',
+    media_type: 'video',
+    title: `فيديو ${String(n)}`,
+    description: '',
+    expires_at: null,
+  });
+  state.ads = [ad(1), ad(2)];
+  await mockApi(page, state);
+  const fetched: string[] = [];
+  await page.route(/clip-\d\.webm/, (route) => {
+    fetched.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 200, headers: { 'content-type': 'video/webm' }, body: CLIP });
+  });
+  await signedIn(page, state);
+  await page.goto('/');
+  await expect.poll(() => fetched.includes('/clip-1.webm'), { timeout: 10_000 }).toBe(true);
+  // The second video isn't touched while the first one is the ad on screen.
+  await page.waitForTimeout(1500);
+  expect(fetched.filter((p) => p === '/clip-2.webm')).toHaveLength(0);
+  await page.getByRole('button', { name: 'روح للإعلان 2' }).click();
+  await expect.poll(() => fetched.includes('/clip-2.webm'), { timeout: 10_000 }).toBe(true);
+});
