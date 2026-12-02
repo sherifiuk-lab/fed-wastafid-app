@@ -81,3 +81,44 @@ test('Android phones can download the Android app from the site', async ({ page 
   await expect(sheet).toContainText('اسمح بالتثبيت من المصدر ده');
   await expectAccessible(page);
 });
+
+test('a minute after opening the site, Android phones are offered the app; «بعدين» waits', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'iphone-15', 'Android only');
+  await page.clock.install();
+  await mockApi(page);
+  await page.route('https://fed.e2e.test/api/app/latest', (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        versionCode: 3,
+        versionName: '1.0.2',
+        notes: '',
+        bytes: 8_447_392,
+        url: 'https://rontab.com/app.apk',
+      },
+    }),
+  );
+  await page.goto('/');
+  const signup = page.getByRole('dialog');
+  if (await signup.isVisible()) await page.keyboard.press('Escape');
+  const prompt = page.getByRole('dialog', { name: 'نزّل تطبيق فيد واستفيد 📲' });
+  await page.clock.runFor(30_000);
+  await expect(prompt).toHaveCount(0);
+  await page.clock.runFor(35_000);
+  await expect(prompt).toBeVisible();
+  await expect(prompt.getByRole('link', { name: 'نزّل تطبيق أندرويد (8.1 ميجا)' })).toHaveAttribute(
+    'href',
+    'https://rontab.com/app.apk',
+  );
+  await expectAccessible(page);
+  await prompt.getByRole('button', { name: 'بعدين' }).click();
+  await expect(prompt).toBeHidden();
+
+  // Next visit within 3 days: not asked again.
+  await page.reload();
+  if (await signup.isVisible()) await page.keyboard.press('Escape');
+  await page.clock.runFor(70_000);
+  await expect(prompt).toHaveCount(0);
+});

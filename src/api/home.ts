@@ -24,15 +24,20 @@ export interface Ad {
   advertiser: Advertiser | null;
 }
 
+const adRowShape = {
+  id: z.string(),
+  url: z.string(),
+  link: z.string(),
+  media_type: z.string(),
+  title: z.string(),
+  description: z.string(),
+  expires_at: z.string().nullable(),
+};
+
+/** The old feed (ads_feed): every ad carries its advertiser's photo. */
 const feedSchema = z.array(
   z.object({
-    id: z.string(),
-    url: z.string(),
-    link: z.string(),
-    media_type: z.string(),
-    title: z.string(),
-    description: z.string(),
-    expires_at: z.string().nullable(),
+    ...adRowShape,
     advertiser: z
       .object({
         id: z.string().optional(),
@@ -44,9 +49,69 @@ const feedSchema = z.array(
   }),
 );
 
+/** The light feed (ads_feed_v2): no photos, they come once per advertiser. */
+const feedV2Schema = z.array(
+  z.object({
+    ...adRowShape,
+    advertiser: z
+      .object({
+        id: z.string(),
+        name: z.string(),
+        governorate: z.string(),
+        has_avatar: z.boolean(),
+      })
+      .nullable(),
+  }),
+);
+
+/** Advertiser photos already fetched in this session (id → data URL, '' for none). */
+const avatarCache = new Map<string, string>();
+
+/** Asks for the photos not seen yet, 50 advertisers per call. A failure just means no photo. */
+async function loadAvatars(ids: readonly string[]): Promise<void> {
+  const missing = [...new Set(ids)].filter((id) => !avatarCache.has(id));
+  for (let i = 0; i < missing.length; i += 50) {
+    const chunk = missing.slice(i, i + 50);
+    try {
+      const raw = await call(getSupabase().rpc('advertiser_avatars', { p_ids: chunk }));
+      const found = z.record(z.string(), z.string()).parse(raw);
+      for (const id of chunk) avatarCache.set(id, found[id] ?? '');
+    } catch {
+      return;
+    }
+  }
+}
+
+type FeedRow = Omit<z.infer<typeof feedSchema>[number], 'advertiser'> & {
+  advertiser: Advertiser | null;
+};
+
+/** The light feed plus the photos; null when the server doesn't have it yet. */
+async function getFeedV2(): Promise<FeedRow[] | null> {
+  let rows: z.infer<typeof feedV2Schema>;
+  try {
+    rows = feedV2Schema.parse(await call(getSupabase().rpc('ads_feed_v2')));
+  } catch {
+    return null;
+  }
+  await loadAvatars(rows.flatMap((r) => (r.advertiser?.has_avatar ? [r.advertiser.id] : [])));
+  return rows.map((r) => ({
+    ...r,
+    advertiser: r.advertiser
+      ? {
+          id: r.advertiser.id,
+          name: r.advertiser.name,
+          governorate: r.advertiser.governorate,
+          avatar: avatarCache.get(r.advertiser.id) ?? '',
+        }
+      : null,
+  }));
+}
+
 /** Live ads in the admin's order, each with its advertiser (published and not expired only). */
 export async function getAds(): Promise<Ad[]> {
-  const rows = feedSchema.parse(await call(getSupabase().rpc('ads_feed')));
+  // The light feed first; databases without it yet (or a hiccup) fall back to the old one.
+  const rows = (await getFeedV2()) ?? feedSchema.parse(await call(getSupabase().rpc('ads_feed')));
   const now = Date.now();
   const ads = rows
     .filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now)
@@ -197,11 +262,18 @@ const communityStatsSchema = z.object({
   members: z.coerce.number(),
   registered: z.coerce.number(),
   visitors: z.coerce.number(),
+  /** Devices that pinged in the last 2.5 minutes (older databases don't send it). */
+  online: z.coerce.number().optional(),
 });
 
 export type CommunityStats = z.infer<typeof communityStatsSchema>;
 
-/** Community size for the home page: all numbers, accounts, and distinct link visitors. */
+/** «أونلاين»: this device says it has the app open (ping_online). Errors are ignored by callers. */
+export async function pingOnline(device: string): Promise<void> {
+  await call(getSupabase().rpc('ping_online', { p_device: device }));
+}
+
+/** Community size for the home page: all numbers, accounts, link visitors, devices online. */
 export async function getCommunityStats(): Promise<CommunityStats> {
   return communityStatsSchema.parse(await call(getSupabase().rpc('community_stats')));
 }

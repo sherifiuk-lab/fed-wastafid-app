@@ -598,6 +598,22 @@ export type Database = {
         };
         Relationships: [];
       };
+      online_devices: {
+        Row: {
+          device_id: string;
+          seen_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          device_id: string;
+          seen_at?: string;
+        };
+        Update: {
+          device_id?: string;
+          seen_at?: string;
+        };
+        Relationships: [];
+      };
       push_tokens: {
         Row: {
           created_at: string;
@@ -821,6 +837,7 @@ export type Database = {
           kind: string;
           phone: string;
           push: boolean;
+          push_at: string | null;
           pushed_at: string | null;
           read_at: string | null;
           title: string;
@@ -834,6 +851,7 @@ export type Database = {
           kind: string;
           phone: string;
           push?: boolean;
+          push_at?: string | null;
           pushed_at?: string | null;
           read_at?: string | null;
           title: string;
@@ -846,6 +864,7 @@ export type Database = {
           kind?: string;
           phone?: string;
           push?: boolean;
+          push_at?: string | null;
           pushed_at?: string | null;
           read_at?: string | null;
           title?: string;
@@ -960,6 +979,8 @@ export type Database = {
       };
       admin_share_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed: { Args: Record<PropertyKey, never>; Returns: Json };
+      ads_feed_v2: { Args: Record<PropertyKey, never>; Returns: Json };
+      advertiser_avatars: { Args: { p_ids: string[] }; Returns: Json };
       advertiser_delete_ad: { Args: { p_id: string; p_phone: string }; Returns: undefined };
       advertiser_profile: { Args: { p_id: string }; Returns: Json };
       advertiser_save_ad: {
@@ -1062,6 +1083,7 @@ export type Database = {
       my_roles: { Args: { p_phone: string }; Returns: Json };
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
+      ping_online: { Args: { p_device: string }; Returns: undefined };
       prize_contact: { Args: { p_round_id: string }; Returns: Json };
       record_ad_view: { Args: { p_ad_id: string }; Returns: undefined };
       record_visit: { Args: Record<PropertyKey, never>; Returns: undefined };

@@ -17,8 +17,8 @@ export function useRoles(): MemberRoles {
     queryKey: queryKeys.roles(phone ?? ''),
     queryFn: () => getMyRoles(phone ?? ''),
     enabled: Boolean(phone),
-    staleTime: 10_000,
-    refetchInterval: 30_000,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
   return q.data ?? NONE;
 }

@@ -147,3 +147,23 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
     page.getByRole('dialog', { name: 'جوايزي' }).getByText('مستني موافقة'),
   ).toBeVisible();
 });
+
+test('the ads feed comes without photos; each advertiser photo is asked for once', async ({
+  page,
+}) => {
+  const photo =
+    'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="red"/></svg>';
+  const state = await open(page, (s) => {
+    for (const ad of s.ads) {
+      ad.advertiser = { name: 'متجر النور', avatar: photo, governorate: 'أسوان' };
+    }
+  });
+  const ad = page.getByRole('article', { name: 'إعلان 1 من 2' });
+  await expect(ad.getByText('متجر النور')).toBeVisible();
+  // The photo reaches the card through advertiser_avatars, not through the feed.
+  await expect(ad.locator('img[src^="data:image/svg"]').first()).toBeVisible();
+  const asked = state.calls.filter((c) => c.fn === 'advertiser_avatars');
+  expect(asked).toHaveLength(1);
+  expect(state.calls.some((c) => c.fn === 'ads_feed_v2')).toBe(true);
+  expect(state.calls.some((c) => c.fn === 'ads_feed')).toBe(false);
+});

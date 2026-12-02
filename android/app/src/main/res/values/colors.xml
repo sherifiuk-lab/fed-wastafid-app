@@ -2,4 +2,6 @@
 <resources>
     <!-- Brand green behind the launch screen (matches the in-app intro). -->
     <color name="fw_splash_background">#0CC13A</color>
+    <!-- Circle behind the notification icon. -->
+    <color name="fw_notification">#0CC13A</color>
 </resources>

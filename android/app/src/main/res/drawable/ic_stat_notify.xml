@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Status-bar / notification icon: the brand gift (brand/mark-white.svg) as a white silhouette.
+  Android draws notification icons in one colour, so it must be shapes on transparent, with
+  the ribbon as real gaps. The sparks are left out: at 24dp they only blur the gift.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="660"
+    android:viewportHeight="660">
+    <group android:translateX="-297" android:translateY="-300">
+        <!-- Lid, left and right of the ribbon -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M360,525 H578 V645 H360 A30,30 0 0,1 330,615 V555 A30,30 0 0,1 360,525 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M676,525 H892 A30,30 0 0,1 922,555 V615 A30,30 0 0,1 892,645 H676 Z" />
+        <!-- Box -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M382,665 H578 V920 H442 Q388,920 383,866 L368,680 Q367,665 382,665 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M676,665 H872 Q887,665 886,680 L871,866 Q866,920 812,920 H676 Z" />
+        <!-- Bow -->
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="62"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:pathData="M612,492 C566,402 486,342 436,366 C388,390 410,452 466,468 C520,484 572,490 612,492 Z" />
+        <path
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="62"
+            android:strokeLineJoin="round"
+            android:strokeLineCap="round"
+            android:pathData="M642,492 C688,402 768,342 818,366 C866,390 844,452 788,468 C734,484 682,490 642,492 Z" />
+    </group>
+</vector>

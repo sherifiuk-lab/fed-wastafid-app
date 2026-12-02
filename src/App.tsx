@@ -5,7 +5,7 @@ import { createQueryClient } from '@/app/queryClient';
 import { promptForAccount } from '@/features/auth/promptForAccount';
 import { trackIncomingOpen } from '@/features/landing/trackIncomingOpen';
 import { launchSearch } from '@/lib/native/appLinks';
-import { startPresence } from '@/features/home/online';
+import { startOnlinePing } from '@/features/home/online';
 import { recordVisit } from '@/api/advertisers';
 import { useAdmin } from '@/state/admin';
 import { AppShell } from '@/features/shell/AppShell';
@@ -79,7 +79,7 @@ export function App() {
   }, []);
 
   // «أونلاين» on the home page: this device counts while the app is open.
-  useEffect(() => startPresence(), []);
+  useEffect(() => startOnlinePing(), []);
   // Every app open (refresh included) adds one to «زائر».
   useEffect(() => {
     void recordVisit().catch(() => undefined);

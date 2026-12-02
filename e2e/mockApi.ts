@@ -523,6 +523,35 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           route,
           state.ads.map((a) => ({ ...a, advertiser: a.advertiser ?? null })),
         );
+      case 'ads_feed_v2':
+        // The light feed: advertisers without their photo (it comes from advertiser_avatars).
+        return json(
+          route,
+          state.ads.map((a) => ({
+            ...a,
+            advertiser: a.advertiser
+              ? {
+                  id: (a.advertiser as { id?: string }).id ?? `adv-${a.advertiser.name}`,
+                  name: a.advertiser.name,
+                  governorate: a.advertiser.governorate,
+                  has_avatar: a.advertiser.avatar !== '',
+                }
+              : null,
+          })),
+        );
+      case 'advertiser_avatars': {
+        const ids = (args.p_ids as string[] | undefined) ?? [];
+        const found: Record<string, string> = {};
+        for (const a of state.ads) {
+          const id = a.advertiser
+            ? ((a.advertiser as { id?: string }).id ?? `adv-${a.advertiser.name}`)
+            : '';
+          if (a.advertiser?.avatar && ids.includes(id)) found[id] = a.advertiser.avatar;
+        }
+        return json(route, found);
+      }
+      case 'ping_online':
+        return json(route, null);
       case 'record_visit':
       case 'record_ad_view':
         return json(route, null);
@@ -654,7 +683,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       case 'my_reward_requests':
         return json(route, state.myRewards);
       case 'community_stats':
-        return json(route, { members: 999, registered: 855, visitors: 1234 });
+        return json(route, { members: 999, registered: 855, visitors: 1234, online: 7 });
       case 'logout_session':
         return json(route, null);
       case 'delete_my_account': {
