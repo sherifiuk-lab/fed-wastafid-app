@@ -84,16 +84,27 @@ export async function accessToken(
   return json.access_token;
 }
 
-/** One FCM v1 message. Data values must be strings; `route` opens the right screen on tap. */
-export function buildMessage(token: string, n: PendingNotification) {
+/**
+ * One FCM v1 message. Data values must be strings; `route` opens the right screen on tap.
+ * `unread` (the member's unread notifications) becomes the number on the app icon.
+ */
+export function buildMessage(token: string, n: PendingNotification, unread = 0) {
+  const count = Math.max(0, Math.floor(unread));
   const route = typeof n.data?.route === 'string' ? n.data.route : '/notifications';
   return {
     message: {
       token,
       notification: { title: n.title, body: n.body },
       data: { id: n.id, kind: n.kind, route },
-      android: { priority: 'high', notification: { channel_id: 'fw-default', sound: 'default' } },
-      apns: { payload: { aps: { sound: 'default' } } },
+      android: {
+        priority: 'high',
+        notification: {
+          channel_id: 'fw-default',
+          sound: 'default',
+          ...(count ? { notification_count: count } : {}),
+        },
+      },
+      apns: { payload: { aps: { sound: 'default', ...(count ? { badge: count } : {}) } } },
     },
   };
 }

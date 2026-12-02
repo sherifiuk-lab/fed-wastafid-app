@@ -70,6 +70,16 @@ describe('FCM helpers', () => {
     ).toBe('/notifications');
   });
 
+  it('puts the unread count on the app icon', () => {
+    const n = { id: 'n', kind: 'ad_new', title: 'إعلان جديد', body: 'عرض', data: null };
+    const m = buildMessage('t', n, 7).message;
+    expect(m.android.notification).toMatchObject({ notification_count: 7 });
+    expect(m.apns.payload.aps).toMatchObject({ badge: 7 });
+    expect(buildMessage('t', n).message.android.notification).not.toHaveProperty(
+      'notification_count',
+    );
+  });
+
   it('recognises tokens that will never work again', () => {
     expect(isDeadToken(404, '')).toBe(true);
     expect(

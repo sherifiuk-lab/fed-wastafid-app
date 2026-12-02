@@ -53,8 +53,9 @@ and sign-up points, draw join, countdown start, win/result, refunds). The app sh
 
 Push (Android/iOS app, FCM HTTP v1) is sent for the countdown start, wins, results, refunds,
 «system» messages, points (at most once every 30 minutes per member) and new ads (every
-registered member, at most once every 10 minutes, spread over 2 minutes so phones don't all
-open the app in the same second); joining a draw stays in the app. `pg_cron`
+registered member, at most once every 10 minutes, in waves: the 100 most recently active at once,
+then +15 s per 1000 members up to 5000, the rest over 10 minutes); joining a draw stays in the app.
+Each push carries the member's unread count for the number on the app icon. `pg_cron`
 runs `dispatch_push()` every minute, which calls the `push-dispatch` Edge Function. It stays a
 no-op until a project owner configures it once (values never go in the repo):
 
