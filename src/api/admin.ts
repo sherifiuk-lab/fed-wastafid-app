@@ -606,6 +606,22 @@ export async function reviewCoupon(id: string, approve: boolean, note = ''): Pro
   );
 }
 
+/** Edit a coupon. The codes already sold stay sold: remaining = new quantity - sold. */
+export async function updateCouponAdmin(coupon: CouponRow, input: AdminCouponInput): Promise<void> {
+  const sold = coupon.quantity - coupon.remaining;
+  await call(
+    getSupabase()
+      .from('coupons')
+      .update({ ...input, remaining: Math.max(0, input.quantity - sold) })
+      .eq('id', coupon.id),
+  );
+}
+
+/** Delete a coupon nobody bought yet (bought codes would go with it). */
+export async function deleteCouponAdmin(id: string): Promise<void> {
+  await call(getSupabase().from('coupons').delete().eq('id', id));
+}
+
 /** Stop selling a coupon now (codes already bought stay valid). */
 export async function stopCoupon(id: string): Promise<void> {
   await call(getSupabase().from('coupons').update({ remaining: 0 }).eq('id', id));

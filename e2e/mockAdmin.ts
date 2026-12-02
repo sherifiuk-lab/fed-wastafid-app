@@ -141,6 +141,19 @@ export function adminState(): AdminMock {
         review_note: '',
         created_at: iso(2),
       },
+      {
+        id: 'cp-8',
+        owner_phone: null,
+        title: 'كارت شحن ٥٠',
+        description: '',
+        points_cost: 10,
+        quantity: 50,
+        remaining: 40,
+        expires_at: iso(-60 * 24 * 7),
+        status: 'published',
+        review_note: '',
+        created_at: iso(3),
+      },
     ],
     rewardRequests: [
       {

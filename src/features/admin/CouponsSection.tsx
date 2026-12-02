@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createCouponAdmin,
+  deleteCouponAdmin,
   getOwners,
   listCouponsAdmin,
   reviewCoupon,
   stopCoupon,
+  updateCouponAdmin,
   type CouponRow,
 } from '@/api/admin';
 import { Button } from '@/components/ui/Button';
@@ -21,26 +23,40 @@ import { useAdminMutation } from './useAdminMutation';
 
 const toInt = (v: string) => Number.parseInt(digitsOnly(v), 10) || 0;
 
-function NewCoupon({ onDone }: { onDone: () => void }) {
+/** New coupon, or edit one (`editing`). */
+function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: () => void }) {
   const { t } = useTranslation();
-  const [d, setD] = useState({
-    title: '',
-    description: '',
-    points: '10',
-    quantity: '50',
-    expires: toLocalInput(weeksFromNow(4)),
-  });
+  const [d, setD] = useState(() =>
+    editing
+      ? {
+          title: editing.title,
+          description: editing.description,
+          points: String(editing.points_cost),
+          quantity: String(editing.quantity),
+          expires: toLocalInput(editing.expires_at),
+        }
+      : {
+          title: '',
+          description: '',
+          points: '10',
+          quantity: '50',
+          expires: toLocalInput(weeksFromNow(4)),
+        },
+  );
+  const sold = editing ? editing.quantity - editing.remaining : 0;
   const [error, setError] = useState<string | undefined>();
   const save = useAdminMutation(
-    () =>
-      createCouponAdmin({
+    () => {
+      const input = {
         title: d.title.trim(),
         description: d.description.trim(),
         points_cost: toInt(d.points),
         quantity: toInt(d.quantity),
         expires_at: fromLocalInput(d.expires),
-      }),
-    t('admin.coupons.saved'),
+      };
+      return editing ? updateCouponAdmin(editing, input) : createCouponAdmin(input);
+    },
+    editing ? t('admin.coupons.updated') : t('admin.coupons.saved'),
   );
   return (
     <form
@@ -54,6 +70,10 @@ function NewCoupon({ onDone }: { onDone: () => void }) {
         }
         if (toInt(d.points) < 1 || toInt(d.quantity) < 1) {
           setError(t('admin.coupons.badNumbers'));
+          return;
+        }
+        if (toInt(d.quantity) < sold) {
+          setError(t('admin.coupons.tooFew', { sold: formatCount(sold) }));
           return;
         }
         save.mutate(undefined, { onSuccess: onDone });
@@ -95,7 +115,11 @@ function NewCoupon({ onDone }: { onDone: () => void }) {
         onChange={(e) => setD({ ...d, expires: e.target.value })}
       />
       <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
-        {save.isPending ? t('common.saving') : t('admin.coupons.save')}
+        {save.isPending
+          ? t('common.saving')
+          : editing
+            ? t('admin.coupons.update')
+            : t('admin.coupons.save')}
       </Button>
     </form>
   );
@@ -113,6 +137,12 @@ export function CouponsSection() {
     enabled: ownerPhones.length > 0,
   });
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<CouponRow | null>(null);
+  const [deleting, setDeleting] = useState<CouponRow | null>(null);
+  const remove = useAdminMutation(
+    (id: string) => deleteCouponAdmin(id),
+    t('admin.coupons.deleted'),
+  );
   const [rejecting, setRejecting] = useState<CouponRow | null>(null);
   const [reason, setReason] = useState('');
   const review = useAdminMutation(
@@ -201,8 +231,15 @@ export function CouponsSection() {
                       {t('admin.review.reject')}
                     </Button>
                   ) : null}
+                  <Button onClick={() => setEditing(c)}>{t('admin.coupons.edit')}</Button>
                   {c.status === 'published' && c.remaining > 0 ? (
                     <Button onClick={() => stop.mutate(c.id)}>{t('admin.coupons.stop')}</Button>
+                  ) : null}
+                  {/* Once someone bought it, deleting would take their codes: stop it instead. */}
+                  {c.remaining === c.quantity ? (
+                    <Button variant="danger" onClick={() => setDeleting(c)}>
+                      {t('admin.coupons.delete')}
+                    </Button>
                   ) : null}
                 </div>
               </li>
@@ -214,8 +251,29 @@ export function CouponsSection() {
       ) : null}
 
       <Sheet open={creating} onOpenChange={setCreating} title={t('admin.coupons.new')}>
-        {creating ? <NewCoupon onDone={() => setCreating(false)} /> : null}
+        {creating ? <CouponForm editing={null} onDone={() => setCreating(false)} /> : null}
       </Sheet>
+      <Sheet
+        open={editing !== null}
+        onOpenChange={(o) => !o && setEditing(null)}
+        title={t('admin.coupons.editTitle')}
+      >
+        {editing ? (
+          <CouponForm key={editing.id} editing={editing} onDone={() => setEditing(null)} />
+        ) : null}
+      </Sheet>
+      <ConfirmSheet
+        open={deleting !== null}
+        danger
+        title={t('admin.coupons.deleteTitle', { title: deleting?.title ?? '' })}
+        body={t('admin.coupons.deleteBody')}
+        confirmLabel={t('admin.coupons.delete')}
+        busy={remove.isPending}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) });
+        }}
+      />
       <ConfirmSheet
         open={rejecting !== null}
         danger

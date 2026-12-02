@@ -311,3 +311,30 @@ test('coupons and fraud signals: approve an advertiser coupon, open a suspicious
   await page.getByRole('link', { name: 'افتح' }).click();
   await expect(page.getByLabel('دوّر بالاسم أو الرقم')).toHaveValue('01010000003');
 });
+
+test('coupons: the admin edits any coupon and deletes the ones nobody bought', async ({ page }) => {
+  const state = await openAdmin(page, '/#/admin/coupons');
+  // 10 of 50 were sold: it can be edited and stopped, not deleted.
+  const sold = page.getByRole('listitem').filter({ hasText: 'كارت شحن ٥٠' });
+  await expect(sold.getByRole('button', { name: 'حذف' })).toHaveCount(0);
+  await sold.getByRole('button', { name: 'تعديل' }).click();
+  const form = page.getByRole('dialog', { name: 'تعديل الكوبون' });
+  await form.getByLabel('العدد').fill('5');
+  await form.getByRole('button', { name: 'احفظ التعديل' }).click();
+  await expect(form.getByText(/العدد مايقلّش عن اللي اتباع/)).toBeVisible();
+  await form.getByLabel('العدد').fill('60');
+  await form.getByRole('button', { name: 'احفظ التعديل' }).click();
+  await expect(page.getByText('اتعدّل الكوبون ✓')).toBeVisible();
+  expect(calls(state, 'PATCH', '/rest/v1/coupons').at(-1)?.body).toMatchObject({
+    title: 'كارت شحن ٥٠',
+    quantity: 60,
+    remaining: 50,
+  });
+
+  // Nobody bought this one yet: it can be deleted.
+  const fresh = page.getByRole('listitem').filter({ hasText: 'خصم 10% من سعيد' });
+  await fresh.getByRole('button', { name: 'حذف' }).click();
+  await page.getByRole('dialog', { name: /حذف/ }).getByRole('button', { name: 'حذف' }).click();
+  await expect(page.getByText('اتحذف الكوبون ✓')).toBeVisible();
+  expect(calls(state, 'DELETE', '/rest/v1/coupons')).toHaveLength(1);
+});
