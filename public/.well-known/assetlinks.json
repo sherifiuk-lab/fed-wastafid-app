@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "com.fedwastafid.app",
       "sha256_cert_fingerprints": [
-        "88:FE:F6:F4:1F:F3:6F:C1:4D:5D:E7:FC:29:03:E6:31:91:25:2D:EE:94:36:AB:50:F1:6C:68:22:D4:04:35:18"
+        "88:FE:F6:F4:1F:F3:6F:C1:4D:5D:E7:FC:29:03:E6:31:91:25:2D:EE:94:36:AB:50:F1:6C:68:22:D4:04:35:18",
+        "1C:4F:F8:C8:BC:17:70:ED:34:1B:BC:D9:80:FE:14:56:E7:E5:A7:0F:E6:0F:AF:2E:DC:E0:55:67:D1:BF:9A:D4"
       ]
     }
   }
