@@ -17,7 +17,9 @@ select tables_are('public', array[
   -- engagement round
   'daily_checkins', 'follows', 'coupons', 'coupon_redemptions',
   -- lighter traffic
-  'online_devices'
+  'online_devices',
+  -- categories and advertiser requests
+  'ad_categories', 'advertiser_requests'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -28,12 +30,12 @@ select is(
 select columns_are('public', 'members', array[
   'id', 'name', 'phone', 'invited_by', 'points', 'is_new', 'created_at', 'avatar', 'pin_hash',
   'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason',
-  'can_advertise', 'can_create_rewards'
+  'can_advertise', 'can_create_rewards', 'advertiser_category_id', 'can_create_coupons'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
   'id', 'url', 'link', 'media_type', 'title', 'description', 'status', 'expires_at', 'sort_order', 'created_at',
-  'owner_phone', 'review_note'
+  'owner_phone', 'review_note', 'category_id', 'governorate'
 ], 'ads columns');
 select columns_are('public', 'rewards', array[
   'id', 'title', 'description', 'points', 'sort_order', 'created_at',
@@ -98,7 +100,12 @@ select functions_are('public', array[
   -- icon badge
   'push_unread_counts',
   -- admin tools
-  '_wave_delay', '_wave_members', 'admin_adjust_points', 'admin_broadcast'
+  '_wave_delay', '_wave_members', 'admin_adjust_points', 'admin_broadcast',
+  -- categories, advertiser requests, coupon delivery
+  '_category_color', '_category_for', '_ads_activate_category', 'advertiser_save_ad_v2', 'my_ads_v2',
+  'ads_feed_v3', 'request_advertiser', 'my_advertiser_request', 'admin_review_advertiser_request',
+  '_require_coupon_maker', 'admin_set_member_roles_v2', '_deliver_redemption', 'admin_deliver_coupon',
+  'deliver_coupon', 'my_coupon_buyers'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -124,16 +131,16 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
-    '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed', 'ads_feed_v2', 'advertiser_avatars',
-    'advertiser_delete_ad', 'advertiser_profile', 'advertiser_save_ad', 'advertiser_submit_coupon', 'change_pin',
+    '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed', 'ads_feed_v2', 'ads_feed_v3', 'advertiser_avatars',
+    'advertiser_delete_ad', 'advertiser_profile', 'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon', 'change_pin',
     'check_phones', 'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
-    'coupons_feed', 'daily_checkin', 'delete_my_account', 'draw_join', 'draws_overview', 'follow_advertiser',
+    'coupons_feed', 'daily_checkin', 'delete_my_account', 'deliver_coupon', 'draw_join', 'draws_overview', 'follow_advertiser',
     'get_my_points', 'is_admin', 'leaderboard', 'login_account', 'logout_session',
-    'mark_notifications_read', 'member_submit_reward', 'my_ads', 'my_claims', 'my_contacts_sent',
-    'my_coupon_offers', 'my_coupons', 'my_draws', 'my_notifications', 'my_prize',
+    'mark_notifications_read', 'member_submit_reward', 'my_ads', 'my_ads_v2',
+    'my_advertiser_request', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupons', 'my_draws', 'my_notifications', 'my_prize',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
     'ping_online', 'prize_contact', 'record_ad_view', 'record_visit', 'redeem_coupon', 'register_account',
-    'register_push_token', 'request_ad_upload', 'set_my_avatar', 'track_open', 'unregister_push_token',
+    'register_push_token', 'request_ad_upload', 'request_advertiser', 'set_my_avatar', 'track_open', 'unregister_push_token',
     'update_my_profile'
   ],
   'anon can execute exactly the public + member RPCs');

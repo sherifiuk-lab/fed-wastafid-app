@@ -1,7 +1,7 @@
 import type { MyAd } from '@/api/advertisers';
 import { create } from 'zustand';
 
-type SheetName = 'ad' | 'myAds' | 'reward' | 'myRewards' | 'coupon' | 'myOffers';
+type SheetName = 'ad' | 'myAds' | 'reward' | 'myRewards' | 'coupon' | 'myOffers' | 'request';
 
 /** Which advertiser/reward-creator sheet is open (opened from the home page and «⋮»). */
 export const useAdvertiserSheets = create<{

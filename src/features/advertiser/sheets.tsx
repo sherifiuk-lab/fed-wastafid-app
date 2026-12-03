@@ -13,6 +13,7 @@ import {
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -36,6 +37,9 @@ import { whatsAppChatUrl } from '@/lib/whatsapp';
 import { CouponForm, MyCouponOffers } from './couponSheets';
 import { useRoles } from './roles';
 import { useAdvertiserSheets } from './sheetsStore';
+import { categoryForSave, NO_CATEGORY } from './category';
+import { CategoryPicker, GovernoratePicker } from './pickers';
+import { AdvertiserRequestForm } from './requestSheet';
 
 const myAdsKey = (phone: string) => ['my-ads', phone] as const;
 const myRewardsKey = (phone: string) => ['my-rewards', phone] as const;
@@ -56,7 +60,14 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
+  const roles = useRoles();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [category, setCategory] = useState(
+    editing
+      ? { id: editing.category_id ?? null, newName: '' }
+      : { ...NO_CATEGORY, id: roles.categoryId },
+  );
+  const [governorate, setGovernorate] = useState(editing?.governorate ?? '');
   const [source, setSource] = useState<'file' | 'youtube'>(
     editing && isPlayableLink(editing.url) ? 'youtube' : 'file',
   );
@@ -119,6 +130,8 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         description: description.trim(),
         link: target,
         expiresAt,
+        category: categoryForSave(category),
+        governorate,
       });
       void queryClient.invalidateQueries({ queryKey: myAdsKey(phone) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.ads });
@@ -220,6 +233,8 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         value={link}
         onChange={(e) => setLink(e.target.value)}
       />
+      <CategoryPicker value={category} onChange={setCategory} />
+      <GovernoratePicker value={governorate} onChange={setGovernorate} />
       <TextField
         label={t('admin.ads.expires')}
         type="datetime-local"
@@ -238,7 +253,9 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
           ? t('admin.ads.uploading')
           : busy === 'save'
             ? t('common.saving')
-            : t('advertiser.submitAd')}
+            : editing
+              ? t('advertiser.saveEdit')
+              : t('advertiser.submitAd')}
       </Button>
     </form>
   );
@@ -260,12 +277,12 @@ function MyAds() {
     enabled: Boolean(phone),
     refetchInterval: 15_000,
   });
-  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<MyAd | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => deleteMyAd(phone, id),
     onSuccess: () => {
       toast(t('admin.ads.deleted'));
-      setConfirmId(null);
+      setDeleting(null);
       void queryClient.invalidateQueries({ queryKey: myAdsKey(phone) });
       void queryClient.invalidateQueries({ queryKey: queryKeys.ads });
     },
@@ -309,24 +326,26 @@ function MyAds() {
               </p>
               <div className="flex gap-2">
                 <Button onClick={() => open('ad', ad)}>{t('advertiser.edit')}</Button>
-                {confirmId === ad.id ? (
-                  <Button
-                    variant="danger"
-                    disabled={remove.isPending}
-                    onClick={() => remove.mutate(ad.id)}
-                  >
-                    {t('advertiser.confirmDelete')}
-                  </Button>
-                ) : (
-                  <Button variant="danger" onClick={() => setConfirmId(ad.id)}>
-                    {t('admin.ads.delete')}
-                  </Button>
-                )}
+                <Button variant="danger" onClick={() => setDeleting(ad)}>
+                  {t('admin.ads.delete')}
+                </Button>
               </div>
             </li>
           ))}
         </ul>
       )}
+      <ConfirmSheet
+        open={deleting !== null}
+        danger
+        title={t('advertiser.deleteTitle', { title: deleting?.title ?? '' })}
+        body={t('admin.ads.deleteBody')}
+        confirmLabel={t('admin.ads.delete')}
+        busy={remove.isPending}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting) remove.mutate(deleting.id);
+        }}
+      />
     </div>
   );
 }
@@ -669,7 +688,15 @@ export function AdvertiserSheets() {
         <MyRewards />
       </Sheet>
       <Sheet
-        open={sheet === 'coupon' && roles.advertiser}
+        open={sheet === 'request' && !roles.advertiser}
+        onOpenChange={onOpenChange}
+        title={t('advertiser.request.title')}
+        description={t('advertiser.request.description')}
+      >
+        <AdvertiserRequestForm />
+      </Sheet>
+      <Sheet
+        open={sheet === 'coupon' && roles.coupons}
         onOpenChange={onOpenChange}
         title={t('advertiser.coupon.new')}
         description={roles.needsApproval ? t('advertiser.reviewNote') : undefined}

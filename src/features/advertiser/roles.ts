@@ -8,6 +8,8 @@ const NONE: MemberRoles = {
   rewards: false,
   needsApproval: true,
   minRewardPoints: 5,
+  coupons: false,
+  categoryId: null,
 };
 
 /** What the admin allowed this member to do (publish ads, create rewards); refreshed live. */

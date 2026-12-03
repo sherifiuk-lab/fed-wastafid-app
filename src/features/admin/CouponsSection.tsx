@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  adminDeliverCoupon,
   createCouponAdmin,
   deleteCouponAdmin,
   getOwners,
@@ -18,7 +19,8 @@ import { Sheet } from '@/components/ui/Sheet';
 import { formatDateTime } from '@/features/rewards/format';
 import { formatCount } from '@/lib/format';
 import { digitsOnly } from '@/lib/phone';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
+import { CouponBuyers } from '@/features/advertiser/CouponBuyers';
 import { fromLocalInput, toLocalInput, weeksFromNow } from './lib';
 import { useAdminMutation } from './useAdminMutation';
 
@@ -126,48 +128,25 @@ function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: ()
   );
 }
 
-/** Who bought a coupon: name, number, code, used at the shop or not. */
+/** Who bought a coupon (full numbers for the admin), with «تم التسليم». */
 function Buyers({ coupon }: { coupon: CouponRow }) {
-  const { t } = useTranslation();
-  const q = useQuery({
-    queryKey: ['admin', 'coupon-buyers', coupon.id],
-    queryFn: () => listCouponBuyers(coupon.id),
-  });
-  const phones = (q.data ?? []).map((b) => b.phone);
-  const owners = useQuery({
-    queryKey: ['admin', 'owners', phones],
-    queryFn: () => getOwners(phones),
-    enabled: phones.length > 0,
-  });
-  if (!q.isFetched) return null;
-  if (!q.data?.length) {
-    return <p className="py-6 text-center text-sm text-sub">{t('admin.coupons.buyersEmpty')}</p>;
-  }
   return (
-    <ul className="divide-y divide-line pb-2">
-      {q.data.map((b) => (
-        <li key={b.id} className="flex items-center gap-3 py-2.5">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold">{owners.data?.[b.phone]?.name ?? ''}</p>
-            <p className="text-xs text-sub tabular-nums">
-              <bdi dir="ltr">{b.phone}</bdi> • {formatDateTime(b.created_at)}
-            </p>
-          </div>
-          <code dir="ltr" className="rounded-chip bg-chip px-2 py-1 text-sm font-bold">
-            {b.code}
-          </code>
-          <span
-            className={
-              b.used_at
-                ? 'rounded-chip bg-gold-soft px-1.5 text-xs font-semibold text-gold-ink'
-                : 'text-xs text-sub'
-            }
-          >
-            {b.used_at ? t('admin.coupons.used') : t('admin.coupons.notUsed')}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <CouponBuyers
+      queryKey={['admin', 'coupon-buyers', coupon.id]}
+      load={async () => {
+        const rows = await listCouponBuyers(coupon.id);
+        const owners = await getOwners(rows.map((b) => b.phone));
+        return rows.map((b) => ({
+          id: b.id,
+          name: owners[b.phone]?.name ?? '',
+          phone: b.phone,
+          code: b.code,
+          created_at: b.created_at,
+          used_at: b.used_at,
+        }));
+      }}
+      deliver={adminDeliverCoupon}
+    />
   );
 }
 
@@ -186,6 +165,7 @@ export function CouponsSection() {
   const [editing, setEditing] = useState<CouponRow | null>(null);
   const [deleting, setDeleting] = useState<CouponRow | null>(null);
   const [buyersOf, setBuyersOf] = useState<CouponRow | null>(null);
+  const [stopping, setStopping] = useState<CouponRow | null>(null);
   const remove = useAdminMutation(
     (id: string) => deleteCouponAdmin(id),
     t('admin.coupons.deleted'),
@@ -285,7 +265,7 @@ export function CouponsSection() {
                     </Button>
                   ) : null}
                   {c.status === 'published' && c.remaining > 0 ? (
-                    <Button onClick={() => stop.mutate(c.id)}>{t('admin.coupons.stop')}</Button>
+                    <Button onClick={() => setStopping(c)}>{t('admin.coupons.stop')}</Button>
                   ) : null}
                   {/* Once someone bought it, deleting would take their codes: stop it instead. */}
                   {c.remaining === c.quantity ? (
@@ -321,6 +301,18 @@ export function CouponsSection() {
       >
         {buyersOf ? <Buyers coupon={buyersOf} /> : null}
       </Sheet>
+      <ConfirmSheet
+        open={stopping !== null}
+        danger
+        title={t('admin.coupons.stopTitle', { title: stopping?.title ?? '' })}
+        body={t('admin.coupons.stopBody')}
+        confirmLabel={t('admin.coupons.stop')}
+        busy={stop.isPending}
+        onClose={() => setStopping(null)}
+        onConfirm={() => {
+          if (stopping) stop.mutate(stopping.id, { onSuccess: () => setStopping(null) });
+        }}
+      />
       <ConfirmSheet
         open={deleting !== null}
         danger

@@ -23,7 +23,7 @@ import { useServerNow } from '@/features/rewards/queries';
 import { digitsOnly } from '@/lib/phone';
 import { prizeCodes } from '@/lib/prizeCodes';
 import { formatClock } from '@/lib/wheel';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { useAdminMutation } from './useAdminMutation';
 
 interface RewardDraft {

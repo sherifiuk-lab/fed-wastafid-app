@@ -239,7 +239,14 @@ export async function listAdsAdmin(): Promise<AdRow[]> {
 
 export type AdInput = Pick<
   AdRow,
-  'url' | 'link' | 'media_type' | 'title' | 'description' | 'expires_at'
+  | 'url'
+  | 'link'
+  | 'media_type'
+  | 'title'
+  | 'description'
+  | 'expires_at'
+  | 'category_id'
+  | 'governorate'
 >;
 
 export async function createAd(input: AdInput, sortOrder: number): Promise<void> {
@@ -493,6 +500,7 @@ export interface MemberRolesRow {
   phone: string;
   can_advertise: boolean;
   can_create_rewards: boolean;
+  can_create_coupons: boolean;
 }
 
 /** Roles of the given members (admin reads members directly under RLS). */
@@ -502,7 +510,7 @@ export async function getMemberRoles(phones: readonly string[]): Promise<MemberR
     (await call(
       getSupabase()
         .from('members')
-        .select('phone, can_advertise, can_create_rewards')
+        .select('phone, can_advertise, can_create_rewards, can_create_coupons')
         .in('phone', [...phones]),
     )) ?? []
   );
@@ -511,14 +519,15 @@ export async function getMemberRoles(phones: readonly string[]): Promise<MemberR
 /** Grant or withdraw a role; null leaves it as it is. */
 export async function setMemberRoles(
   phone: string,
-  roles: { advertise?: boolean; rewards?: boolean },
+  roles: { advertise?: boolean; rewards?: boolean; coupons?: boolean },
 ): Promise<void> {
   await call(
-    getSupabase().rpc('admin_set_member_roles', {
+    getSupabase().rpc('admin_set_member_roles_v2', {
       p_phone: phone,
       // null keeps the current value (see the SQL function).
       p_advertise: (roles.advertise ?? null) as unknown as boolean,
       p_rewards: (roles.rewards ?? null) as unknown as boolean,
+      p_coupons: (roles.coupons ?? null) as unknown as boolean,
     }),
   );
 }
@@ -657,6 +666,11 @@ export async function listCouponBuyers(couponId: string): Promise<CouponBuyer[]>
   );
 }
 
+/** The admin hands over a bought coupon («تم التسليم»). */
+export async function adminDeliverCoupon(redemptionId: string): Promise<void> {
+  await call(getSupabase().rpc('admin_deliver_coupon', { p_redemption_id: redemptionId }));
+}
+
 /** Stop selling a coupon now (codes already bought stay valid). */
 export async function stopCoupon(id: string): Promise<void> {
   await call(getSupabase().from('coupons').update({ remaining: 0 }).eq('id', id));
@@ -673,4 +687,90 @@ export type FraudSignals = z.infer<typeof fraudSchema>;
 
 export async function getFraudSignals(): Promise<FraudSignals> {
   return fraudSchema.parse(await call(getSupabase().rpc('admin_fraud_signals')));
+}
+
+// ---------------------------------------------------------------------------
+// «أعلن معانا» requests and ad categories
+// ---------------------------------------------------------------------------
+
+export type AdvertiserRequestRow = Tables['advertiser_requests']['Row'];
+export type CategoryRow = Tables['ad_categories']['Row'];
+
+/** Requests to become an advertiser, newest first (the waiting ones are sorted up by the UI). */
+export async function listAdvertiserRequests(): Promise<AdvertiserRequestRow[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('advertiser_requests')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200),
+    )) ?? []
+  );
+}
+
+export async function reviewAdvertiserRequest(
+  id: string,
+  approve: boolean,
+  note = '',
+): Promise<void> {
+  await call(
+    getSupabase().rpc('admin_review_advertiser_request', {
+      p_id: id,
+      p_approve: approve,
+      p_note: note,
+    }),
+  );
+}
+
+/** Every category, live and suggested, in display order. */
+export async function listCategoriesAdmin(): Promise<CategoryRow[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('ad_categories')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
+    )) ?? []
+  );
+}
+
+export async function createCategory(
+  name: string,
+  color: string,
+  sortOrder: number,
+): Promise<string> {
+  const row = await call(
+    getSupabase()
+      .from('ad_categories')
+      .insert({ name: name.trim(), color, sort_order: sortOrder, status: 'active' })
+      .select('id')
+      .single(),
+  );
+  return row?.id ?? '';
+}
+
+/** The id of a category by name, made (live) when there is none; for the admin's ad form. */
+export async function categoryIdFor(name: string, color: string): Promise<string> {
+  const clean = name.trim().replace(/\s+/g, ' ');
+  const all = await listCategoriesAdmin();
+  const found = all.find((c) => c.name.trim().toLowerCase() === clean.toLowerCase());
+  if (found) {
+    if (found.status !== 'active') await updateCategory(found.id, { status: 'active' });
+    return found.id;
+  }
+  return createCategory(clean, color, Math.max(0, ...all.map((c) => c.sort_order)) + 1);
+}
+
+export async function updateCategory(
+  id: string,
+  patch: Partial<Pick<CategoryRow, 'name' | 'color' | 'status' | 'sort_order'>>,
+): Promise<void> {
+  await call(getSupabase().from('ad_categories').update(patch).eq('id', id));
+}
+
+/** Deleting a category leaves its ads without one (they stay in «الكل»). */
+export async function deleteCategory(id: string): Promise<void> {
+  await call(getSupabase().from('ad_categories').delete().eq('id', id));
 }

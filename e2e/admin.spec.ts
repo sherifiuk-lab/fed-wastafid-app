@@ -103,18 +103,22 @@ test('ads: add a YouTube link, reorder, stop now', async ({ page }, info) => {
   const urlField = form.getByLabel('رابط الفيديو أو الصورة');
   // A Facebook page (not a video or a post) can't be played inside the app.
   await urlField.fill('https://www.facebook.com/x');
-  await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
+  await form.getByRole('button', { name: 'نشر الإعلان' }).click();
   await expect(form.getByRole('alert')).toContainText('مايشتغلش جوه التطبيق');
   await urlField.fill('youtu.be/dQw4w9WgXcQ');
   await form.getByLabel('العنوان').fill('فيديو العرض');
+  await form.getByRole('button', { name: 'مطاعم' }).click();
+  await form.getByLabel('يظهر في').selectOption('الجيزة');
   await form.getByRole('button', { name: '2 أسبوع' }).click();
-  await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
+  await form.getByRole('button', { name: 'نشر الإعلان' }).click();
   await expect(page.getByText('اتحفظ الإعلان ✓')).toBeVisible();
   const created = calls(state, 'POST', '/rest/v1/ads').at(-1)?.body as Record<string, unknown>;
   expect(created).toMatchObject({
     url: 'https://youtu.be/dQw4w9WgXcQ',
     media_type: '',
     title: 'فيديو العرض',
+    category_id: 'cat-food',
+    governorate: 'الجيزة',
     // After the three fixture ads (the third is an advertiser's, waiting for review).
     sort_order: 4,
   });
@@ -124,6 +128,11 @@ test('ads: add a YouTube link, reorder, stop now', async ({ page }, info) => {
   // Moving renumbers the three ads in the list.
   await expect.poll(() => calls(state, 'PATCH', '/rest/v1/ads').length).toBe(3);
   await page.getByRole('button', { name: 'وقّف النشر دلوقتي' }).first().click();
+  // Stopping asks first, inside the app.
+  await page
+    .getByRole('dialog', { name: /توقّف/ })
+    .getByRole('button', { name: 'وقّف النشر دلوقتي' })
+    .click();
   await expect(page.getByText('اتوقف النشر ✓')).toBeVisible();
 });
 
@@ -138,7 +147,7 @@ test('ads: upload an image file to storage', async ({ page }) => {
   await form
     .getByLabel('اختار صورة أو فيديو')
     .setInputFiles({ name: 'offer.png', mimeType: 'image/png', buffer: png });
-  await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
+  await form.getByRole('button', { name: 'نشر الإعلان' }).click();
   await expect(page.getByText('اتحفظ الإعلان ✓')).toBeVisible();
   expect(
     state.calls.some(
@@ -251,10 +260,11 @@ test('advertisers: grant the role, approve a pending ad, review a member reward'
   await page.getByRole('button', { name: 'إجراءات منى علي' }).click();
   await page.getByRole('button', { name: 'اديله صلاحية معلن' }).click();
   await expect(page.getByText('بقى معلن ✓')).toBeVisible();
-  expect(calls(state, 'POST', '/rest/v1/rpc/admin_set_member_roles').at(-1)?.body).toEqual({
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_set_member_roles_v2').at(-1)?.body).toEqual({
     p_phone: '01010000000',
     p_advertise: true,
     p_rewards: null,
+    p_coupons: null,
   });
 
   // The advertiser's ad waits in the ads section, with who sent it.
@@ -365,12 +375,19 @@ test('admin tools: points by hand, a message to everyone, coupon buyers, one not
   await page.getByLabel('العنوان').fill('عرض النهارده');
   await page.getByLabel('الرسالة').fill('خصم على كل الكروت');
   await page.getByRole('button', { name: 'ابعت للكل' }).click();
+  // Sending to everyone can't be undone: the app asks first.
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast')).toHaveLength(0);
+  await page
+    .getByRole('dialog', { name: 'تبعت الإشعار لكل الأعضاء؟' })
+    .getByRole('button', { name: 'ابعت للكل' })
+    .click();
   await expect(page.getByText(/اتبعت لـ/)).toBeVisible();
   expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast')).toHaveLength(1);
   await page
     .getByRole('button', { name: /^امسح:/ })
     .first()
     .click();
+  await page.getByRole('dialog', { name: /تمسح/ }).getByRole('button', { name: 'امسح' }).click();
   await expect(page.getByText('اتمسح ✓')).toBeVisible();
   expect(calls(state, 'DELETE', '/rest/v1/admin_notifications')).toHaveLength(1);
 
@@ -380,8 +397,58 @@ test('admin tools: points by hand, a message to everyone, coupon buyers, one not
   await sold.getByRole('button', { name: /المشترين/ }).click();
   const buyers = page.getByRole('dialog', { name: /مين اشترى/ });
   await expect(buyers.getByText('FW-AB12')).toBeVisible();
-  await expect(buyers.getByText('اتستخدم')).toBeVisible();
+  await expect(buyers.getByText('اتسلّم ✓')).toBeVisible();
   await expect(buyers.getByText('FW-CD34')).toBeVisible();
+  // The code shown at the shop: «تم التسليم», after an in-app confirmation.
+  await buyers.getByRole('button', { name: 'تم التسليم' }).click();
+  await page
+    .getByRole('dialog', { name: /تأكيد تسليم الكود/ })
+    .getByRole('button', { name: 'تم التسليم' })
+    .click();
+  await expect(page.getByText('اتسجّل التسليم ✓')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_deliver_coupon').at(-1)?.body).toEqual({
+    p_redemption_id: 'rd-2',
+  });
+  await expect(buyers.getByText('اتسلّم ✓')).toHaveCount(2);
+
+  // Stopping a sale asks first.
+  await page.keyboard.press('Escape');
+  await sold.getByRole('button', { name: 'وقّف البيع' }).click();
+  await expect(page.getByRole('dialog', { name: /توقّف بيع/ })).toBeVisible();
+});
+
+test('advertiser requests: approve one; categories can be added and approved', async ({ page }) => {
+  const state = await openAdmin(page, '/#/admin/advertisers');
+  const request = page.getByRole('listitem').filter({ hasText: 'مطعم كريم' });
+  await expect(request.getByText('الفئة: مطاعم')).toBeVisible();
+  await request.getByRole('button', { name: 'وافق وخليه معلن' }).click();
+  await page
+    .getByRole('dialog', { name: /توافق على/ })
+    .getByRole('button', { name: 'وافق وخليه معلن' })
+    .click();
+  await expect(page.getByText('بقى معلن ✓')).toBeVisible();
+  expect(
+    calls(state, 'POST', '/rest/v1/rpc/admin_review_advertiser_request').at(-1)?.body,
+  ).toMatchObject({ p_id: 'ar-1', p_approve: true });
+
+  // A category suggested by an advertiser, approved by the admin.
+  const sweets = page.getByRole('listitem').filter({ hasText: 'حلويات' });
+  await expect(sweets.getByText('مقترحة من معلن')).toBeVisible();
+  await sweets.getByRole('button', { name: 'وافق وانشر' }).click();
+  await expect(page.getByText('اتنشرت الفئة ✓')).toBeVisible();
+  expect(calls(state, 'PATCH', '/rest/v1/ad_categories').at(-1)?.body).toEqual({
+    status: 'active',
+  });
+
+  await page.getByRole('button', { name: 'فئة جديدة' }).click();
+  const form = page.getByRole('dialog', { name: 'فئة جديدة' });
+  await form.getByLabel('اسم الفئة').fill('عقارات');
+  await form.getByRole('button', { name: 'احفظ الفئة' }).click();
+  await expect(page.getByText('اتحفظت الفئة ✓')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/ad_categories').at(-1)?.body).toMatchObject({
+    name: 'عقارات',
+    status: 'active',
+  });
 });
 
 test('an ad keeps its place and views when its picture or video is replaced', async ({ page }) => {
@@ -391,7 +458,7 @@ test('an ad keeps its place and views when its picture or video is replaced', as
   await form.getByRole('button', { name: 'غيّر الصورة أو الفيديو (اختياري)' }).click();
   await form.getByRole('button', { name: 'رابط' }).click();
   await form.getByLabel('رابط الفيديو أو الصورة').fill('https://youtu.be/dQw4w9WgXcQ');
-  await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
+  await form.getByRole('button', { name: 'احفظ التعديل' }).click();
   await expect(page.getByText('اتحفظ الإعلان ✓')).toBeVisible();
   expect(calls(state, 'PATCH', '/rest/v1/ads').at(-1)?.body).toMatchObject({
     url: 'https://youtu.be/dQw4w9WgXcQ',
