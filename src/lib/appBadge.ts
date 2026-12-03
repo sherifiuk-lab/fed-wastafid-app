@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
+import { Badge } from '@capawesome/capacitor-badge';
 
 /**
  * The number on the app icon. The installed web app sets it itself (Badging API, where the
@@ -15,7 +16,15 @@ export function showAppBadge(unread: number): void {
   } catch {
     // not supported: nothing to show
   }
-  if (unread === 0 && Capacitor.isNativePlatform()) {
+  if (!Capacitor.isNativePlatform()) return;
+  // The number on the Android launcher icon (Samsung, Xiaomi, Huawei, Oppo… through
+  // ShortcutBadger); pushes also carry it while the app is closed.
+  void Badge.isSupported()
+    .then(({ isSupported }) =>
+      isSupported ? (unread > 0 ? Badge.set({ count: unread }) : Badge.clear()) : undefined,
+    )
+    .catch(() => undefined);
+  if (unread === 0) {
     void PushNotifications.removeAllDeliveredNotifications().catch(() => undefined);
   }
 }

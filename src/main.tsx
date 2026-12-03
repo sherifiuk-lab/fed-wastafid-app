@@ -9,6 +9,7 @@ import { unmuteAdsOnFirstInteraction } from './features/home/adSound';
 import { Intro } from './features/intro/Intro';
 import { listenForAppLinks } from './lib/native/appLinks';
 import { setupNativeChrome } from './lib/native/chrome';
+import { startLiveUpdates } from './lib/liveUpdate';
 import { registerServiceWorker } from './pwa';
 
 const root = document.getElementById('root');
@@ -18,6 +19,8 @@ listenForInstall();
 unmuteAdsOnFirstInteraction();
 listenForAppLinks();
 registerServiceWorker();
+// Android/iOS app: newer screens from the site without a new APK.
+startLiveUpdates();
 void setupNativeChrome();
 
 createRoot(root).render(
