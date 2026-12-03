@@ -13,6 +13,10 @@
 /.well-known/assetlinks.json
   Content-Type: application/json
   Access-Control-Allow-Origin: *
+/live/manifest.json
+  Cache-Control: no-cache
+# Everything: the Android/iOS app (another origin) downloads the site's files for live updates.
 /*
   X-Content-Type-Options: nosniff
+  Access-Control-Allow-Origin: *
   Referrer-Policy: strict-origin-when-cross-origin

@@ -19,6 +19,9 @@ interface ImportMetaEnv {
   readonly VITE_ANDROID_CHANNEL?: 'site' | 'play';
 }
 
+/** This build's version (git commit): the app's live updates compare it (vite.config.ts). */
+declare const __BUNDLE_VERSION__: string;
+
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }

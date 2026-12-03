@@ -29,6 +29,11 @@ const config: CapacitorConfig = {
     PushNotifications: {
       presentationOptions: ['badge', 'sound', 'alert'],
     },
+    Badge: {
+      // Keep the number across restarts; the app clears it once everything is read.
+      persist: true,
+      autoClear: false,
+    },
   },
 };
 

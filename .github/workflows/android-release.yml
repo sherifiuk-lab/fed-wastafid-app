@@ -71,10 +71,17 @@ jobs:
           if [ -n "$GOOGLE_SERVICES" ]; then
             echo "$GOOGLE_SERVICES" | base64 -d > android/app/google-services.json
             echo "VITE_NATIVE_PUSH=true" >> "$GITHUB_ENV"
+            echo "PUSH_TAG=+push" >> "$GITHUB_ENV"
             echo "Push notifications: on" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Push notifications: off (no GOOGLE_SERVICES_JSON_BASE64 secret)" >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # The app reads its kind from the version name (src/lib/appFlavor.ts):
+      # 1.0.<run>-<site|play>[+push].n<native level>. Live updates only apply bundles made for
+      # the same native level (native-level.json: raise it when native plugins change).
+      - name: Native level
+        run: echo "NATIVE_LEVEL=$(node -p "require('./native-level.json').level")" >> "$GITHUB_ENV"
 
       - name: Release key
         env:
@@ -92,7 +99,8 @@ jobs:
         run: |
           npm run build
           npx cap sync android
-          (cd android && ./gradlew assembleRelease --no-daemon --stacktrace)
+          (cd android && ANDROID_VERSION_NAME="$ANDROID_VERSION_NAME-site${PUSH_TAG:-}.n$NATIVE_LEVEL" \
+            ./gradlew assembleRelease --no-daemon --stacktrace)
           cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/fed-wastafid.apk"
 
       - name: AAB for Google Play
@@ -104,7 +112,8 @@ jobs:
         run: |
           npm run build
           npx cap sync android
-          (cd android && ./gradlew bundleRelease --no-daemon --stacktrace)
+          (cd android && ANDROID_VERSION_NAME="$ANDROID_VERSION_NAME-play${PUSH_TAG:-}.n$NATIVE_LEVEL" \
+            ./gradlew bundleRelease --no-daemon --stacktrace)
           cp android/app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/fed-wastafid.aab"
 
       - name: Key fingerprint (for assetlinks.json and Play Console)

@@ -5,13 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { getLatestAndroidApp, type LatestAndroidApp } from '@/api/appRelease';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
+import { getAppFlavor } from '@/lib/appFlavor';
 import { openExternal } from '@/lib/whatsapp';
 
 const SEEN_KEY = 'fw-update-later';
 
 /** Only the Android app downloaded from the site: Google Play updates its own copy. */
-const checksForUpdates = () =>
-  Capacitor.getPlatform() === 'android' && import.meta.env.VITE_ANDROID_CHANNEL === 'site';
+const checksForUpdates = async () =>
+  Capacitor.getPlatform() === 'android' &&
+  ((await getAppFlavor()).channel === 'site' || import.meta.env.VITE_ANDROID_CHANNEL === 'site');
 
 /** "A new version is out" in the Android app downloaded from rontab.com. */
 export function AppUpdateSheet() {
@@ -19,9 +21,9 @@ export function AppUpdateSheet() {
   const [update, setUpdate] = useState<LatestAndroidApp | null>(null);
 
   useEffect(() => {
-    if (!checksForUpdates()) return;
     const run = { cancelled: false };
     void (async () => {
+      if (!(await checksForUpdates())) return;
       const [info, latest] = await Promise.all([
         App.getInfo().catch(() => null),
         getLatestAndroidApp(),
