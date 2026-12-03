@@ -25,7 +25,20 @@ export interface MockAd {
   description: string;
   expires_at: string | null;
   advertiser?: { name: string; avatar: string; governorate: string } | null;
+  category_id?: string | null;
+  /** '' = all of Egypt. */
+  governorate?: string;
+  created_at?: string;
 }
+
+export const CATEGORIES = [
+  { id: 'cat-companies', name: 'شركات', color: '#2563eb' },
+  { id: 'cat-food', name: 'مطاعم', color: '#c2410c' },
+  { id: 'cat-traders', name: 'تجار', color: '#0f766e' },
+  { id: 'cat-drama', name: 'دراما', color: '#9333ea' },
+  { id: 'cat-marketing', name: 'تسويق', color: '#db2777' },
+  { id: 'cat-stars', name: 'مشاهير', color: '#b45309' },
+];
 
 export interface MockMyAd {
   id: string;
@@ -40,6 +53,9 @@ export interface MockMyAd {
   created_at: string;
   views: number;
   opens: number;
+  category_id?: string | null;
+  governorate?: string;
+  new_category?: string;
 }
 
 export interface MockDraw {
@@ -109,6 +125,17 @@ export interface MockState {
   coupons: Record<string, unknown>[];
   myCoupons: Record<string, unknown>[];
   following: boolean;
+  /** The member's latest «أعلن معانا» request. */
+  advertiserRequest: { id: string; status: string; review_note: string; created_at: string } | null;
+  /** Buyers of the advertiser's coupons. */
+  couponBuyers: {
+    id: string;
+    name: string;
+    phone_end: string;
+    code: string;
+    created_at: string;
+    used_at: string | null;
+  }[];
 }
 
 export function defaultState(): MockState {
@@ -272,6 +299,8 @@ export function defaultState(): MockState {
     ],
     myCoupons: [],
     following: false,
+    advertiserRequest: null,
+    couponBuyers: [],
     stats: {
       opens_total: 9,
       signups: 2,
@@ -351,6 +380,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       return json(route, { Key: url.pathname.replace('/storage/v1/object/', '') });
     }
     if (url.pathname === '/rest/v1/rewards') return json(route, state.rewards);
+    if (url.pathname === '/rest/v1/ad_categories') return json(route, CATEGORIES);
     if (url.pathname === '/rest/v1/settings') {
       return json(route, [
         { key: 'admin_phone', value: '447440454592' },
@@ -540,6 +570,25 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
               : null,
           })),
         );
+      case 'ads_feed_v3':
+        // With categories, governorate and creation time.
+        return json(route, {
+          ads: state.ads.map((a) => ({
+            ...a,
+            created_at: a.created_at ?? '2026-01-01T00:00:00Z',
+            category_id: a.category_id ?? null,
+            governorate: a.governorate ?? '',
+            advertiser: a.advertiser
+              ? {
+                  id: (a.advertiser as { id?: string }).id ?? `adv-${a.advertiser.name}`,
+                  name: a.advertiser.name,
+                  governorate: a.advertiser.governorate,
+                  has_avatar: a.advertiser.avatar !== '',
+                }
+              : null,
+          })),
+          categories: CATEGORIES,
+        });
       case 'advertiser_avatars': {
         const ids = (args.p_ids as string[] | undefined) ?? [];
         const found: Record<string, string> = {};
@@ -558,7 +607,12 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, null);
       case 'my_roles':
         return authed
-          ? json(route, { ...state.roles, min_reward_points: 5 })
+          ? json(route, {
+              ...state.roles,
+              min_reward_points: 5,
+              coupons: state.roles.advertiser,
+              category_id: null,
+            })
           : pgError(route, 'expired', '28000');
       case 'daily_checkin':
         return json(route, state.checkin);
@@ -642,7 +696,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         });
       case 'request_ad_upload':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
-      case 'advertiser_save_ad': {
+      case 'advertiser_save_ad':
+      case 'advertiser_save_ad_v2': {
         const id = (args.p_id as string | null) ?? crypto.randomUUID();
         const status = state.roles.needs_approval ? 'pending' : 'published';
         state.myAds = [
@@ -659,6 +714,13 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             created_at: new Date().toISOString(),
             views: 0,
             opens: 0,
+            ...(fn === 'advertiser_save_ad_v2'
+              ? {
+                  category_id: (args.p_category_id as string | null) ?? null,
+                  governorate: String(args.p_governorate),
+                  new_category: String(args.p_new_category),
+                }
+              : {}),
           },
           ...state.myAds.filter((a) => a.id !== id),
         ];
@@ -668,7 +730,25 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         state.myAds = state.myAds.filter((a) => a.id !== args.p_id);
         return json(route, null);
       case 'my_ads':
+      case 'my_ads_v2':
         return json(route, state.myAds);
+      case 'request_advertiser':
+        state.advertiserRequest = {
+          id: 'req-1',
+          status: 'pending',
+          review_note: '',
+          created_at: new Date().toISOString(),
+        };
+        return json(route, { id: 'req-1', status: 'pending' });
+      case 'my_advertiser_request':
+        return json(route, state.advertiserRequest);
+      case 'my_coupon_buyers':
+        return json(route, state.couponBuyers);
+      case 'deliver_coupon': {
+        const b = state.couponBuyers.find((x) => x.id === args.p_redemption_id);
+        if (b) b.used_at = new Date().toISOString();
+        return json(route, { id: args.p_redemption_id, used_at: b?.used_at });
+      }
       case 'member_submit_reward': {
         const status = state.roles.needs_approval ? 'pending' : 'approved';
         state.myRewards.unshift({

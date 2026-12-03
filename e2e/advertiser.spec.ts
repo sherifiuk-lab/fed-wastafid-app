@@ -76,7 +76,7 @@ test('an advertiser publishes an ad with a required end date, and it waits for r
   const state = await open(page, (s) => {
     s.roles.advertiser = true;
   });
-  await page.getByRole('button', { name: '+ انشر إعلان' }).click();
+  await page.getByRole('button', { name: '+ نشر' }).click();
   const sheet = page.getByRole('dialog', { name: 'انشر إعلان' });
   await expect(sheet.getByText('الإدارة هتراجعه الأول')).toBeVisible();
   // No «من غير انتهاء» for advertisers.
@@ -89,9 +89,13 @@ test('an advertiser publishes an ad with a required end date, and it waits for r
   await sheet.getByLabel('العنوان').fill('خصم الشتا');
   await sheet.getByLabel('الوصف').fill('على كل الشواحن');
   await sheet.getByLabel('رابط التوجيه (المتجر أو الصفحة)').fill('https://shop.example/');
+  // A new category, shown only in one governorate.
+  await sheet.getByRole('button', { name: '+ فئة تانية' }).click();
+  await sheet.getByLabel('اسم الفئة الجديدة').fill('شواحن');
+  await sheet.getByLabel('يظهر في').selectOption('أسوان');
   await snap(page, info, '13-advertiser-form', false);
   await expectAccessible(page);
-  await sheet.getByRole('button', { name: 'ابعت الإعلان' }).click();
+  await sheet.getByRole('button', { name: 'نشر الإعلان' }).click();
   await expect(page.getByText('اتبعت للإدارة ✓ هيوصلك إشعار لما يتنشر')).toBeVisible();
 
   expect(state.calls.find((c) => c.fn === 'request_ad_upload')?.args).toMatchObject({
@@ -99,8 +103,15 @@ test('an advertiser publishes an ad with a required end date, and it waits for r
     p_ext: expect.stringMatching(/^(jpg|png)$/) as unknown as string,
   });
   expect(state.uploads).toHaveLength(1);
-  const saved = state.calls.find((c) => c.fn === 'advertiser_save_ad')?.args;
-  expect(saved).toMatchObject({ p_title: 'خصم الشتا', p_media_type: 'image', p_id: null });
+  const saved = state.calls.find((c) => c.fn === 'advertiser_save_ad_v2')?.args;
+  expect(saved).toMatchObject({
+    p_title: 'خصم الشتا',
+    p_media_type: 'image',
+    p_id: null,
+    p_category_id: null,
+    p_new_category: 'شواحن',
+    p_governorate: 'أسوان',
+  });
   expect(String(saved?.p_url)).toContain('/storage/v1/object/public/ads/members/');
   expect(Date.parse(String(saved?.p_expires_at))).toBeGreaterThan(Date.now());
 
@@ -121,6 +132,7 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
   await expect(page.getByRole('menuitem')).toHaveText([
     '+ انشر إعلان',
     'إعلاناتي',
+    '+ انشر كوبون',
     'كوبوناتي (معلن)',
     '+ أنشئ جايزة',
     'جوايزي',
@@ -164,6 +176,135 @@ test('the ads feed comes without photos; each advertiser photo is asked for once
   await expect(ad.locator('img[src^="data:image/svg"]').first()).toBeVisible();
   const asked = state.calls.filter((c) => c.fn === 'advertiser_avatars');
   expect(asked).toHaveLength(1);
-  expect(state.calls.some((c) => c.fn === 'ads_feed_v2')).toBe(true);
+  expect(state.calls.some((c) => c.fn === 'ads_feed_v3')).toBe(true);
   expect(state.calls.some((c) => c.fn === 'ads_feed')).toBe(false);
+});
+
+test('«نشر» asks a member to become an advertiser: name, number, category', async ({
+  page,
+}, info) => {
+  const state = await open(page);
+  await page.getByRole('button', { name: '+ نشر' }).click();
+  const sheet = page.getByRole('dialog', { name: 'انشر إعلانك معانا' });
+  await expect(sheet.getByLabel('كمّل باسمي: منى علي')).toBeChecked();
+  await sheet.getByLabel('اسم تاني (اسم محلك أو شركتك)').check();
+  await sheet.getByLabel('الاسم', { exact: true }).fill('مطبخ منى');
+  await sheet.getByLabel('رقم تاني').check();
+  await sheet.getByLabel('رقم الموبايل').fill('0111 222 3333');
+  await sheet.getByRole('button', { name: 'قدّم الطلب' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('اختار فئة إعلاناتك أو اكتب فئة جديدة');
+  await sheet.getByRole('button', { name: 'مطاعم' }).click();
+  await snap(page, info, '25-advertiser-request', false);
+  await expectAccessible(page);
+  await sheet.getByRole('button', { name: 'قدّم الطلب' }).click();
+  await expect(sheet.getByText('طلبك وصل للإدارة ✓')).toBeVisible();
+  await expect(sheet.getByText(/خلال ساعة/)).toBeVisible();
+  expect(state.calls.find((c) => c.fn === 'request_advertiser')?.args).toEqual({
+    p_phone: '01012345678',
+    p_name: 'مطبخ منى',
+    p_contact_phone: '01112223333',
+    p_category_id: 'cat-food',
+    p_new_category: '',
+  });
+});
+
+test('ad tabs: one per category with its count, the fullest first; a tab puts its ads first', async ({
+  page,
+}, info) => {
+  await open(page, (s) => {
+    const base = s.ads[0];
+    s.ads = [
+      { ...base, id: 'a1', title: 'عرض شركة', category_id: 'cat-companies' },
+      { ...base, id: 'a2', title: 'وجبة اليوم', category_id: 'cat-food' },
+      { ...base, id: 'a3', title: 'بيتزا', category_id: 'cat-food' },
+      { ...base, id: 'a4', title: 'بلا فئة' },
+      // Only for Aswan: a member from Giza doesn't see it.
+      { ...base, id: 'a5', title: 'عرض أسوان', category_id: 'cat-food', governorate: 'أسوان' },
+      {
+        ...base,
+        id: 'a6',
+        title: 'لسه نازل',
+        category_id: 'cat-stars',
+        created_at: new Date().toISOString(),
+      },
+    ];
+  });
+  const tabs = page.getByRole('group', { name: 'فئات الإعلانات' });
+  await expect(tabs.getByRole('button')).toHaveText([
+    '+ نشر',
+    'جديد 1',
+    'مطاعم 2',
+    'شركات 1',
+    'مشاهير 1',
+  ]);
+  await expect(page.getByText(/^⁦5⁩ إعلان$/)).toBeVisible();
+  await snap(page, info, '26-ad-tabs');
+  await tabs.getByRole('button', { name: 'مطاعم 2' }).click();
+  await expect(tabs.getByRole('button', { name: 'مطاعم 2' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByRole('article', { name: 'إعلان 1 من 5' }).getByRole('heading')).toHaveText(
+    'وجبة اليوم',
+  );
+  await expect(page.getByRole('article', { name: 'إعلان 2 من 5' }).getByRole('heading')).toHaveText(
+    'بيتزا',
+  );
+  // The same tab again: back to the usual order.
+  await tabs.getByRole('button', { name: 'مطاعم 2' }).click();
+  await expect(page.getByRole('article', { name: 'إعلان 1 من 5' }).getByRole('heading')).toHaveText(
+    'عرض شركة',
+  );
+});
+
+test('an advertiser marks a bought coupon as handed over, after confirming', async ({ page }) => {
+  const state = await open(page, (s) => {
+    s.roles.advertiser = true;
+    s.couponBuyers = [
+      {
+        id: 'rd-9',
+        name: 'أحمد',
+        phone_end: '5688',
+        code: 'FW-7SMT-DZQF',
+        created_at: new Date().toISOString(),
+        used_at: null,
+      },
+    ];
+  });
+  await page.route('**/rest/v1/rpc/my_coupon_offers', (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },
+      body: JSON.stringify([
+        {
+          id: 'cp-1',
+          title: 'كنافة ببلاش',
+          points_cost: 10,
+          quantity: 5,
+          remaining: 4,
+          status: 'published',
+          review_note: '',
+          expires_at: null,
+          redeemed: 1,
+          used: 0,
+        },
+      ]),
+    }),
+  );
+  await page.goto('/#/tree');
+  await page.getByRole('button', { name: 'الحساب' }).click();
+  await page.getByRole('menuitem', { name: 'كوبوناتي (معلن)' }).click();
+  await page.getByRole('button', { name: /المشترين/ }).click();
+  const buyers = page.getByRole('dialog', { name: /مين اشترى/ });
+  await expect(buyers.getByText('•••5688')).toBeVisible();
+  await buyers.getByRole('button', { name: 'تم التسليم' }).click();
+  await page
+    .getByRole('dialog', { name: /تأكيد تسليم الكود/ })
+    .getByRole('button', { name: 'تم التسليم' })
+    .click();
+  await expect(buyers.getByText('اتسلّم ✓')).toBeVisible();
+  expect(state.calls.find((c) => c.fn === 'deliver_coupon')?.args).toEqual({
+    p_phone: '01012345678',
+    p_redemption_id: 'rd-9',
+  });
 });

@@ -13,6 +13,9 @@ const rolesSchema = z.object({
   rewards: z.boolean(),
   needs_approval: z.boolean(),
   min_reward_points: z.coerce.number().default(5),
+  // Older databases don't send these: coupons follow the advertiser permission there.
+  coupons: z.boolean().optional(),
+  category_id: z.string().nullish(),
 });
 
 export interface MemberRoles {
@@ -22,6 +25,10 @@ export interface MemberRoles {
   needsApproval: boolean;
   /** Lowest entry cost for a member's reward (admin setting). */
   minRewardPoints: number;
+  /** May offer coupons (the admin can take it away from an advertiser). */
+  coupons: boolean;
+  /** The category chosen when they asked to become an advertiser (preselected on new ads). */
+  categoryId: string | null;
 }
 
 export async function getMyRoles(phone: string): Promise<MemberRoles> {
@@ -31,7 +38,70 @@ export async function getMyRoles(phone: string): Promise<MemberRoles> {
     rewards: r.rewards,
     needsApproval: r.needs_approval,
     minRewardPoints: r.min_reward_points,
+    coupons: r.coupons ?? r.advertiser,
+    categoryId: r.category_id ?? null,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Categories and «أعلن معانا» requests
+// ---------------------------------------------------------------------------
+
+export interface CategoryOption {
+  id: string;
+  name: string;
+  color: string;
+}
+
+/** Live categories, in the admin's order (the six fixed ones first). */
+export async function getAdCategories(): Promise<CategoryOption[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('ad_categories')
+        .select('id, name, color')
+        .eq('status', 'active')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true }),
+    )) ?? []
+  );
+}
+
+/** A category: one from the list, or a new name (the admin approves it). */
+export interface CategoryChoice {
+  id: string | null;
+  newName: string;
+}
+
+export async function requestAdvertiser(
+  phone: string,
+  input: { name: string; contactPhone: string; category: CategoryChoice },
+): Promise<void> {
+  await call(
+    getSupabase().rpc('request_advertiser', {
+      p_phone: phone,
+      p_name: input.name,
+      p_contact_phone: input.contactPhone,
+      p_category_id: input.category.id as unknown as string,
+      p_new_category: input.category.newName,
+    }),
+  );
+}
+
+const requestSchema = z
+  .object({
+    id: z.string(),
+    status: z.enum(['pending', 'approved', 'rejected']),
+    review_note: z.string(),
+    created_at: z.string(),
+  })
+  .nullable();
+export type MyAdvertiserRequest = z.infer<typeof requestSchema>;
+
+export async function getMyAdvertiserRequest(phone: string): Promise<MyAdvertiserRequest> {
+  return requestSchema.parse(
+    await call(getSupabase().rpc('my_advertiser_request', { p_phone: phone })),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -69,6 +139,9 @@ export interface MemberAdInput {
   link: string;
   /** Required for advertisers (ISO time). */
   expiresAt: string;
+  category: CategoryChoice;
+  /** '' = all of Egypt. */
+  governorate: string;
 }
 
 export type ReviewStatus = 'pending' | 'published' | 'rejected';
@@ -82,7 +155,7 @@ export async function saveMyAd(
     .object({ id: z.string(), status: z.enum(['pending', 'published', 'rejected']) })
     .parse(
       await call(
-        getSupabase().rpc('advertiser_save_ad', {
+        getSupabase().rpc('advertiser_save_ad_v2', {
           p_phone: phone,
           // Supabase types the optional uuid as string; null means "new ad".
           p_id: id as unknown as string,
@@ -92,6 +165,9 @@ export async function saveMyAd(
           p_description: input.description,
           p_link: input.link,
           p_expires_at: input.expiresAt,
+          p_category_id: input.category.id as unknown as string,
+          p_new_category: input.category.newName,
+          p_governorate: input.governorate,
         }),
       ),
     );
@@ -113,13 +189,15 @@ const myAdSchema = z.object({
   status: z.enum(['pending', 'published', 'rejected']),
   review_note: z.string(),
   created_at: z.string(),
+  category_id: z.string().nullish(),
+  governorate: z.string().default(''),
   views: z.coerce.number(),
   opens: z.coerce.number(),
 });
 export type MyAd = z.infer<typeof myAdSchema>;
 
 export async function getMyAds(phone: string): Promise<MyAd[]> {
-  return z.array(myAdSchema).parse(await call(getSupabase().rpc('my_ads', { p_phone: phone })));
+  return z.array(myAdSchema).parse(await call(getSupabase().rpc('my_ads_v2', { p_phone: phone })));
 }
 
 // ---------------------------------------------------------------------------

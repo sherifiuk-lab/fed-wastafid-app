@@ -205,6 +205,45 @@ export async function confirmCouponCode(
     .parse(await call(getSupabase().rpc('confirm_coupon_code', { p_phone: phone, p_code: code })));
 }
 
+export interface CouponBuyerRow {
+  id: string;
+  name: string;
+  /** Full number for the admin, the last 4 digits for the advertiser. */
+  phone: string;
+  code: string;
+  created_at: string;
+  used_at: string | null;
+}
+
+/** Who bought one of the advertiser's coupons (newest first). */
+export async function getMyCouponBuyers(
+  phone: string,
+  couponId: string,
+): Promise<CouponBuyerRow[]> {
+  const rows = z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        phone_end: z.string(),
+        code: z.string(),
+        created_at: z.string(),
+        used_at: z.string().nullable(),
+      }),
+    )
+    .parse(
+      await call(getSupabase().rpc('my_coupon_buyers', { p_phone: phone, p_coupon_id: couponId })),
+    );
+  return rows.map(({ phone_end, ...r }) => ({ ...r, phone: `•••${phone_end}` }));
+}
+
+/** The advertiser hands over a bought coupon («تم التسليم»). */
+export async function deliverCoupon(phone: string, redemptionId: string): Promise<void> {
+  await call(
+    getSupabase().rpc('deliver_coupon', { p_phone: phone, p_redemption_id: redemptionId }),
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Prize owners and winners
 // ---------------------------------------------------------------------------

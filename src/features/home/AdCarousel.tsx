@@ -650,6 +650,10 @@ export interface AdCarouselProps {
   views: Record<string, number>;
   onSendToTree: (ad: Ad) => void;
   onShareStatus: (ad: Ad) => void;
+  /** Ad to start on (default: the first). */
+  startId?: string | undefined;
+  /** Called with the ad on screen whenever it changes (and once at start). */
+  onCurrentChange?: ((ad: Ad) => void) | undefined;
 }
 
 interface StripSlide {
@@ -672,10 +676,20 @@ const SETTLE_MS = 150;
  * and doesn't run at all for reduced-motion users. Videos pause and play with a tap and have
  * their own sound button.
  */
-export function AdCarousel({ ads, perAd, views, onSendToTree, onShareStatus }: AdCarouselProps) {
+export function AdCarousel({
+  ads,
+  perAd,
+  views,
+  onSendToTree,
+  onShareStatus,
+  startId,
+  onCurrentChange,
+}: AdCarouselProps) {
   const { t } = useTranslation();
   const strip = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    Math.max(0, startId ? ads.findIndex((a) => a.id === startId) : 0),
+  );
   const [visible, setVisible] = useState(false);
   const [pageVisible, setPageVisible] = useState(() => !document.hidden);
   const [held, setHeld] = useState(false);
@@ -693,6 +707,13 @@ export function AdCarousel({ ads, perAd, views, onSendToTree, onShareStatus }: A
   const running = count > 1 && active && !held && !prefersReducedMotion();
   const current = ads[safeIndex];
   const currentKind = current ? adKind(current) : 'image';
+  const reportCurrent = useRef(onCurrentChange);
+  useLayoutEffect(() => {
+    reportCurrent.current = onCurrentChange;
+  }, [onCurrentChange]);
+  useEffect(() => {
+    if (current) reportCurrent.current?.(current);
+  }, [current]);
 
   const slides = useMemo<StripSlide[]>(() => {
     const real = ads.map((ad, i) => ({ ad, real: i, clone: false }));

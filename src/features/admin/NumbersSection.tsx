@@ -14,7 +14,7 @@ import { TextField } from '@/components/ui/Field';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { normalizeEgyptianPhone } from '@/lib/phone';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { toCsv } from './lib';
 import { useAdminMutation } from './useAdminMutation';
 
@@ -59,6 +59,7 @@ export function NumbersSection() {
   const total = q.data?.pages[0]?.total ?? 0;
 
   const seen = useAdminMutation(() => markAllSeen(), t('admin.numbers.markedSeen'));
+  const [confirmSeen, setConfirmSeen] = useState(false);
   const add = useAdminMutation(
     (v: { name: string; phone: string }) => addMember(v.name, v.phone),
     t('admin.numbers.added'),
@@ -117,7 +118,7 @@ export function NumbersSection() {
           {t('admin.numbers.onlyNew')}
         </label>
         <Button onClick={() => setAdding(true)}>{t('admin.numbers.add')}</Button>
-        <Button disabled={seen.isPending} onClick={() => seen.mutate(undefined)}>
+        <Button disabled={seen.isPending} onClick={() => setConfirmSeen(true)}>
           {t('admin.numbers.markSeen')}
         </Button>
         <Button disabled={exporting} onClick={() => void exportCsv()}>
@@ -172,6 +173,15 @@ export function NumbersSection() {
         </Button>
       ) : null}
 
+      <ConfirmSheet
+        open={confirmSeen}
+        title={t('admin.numbers.markSeenTitle')}
+        body={t('admin.numbers.markSeenBody')}
+        confirmLabel={t('admin.numbers.markSeen')}
+        busy={seen.isPending}
+        onClose={() => setConfirmSeen(false)}
+        onConfirm={() => seen.mutate(undefined, { onSuccess: () => setConfirmSeen(false) })}
+      />
       <ConfirmSheet
         open={adding}
         title={t('admin.numbers.addTitle')}

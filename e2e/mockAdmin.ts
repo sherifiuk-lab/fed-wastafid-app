@@ -47,6 +47,8 @@ export interface AdminMock {
   rewardRequests: Record<string, unknown>[];
   coupons: Record<string, unknown>[];
   redemptions: Record<string, unknown>[];
+  categories: Record<string, unknown>[];
+  advertiserRequests: Record<string, unknown>[];
 }
 
 export function adminState(): AdminMock {
@@ -174,6 +176,25 @@ export function adminState(): AdminMock {
         points: 10,
         created_at: iso(60),
         used_at: null,
+      },
+    ],
+    categories: [
+      { id: 'cat-food', name: 'مطاعم', color: '#c2410c', sort_order: 1, status: 'active' },
+      { id: 'cat-traders', name: 'تجار', color: '#0f766e', sort_order: 2, status: 'active' },
+      { id: 'cat-sweets', name: 'حلويات', color: '#4f46e5', sort_order: 3, status: 'pending' },
+    ],
+    advertiserRequests: [
+      {
+        id: 'ar-1',
+        phone: '01010000003',
+        name: 'مطعم كريم',
+        contact_phone: '01155555555',
+        category_id: 'cat-food',
+        new_category: '',
+        status: 'pending',
+        review_note: '',
+        created_at: iso(10),
+        decided_at: null,
       },
     ],
     rewardRequests: [
@@ -354,7 +375,18 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         });
       }
       if (fn === 'admin_draw_action') return json(route, { ok: true });
-      if (fn === 'admin_set_member_roles') return json(route, { advertiser: true, rewards: false });
+      if (fn === 'admin_set_member_roles' || fn === 'admin_set_member_roles_v2')
+        return json(route, { advertiser: true, rewards: false, coupons: true });
+      if (fn === 'admin_review_advertiser_request') {
+        const r = state.advertiserRequests.find((x) => x.id === args.p_id);
+        if (r) r.status = args.p_approve ? 'approved' : 'rejected';
+        return json(route, null);
+      }
+      if (fn === 'admin_deliver_coupon') {
+        const r = state.redemptions.find((x) => x.id === args.p_redemption_id);
+        if (r) r.used_at = new Date().toISOString();
+        return json(route, { id: args.p_redemption_id });
+      }
       if (fn === 'admin_review_reward_request') return json(route, { ok: true });
       if (fn === 'admin_fraud_signals')
         return json(route, {
@@ -390,7 +422,11 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
                       ? state.coupons
                       : name === 'coupon_redemptions'
                         ? state.redemptions
-                        : [];
+                        : name === 'ad_categories'
+                          ? state.categories
+                          : name === 'advertiser_requests'
+                            ? state.advertiserRequests
+                            : [];
       if (method === 'HEAD') {
         let rows = list(table);
         if (url.searchParams.get('is_new') === 'eq.true') rows = rows.filter((r) => r.is_new);

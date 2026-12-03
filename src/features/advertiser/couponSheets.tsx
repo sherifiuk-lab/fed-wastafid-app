@@ -1,7 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { confirmCouponCode, getMyCouponOffers, submitCoupon } from '@/api/engagement';
+import {
+  confirmCouponCode,
+  deliverCoupon,
+  getMyCouponBuyers,
+  getMyCouponOffers,
+  submitCoupon,
+  type CouponOffer,
+} from '@/api/engagement';
+import { Sheet } from '@/components/ui/Sheet';
+import { CouponBuyers } from './CouponBuyers';
+import { useRoles } from './roles';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { toast } from '@/components/ui/toast';
@@ -123,6 +133,8 @@ export function MyCouponOffers() {
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
   const open = useAdvertiserSheets((s) => s.open);
+  const roles = useRoles();
+  const [buyersOf, setBuyersOf] = useState<CouponOffer | null>(null);
   const q = useQuery({
     queryKey: offersKey(phone),
     queryFn: () => getMyCouponOffers(phone),
@@ -177,9 +189,11 @@ export function MyCouponOffers() {
           {t('advertiser.coupon.confirm')}
         </Button>
       </form>
-      <Button onClick={() => open('coupon')} className="self-start">
-        + {t('advertiser.coupon.new')}
-      </Button>
+      {roles.coupons ? (
+        <Button onClick={() => open('coupon')} className="self-start">
+          + {t('advertiser.coupon.new')}
+        </Button>
+      ) : null}
       {q.isPending ? (
         <p className="py-6 text-center text-sm text-sub">{t('common.loading')}</p>
       ) : rows.length === 0 ? (
@@ -210,10 +224,31 @@ export function MyCouponOffers() {
                   {t('advertiser.reason', { note: c.review_note })}
                 </p>
               ) : null}
+              {c.redeemed > 0 ? (
+                <Button className="self-start" onClick={() => setBuyersOf(c)}>
+                  {t('admin.coupons.buyers', { count: formatCount(c.redeemed) })}
+                </Button>
+              ) : null}
             </li>
           ))}
         </ul>
       )}
+      <Sheet
+        open={buyersOf !== null}
+        onOpenChange={(o) => !o && setBuyersOf(null)}
+        title={t('admin.coupons.buyersTitle', { title: buyersOf?.title ?? '' })}
+      >
+        {buyersOf ? (
+          <CouponBuyers
+            queryKey={['my-coupon-buyers', phone, buyersOf.id]}
+            load={() => getMyCouponBuyers(phone, buyersOf.id)}
+            deliver={(id) => deliverCoupon(phone, id)}
+            onDelivered={() => {
+              void queryClient.invalidateQueries({ queryKey: offersKey(phone) });
+            }}
+          />
+        ) : null}
+      </Sheet>
     </div>
   );
 }

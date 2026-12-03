@@ -2,11 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  categoryIdFor,
   createAd,
   deleteAd,
   getOwners,
   getShareStatsAdmin,
   listAdsAdmin,
+  listCategoriesAdmin,
   reviewAd,
   updateAd,
   uploadAdFile,
@@ -23,7 +25,7 @@ import { adKind, linkKind, youTubeThumb } from '@/lib/ads';
 import { resolveAdLink } from '@/api/media';
 import { formatCompact } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import {
   adUrlProblem,
   fromLocalInput,
@@ -34,6 +36,10 @@ import {
 } from './lib';
 import { prepareAdUpload, RISKY_VIDEO_EXT, UploadProblem, videoPlaysHere } from './media';
 import { useAdminMutation } from './useAdminMutation';
+import { CategoryPicker, GovernoratePicker } from '@/features/advertiser/pickers';
+import { categoryForSave, NO_CATEGORY } from '@/features/advertiser/category';
+import type { CategoryChoice } from '@/api/advertisers';
+import { CATEGORY_COLORS } from './categoryColors';
 
 interface Draft {
   /** Editing: the member chose to replace the picture or video. */
@@ -45,6 +51,8 @@ interface Draft {
   description: string;
   link: string;
   expires: string;
+  category: CategoryChoice;
+  governorate: string;
 }
 
 const emptyDraft: Draft = {
@@ -56,6 +64,8 @@ const emptyDraft: Draft = {
   description: '',
   link: '',
   expires: '',
+  category: NO_CATEGORY,
+  governorate: '',
 };
 
 function AdForm({
@@ -81,6 +91,8 @@ function AdForm({
           description: editing.description,
           link: editing.link,
           expires: toLocalInput(editing.expires_at),
+          category: { id: editing.category_id, newName: '' },
+          governorate: editing.governorate,
         }
       : emptyDraft,
   );
@@ -107,6 +119,8 @@ function AdForm({
       description: draft.description.trim().slice(0, 2000),
       link,
       expires_at: expiresAt,
+      category_id: null as string | null,
+      governorate: draft.governorate,
     };
     // The picture or video: uploaded, or a link. Null when something is missing (error shown).
     const media = async (): Promise<{
@@ -149,6 +163,10 @@ function AdForm({
       };
     };
     try {
+      const category = categoryForSave(draft.category);
+      meta.category_id = category.newName
+        ? await categoryIdFor(category.newName, CATEGORY_COLORS[6])
+        : category.id;
       if (editing) {
         // Same ad (views and place in the strip kept); a new file only if asked for.
         const m = draft.replace ? await media() : null;
@@ -261,6 +279,11 @@ function AdForm({
         value={draft.link}
         onChange={(e) => set({ link: e.target.value })}
       />
+      <CategoryPicker value={draft.category} onChange={(category) => set({ category })} />
+      <GovernoratePicker
+        value={draft.governorate}
+        onChange={(governorate) => set({ governorate })}
+      />
       <TextField
         label={t('admin.ads.expires')}
         type="datetime-local"
@@ -280,7 +303,9 @@ function AdForm({
           ? t('admin.ads.uploading')
           : busy === 'save'
             ? t('common.saving')
-            : t('admin.ads.save')}
+            : editing
+              ? t('advertiser.saveEdit')
+              : t('admin.ads.save')}
       </Button>
     </form>
   );
@@ -294,6 +319,7 @@ export function AdsSection() {
   const stats = useQuery({ queryKey: ['admin', 'share-stats'], queryFn: getShareStatsAdmin });
   const [form, setForm] = useState<{ editing: AdRow | null } | null>(null);
   const [deleting, setDeleting] = useState<AdRow | null>(null);
+  const [stopping, setStopping] = useState<AdRow | null>(null);
   const [rejecting, setRejecting] = useState<AdRow | null>(null);
   const [reason, setReason] = useState('');
   const list = ads.data ?? [];
@@ -304,6 +330,7 @@ export function AdsSection() {
     enabled: ownerPhones.length > 0,
   });
   const views = useQuery({ queryKey: ['admin', 'ad-views'], queryFn: getAdViews });
+  const categories = useQuery({ queryKey: ['admin', 'categories'], queryFn: listCategoriesAdmin });
   const pendingCount = list.filter((a) => a.status === 'pending').length;
   // Fixed at mount: enough to tell live from expired ads.
   const [now] = useState(() => Date.now());
@@ -378,6 +405,24 @@ export function AdsSection() {
                   <p className="truncate text-sm font-bold">
                     {ad.title || t('home.share.untitled')}
                   </p>
+                  {ad.category_id || ad.governorate ? (
+                    <p className="flex flex-wrap items-center gap-1 text-xs text-sub">
+                      {categories.data?.find((c) => c.id === ad.category_id) ? (
+                        <span
+                          style={{
+                            backgroundColor: categories.data.find((c) => c.id === ad.category_id)
+                              ?.color,
+                          }}
+                          className="rounded-chip px-1.5 font-semibold text-white"
+                        >
+                          {categories.data.find((c) => c.id === ad.category_id)?.name}
+                        </span>
+                      ) : null}
+                      {ad.governorate
+                        ? t('admin.ads.onlyIn', { governorate: ad.governorate })
+                        : null}
+                    </p>
+                  ) : null}
                   <p className="text-xs text-sub">
                     {ad.status === 'published' || expired ? (
                       <span className={expired ? 'text-danger' : 'text-ok'}>
@@ -458,7 +503,7 @@ export function AdsSection() {
                     </Button>
                     <Button onClick={() => setForm({ editing: ad })}>{t('admin.ads.edit')}</Button>
                     {!expired ? (
-                      <Button onClick={() => stop.mutate(ad.id)}>{t('admin.ads.stop')}</Button>
+                      <Button onClick={() => setStopping(ad)}>{t('admin.ads.stop')}</Button>
                     ) : null}
                     <Button variant="danger" onClick={() => setDeleting(ad)}>
                       {t('admin.ads.delete')}
@@ -514,6 +559,18 @@ export function AdsSection() {
           onChange={(e) => setReason(e.target.value)}
         />
       </ConfirmSheet>
+      <ConfirmSheet
+        open={stopping !== null}
+        danger
+        title={t('admin.ads.stopTitle', { title: stopping?.title ?? '' })}
+        body={t('admin.ads.stopBody')}
+        confirmLabel={t('admin.ads.stop')}
+        busy={stop.isPending}
+        onClose={() => setStopping(null)}
+        onConfirm={() => {
+          if (stopping) stop.mutate(stopping.id, { onSuccess: () => setStopping(null) });
+        }}
+      />
       <ConfirmSheet
         open={deleting !== null}
         danger

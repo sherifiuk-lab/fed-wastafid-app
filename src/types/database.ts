@@ -3,6 +3,37 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      ad_categories: {
+        Row: {
+          color: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          name: string;
+          sort_order: number;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          color?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name: string;
+          sort_order?: number;
+          status?: string;
+        };
+        Update: {
+          color?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          name?: string;
+          sort_order?: number;
+          status?: string;
+        };
+        Relationships: [];
+      };
       ad_opens: {
         Row: {
           ad_key: string;
@@ -126,9 +157,11 @@ export type Database = {
       };
       ads: {
         Row: {
+          category_id: string | null;
           created_at: string;
           description: string;
           expires_at: string | null;
+          governorate: string;
           id: string;
           link: string;
           media_type: string;
@@ -141,9 +174,11 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          category_id?: string | null;
           created_at?: string;
           description?: string;
           expires_at?: string | null;
+          governorate?: string;
           id?: string;
           link?: string;
           media_type?: string;
@@ -155,9 +190,11 @@ export type Database = {
           url: string;
         };
         Update: {
+          category_id?: string | null;
           created_at?: string;
           description?: string;
           expires_at?: string | null;
+          governorate?: string;
           id?: string;
           link?: string;
           media_type?: string;
@@ -168,7 +205,63 @@ export type Database = {
           title?: string;
           url?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'ads_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'ad_categories';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      advertiser_requests: {
+        Row: {
+          category_id: string | null;
+          contact_phone: string;
+          created_at: string;
+          decided_at: string | null;
+          id: string;
+          name: string;
+          new_category: string;
+          phone: string;
+          review_note: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id?: string | null;
+          contact_phone: string;
+          created_at?: string;
+          decided_at?: string | null;
+          id?: string;
+          name: string;
+          new_category?: string;
+          phone: string;
+          review_note?: string;
+          status?: string;
+        };
+        Update: {
+          category_id?: string | null;
+          contact_phone?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          id?: string;
+          name?: string;
+          new_category?: string;
+          phone?: string;
+          review_note?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'advertiser_requests_category_id_fkey';
+            columns: ['category_id'];
+            isOneToOne: false;
+            referencedRelation: 'ad_categories';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       claims: {
         Row: {
@@ -539,10 +632,12 @@ export type Database = {
       };
       members: {
         Row: {
+          advertiser_category_id: string | null;
           avatar: string;
           ban_reason: string;
           banned_until: string | null;
           can_advertise: boolean;
+          can_create_coupons: boolean;
           can_create_rewards: boolean;
           created_at: string;
           failed_logins: number;
@@ -559,10 +654,12 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          advertiser_category_id?: string | null;
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
           can_advertise?: boolean;
+          can_create_coupons?: boolean;
           can_create_rewards?: boolean;
           created_at?: string;
           failed_logins?: number;
@@ -578,10 +675,12 @@ export type Database = {
           registered_at?: string | null;
         };
         Update: {
+          advertiser_category_id?: string | null;
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
           can_advertise?: boolean;
+          can_create_coupons?: boolean;
           can_create_rewards?: boolean;
           created_at?: string;
           failed_logins?: number;
@@ -596,7 +695,15 @@ export type Database = {
           points?: number;
           registered_at?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: 'members_advertiser_category_id_fkey';
+            columns: ['advertiser_category_id'];
+            isOneToOne: false;
+            referencedRelation: 'ad_categories';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       online_devices: {
         Row: {
@@ -879,7 +986,13 @@ export type Database = {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
       _approve_reward_request: { Args: { p_id: string }; Returns: string };
       _cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
+      _category_color: { Args: { p_n: number }; Returns: string };
+      _category_for: {
+        Args: { p_category_id: string; p_new: string; p_phone: string };
+        Returns: string;
+      };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
+      _deliver_redemption: { Args: { p_id: string }; Returns: Json };
       _draw_countdown: { Args: Record<PropertyKey, never>; Returns: string };
       _draw_item: {
         Args: {
@@ -948,6 +1061,7 @@ export type Database = {
       _points_today: { Args: { p_phone: string }; Returns: number };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
       _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
+      _require_coupon_maker: { Args: { p_phone: string }; Returns: undefined };
       _require_me: { Args: { p_phone: string }; Returns: undefined };
       _run_draw: { Args: { p_round_id: string }; Returns: undefined };
       _session_phone: { Args: Record<PropertyKey, never>; Returns: string };
@@ -970,6 +1084,7 @@ export type Database = {
         Returns: number;
       };
       admin_broadcast: { Args: { p_body: string; p_title: string }; Returns: number };
+      admin_deliver_coupon: { Args: { p_redemption_id: string }; Returns: Json };
       admin_draw_action: { Args: { p_action: string; p_reward_id: string }; Returns: Json };
       admin_draws: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_fraud_signals: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -983,6 +1098,10 @@ export type Database = {
       };
       admin_request_upload: { Args: { p_ext: string }; Returns: string };
       admin_reset_pin: { Args: { p_phone: string }; Returns: undefined };
+      admin_review_advertiser_request: {
+        Args: { p_approve: boolean; p_id: string; p_note?: string };
+        Returns: undefined;
+      };
       admin_review_reward_request: {
         Args: { p_approve: boolean; p_id: string; p_note?: string };
         Returns: Json;
@@ -991,9 +1110,14 @@ export type Database = {
         Args: { p_advertise: boolean; p_phone: string; p_rewards: boolean };
         Returns: Json;
       };
+      admin_set_member_roles_v2: {
+        Args: { p_advertise: boolean; p_coupons: boolean; p_phone: string; p_rewards: boolean };
+        Returns: Json;
+      };
       admin_share_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v2: { Args: Record<PropertyKey, never>; Returns: Json };
+      ads_feed_v3: { Args: Record<PropertyKey, never>; Returns: Json };
       advertiser_avatars: { Args: { p_ids: string[] }; Returns: Json };
       advertiser_delete_ad: { Args: { p_id: string; p_phone: string }; Returns: undefined };
       advertiser_profile: { Args: { p_id: string }; Returns: Json };
@@ -1004,6 +1128,22 @@ export type Database = {
           p_id: string;
           p_link: string;
           p_media_type: string;
+          p_phone: string;
+          p_title: string;
+          p_url: string;
+        };
+        Returns: Json;
+      };
+      advertiser_save_ad_v2: {
+        Args: {
+          p_category_id: string;
+          p_description: string;
+          p_expires_at: string;
+          p_governorate: string;
+          p_id: string;
+          p_link: string;
+          p_media_type: string;
+          p_new_category: string;
           p_phone: string;
           p_title: string;
           p_url: string;
@@ -1035,6 +1175,7 @@ export type Database = {
       coupons_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       daily_checkin: { Args: { p_phone: string }; Returns: Json };
       delete_my_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
+      deliver_coupon: { Args: { p_phone: string; p_redemption_id: string }; Returns: Json };
       dispatch_push: { Args: Record<PropertyKey, never>; Returns: boolean };
       draw_join: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       draws_overview: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1066,6 +1207,8 @@ export type Database = {
         Returns: Json;
       };
       my_ads: { Args: { p_phone: string }; Returns: Json };
+      my_ads_v2: { Args: { p_phone: string }; Returns: Json };
+      my_advertiser_request: { Args: { p_phone: string }; Returns: Json };
       my_claims: {
         Args: { p_phone: string };
         Returns: {
@@ -1087,6 +1230,7 @@ export type Database = {
         }[];
       };
       my_contacts_sent: { Args: { p_phone: string }; Returns: Json };
+      my_coupon_buyers: { Args: { p_coupon_id: string; p_phone: string }; Returns: Json };
       my_coupon_offers: { Args: { p_phone: string }; Returns: Json };
       my_coupons: { Args: { p_phone: string }; Returns: Json };
       my_draws: { Args: { p_phone: string }; Returns: Json };
@@ -1128,6 +1272,16 @@ export type Database = {
         Returns: number;
       };
       request_ad_upload: { Args: { p_ext: string; p_phone: string }; Returns: string };
+      request_advertiser: {
+        Args: {
+          p_category_id: string;
+          p_contact_phone: string;
+          p_name: string;
+          p_new_category: string;
+          p_phone: string;
+        };
+        Returns: Json;
+      };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       track_open: {

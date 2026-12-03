@@ -10,6 +10,9 @@ const ad = {
   title: 'خصم 50%',
   description: 'ع'.repeat(200),
   advertiser: null,
+  category: null,
+  governorate: '',
+  createdAt: '',
 };
 
 describe('buildShareText', () => {

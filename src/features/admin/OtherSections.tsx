@@ -8,6 +8,7 @@ import {
   getSettings,
   listNotifications,
   saveSettings,
+  type NotificationRow,
   type SettingsValues,
 } from '@/api/admin';
 import { Button } from '@/components/ui/Button';
@@ -16,7 +17,7 @@ import { toast } from '@/components/ui/toast';
 import { formatDateTime } from '@/features/rewards/format';
 import { formatCount } from '@/lib/format';
 import { digitsOnly } from '@/lib/phone';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { useAdminMutation } from './useAdminMutation';
 
 /** A message from the admin to every registered member (pushed in waves). */
@@ -26,6 +27,7 @@ function BroadcastForm() {
   const [body, setBody] = useState('');
   const [error, setError] = useState<string | undefined>();
   const send = useAdminMutation(() => broadcast(title.trim(), body.trim()));
+  const [confirming, setConfirming] = useState(false);
   return (
     <form
       noValidate
@@ -36,13 +38,7 @@ function BroadcastForm() {
           setError(t('admin.notifications.broadcastNoTitle'));
           return;
         }
-        send.mutate(undefined, {
-          onSuccess: (count) => {
-            toast(t('admin.notifications.broadcastDone', { count: formatCount(Number(count)) }));
-            setTitle('');
-            setBody('');
-          },
-        });
+        setConfirming(true);
       }}
     >
       <h3 className="text-base font-bold">{t('admin.notifications.broadcast')}</h3>
@@ -72,6 +68,24 @@ function BroadcastForm() {
       <Button type="submit" variant="primary" className="self-start" disabled={send.isPending}>
         {t('admin.notifications.broadcastSend')}
       </Button>
+      <ConfirmSheet
+        open={confirming}
+        title={t('admin.notifications.broadcastConfirmTitle')}
+        body={t('admin.notifications.broadcastConfirmBody', { title: title.trim() })}
+        confirmLabel={t('admin.notifications.broadcastSend')}
+        busy={send.isPending}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => {
+          send.mutate(undefined, {
+            onSuccess: (count) => {
+              toast(t('admin.notifications.broadcastDone', { count: formatCount(Number(count)) }));
+              setTitle('');
+              setBody('');
+              setConfirming(false);
+            },
+          });
+        }}
+      />
     </form>
   );
 }
@@ -83,6 +97,7 @@ export function NotificationsSection() {
     queryFn: () => listNotifications(100),
   });
   const [confirm, setConfirm] = useState(false);
+  const [removing, setRemoving] = useState<NotificationRow | null>(null);
   const clear = useAdminMutation(() => clearNotifications(), t('admin.notifications.cleared'));
   const remove = useAdminMutation(
     (id: string) => deleteNotification(id),
@@ -110,7 +125,7 @@ export function NotificationsSection() {
                 <Button
                   aria-label={`${t('admin.notifications.delete')}: ${n.title}`}
                   disabled={remove.isPending}
-                  onClick={() => remove.mutate(n.id)}
+                  onClick={() => setRemoving(n)}
                 >
                   {t('admin.notifications.delete')}
                 </Button>
@@ -121,6 +136,17 @@ export function NotificationsSection() {
       ) : q.isFetched ? (
         <p className="py-8 text-center text-sm text-sub">{t('admin.notifications.empty')}</p>
       ) : null}
+      <ConfirmSheet
+        open={removing !== null}
+        danger
+        title={t('admin.notifications.deleteTitle', { title: removing?.title ?? '' })}
+        confirmLabel={t('admin.notifications.delete')}
+        busy={remove.isPending}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) remove.mutate(removing.id, { onSuccess: () => setRemoving(null) });
+        }}
+      />
       <ConfirmSheet
         open={confirm}
         danger

@@ -13,6 +13,13 @@ export interface Advertiser {
   governorate: string;
 }
 
+export interface AdCategory {
+  id: string;
+  name: string;
+  /** #rrggbb, white text reads on it. */
+  color: string;
+}
+
 export interface Ad {
   id: string;
   url: string;
@@ -22,6 +29,12 @@ export interface Ad {
   description: string;
   /** The member who published it; null for the admin's own ads. */
   advertiser: Advertiser | null;
+  /** Its category (tabs on the home page); null when none or an older database. */
+  category: AdCategory | null;
+  /** Governorate it is shown in; '' = all of Egypt. */
+  governorate: string;
+  /** When it was created (ISO); '' from older databases. */
+  createdAt: string;
 }
 
 const adRowShape = {
@@ -82,18 +95,55 @@ async function loadAvatars(ids: readonly string[]): Promise<void> {
   }
 }
 
+/** The feed with categories (ads_feed_v3): like v2, plus category, governorate, creation time. */
+const feedV3Schema = z.object({
+  ads: z.array(
+    z.object({
+      ...feedV2Schema.element.shape,
+      created_at: z.string(),
+      category_id: z.string().nullable(),
+      governorate: z.string(),
+    }),
+  ),
+  categories: z.array(z.object({ id: z.string(), name: z.string(), color: z.string() })),
+});
+
 type FeedRow = Omit<z.infer<typeof feedSchema>[number], 'advertiser'> & {
   advertiser: Advertiser | null;
+  category?: AdCategory | null;
+  governorate?: string;
+  created_at?: string;
 };
+
+type LightRow = z.infer<typeof feedV2Schema>[number] & {
+  category?: AdCategory | null;
+  governorate?: string;
+  created_at?: string;
+};
+
+/** The feed with categories, or the light feed on databases without it; null when the server
+ * has neither yet. */
+async function getLightFeed(): Promise<LightRow[] | null> {
+  try {
+    const v3 = feedV3Schema.parse(await call(getSupabase().rpc('ads_feed_v3')));
+    const byId = new Map(v3.categories.map((c) => [c.id, c]));
+    return v3.ads.map(({ category_id, ...r }) => ({
+      ...r,
+      category: category_id ? (byId.get(category_id) ?? null) : null,
+    }));
+  } catch {
+    try {
+      return feedV2Schema.parse(await call(getSupabase().rpc('ads_feed_v2')));
+    } catch {
+      return null;
+    }
+  }
+}
 
 /** The light feed plus the photos; null when the server doesn't have it yet. */
 async function getFeedV2(): Promise<FeedRow[] | null> {
-  let rows: z.infer<typeof feedV2Schema>;
-  try {
-    rows = feedV2Schema.parse(await call(getSupabase().rpc('ads_feed_v2')));
-  } catch {
-    return null;
-  }
+  const rows = await getLightFeed();
+  if (!rows) return null;
   await loadAvatars(rows.flatMap((r) => (r.advertiser?.has_avatar ? [r.advertiser.id] : [])));
   return rows.map((r) => ({
     ...r,
@@ -111,7 +161,8 @@ async function getFeedV2(): Promise<FeedRow[] | null> {
 /** Live ads in the admin's order, each with its advertiser (published and not expired only). */
 export async function getAds(): Promise<Ad[]> {
   // The light feed first; databases without it yet (or a hiccup) fall back to the old one.
-  const rows = (await getFeedV2()) ?? feedSchema.parse(await call(getSupabase().rpc('ads_feed')));
+  const rows: FeedRow[] =
+    (await getFeedV2()) ?? feedSchema.parse(await call(getSupabase().rpc('ads_feed')));
   const now = Date.now();
   const ads = rows
     .filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now)
@@ -123,6 +174,9 @@ export async function getAds(): Promise<Ad[]> {
       title: r.title,
       description: r.description,
       advertiser: r.advertiser,
+      category: r.category ?? null,
+      governorate: r.governorate ?? '',
+      createdAt: r.created_at ?? '',
     }));
   // Share links saved before they could be followed (the endpoint caches the answer).
   return Promise.all(

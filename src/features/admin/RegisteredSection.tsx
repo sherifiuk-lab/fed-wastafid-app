@@ -21,12 +21,15 @@ import { GOVERNORATES } from '@/lib/governorates';
 import { digitsOnly } from '@/lib/phone';
 import { formatCount } from '@/lib/format';
 import { openExternal, whatsAppChatUrl } from '@/lib/whatsapp';
-import { ConfirmSheet } from './ConfirmSheet';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { useAdminMutation } from './useAdminMutation';
 
 const PAGE = 50;
 
-type Pending = { member: RegisteredMember; action: 'ban' | 'delete' | 'reset_pin' } | null;
+type Pending = {
+  member: RegisteredMember;
+  action: 'ban' | 'delete' | 'reset_pin' | 'logout';
+} | null;
 
 /** Add or take points by hand (compensation, a prize, fixing a mistake); the member sees why. */
 function PointsSheet({
@@ -145,11 +148,14 @@ export function RegisteredSection() {
   });
   const roles = Object.fromEntries((rolesQ.data ?? []).map((r) => [r.phone, r]));
   const grant = useAdminMutation(
-    (v: { phone: string; advertise?: boolean; rewards?: boolean }) => setMemberRoles(v.phone, v),
+    (v: { phone: string; advertise?: boolean; rewards?: boolean; coupons?: boolean }) =>
+      setMemberRoles(v.phone, v),
     (v) =>
       v.advertise !== undefined
         ? t(v.advertise ? 'admin.roles.advertiserOn' : 'admin.roles.advertiserOff')
-        : t(v.rewards ? 'admin.roles.rewardsOn' : 'admin.roles.rewardsOff'),
+        : v.coupons !== undefined
+          ? t(v.coupons ? 'admin.roles.couponsOn' : 'admin.roles.couponsOff')
+          : t(v.rewards ? 'admin.roles.rewardsOn' : 'admin.roles.rewardsOff'),
   );
 
   const act = useAdminMutation(
@@ -159,7 +165,7 @@ export function RegisteredSection() {
   );
   const run = (member: RegisteredMember, action: MemberAction) => {
     setMenu(null);
-    if (action === 'ban' || action === 'delete' || action === 'reset_pin') {
+    if (action === 'ban' || action === 'delete' || action === 'reset_pin' || action === 'logout') {
       setPending({ member, action });
       return;
     }
@@ -220,6 +226,11 @@ export function RegisteredSection() {
                   {roles[m.phone]?.can_advertise ? (
                     <span className="ms-1.5 rounded-chip bg-chip px-1.5 text-xs font-semibold text-ok">
                       {t('admin.roles.advertiserBadge')}
+                    </span>
+                  ) : null}
+                  {roles[m.phone]?.can_advertise && roles[m.phone]?.can_create_coupons ? (
+                    <span className="ms-1.5 rounded-chip bg-chip px-1.5 text-xs font-semibold">
+                      {t('admin.roles.couponsBadge')}
                     </span>
                   ) : null}
                   {roles[m.phone]?.can_create_rewards ? (
@@ -315,6 +326,22 @@ export function RegisteredSection() {
                 ? t('admin.roles.revokeRewards')
                 : t('admin.roles.grantRewards')}
             </Button>
+            {roles[menu.phone]?.can_advertise ? (
+              <Button
+                block
+                onClick={() => {
+                  setMenu(null);
+                  grant.mutate({
+                    phone: menu.phone,
+                    coupons: !roles[menu.phone]?.can_create_coupons,
+                  });
+                }}
+              >
+                {roles[menu.phone]?.can_create_coupons
+                  ? t('admin.roles.revokeCoupons')
+                  : t('admin.roles.grantCoupons')}
+              </Button>
+            ) : null}
             <Button
               block
               onClick={() => {
@@ -377,6 +404,17 @@ export function RegisteredSection() {
           }}
         />
       </ConfirmSheet>
+      <ConfirmSheet
+        open={pending?.action === 'logout'}
+        title={t('admin.registered.logoutTitle', { name: pending?.member.name ?? '' })}
+        body={t('admin.registered.logoutBody')}
+        confirmLabel={t('admin.registered.actions.logout')}
+        busy={act.isPending}
+        onConfirm={confirm}
+        onClose={() => {
+          setPending(null);
+        }}
+      />
       <ConfirmSheet
         open={pending?.action === 'reset_pin'}
         title={t('admin.registered.resetTitle', { name: pending?.member.name ?? '' })}
