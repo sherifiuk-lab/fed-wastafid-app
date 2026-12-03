@@ -355,6 +355,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       return json(route, [
         { key: 'admin_phone', value: '447440454592' },
         { key: 'public_url', value: '' },
+        { key: 'welcome_points', value: 100 },
       ]);
     }
     const fn = url.pathname.replace('/rest/v1/rpc/', '');

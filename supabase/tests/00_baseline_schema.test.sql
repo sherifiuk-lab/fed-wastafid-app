@@ -96,7 +96,9 @@ select functions_are('public', array[
   -- lighter traffic
   'ads_feed_v2', 'advertiser_avatars', 'ping_online',
   -- icon badge
-  'push_unread_counts'
+  'push_unread_counts',
+  -- admin tools
+  '_wave_delay', '_wave_members', 'admin_adjust_points', 'admin_broadcast'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).

@@ -953,9 +953,23 @@ export type Database = {
       _session_phone: { Args: Record<PropertyKey, never>; Returns: string };
       _setting_int: { Args: { p_default: number; p_key: string }; Returns: number };
       _upload_ticket_ok: { Args: { p_name: string }; Returns: boolean };
+      _wave_delay: { Args: { p_n: number; p_total: number }; Returns: string };
+      _wave_members: {
+        Args: { p_skip_owner: string };
+        Returns: {
+          n: number;
+          phone: string;
+          total: number;
+        }[];
+      };
       account_status: { Args: { p_phone: string }; Returns: Json };
       add_members: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
       add_members__impl: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
+      admin_adjust_points: {
+        Args: { p_delta: number; p_phone: string; p_reason: string };
+        Returns: number;
+      };
+      admin_broadcast: { Args: { p_body: string; p_title: string }; Returns: number };
       admin_draw_action: { Args: { p_action: string; p_reward_id: string }; Returns: Json };
       admin_draws: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_fraud_signals: { Args: Record<PropertyKey, never>; Returns: Json };

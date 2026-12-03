@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  broadcast,
   clearNotifications,
+  deleteNotification,
   getSettings,
   listNotifications,
   saveSettings,
@@ -10,10 +12,69 @@ import {
 } from '@/api/admin';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
+import { toast } from '@/components/ui/toast';
 import { formatDateTime } from '@/features/rewards/format';
+import { formatCount } from '@/lib/format';
 import { digitsOnly } from '@/lib/phone';
 import { ConfirmSheet } from './ConfirmSheet';
 import { useAdminMutation } from './useAdminMutation';
+
+/** A message from the admin to every registered member (pushed in waves). */
+function BroadcastForm() {
+  const { t } = useTranslation();
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  const send = useAdminMutation(() => broadcast(title.trim(), body.trim()));
+  return (
+    <form
+      noValidate
+      className="mb-4 flex flex-col gap-2 rounded-xl border border-line p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!title.trim()) {
+          setError(t('admin.notifications.broadcastNoTitle'));
+          return;
+        }
+        send.mutate(undefined, {
+          onSuccess: (count) => {
+            toast(t('admin.notifications.broadcastDone', { count: formatCount(Number(count)) }));
+            setTitle('');
+            setBody('');
+          },
+        });
+      }}
+    >
+      <h3 className="text-base font-bold">{t('admin.notifications.broadcast')}</h3>
+      <p className="text-xs text-sub">{t('admin.notifications.broadcastHint')}</p>
+      <TextField
+        label={t('admin.notifications.broadcastTitle')}
+        maxLength={80}
+        value={title}
+        error={error}
+        onChange={(e) => {
+          setTitle(e.target.value);
+          setError(undefined);
+        }}
+      />
+      <label className="flex flex-col gap-1.5">
+        <span className="text-sm font-semibold text-sub">
+          {t('admin.notifications.broadcastBody')}
+        </span>
+        <textarea
+          rows={3}
+          maxLength={300}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          className="w-full rounded-chip border border-line bg-surface p-3 text-base outline-none focus:border-ink"
+        />
+      </label>
+      <Button type="submit" variant="primary" className="self-start" disabled={send.isPending}>
+        {t('admin.notifications.broadcastSend')}
+      </Button>
+    </form>
+  );
+}
 
 export function NotificationsSection() {
   const { t } = useTranslation();
@@ -23,9 +84,14 @@ export function NotificationsSection() {
   });
   const [confirm, setConfirm] = useState(false);
   const clear = useAdminMutation(() => clearNotifications(), t('admin.notifications.cleared'));
+  const remove = useAdminMutation(
+    (id: string) => deleteNotification(id),
+    t('admin.notifications.deleted'),
+  );
   const rows = q.data ?? [];
   return (
     <div className="ps-4 pe-4 py-4">
+      <BroadcastForm />
       {rows.length ? (
         <>
           <div className="mb-2 flex justify-end">
@@ -35,10 +101,19 @@ export function NotificationsSection() {
           </div>
           <ul className="divide-y divide-line">
             {rows.map((n) => (
-              <li key={n.id} className="py-2.5">
-                <p className="text-sm font-bold">{n.title}</p>
-                {n.body ? <p className="text-sm">{n.body}</p> : null}
-                <p className="text-xs text-sub">{formatDateTime(n.created_at)}</p>
+              <li key={n.id} className="flex items-start gap-2 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{n.title}</p>
+                  {n.body ? <p className="text-sm">{n.body}</p> : null}
+                  <p className="text-xs text-sub">{formatDateTime(n.created_at)}</p>
+                </div>
+                <Button
+                  aria-label={`${t('admin.notifications.delete')}: ${n.title}`}
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(n.id)}
+                >
+                  {t('admin.notifications.delete')}
+                </Button>
               </li>
             ))}
           </ul>

@@ -12,7 +12,9 @@ vi.mock('@/api/account', () => ({
   loginAccount: vi.fn(),
   claimPin: vi.fn(),
   updateMyProfile: vi.fn(),
-  getPublicSettings: vi.fn(() => Promise.resolve({ adminPhone: '447440454592', publicUrl: '' })),
+  getPublicSettings: vi.fn(() =>
+    Promise.resolve({ adminPhone: '447440454592', publicUrl: '', welcomePoints: 100 }),
+  ),
 }));
 
 const account: api.Account = {

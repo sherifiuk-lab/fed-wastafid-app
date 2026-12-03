@@ -402,6 +402,25 @@ export async function listNotifications(limit = 100): Promise<NotificationRow[]>
   );
 }
 
+/** Delete one admin notice. */
+export async function deleteNotification(id: string): Promise<void> {
+  await call(getSupabase().from('admin_notifications').delete().eq('id', id));
+}
+
+/** A message to every registered member (pushed in waves). Returns how many got it. */
+export async function broadcast(title: string, body: string): Promise<number> {
+  const n = await call(getSupabase().rpc('admin_broadcast', { p_title: title, p_body: body }));
+  return n ?? 0;
+}
+
+/** Add (positive) or take (negative) points; the member sees the reason. Returns the balance. */
+export async function adjustPoints(phone: string, delta: number, reason: string): Promise<number> {
+  const n = await call(
+    getSupabase().rpc('admin_adjust_points', { p_phone: phone, p_delta: delta, p_reason: reason }),
+  );
+  return n ?? 0;
+}
+
 export async function clearNotifications(): Promise<void> {
   // PostgREST needs a filter on delete; this one matches every row.
   await call(getSupabase().from('admin_notifications').delete().gte('created_at', '1970-01-01'));
@@ -620,6 +639,22 @@ export async function updateCouponAdmin(coupon: CouponRow, input: AdminCouponInp
 /** Delete a coupon nobody bought yet (bought codes would go with it). */
 export async function deleteCouponAdmin(id: string): Promise<void> {
   await call(getSupabase().from('coupons').delete().eq('id', id));
+}
+
+export type CouponBuyer = Tables['coupon_redemptions']['Row'];
+
+/** Who bought a coupon, newest first. */
+export async function listCouponBuyers(couponId: string): Promise<CouponBuyer[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('coupon_redemptions')
+        .select('*')
+        .eq('coupon_id', couponId)
+        .order('created_at', { ascending: false })
+        .limit(500),
+    )) ?? []
+  );
 }
 
 /** Stop selling a coupon now (codes already bought stay valid). */

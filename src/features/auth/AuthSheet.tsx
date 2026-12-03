@@ -61,6 +61,8 @@ function SignupForm({ phone, onError, onDone }: FormProps) {
     defaultValues: { name: '', phone, governorate: '', pin: '', confirm: '' },
   });
   const { errors, isSubmitting } = form.formState;
+  // The button shows what the admin set as welcome points (until loaded: the default 100).
+  const welcomePoints = usePublicSettings().data?.welcomePoints ?? 100;
 
   const submit = form.handleSubmit(async (v) => {
     try {
@@ -127,7 +129,7 @@ function SignupForm({ phone, onError, onDone }: FormProps) {
       />
       <p className="text-xs text-sub">{t('auth.pinHint')}</p>
       <Button type="submit" variant="primary" size="lg" block disabled={isSubmitting}>
-        {isSubmitting ? t('common.loading') : t('auth.signup.submit')}
+        {isSubmitting ? t('common.loading') : t('auth.signup.submit', { points: welcomePoints })}
       </Button>
     </form>
   );
