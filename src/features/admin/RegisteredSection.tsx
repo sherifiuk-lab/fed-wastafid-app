@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 import {
   getMemberRoles,
   getRegistered,
+  adjustPoints,
   memberAction,
   setMemberRoles,
   type MemberAction,
@@ -14,8 +15,10 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
+import { toast } from '@/components/ui/toast';
 import { formatDateTime } from '@/features/rewards/format';
 import { GOVERNORATES } from '@/lib/governorates';
+import { digitsOnly } from '@/lib/phone';
 import { formatCount } from '@/lib/format';
 import { openExternal, whatsAppChatUrl } from '@/lib/whatsapp';
 import { ConfirmSheet } from './ConfirmSheet';
@@ -24,6 +27,90 @@ import { useAdminMutation } from './useAdminMutation';
 const PAGE = 50;
 
 type Pending = { member: RegisteredMember; action: 'ban' | 'delete' | 'reset_pin' } | null;
+
+/** Add or take points by hand (compensation, a prize, fixing a mistake); the member sees why. */
+function PointsSheet({
+  member,
+  onClose,
+}: {
+  member: RegisteredMember | null;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  const save = useAdminMutation((delta: number) =>
+    member ? adjustPoints(member.phone, delta, reason.trim()) : Promise.resolve(0),
+  );
+  const close = () => {
+    setAmount('');
+    setReason('');
+    setError(undefined);
+    onClose();
+  };
+  const apply = (sign: 1 | -1) => {
+    const n = Number.parseInt(digitsOnly(amount), 10) || 0;
+    if (n < 1) {
+      setError(t('admin.coupons.badNumbers'));
+      return;
+    }
+    save.mutate(sign * n, {
+      onSuccess: (points) => {
+        toast(t('admin.registered.pointsDone', { points: formatCount(Number(points)) }));
+        close();
+      },
+    });
+  };
+  return (
+    <Sheet
+      open={member !== null}
+      onOpenChange={(o) => !o && close()}
+      title={t('admin.registered.pointsTitle', { name: member?.name ?? '' })}
+      description={t('admin.registered.pointsNow', { points: formatCount(member?.points ?? 0) })}
+    >
+      <div className="flex flex-col gap-3 pb-2">
+        <TextField
+          label={t('admin.registered.pointsAmount')}
+          inputMode="numeric"
+          dir="ltr"
+          value={amount}
+          error={error}
+          onChange={(e) => {
+            setAmount(digitsOnly(e.target.value));
+            setError(undefined);
+          }}
+        />
+        <TextField
+          label={t('admin.registered.pointsReason')}
+          maxLength={200}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+        />
+        <div className="flex gap-2">
+          <Button
+            variant="primary"
+            size="lg"
+            className="flex-1"
+            disabled={save.isPending}
+            onClick={() => apply(1)}
+          >
+            {t('admin.registered.pointsAdd')}
+          </Button>
+          <Button
+            variant="danger"
+            size="lg"
+            className="flex-1"
+            disabled={save.isPending}
+            onClick={() => apply(-1)}
+          >
+            {t('admin.registered.pointsTake')}
+          </Button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
 
 /** Registered members (have a PIN), searched and paged on the server, with a ⋮ menu each. */
 export function RegisteredSection() {
@@ -34,6 +121,7 @@ export function RegisteredSection() {
   const [governorate, setGovernorate] = useState('');
   const [menu, setMenu] = useState<RegisteredMember | null>(null);
   const [pending, setPending] = useState<Pending>(null);
+  const [pointsFor, setPointsFor] = useState<RegisteredMember | null>(null);
   const [days, setDays] = useState('3');
   const [reason, setReason] = useState('');
 
@@ -227,6 +315,15 @@ export function RegisteredSection() {
                 ? t('admin.roles.revokeRewards')
                 : t('admin.roles.grantRewards')}
             </Button>
+            <Button
+              block
+              onClick={() => {
+                setMenu(null);
+                setPointsFor(menu);
+              }}
+            >
+              {t('admin.registered.actions.points')}
+            </Button>
             {menu.banned_until ? (
               <Button block onClick={() => run(menu, 'unban')}>
                 {t('admin.registered.actions.unban')}
@@ -249,6 +346,7 @@ export function RegisteredSection() {
         ) : null}
       </Sheet>
 
+      <PointsSheet member={pointsFor} onClose={() => setPointsFor(null)} />
       <ConfirmSheet
         open={pending?.action === 'ban'}
         title={t('admin.registered.banTitle', { name: pending?.member.name ?? '' })}

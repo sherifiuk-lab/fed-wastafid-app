@@ -166,3 +166,12 @@ test('privacy, terms and account deletion pages are plain pages on the site', as
     await expectNoHorizontalScroll(page);
   }
 });
+
+test('the sign-up button shows the welcome points the admin set', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  const signup = page.getByRole('dialog');
+  await expect(
+    signup.getByRole('button', { name: /اعمل الحساب \(\u2066\+100\u2069 نقطة\)/ }),
+  ).toBeVisible();
+});

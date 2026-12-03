@@ -36,6 +36,8 @@ import { prepareAdUpload, RISKY_VIDEO_EXT, UploadProblem, videoPlaysHere } from 
 import { useAdminMutation } from './useAdminMutation';
 
 interface Draft {
+  /** Editing: the member chose to replace the picture or video. */
+  replace: boolean;
   source: 'file' | 'url';
   file: File | null;
   url: string;
@@ -46,6 +48,7 @@ interface Draft {
 }
 
 const emptyDraft: Draft = {
+  replace: false,
   source: 'file',
   file: null,
   url: '',
@@ -70,9 +73,10 @@ function AdForm({
   const [draft, setDraft] = useState<Draft>(() =>
     editing
       ? {
-          source: 'url',
+          replace: false,
+          source: 'file',
           file: null,
-          url: editing.url,
+          url: '',
           title: editing.title,
           description: editing.description,
           link: editing.link,
@@ -104,47 +108,61 @@ function AdForm({
       link,
       expires_at: expiresAt,
     };
+    // The picture or video: uploaded, or a link. Null when something is missing (error shown).
+    const media = async (): Promise<{
+      url: string;
+      mediaType: AdRow['media_type'];
+      risky: boolean;
+    } | null> => {
+      if (draft.source === 'file') {
+        if (!draft.file) {
+          setError(t('admin.ads.errors.noMedia'));
+          return null;
+        }
+        setBusy('upload');
+        const prepared = await prepareAdUpload(draft.file);
+        let risky = false;
+        if (prepared.mediaType === 'video') {
+          if (!(await videoPlaysHere(prepared.blob))) throw new UploadProblem('badVideo');
+          risky = RISKY_VIDEO_EXT.has(prepared.extension);
+        }
+        const url = await uploadAdFile(prepared.blob, prepared.extension);
+        return { url, mediaType: prepared.mediaType, risky };
+      }
+      let url = normalizeAdUrl(draft.url);
+      if (!url) {
+        setError(t('admin.ads.errors.noMedia'));
+        return null;
+      }
+      setBusy('save');
+      url = await resolveAdLink(url);
+      const problem = adUrlProblem(url);
+      if (problem) {
+        setError(t(`admin.ads.errors.${problem}`));
+        return null;
+      }
+      const kind = adKind({ url, mediaType: '' });
+      return {
+        url,
+        mediaType: kind === 'video' ? 'video' : kind === 'image' ? 'image' : '',
+        risky: false,
+      };
+    };
     try {
       if (editing) {
+        // Same ad (views and place in the strip kept); a new file only if asked for.
+        const m = draft.replace ? await media() : null;
+        if (draft.replace && !m) return;
         setBusy('save');
-        await updateAd(editing.id, meta);
-        toast(t('admin.ads.saved'));
+        await updateAd(editing.id, m ? { ...meta, url: m.url, media_type: m.mediaType } : meta);
+        if (m?.risky) toastError(t('admin.ads.riskyVideo'));
+        else toast(t('admin.ads.saved'));
       } else {
-        let url = '';
-        let mediaType: AdRow['media_type'] = '';
-        let riskyFormat = false;
-        if (draft.source === 'file') {
-          if (!draft.file) {
-            setError(t('admin.ads.errors.noMedia'));
-            return;
-          }
-          setBusy('upload');
-          const prepared = await prepareAdUpload(draft.file);
-          if (prepared.mediaType === 'video') {
-            if (!(await videoPlaysHere(prepared.blob))) throw new UploadProblem('badVideo');
-            riskyFormat = RISKY_VIDEO_EXT.has(prepared.extension);
-          }
-          url = await uploadAdFile(prepared.blob, prepared.extension);
-          mediaType = prepared.mediaType;
-        } else {
-          url = normalizeAdUrl(draft.url);
-          if (!url) {
-            setError(t('admin.ads.errors.noMedia'));
-            return;
-          }
-          setBusy('save');
-          url = await resolveAdLink(url);
-          const problem = adUrlProblem(url);
-          if (problem) {
-            setError(t(`admin.ads.errors.${problem}`));
-            return;
-          }
-          const kind = adKind({ url, mediaType: '' });
-          mediaType = kind === 'video' ? 'video' : kind === 'image' ? 'image' : '';
-        }
+        const m = await media();
+        if (!m) return;
         setBusy('save');
-        await createAd({ url, media_type: mediaType, ...meta }, nextSort);
-        if (riskyFormat) toastError(t('admin.ads.riskyVideo'));
+        await createAd({ url: m.url, media_type: m.mediaType, ...meta }, nextSort);
+        if (m.risky) toastError(t('admin.ads.riskyVideo'));
         else toast(t('admin.ads.saved'));
       }
       onDone();
@@ -172,7 +190,12 @@ function AdForm({
           {error}
         </p>
       ) : null}
-      {!editing ? (
+      {editing && !draft.replace ? (
+        <Button className="self-start" onClick={() => set({ replace: true })}>
+          {t('admin.ads.replaceMedia')}
+        </Button>
+      ) : null}
+      {!editing || draft.replace ? (
         <>
           <div role="group" aria-label={t('admin.ads.source')} className="flex gap-2">
             {(['file', 'url'] as const).map((s) => (

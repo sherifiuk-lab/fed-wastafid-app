@@ -5,6 +5,7 @@ import {
   createCouponAdmin,
   deleteCouponAdmin,
   getOwners,
+  listCouponBuyers,
   listCouponsAdmin,
   reviewCoupon,
   stopCoupon,
@@ -125,6 +126,51 @@ function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: ()
   );
 }
 
+/** Who bought a coupon: name, number, code, used at the shop or not. */
+function Buyers({ coupon }: { coupon: CouponRow }) {
+  const { t } = useTranslation();
+  const q = useQuery({
+    queryKey: ['admin', 'coupon-buyers', coupon.id],
+    queryFn: () => listCouponBuyers(coupon.id),
+  });
+  const phones = (q.data ?? []).map((b) => b.phone);
+  const owners = useQuery({
+    queryKey: ['admin', 'owners', phones],
+    queryFn: () => getOwners(phones),
+    enabled: phones.length > 0,
+  });
+  if (!q.isFetched) return null;
+  if (!q.data?.length) {
+    return <p className="py-6 text-center text-sm text-sub">{t('admin.coupons.buyersEmpty')}</p>;
+  }
+  return (
+    <ul className="divide-y divide-line pb-2">
+      {q.data.map((b) => (
+        <li key={b.id} className="flex items-center gap-3 py-2.5">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold">{owners.data?.[b.phone]?.name ?? ''}</p>
+            <p className="text-xs text-sub tabular-nums">
+              <bdi dir="ltr">{b.phone}</bdi> • {formatDateTime(b.created_at)}
+            </p>
+          </div>
+          <code dir="ltr" className="rounded-chip bg-chip px-2 py-1 text-sm font-bold">
+            {b.code}
+          </code>
+          <span
+            className={
+              b.used_at
+                ? 'rounded-chip bg-gold-soft px-1.5 text-xs font-semibold text-gold-ink'
+                : 'text-xs text-sub'
+            }
+          >
+            {b.used_at ? t('admin.coupons.used') : t('admin.coupons.notUsed')}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Coupons: the admin's own and advertisers' (approve / reject), with sales numbers. */
 export function CouponsSection() {
   const { t } = useTranslation();
@@ -139,6 +185,7 @@ export function CouponsSection() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CouponRow | null>(null);
   const [deleting, setDeleting] = useState<CouponRow | null>(null);
+  const [buyersOf, setBuyersOf] = useState<CouponRow | null>(null);
   const remove = useAdminMutation(
     (id: string) => deleteCouponAdmin(id),
     t('admin.coupons.deleted'),
@@ -232,6 +279,11 @@ export function CouponsSection() {
                     </Button>
                   ) : null}
                   <Button onClick={() => setEditing(c)}>{t('admin.coupons.edit')}</Button>
+                  {c.quantity > c.remaining ? (
+                    <Button onClick={() => setBuyersOf(c)}>
+                      {t('admin.coupons.buyers', { count: formatCount(c.quantity - c.remaining) })}
+                    </Button>
+                  ) : null}
                   {c.status === 'published' && c.remaining > 0 ? (
                     <Button onClick={() => stop.mutate(c.id)}>{t('admin.coupons.stop')}</Button>
                   ) : null}
@@ -261,6 +313,13 @@ export function CouponsSection() {
         {editing ? (
           <CouponForm key={editing.id} editing={editing} onDone={() => setEditing(null)} />
         ) : null}
+      </Sheet>
+      <Sheet
+        open={buyersOf !== null}
+        onOpenChange={(o) => !o && setBuyersOf(null)}
+        title={t('admin.coupons.buyersTitle', { title: buyersOf?.title ?? '' })}
+      >
+        {buyersOf ? <Buyers coupon={buyersOf} /> : null}
       </Sheet>
       <ConfirmSheet
         open={deleting !== null}

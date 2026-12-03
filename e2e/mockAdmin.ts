@@ -46,6 +46,7 @@ export interface AdminMock {
   notifications: { id: string; title: string; body: string; created_at: string }[];
   rewardRequests: Record<string, unknown>[];
   coupons: Record<string, unknown>[];
+  redemptions: Record<string, unknown>[];
 }
 
 export function adminState(): AdminMock {
@@ -153,6 +154,26 @@ export function adminState(): AdminMock {
         status: 'published',
         review_note: '',
         created_at: iso(3),
+      },
+    ],
+    redemptions: [
+      {
+        id: 'rd-1',
+        coupon_id: 'cp-8',
+        phone: '01010000000',
+        code: 'FW-AB12',
+        points: 10,
+        created_at: iso(30),
+        used_at: iso(5),
+      },
+      {
+        id: 'rd-2',
+        coupon_id: 'cp-8',
+        phone: '01010000001',
+        code: 'FW-CD34',
+        points: 10,
+        created_at: iso(60),
+        used_at: null,
       },
     ],
     rewardRequests: [
@@ -311,6 +332,8 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         });
       }
       if (fn === 'admin_member_action') return json(route, { ok: true });
+      if (fn === 'admin_adjust_points') return json(route, 150);
+      if (fn === 'admin_broadcast') return json(route, 6);
       if (fn === 'admin_draws') {
         return json(route, {
           now: new Date().toISOString(),
@@ -365,7 +388,9 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
                     ? state.rewardRequests
                     : name === 'coupons'
                       ? state.coupons
-                      : [];
+                      : name === 'coupon_redemptions'
+                        ? state.redemptions
+                        : [];
       if (method === 'HEAD') {
         let rows = list(table);
         if (url.searchParams.get('is_new') === 'eq.true') rows = rows.filter((r) => r.is_new);

@@ -338,3 +338,63 @@ test('coupons: the admin edits any coupon and deletes the ones nobody bought', a
   await expect(page.getByText('اتحذف الكوبون ✓')).toBeVisible();
   expect(calls(state, 'DELETE', '/rest/v1/coupons')).toHaveLength(1);
 });
+
+test('admin tools: points by hand, a message to everyone, coupon buyers, one notice deleted', async ({
+  page,
+}) => {
+  const state = await openAdmin(page, '/#/admin/registered');
+  // Points for one member, with the reason they see.
+  await page
+    .getByRole('button', { name: /منى علي/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'تعديل النقاط' }).click();
+  const points = page.getByRole('dialog', { name: 'نقاط منى علي' });
+  await points.getByLabel('عدد النقاط').fill('50');
+  await points.getByLabel('السبب (بيظهر له)').fill('جايزة المسابقة');
+  await points.getByRole('button', { name: 'ضيف' }).click();
+  await expect(page.getByText(/رصيده بقى/)).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_adjust_points').at(-1)?.body).toEqual({
+    p_phone: '01010000000',
+    p_delta: 50,
+    p_reason: 'جايزة المسابقة',
+  });
+
+  // A message to every member, and one admin notice deleted.
+  await page.goto('/#/admin/notifications');
+  await page.getByLabel('العنوان').fill('عرض النهارده');
+  await page.getByLabel('الرسالة').fill('خصم على كل الكروت');
+  await page.getByRole('button', { name: 'ابعت للكل' }).click();
+  await expect(page.getByText(/اتبعت لـ/)).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast')).toHaveLength(1);
+  await page
+    .getByRole('button', { name: /^امسح:/ })
+    .first()
+    .click();
+  await expect(page.getByText('اتمسح ✓')).toBeVisible();
+  expect(calls(state, 'DELETE', '/rest/v1/admin_notifications')).toHaveLength(1);
+
+  // Who bought a coupon.
+  await page.goto('/#/admin/coupons');
+  const sold = page.getByRole('listitem').filter({ hasText: 'كارت شحن ٥٠' });
+  await sold.getByRole('button', { name: /المشترين/ }).click();
+  const buyers = page.getByRole('dialog', { name: /مين اشترى/ });
+  await expect(buyers.getByText('FW-AB12')).toBeVisible();
+  await expect(buyers.getByText('اتستخدم')).toBeVisible();
+  await expect(buyers.getByText('FW-CD34')).toBeVisible();
+});
+
+test('an ad keeps its place and views when its picture or video is replaced', async ({ page }) => {
+  const state = await openAdmin(page, '/#/admin/ads');
+  await page.getByRole('button', { name: 'تعديل الإعلان' }).first().click();
+  const form = page.getByRole('dialog', { name: 'تعديل الإعلان' });
+  await form.getByRole('button', { name: 'غيّر الصورة أو الفيديو (اختياري)' }).click();
+  await form.getByRole('button', { name: 'رابط' }).click();
+  await form.getByLabel('رابط الفيديو أو الصورة').fill('https://youtu.be/dQw4w9WgXcQ');
+  await form.getByRole('button', { name: 'احفظ الإعلان' }).click();
+  await expect(page.getByText('اتحفظ الإعلان ✓')).toBeVisible();
+  expect(calls(state, 'PATCH', '/rest/v1/ads').at(-1)?.body).toMatchObject({
+    url: 'https://youtu.be/dQw4w9WgXcQ',
+    media_type: '',
+  });
+});

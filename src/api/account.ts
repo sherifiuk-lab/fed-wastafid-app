@@ -133,16 +133,28 @@ export async function getMyTree(phone: string): Promise<TreeMember[]> {
 export interface PublicSettings {
   adminPhone: string;
   publicUrl: string;
+  /** Points a member gets on their first registration (admin setting). */
+  welcomePoints: number;
 }
 
 /** `settings` is publicly readable (RLS). */
 export async function getPublicSettings(): Promise<PublicSettings> {
   const rows = await call(
-    getSupabase().from('settings').select('key, value').in('key', ['admin_phone', 'public_url']),
+    getSupabase()
+      .from('settings')
+      .select('key, value')
+      .in('key', ['admin_phone', 'public_url', 'welcome_points']),
   );
+  const raw = (key: string) => (rows ?? []).find((r) => r.key === key)?.value;
   const read = (key: string) => {
-    const value = (rows ?? []).find((r) => r.key === key)?.value;
+    const value = raw(key);
     return typeof value === 'string' ? value : '';
   };
-  return { adminPhone: read('admin_phone'), publicUrl: read('public_url') };
+  const welcome = Number(raw('welcome_points'));
+  return {
+    adminPhone: read('admin_phone'),
+    publicUrl: read('public_url'),
+    // Older databases don't have it: the old single starting point.
+    welcomePoints: Number.isFinite(welcome) && welcome > 0 ? Math.floor(welcome) : 1,
+  };
 }
