@@ -26,28 +26,45 @@ export function AdTabs({
     <div
       role="group"
       aria-label={t('home.ads.tabsLabel')}
-      className="flex gap-2 overflow-x-auto ps-4 pe-4 py-1 mb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex gap-1 overflow-x-auto ps-4 pe-4 py-1 mb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      <Button variant="primary" className="shrink-0" onClick={onPublish}>
+      <Button variant="primary" className="me-1 shrink-0" onClick={onPublish}>
         + {t('home.ads.publishShort')}
       </Button>
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          aria-pressed={selected === tab.id}
-          onClick={() => {
-            onSelect(tab.id);
-          }}
-          style={{ backgroundColor: tab.color ?? NEW_TAB_COLOR }}
-          className={cn(
-            "relative h-9 shrink-0 rounded-chip px-3 text-sm font-semibold whitespace-nowrap text-white after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:opacity-90",
-            'aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-surface',
-          )}
-        >
-          {tab.name} <span className="tabular-nums">{formatCount(tab.count)}</span>
-        </button>
-      ))}
+      {tabs.map((tab) => {
+        const color = tab.color ?? NEW_TAB_COLOR;
+        const on = selected === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => {
+              onSelect(tab.id);
+            }}
+            className={cn(
+              "relative inline-flex h-9 shrink-0 items-center gap-1.5 px-2 text-sm whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
+              on ? 'font-bold text-ink' : 'font-semibold text-sub hover:text-ink',
+            )}
+          >
+            {/* The category's colour: a dot while idle, the bar under the active tab. */}
+            <span
+              aria-hidden
+              style={{ backgroundColor: color }}
+              className={cn('size-2 rounded-full', on && 'opacity-0')}
+            />
+            {tab.name} <span className="tabular-nums">{formatCount(tab.count)}</span>
+            <span
+              aria-hidden
+              style={{ backgroundColor: color }}
+              className={cn(
+                'absolute inset-x-1 bottom-0 h-[3px] rounded-pill transition-opacity',
+                on ? 'opacity-100' : 'opacity-0',
+              )}
+            />
+          </button>
+        );
+      })}
     </div>
   );
 }
