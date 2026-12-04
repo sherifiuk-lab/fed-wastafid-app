@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { useSession } from '@/state/session';
 import { notificationKeys, useNotifications } from './queries';
+import { promoOf } from './promo';
+import { PromoCard } from './PromoCard';
 import { relativeTime } from './relativeTime';
 
 const ICONS: Record<string, string> = {
@@ -76,6 +78,7 @@ export function NotificationsPage() {
         <ul className="divide-y divide-line">
           {items.map((n) => {
             const route = routeOf(n);
+            const promo = promoOf(n.data);
             const content = (
               <>
                 <span
@@ -106,7 +109,7 @@ export function NotificationsPage() {
             );
             return (
               <li key={n.id} className={cn(!n.read && 'bg-gold-soft/40')}>
-                {route ? (
+                {route && !promo ? (
                   <button
                     type="button"
                     onClick={() => void navigate(route)}
@@ -115,7 +118,14 @@ export function NotificationsPage() {
                     {content}
                   </button>
                 ) : (
-                  <div className="flex items-start gap-3 py-3">{content}</div>
+                  <div className="py-3">
+                    <div className="flex items-start gap-3">{content}</div>
+                    {promo ? (
+                      <div className="ps-[52px]">
+                        <PromoCard promo={promo} />
+                      </div>
+                    ) : null}
+                  </div>
                 )}
               </li>
             );

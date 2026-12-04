@@ -107,6 +107,35 @@ export async function updateMyProfile(phone: string, name: string, governorate: 
   );
 }
 
+const profileExtrasSchema = z.object({
+  contact_whatsapp: z.string().default(''),
+  hide_phone: z.boolean().default(false),
+  links: z.array(z.string()).default([]),
+});
+export type ProfileExtras = z.infer<typeof profileExtrasSchema>;
+
+/** The extra WhatsApp number, up to 4 links and the hidden-number choice. */
+export async function getMyProfile(phone: string): Promise<ProfileExtras> {
+  return profileExtrasSchema.parse(await call(getSupabase().rpc('my_profile', { p_phone: phone })));
+}
+
+/** Name, governorate and the extras in one go. */
+export async function saveMyProfile(
+  phone: string,
+  v: { name: string; governorate: string } & ProfileExtras,
+) {
+  await call(
+    getSupabase().rpc('update_my_profile_v2', {
+      p_phone: phone,
+      p_name: v.name,
+      p_governorate: v.governorate,
+      p_contact_whatsapp: v.contact_whatsapp,
+      p_hide_phone: v.hide_phone,
+      p_links: v.links,
+    }),
+  );
+}
+
 export async function setMyAvatar(phone: string, dataUrl: string): Promise<void> {
   await call(getSupabase().rpc('set_my_avatar', { p_phone: phone, p_avatar: dataUrl }));
 }

@@ -76,11 +76,20 @@ const profileSchema = z.object({
       remaining: z.coerce.number(),
     }),
   ),
+  /** Their external links (the first is the main one) and the contact number if shown. */
+  links: z.array(z.string()).default([]),
+  contact_whatsapp: z.string().default(''),
 });
 export type AdvertiserProfile = z.infer<typeof profileSchema>;
 
 export async function getAdvertiserProfile(id: string): Promise<AdvertiserProfile | null> {
-  const data = await call(getSupabase().rpc('advertiser_profile', { p_id: id }));
+  // The version with links first; an older database falls back to the plain one.
+  let data: unknown;
+  try {
+    data = await call(getSupabase().rpc('advertiser_profile_v2', { p_id: id }));
+  } catch {
+    data = await call(getSupabase().rpc('advertiser_profile', { p_id: id }));
+  }
   return data ? profileSchema.parse(data) : null;
 }
 
@@ -110,6 +119,8 @@ const couponSchema = z.object({
   quantity: z.coerce.number(),
   remaining: z.coerce.number(),
   expires_at: z.string().nullable(),
+  governorate: z.string().default(''),
+  created_at: z.string().default(''),
   mine: z.boolean(),
   advertiser: z
     .object({ id: z.string(), name: z.string(), avatar: z.string(), governorate: z.string() })
@@ -133,6 +144,8 @@ export async function redeemCoupon(
 }
 
 const myCouponSchema = z.object({
+  id: z.string().default(''),
+  rating: z.coerce.number().nullable().default(null),
   code: z.string(),
   created_at: z.string(),
   used_at: z.string().nullable(),
@@ -145,9 +158,28 @@ const myCouponSchema = z.object({
 export type MyCoupon = z.infer<typeof myCouponSchema>;
 
 export async function getMyCoupons(phone: string): Promise<MyCoupon[]> {
-  return z
-    .array(myCouponSchema)
-    .parse(await call(getSupabase().rpc('my_coupons', { p_phone: phone })));
+  let raw: unknown;
+  try {
+    raw = await call(getSupabase().rpc('my_coupons_v2', { p_phone: phone }));
+  } catch {
+    raw = await call(getSupabase().rpc('my_coupons', { p_phone: phone }));
+  }
+  return z.array(myCouponSchema).parse(raw);
+}
+
+/** «تمام» (true) or «مش تمام» (false) after the coupon was handed over; once per coupon. */
+export async function rateCoupon(
+  phone: string,
+  redemptionId: string,
+  good: boolean,
+): Promise<void> {
+  await call(
+    getSupabase().rpc('rate_coupon', {
+      p_phone: phone,
+      p_redemption_id: redemptionId,
+      p_good: good,
+    }),
+  );
 }
 
 export interface CouponInput {
@@ -158,6 +190,8 @@ export interface CouponInput {
   expiresAt: string;
   /** Own ad to link it to (its button on the home page). */
   adId?: string | null;
+  /** Only members of this governorate can buy it; '' = all of Egypt. */
+  governorate?: string;
 }
 
 export async function submitCoupon(
@@ -172,10 +206,20 @@ export async function submitCoupon(
     p_quantity: input.quantity,
     p_expires_at: input.expiresAt,
   };
-  // The linked version only when an ad is chosen (the old call keeps working everywhere).
-  const raw = input.adId
-    ? await call(getSupabase().rpc('advertiser_submit_coupon_v2', { ...args, p_ad_id: input.adId }))
-    : await call(getSupabase().rpc('advertiser_submit_coupon', args));
+  // The newer versions only when they are needed (the old call keeps working everywhere).
+  const raw = input.governorate
+    ? await call(
+        getSupabase().rpc('advertiser_submit_coupon_v3', {
+          ...args,
+          p_ad_id: input.adId ?? null,
+          p_governorate: input.governorate,
+        } as never),
+      )
+    : input.adId
+      ? await call(
+          getSupabase().rpc('advertiser_submit_coupon_v2', { ...args, p_ad_id: input.adId }),
+        )
+      : await call(getSupabase().rpc('advertiser_submit_coupon', args));
   return z.object({ status: z.enum(['pending', 'published']) }).parse(raw).status;
 }
 
@@ -216,6 +260,8 @@ export interface CouponBuyerRow {
   code: string;
   created_at: string;
   used_at: string | null;
+  /** 1 = تمام, -1 = مش تمام, null = not rated. */
+  rating?: number | null;
 }
 
 /** Who bought one of the advertiser's coupons (newest first). */
@@ -232,12 +278,32 @@ export async function getMyCouponBuyers(
         code: z.string(),
         created_at: z.string(),
         used_at: z.string().nullable(),
+        rating: z.coerce.number().nullable().default(null),
       }),
     )
     .parse(
       await call(getSupabase().rpc('my_coupon_buyers', { p_phone: phone, p_coupon_id: couponId })),
     );
   return rows.map(({ phone_end, ...r }) => ({ ...r, phone: `•••${phone_end}` }));
+}
+
+const reportSchema = z.array(
+  z.object({
+    id: z.string(),
+    title: z.string(),
+    round: z.coerce.number(),
+    bought: z.coerce.number(),
+    delivered: z.coerce.number(),
+    avg_minutes: z.coerce.number().nullable(),
+    good: z.coerce.number(),
+    bad: z.coerce.number(),
+  }),
+);
+export type CouponReportRow = z.infer<typeof reportSchema>[number];
+
+/** The advertiser's numbers per coupon: bought, delivered, delivery time, ratings. */
+export async function getMyCouponReport(phone: string): Promise<CouponReportRow[]> {
+  return reportSchema.parse(await call(getSupabase().rpc('my_coupon_report', { p_phone: phone })));
 }
 
 /** The advertiser hands over a bought coupon («تم التسليم»). */

@@ -6,13 +6,14 @@ import {
   clearNotifications,
   deleteNotification,
   getSettings,
+  listAdvertisersAdmin,
   listNotifications,
   saveSettings,
   type NotificationRow,
   type SettingsValues,
 } from '@/api/admin';
 import { Button } from '@/components/ui/Button';
-import { TextField } from '@/components/ui/Field';
+import { SelectField, TextField } from '@/components/ui/Field';
 import { toast } from '@/components/ui/toast';
 import { formatDateTime } from '@/features/rewards/format';
 import { formatCount } from '@/lib/format';
@@ -26,7 +27,12 @@ function BroadcastForm() {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [error, setError] = useState<string | undefined>();
-  const send = useAdminMutation(() => broadcast(title.trim(), body.trim()));
+  const [advertiserId, setAdvertiserId] = useState('');
+  const advertisers = useQuery({
+    queryKey: ['admin', 'advertiser-choices'],
+    queryFn: listAdvertisersAdmin,
+  });
+  const send = useAdminMutation(() => broadcast(title.trim(), body.trim(), advertiserId || null));
   const [confirming, setConfirming] = useState(false);
   return (
     <form
@@ -65,6 +71,18 @@ function BroadcastForm() {
           className="w-full rounded-chip border border-line bg-surface p-3 text-base outline-none focus:border-ink"
         />
       </label>
+      {advertisers.data?.length ? (
+        <SelectField
+          label={t('admin.notifications.broadcastAdvertiser')}
+          placeholder={t('admin.notifications.broadcastNoAdvertiser')}
+          options={advertisers.data.map((a) => ({
+            value: a.id,
+            label: a.governorate ? `${a.name} — ${a.governorate}` : a.name,
+          }))}
+          value={advertiserId}
+          onChange={(e) => setAdvertiserId(e.target.value)}
+        />
+      ) : null}
       <Button type="submit" variant="primary" className="self-start" disabled={send.isPending}>
         {t('admin.notifications.broadcastSend')}
       </Button>
@@ -81,6 +99,7 @@ function BroadcastForm() {
               toast(t('admin.notifications.broadcastDone', { count: formatCount(Number(count)) }));
               setTitle('');
               setBody('');
+              setAdvertiserId('');
               setConfirming(false);
             },
           });
@@ -169,6 +188,7 @@ const NUMBER_FIELDS = [
   { key: 'points_per_checkin', label: 'perCheckin', max: 100 },
   { key: 'streak_bonus', label: 'streakBonus', max: 1000 },
   { key: 'advertiser_min_reward_points', label: 'minRewardPoints', max: 100000 },
+  { key: 'coupon_daily_limit', label: 'couponDailyLimit', max: 1000 },
 ] as const;
 
 function SettingsForm({ initial }: { initial: SettingsValues }) {

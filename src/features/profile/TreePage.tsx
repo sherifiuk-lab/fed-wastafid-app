@@ -15,7 +15,9 @@ import { useRoles } from '@/features/advertiser/roles';
 import { useSession } from '@/state/session';
 import { AccountMenu, type AccountAction } from './AccountMenu';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
+import { getMyProfile } from '@/api/account';
 import { AvatarEditor } from './AvatarEditor';
+import { LinkRow } from './LinkRow';
 import { ChangePinSheet } from './ChangePinSheet';
 import { EditProfileSheet } from './EditProfileSheet';
 import { LogoutSheet } from './LogoutSheet';
@@ -62,6 +64,13 @@ export function TreePage() {
     refetchInterval: 15_000,
   });
 
+  const extras = useQuery({
+    queryKey: ['my-profile', account?.phone ?? ''],
+    queryFn: () => getMyProfile(account?.phone ?? ''),
+    enabled: Boolean(account),
+    retry: false,
+  });
+
   if (!account) return <SignedOut />;
 
   const rank = getRank(points);
@@ -105,6 +114,12 @@ export function TreePage() {
         <p className="text-sm text-sub tabular-nums" dir="ltr">
           {account.phone}
         </p>
+        {extras.data?.hide_phone && roles.advertiser ? (
+          <p className="text-xs text-sub">{t('profile.hiddenBadge')}</p>
+        ) : null}
+        {extras.data ? (
+          <LinkRow whatsapp={extras.data.contact_whatsapp} links={extras.data.links} />
+        ) : null}
         <span className="rounded-pill bg-gold-soft px-3 py-1 text-sm font-bold text-gold-ink">
           {t(`tree.rank.${rank.key}`)}
         </span>
