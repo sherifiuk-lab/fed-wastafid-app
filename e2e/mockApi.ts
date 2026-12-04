@@ -26,6 +26,8 @@ export interface MockAd {
   expires_at: string | null;
   advertiser?: { name: string; avatar: string; governorate: string } | null;
   category_id?: string | null;
+  reward_id?: string | null;
+  coupon_id?: string | null;
   /** '' = all of Egypt. */
   governorate?: string;
   created_at?: string;
@@ -570,6 +572,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
               : null,
           })),
         );
+      case 'ads_feed_v4':
       case 'ads_feed_v3':
         // With categories, governorate and creation time.
         return json(route, {
@@ -578,6 +581,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             created_at: a.created_at ?? '2026-01-01T00:00:00Z',
             category_id: a.category_id ?? null,
             governorate: a.governorate ?? '',
+            reward_id: fn === 'ads_feed_v4' ? (a.reward_id ?? null) : undefined,
+            coupon_id: fn === 'ads_feed_v4' ? (a.coupon_id ?? null) : undefined,
             advertiser: a.advertiser
               ? {
                   id: (a.advertiser as { id?: string }).id ?? `adv-${a.advertiser.name}`,

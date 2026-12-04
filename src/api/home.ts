@@ -35,6 +35,9 @@ export interface Ad {
   governorate: string;
   /** When it was created (ISO); '' from older databases. */
   createdAt: string;
+  /** The prize draw / coupon this ad leads to (set by the advertiser or the admin). */
+  rewardId: string | null;
+  couponId: string | null;
 }
 
 const adRowShape = {
@@ -96,6 +99,20 @@ async function loadAvatars(ids: readonly string[]): Promise<void> {
 }
 
 /** The feed with categories (ads_feed_v3): like v2, plus category, governorate, creation time. */
+const feedV4Schema = z.object({
+  ads: z.array(
+    z.object({
+      ...feedV2Schema.element.shape,
+      created_at: z.string(),
+      category_id: z.string().nullable(),
+      governorate: z.string(),
+      reward_id: z.string().nullable(),
+      coupon_id: z.string().nullable(),
+    }),
+  ),
+  categories: z.array(z.object({ id: z.string(), name: z.string(), color: z.string() })),
+});
+
 const feedV3Schema = z.object({
   ads: z.array(
     z.object({
@@ -113,25 +130,39 @@ type FeedRow = Omit<z.infer<typeof feedSchema>[number], 'advertiser'> & {
   category?: AdCategory | null;
   governorate?: string;
   created_at?: string;
+  reward_id?: string | null;
+  coupon_id?: string | null;
 };
 
 type LightRow = z.infer<typeof feedV2Schema>[number] & {
   category?: AdCategory | null;
   governorate?: string;
   created_at?: string;
+  reward_id?: string | null;
+  coupon_id?: string | null;
 };
 
 /** The feed with categories, or the light feed on databases without it; null when the server
  * has neither yet. */
 async function getLightFeed(): Promise<LightRow[] | null> {
   try {
-    const v3 = feedV3Schema.parse(await call(getSupabase().rpc('ads_feed_v3')));
-    const byId = new Map(v3.categories.map((c) => [c.id, c]));
-    return v3.ads.map(({ category_id, ...r }) => ({
+    const v4 = feedV4Schema.parse(await call(getSupabase().rpc('ads_feed_v4')));
+    const byId = new Map(v4.categories.map((c) => [c.id, c]));
+    return v4.ads.map(({ category_id, ...r }) => ({
       ...r,
       category: category_id ? (byId.get(category_id) ?? null) : null,
     }));
   } catch {
+    try {
+      const v3 = feedV3Schema.parse(await call(getSupabase().rpc('ads_feed_v3')));
+      const byId = new Map(v3.categories.map((c) => [c.id, c]));
+      return v3.ads.map(({ category_id, ...r }) => ({
+        ...r,
+        category: category_id ? (byId.get(category_id) ?? null) : null,
+      }));
+    } catch {
+      /* try the older feeds */
+    }
     try {
       return feedV2Schema.parse(await call(getSupabase().rpc('ads_feed_v2')));
     } catch {
@@ -177,6 +208,8 @@ export async function getAds(): Promise<Ad[]> {
       category: r.category ?? null,
       governorate: r.governorate ?? '',
       createdAt: r.created_at ?? '',
+      rewardId: r.reward_id ?? null,
+      couponId: r.coupon_id ?? null,
     }));
   // Share links saved before they could be followed (the endpoint caches the answer).
   return Promise.all(

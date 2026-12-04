@@ -40,7 +40,7 @@ select columns_are('public', 'ads', array[
 select columns_are('public', 'rewards', array[
   'id', 'title', 'description', 'points', 'sort_order', 'created_at',
   'min_participants', 'winners_count', 'sponsor_name', 'deduct_points', 'countdown_minutes',
-  'owner_phone', 'contact_email'
+  'owner_phone', 'contact_email', 'ad_id'
 ], 'rewards columns');
 select columns_are('public', 'draw_rounds', array[
   'id', 'reward_id', 'status', 'reward_title', 'points', 'deduct_points', 'min_participants',
@@ -105,7 +105,10 @@ select functions_are('public', array[
   '_category_color', '_category_for', '_ads_activate_category', 'advertiser_save_ad_v2', 'my_ads_v2',
   'ads_feed_v3', 'request_advertiser', 'my_advertiser_request', 'admin_review_advertiser_request',
   '_require_coupon_maker', 'admin_set_member_roles_v2', '_deliver_redemption', 'admin_deliver_coupon',
-  'deliver_coupon', 'my_coupon_buyers'
+  'deliver_coupon', 'my_coupon_buyers',
+  -- coupon rounds, links to ads
+  'admin_coupon_stats', 'admin_coupon_new_round', 'admin_delete_coupon', '_reward_request_link_ad',
+  '_require_own_ad', 'advertiser_submit_coupon_v2', 'member_submit_reward_v2', 'ads_feed_v4'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -131,12 +134,12 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
-    '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed', 'ads_feed_v2', 'ads_feed_v3', 'advertiser_avatars',
-    'advertiser_delete_ad', 'advertiser_profile', 'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon', 'change_pin',
+    '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed', 'ads_feed_v2', 'ads_feed_v3', 'ads_feed_v4', 'advertiser_avatars',
+    'advertiser_delete_ad', 'advertiser_profile', 'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon', 'advertiser_submit_coupon_v2', 'change_pin',
     'check_phones', 'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
     'coupons_feed', 'daily_checkin', 'delete_my_account', 'deliver_coupon', 'draw_join', 'draws_overview', 'follow_advertiser',
     'get_my_points', 'is_admin', 'leaderboard', 'login_account', 'logout_session',
-    'mark_notifications_read', 'member_submit_reward', 'my_ads', 'my_ads_v2',
+    'mark_notifications_read', 'member_submit_reward', 'member_submit_reward_v2', 'my_ads', 'my_ads_v2',
     'my_advertiser_request', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupons', 'my_draws', 'my_notifications', 'my_prize',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
     'ping_online', 'prize_contact', 'record_ad_view', 'record_visit', 'redeem_coupon', 'register_account',

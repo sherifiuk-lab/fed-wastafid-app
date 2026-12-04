@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TreeMember } from '@/api/account';
@@ -8,6 +9,9 @@ import { usePersonalLink, usePoints, useTree } from '@/features/account/queries'
 import { firstName, formatCount } from '@/lib/format';
 import { getRank } from '@/lib/rank';
 import { openExternal, whatsAppChatUrl, whatsAppShareUrl } from '@/lib/whatsapp';
+import { getMyAds } from '@/api/advertisers';
+import { MyAdsList } from '@/features/advertiser/MyAdsList';
+import { useRoles } from '@/features/advertiser/roles';
 import { useSession } from '@/state/session';
 import { AccountMenu, type AccountAction } from './AccountMenu';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
@@ -49,6 +53,14 @@ export function TreePage() {
   const tree = useTree();
   const link = usePersonalLink();
   const [sheet, setSheet] = useState<AccountAction | null>(null);
+  const roles = useRoles();
+  const [tab, setTab] = useState<'ads' | 'tree'>('ads');
+  const myAds = useQuery({
+    queryKey: ['my-ads', account?.phone ?? ''],
+    queryFn: () => getMyAds(account?.phone ?? ''),
+    enabled: Boolean(account) && roles.advertiser,
+    refetchInterval: 15_000,
+  });
 
   if (!account) return <SignedOut />;
 
@@ -118,58 +130,96 @@ export function TreePage() {
         </div>
       </section>
 
-      <section className="flex divide-x divide-line">
-        <Stat value={joined} label={t('tree.joined')} />
-        <Stat value={members.length} label={t('tree.inTree')} />
-      </section>
-
-      <section className="ps-4 pe-4 py-4">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h3 className="text-lg font-bold">{t('tree.listTitle')}</h3>
-          <Button variant="wa" onClick={inviteAll}>
-            {t('tree.invite')}
-          </Button>
+      {roles.advertiser ? (
+        <div role="tablist" aria-label={t('tree.tabsLabel')} className="flex gap-2 ps-4 pe-4 py-3">
+          {(['ads', 'tree'] as const).map((id) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`tree-tab-${id}`}
+              aria-selected={tab === id}
+              aria-controls="tree-panel"
+              onClick={() => setTab(id)}
+              className="h-10 flex-1 rounded-pill bg-chip px-3 text-sm font-bold tabular-nums ring-offset-2 ring-offset-surface aria-selected:bg-ink aria-selected:text-on-ink"
+            >
+              {id === 'ads'
+                ? t('tree.tabAds', { count: formatCount(myAds.data?.length ?? 0) })
+                : t('tree.tabTree', { count: formatCount(members.length) })}
+            </button>
+          ))}
         </div>
-        {tree.isPending ? (
-          <p className="py-6 text-center text-sm text-sub">{t('common.loading')}</p>
-        ) : members.length === 0 ? (
-          <p className="py-6 text-center text-sm text-sub">{t('tree.empty')}</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {members.slice(0, LIST_LIMIT).map((m) => (
-              <li key={m.phone} className="flex items-center gap-3 py-2.5">
-                <Avatar name={m.name} seed={m.phone} size={40} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-base font-semibold">{m.name}</p>
-                  <p className="text-xs text-sub tabular-nums">
-                    <bdi dir="ltr">{m.phone}</bdi>
-                  </p>
-                </div>
-                {m.registered ? (
-                  <span className="shrink-0 rounded-chip bg-chip px-2 py-1 text-xs font-semibold text-ok">
-                    {t('tree.registered')}
-                  </span>
-                ) : (
-                  <Button
-                    variant="wa"
-                    aria-label={`${t('tree.inviteOne')} ${m.name}`}
-                    onClick={() => {
-                      inviteOne(m);
-                    }}
-                  >
-                    {t('tree.inviteOne')}
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-        {members.length > LIST_LIMIT ? (
-          <p className="pt-2 text-center text-xs text-sub">
-            {t('tree.more', { count: members.length - LIST_LIMIT })}
-          </p>
-        ) : null}
-      </section>
+      ) : null}
+      {roles.advertiser && tab === 'ads' ? (
+        <section
+          id="tree-panel"
+          role="tabpanel"
+          aria-labelledby="tree-tab-ads"
+          className="ps-4 pe-4 py-4"
+        >
+          <MyAdsList />
+        </section>
+      ) : (
+        <div
+          id="tree-panel"
+          role={roles.advertiser ? 'tabpanel' : undefined}
+          aria-labelledby={roles.advertiser ? 'tree-tab-tree' : undefined}
+          className="divide-y divide-line"
+        >
+          <section className="flex divide-x divide-line">
+            <Stat value={joined} label={t('tree.joined')} />
+            <Stat value={members.length} label={t('tree.inTree')} />
+          </section>
+
+          <section className="ps-4 pe-4 py-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-lg font-bold">{t('tree.listTitle')}</h3>
+              <Button variant="wa" onClick={inviteAll}>
+                {t('tree.invite')}
+              </Button>
+            </div>
+            {tree.isPending ? (
+              <p className="py-6 text-center text-sm text-sub">{t('common.loading')}</p>
+            ) : members.length === 0 ? (
+              <p className="py-6 text-center text-sm text-sub">{t('tree.empty')}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {members.slice(0, LIST_LIMIT).map((m) => (
+                  <li key={m.phone} className="flex items-center gap-3 py-2.5">
+                    <Avatar name={m.name} seed={m.phone} size={40} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-base font-semibold">{m.name}</p>
+                      <p className="text-xs text-sub tabular-nums">
+                        <bdi dir="ltr">{m.phone}</bdi>
+                      </p>
+                    </div>
+                    {m.registered ? (
+                      <span className="shrink-0 rounded-chip bg-chip px-2 py-1 text-xs font-semibold text-ok">
+                        {t('tree.registered')}
+                      </span>
+                    ) : (
+                      <Button
+                        variant="wa"
+                        aria-label={`${t('tree.inviteOne')} ${m.name}`}
+                        onClick={() => {
+                          inviteOne(m);
+                        }}
+                      >
+                        {t('tree.inviteOne')}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {members.length > LIST_LIMIT ? (
+              <p className="pt-2 text-center text-xs text-sub">
+                {t('tree.more', { count: members.length - LIST_LIMIT })}
+              </p>
+            ) : null}
+          </section>
+        </div>
+      )}
 
       <EditProfileSheet open={sheet === 'edit'} onClose={close} />
       <ChangePinSheet open={sheet === 'pin'} onClose={close} />

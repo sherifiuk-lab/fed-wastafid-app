@@ -13,6 +13,8 @@ const ad = {
   category: null,
   governorate: '',
   createdAt: '',
+  rewardId: null,
+  couponId: null,
 };
 
 describe('buildShareText', () => {

@@ -16,7 +16,7 @@ import {
   youTubeThumb,
 } from '@/lib/ads';
 import { Avatar } from '@/components/ui/Avatar';
-import { formatCompact, formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 import { recordAdView } from '@/api/advertisers';
 import { AD_VIDEO_ATTR, useAdSound } from './adSound';
 
@@ -48,7 +48,6 @@ interface SlideProps {
   running: boolean;
   /** The strip is on screen (and the app in front): the current video may play. */
   playing: boolean;
-  opens: number;
   /** Everyone's views of this ad (live). */
   views: number;
   /** Image/YouTube timer progress is drawn by CSS; videos report their own progress. */
@@ -198,7 +197,6 @@ function Slide({
   clone = false,
   running,
   playing,
-  opens,
   views,
   onVideoEnded,
   onEngage,
@@ -628,14 +626,22 @@ function Slide({
                 {t(`home.ads.link.${linkKind(link)}`)}
               </a>
             ) : null}
-            <span
-              title={t('home.ads.opensLabel')}
-              aria-label={`${t('home.ads.opensLabel')}: ${formatCount(opens)}`}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-chip px-3 text-sm font-semibold tabular-nums"
-            >
-              <EyeIcon />
-              {t('home.ads.opens', { count: opens, formatted: formatCount(opens) })}
-            </span>
+            {ad.rewardId ? (
+              <Link
+                to={`/rewards/draw/${ad.rewardId}`}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-gold-soft px-4 text-sm font-semibold whitespace-nowrap text-gold-ink"
+              >
+                {t('home.ads.prizeLink')}
+              </Link>
+            ) : null}
+            {ad.couponId ? (
+              <Link
+                to="/rewards/coupons"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-gold-soft px-4 text-sm font-semibold whitespace-nowrap text-gold-ink"
+              >
+                {t('home.ads.couponLink')}
+              </Link>
+            ) : null}
           </div>
         </div>
       )}
@@ -645,7 +651,6 @@ function Slide({
 
 export interface AdCarouselProps {
   ads: readonly Ad[];
-  perAd: Record<string, number>;
   /** Views per ad id, for everyone. */
   views: Record<string, number>;
   onSendToTree: (ad: Ad) => void;
@@ -678,7 +683,6 @@ const SETTLE_MS = 150;
  */
 export function AdCarousel({
   ads,
-  perAd,
   views,
   onSendToTree,
   onShareStatus,
@@ -921,7 +925,6 @@ export function AdCarousel({
             clone={s.clone}
             running={running && !engaged}
             playing={active}
-            opens={perAd[s.ad.id] ?? 0}
             views={views[s.ad.id] ?? 0}
             onVideoEnded={next}
             onEngage={engage}

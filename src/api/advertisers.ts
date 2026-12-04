@@ -215,31 +215,32 @@ export interface MemberRewardInput {
   link: string;
   /** Optional e-mail the winner can write to. */
   email: string;
+  /** Own ad to link it to (its button on the home page). */
+  adId?: string | null;
 }
 
 export async function submitMyReward(
   phone: string,
   input: MemberRewardInput,
 ): Promise<'pending' | 'approved'> {
-  const r = z.object({ status: z.enum(['pending', 'approved']) }).parse(
-    await call(
-      getSupabase().rpc('member_submit_reward', {
-        p_phone: phone,
-        p_title: input.title,
-        p_description: input.description,
-        p_points: input.points,
-        p_min: input.min,
-        p_winners: input.winners,
-        p_countdown: input.countdownMinutes,
-        // Always deducted for members' rewards (the database enforces it too).
-        p_deduct: true,
-        p_codes: input.codes,
-        p_link: input.link,
-        p_email: input.email,
-      }),
-    ),
-  );
-  return r.status;
+  const args = {
+    p_phone: phone,
+    p_title: input.title,
+    p_description: input.description,
+    p_points: input.points,
+    p_min: input.min,
+    p_winners: input.winners,
+    p_countdown: input.countdownMinutes,
+    // Always deducted for members' rewards (the database enforces it too).
+    p_deduct: true,
+    p_codes: input.codes,
+    p_link: input.link,
+    p_email: input.email,
+  };
+  const raw = input.adId
+    ? await call(getSupabase().rpc('member_submit_reward_v2', { ...args, p_ad_id: input.adId }))
+    : await call(getSupabase().rpc('member_submit_reward', args));
+  return z.object({ status: z.enum(['pending', 'approved']) }).parse(raw).status;
 }
 
 const myRewardSchema = z.object({

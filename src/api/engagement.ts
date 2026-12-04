@@ -156,24 +156,27 @@ export interface CouponInput {
   points: number;
   quantity: number;
   expiresAt: string;
+  /** Own ad to link it to (its button on the home page). */
+  adId?: string | null;
 }
 
 export async function submitCoupon(
   phone: string,
   input: CouponInput,
 ): Promise<'pending' | 'published'> {
-  return z.object({ status: z.enum(['pending', 'published']) }).parse(
-    await call(
-      getSupabase().rpc('advertiser_submit_coupon', {
-        p_phone: phone,
-        p_title: input.title,
-        p_description: input.description,
-        p_points: input.points,
-        p_quantity: input.quantity,
-        p_expires_at: input.expiresAt,
-      }),
-    ),
-  ).status;
+  const args = {
+    p_phone: phone,
+    p_title: input.title,
+    p_description: input.description,
+    p_points: input.points,
+    p_quantity: input.quantity,
+    p_expires_at: input.expiresAt,
+  };
+  // The linked version only when an ad is chosen (the old call keeps working everywhere).
+  const raw = input.adId
+    ? await call(getSupabase().rpc('advertiser_submit_coupon_v2', { ...args, p_ad_id: input.adId }))
+    : await call(getSupabase().rpc('advertiser_submit_coupon', args));
+  return z.object({ status: z.enum(['pending', 'published']) }).parse(raw).status;
 }
 
 const offerSchema = z.object({

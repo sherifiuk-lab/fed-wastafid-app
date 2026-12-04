@@ -1,11 +1,14 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   adminDeliverCoupon,
   createCouponAdmin,
   deleteCouponAdmin,
+  getCouponStats,
   getOwners,
+  listAdsAdmin,
+  newCouponRound,
   listCouponBuyers,
   listCouponsAdmin,
   reviewCoupon,
@@ -20,6 +23,7 @@ import { formatDateTime } from '@/features/rewards/format';
 import { formatCount } from '@/lib/format';
 import { digitsOnly } from '@/lib/phone';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
+import { AdLinkPicker } from '@/features/advertiser/AdLinkPicker';
 import { CouponBuyers } from '@/features/advertiser/CouponBuyers';
 import { fromLocalInput, toLocalInput, weeksFromNow } from './lib';
 import { useAdminMutation } from './useAdminMutation';
@@ -27,8 +31,18 @@ import { useAdminMutation } from './useAdminMutation';
 const toInt = (v: string) => Number.parseInt(digitsOnly(v), 10) || 0;
 
 /** New coupon, or edit one (`editing`). */
-function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: () => void }) {
+function CouponForm({
+  editing,
+  sold,
+  onDone,
+}: {
+  editing: CouponRow | null;
+  /** Buyers of the current round (they keep their codes). */
+  sold: number;
+  onDone: () => void;
+}) {
   const { t } = useTranslation();
+  const ads = useQuery({ queryKey: ['admin', 'ads'], queryFn: listAdsAdmin });
   const [d, setD] = useState(() =>
     editing
       ? {
@@ -37,6 +51,7 @@ function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: ()
           points: String(editing.points_cost),
           quantity: String(editing.quantity),
           expires: toLocalInput(editing.expires_at),
+          adId: editing.ad_id ?? '',
         }
       : {
           title: '',
@@ -44,9 +59,9 @@ function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: ()
           points: '10',
           quantity: '50',
           expires: toLocalInput(weeksFromNow(4)),
+          adId: '',
         },
   );
-  const sold = editing ? editing.quantity - editing.remaining : 0;
   const [error, setError] = useState<string | undefined>();
   const save = useAdminMutation(
     () => {
@@ -56,8 +71,9 @@ function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: ()
         points_cost: toInt(d.points),
         quantity: toInt(d.quantity),
         expires_at: fromLocalInput(d.expires),
+        ad_id: d.adId || null,
       };
-      return editing ? updateCouponAdmin(editing, input) : createCouponAdmin(input);
+      return editing ? updateCouponAdmin(editing, input, sold) : createCouponAdmin(input);
     },
     editing ? t('admin.coupons.updated') : t('admin.coupons.saved'),
   );
@@ -117,6 +133,7 @@ function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: ()
         value={d.expires}
         onChange={(e) => setD({ ...d, expires: e.target.value })}
       />
+      <AdLinkPicker ads={ads.data ?? []} value={d.adId} onChange={(adId) => setD({ ...d, adId })} />
       <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
         {save.isPending
           ? t('common.saving')
@@ -129,12 +146,13 @@ function CouponForm({ editing, onDone }: { editing: CouponRow | null; onDone: ()
 }
 
 /** Who bought a coupon (full numbers for the admin), with «تم التسليم». */
-function Buyers({ coupon }: { coupon: CouponRow }) {
+function Buyers({ coupon, round }: { coupon: CouponRow; round: number }) {
+  const queryClient = useQueryClient();
   return (
     <CouponBuyers
-      queryKey={['admin', 'coupon-buyers', coupon.id]}
+      queryKey={['admin', 'coupon-buyers', coupon.id, round]}
       load={async () => {
-        const rows = await listCouponBuyers(coupon.id);
+        const rows = await listCouponBuyers(coupon.id, round);
         const owners = await getOwners(rows.map((b) => b.phone));
         return rows.map((b) => ({
           id: b.id,
@@ -146,7 +164,62 @@ function Buyers({ coupon }: { coupon: CouponRow }) {
         }));
       }}
       deliver={adminDeliverCoupon}
+      onDelivered={() =>
+        void queryClient.invalidateQueries({ queryKey: ['admin', 'coupon-stats'] })
+      }
     />
+  );
+}
+
+/** «جولة جديدة»: same coupon again with a new number and a new end date. */
+function NewRoundForm({ coupon, onDone }: { coupon: CouponRow; onDone: () => void }) {
+  const { t } = useTranslation();
+  const [quantity, setQuantity] = useState(String(coupon.quantity));
+  const [expires, setExpires] = useState(toLocalInput(weeksFromNow(4)));
+  const [error, setError] = useState<string | undefined>();
+  const start = useAdminMutation(
+    () => newCouponRound(coupon.id, toInt(quantity), fromLocalInput(expires) ?? ''),
+    t('admin.coupons.roundStarted'),
+  );
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-3 pb-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const at = fromLocalInput(expires);
+        if (toInt(quantity) < 1) {
+          setError(t('admin.coupons.badNumbers'));
+          return;
+        }
+        if (!at || Date.parse(at) <= Date.now()) {
+          setError(t('advertiser.errors.noExpiry'));
+          return;
+        }
+        start.mutate(undefined, { onSuccess: onDone });
+      }}
+    >
+      <p className="text-sm text-sub">{t('admin.coupons.roundBody')}</p>
+      <TextField
+        label={t('advertiser.coupon.quantity')}
+        inputMode="numeric"
+        error={error}
+        value={quantity}
+        onChange={(e) => {
+          setQuantity(e.target.value);
+          setError(undefined);
+        }}
+      />
+      <TextField
+        label={t('admin.ads.expires')}
+        type="datetime-local"
+        value={expires}
+        onChange={(e) => setExpires(e.target.value)}
+      />
+      <Button type="submit" variant="primary" size="lg" block disabled={start.isPending}>
+        {t('admin.coupons.newRound')}
+      </Button>
+    </form>
   );
 }
 
@@ -154,6 +227,8 @@ function Buyers({ coupon }: { coupon: CouponRow }) {
 export function CouponsSection() {
   const { t } = useTranslation();
   const q = useQuery({ queryKey: ['admin', 'coupons'], queryFn: listCouponsAdmin });
+  const [now] = useState(() => Date.now());
+  const stats = useQuery({ queryKey: ['admin', 'coupon-stats'], queryFn: getCouponStats });
   const rows = q.data ?? [];
   const ownerPhones = rows.flatMap((c) => (c.owner_phone ? [c.owner_phone] : []));
   const owners = useQuery({
@@ -166,6 +241,7 @@ export function CouponsSection() {
   const [deleting, setDeleting] = useState<CouponRow | null>(null);
   const [buyersOf, setBuyersOf] = useState<CouponRow | null>(null);
   const [stopping, setStopping] = useState<CouponRow | null>(null);
+  const [roundOf, setRoundOf] = useState<CouponRow | null>(null);
   const remove = useAdminMutation(
     (id: string) => deleteCouponAdmin(id),
     t('admin.coupons.deleted'),
@@ -196,6 +272,16 @@ export function CouponsSection() {
         <ul className="divide-y divide-line">
           {rows.map((c) => {
             const owner = c.owner_phone ? owners.data?.[c.owner_phone] : undefined;
+            const st = stats.data?.[c.id];
+            const bought = st?.bought ?? 0;
+            // Nobody still waits for their coupon (every round).
+            const settled = st !== undefined && st.pending_all === 0;
+            const ended =
+              c.remaining === 0 || Boolean(c.expires_at && Date.parse(c.expires_at) <= now);
+            const canNewRound = settled && bought > 0 && c.status === 'published';
+            const canDelete =
+              settled &&
+              (bought > 0 || ended || c.remaining === c.quantity || c.status !== 'published');
             return (
               <li key={c.id} className="flex flex-col gap-1 py-3">
                 <p className="font-bold">{c.title}</p>
@@ -259,16 +345,21 @@ export function CouponsSection() {
                     </Button>
                   ) : null}
                   <Button onClick={() => setEditing(c)}>{t('admin.coupons.edit')}</Button>
-                  {c.quantity > c.remaining ? (
+                  {bought > 0 ? (
                     <Button onClick={() => setBuyersOf(c)}>
-                      {t('admin.coupons.buyers', { count: formatCount(c.quantity - c.remaining) })}
+                      {t('admin.coupons.buyers', { count: formatCount(bought) })}
+                    </Button>
+                  ) : null}
+                  {canNewRound ? (
+                    <Button variant="primary" onClick={() => setRoundOf(c)}>
+                      {t('admin.coupons.newRound')}
                     </Button>
                   ) : null}
                   {c.status === 'published' && c.remaining > 0 ? (
                     <Button onClick={() => setStopping(c)}>{t('admin.coupons.stop')}</Button>
                   ) : null}
-                  {/* Once someone bought it, deleting would take their codes: stop it instead. */}
-                  {c.remaining === c.quantity ? (
+                  {/* Only when nobody still waits for their coupon (the database checks too). */}
+                  {canDelete ? (
                     <Button variant="danger" onClick={() => setDeleting(c)}>
                       {t('admin.coupons.delete')}
                     </Button>
@@ -283,7 +374,7 @@ export function CouponsSection() {
       ) : null}
 
       <Sheet open={creating} onOpenChange={setCreating} title={t('admin.coupons.new')}>
-        {creating ? <CouponForm editing={null} onDone={() => setCreating(false)} /> : null}
+        {creating ? <CouponForm editing={null} sold={0} onDone={() => setCreating(false)} /> : null}
       </Sheet>
       <Sheet
         open={editing !== null}
@@ -291,7 +382,12 @@ export function CouponsSection() {
         title={t('admin.coupons.editTitle')}
       >
         {editing ? (
-          <CouponForm key={editing.id} editing={editing} onDone={() => setEditing(null)} />
+          <CouponForm
+            key={editing.id}
+            editing={editing}
+            sold={stats.data?.[editing.id]?.bought ?? 0}
+            onDone={() => setEditing(null)}
+          />
         ) : null}
       </Sheet>
       <Sheet
@@ -299,7 +395,16 @@ export function CouponsSection() {
         onOpenChange={(o) => !o && setBuyersOf(null)}
         title={t('admin.coupons.buyersTitle', { title: buyersOf?.title ?? '' })}
       >
-        {buyersOf ? <Buyers coupon={buyersOf} /> : null}
+        {buyersOf ? (
+          <Buyers coupon={buyersOf} round={stats.data?.[buyersOf.id]?.round ?? 1} />
+        ) : null}
+      </Sheet>
+      <Sheet
+        open={roundOf !== null}
+        onOpenChange={(o) => !o && setRoundOf(null)}
+        title={t('admin.coupons.roundTitle', { title: roundOf?.title ?? '' })}
+      >
+        {roundOf ? <NewRoundForm coupon={roundOf} onDone={() => setRoundOf(null)} /> : null}
       </Sheet>
       <ConfirmSheet
         open={stopping !== null}

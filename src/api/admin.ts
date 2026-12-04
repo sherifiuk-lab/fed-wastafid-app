@@ -321,6 +321,7 @@ export type RewardInput = Pick<
   | 'sponsor_name'
   | 'deduct_points'
   | 'countdown_minutes'
+  | 'ad_id'
 >;
 
 export async function saveReward(
@@ -611,6 +612,8 @@ export interface AdminCouponInput {
   points_cost: number;
   quantity: number;
   expires_at: string | null;
+  /** The ad it is linked to (its button on the home page); null = none. */
+  ad_id: string | null;
 }
 
 /** The admin's own coupon: live at once. */
@@ -635,8 +638,11 @@ export async function reviewCoupon(id: string, approve: boolean, note = ''): Pro
 }
 
 /** Edit a coupon. The codes already sold stay sold: remaining = new quantity - sold. */
-export async function updateCouponAdmin(coupon: CouponRow, input: AdminCouponInput): Promise<void> {
-  const sold = coupon.quantity - coupon.remaining;
+export async function updateCouponAdmin(
+  coupon: CouponRow,
+  input: AdminCouponInput,
+  sold: number,
+): Promise<void> {
   await call(
     getSupabase()
       .from('coupons')
@@ -645,21 +651,54 @@ export async function updateCouponAdmin(coupon: CouponRow, input: AdminCouponInp
   );
 }
 
-/** Delete a coupon nobody bought yet (bought codes would go with it). */
+/** Delete a coupon: the database refuses while any buyer still waits for theirs. */
 export async function deleteCouponAdmin(id: string): Promise<void> {
-  await call(getSupabase().from('coupons').delete().eq('id', id));
+  await call(getSupabase().rpc('admin_delete_coupon', { p_id: id }));
+}
+
+const couponStatsSchema = z.array(
+  z.object({
+    id: z.string(),
+    round: z.coerce.number(),
+    bought: z.coerce.number(),
+    delivered: z.coerce.number(),
+    pending_all: z.coerce.number(),
+  }),
+);
+export type CouponStats = z.infer<typeof couponStatsSchema>[number];
+
+/** Real buyers / delivered counts of each coupon's current round. */
+export async function getCouponStats(): Promise<Record<string, CouponStats>> {
+  const rows = couponStatsSchema.parse(await call(getSupabase().rpc('admin_coupon_stats')));
+  return Object.fromEntries(rows.map((r) => [r.id, r]));
+}
+
+/** «جولة جديدة»: same coupon again, once every buyer got theirs. */
+export async function newCouponRound(
+  id: string,
+  quantity: number,
+  expiresAt: string,
+): Promise<void> {
+  await call(
+    getSupabase().rpc('admin_coupon_new_round', {
+      p_id: id,
+      p_quantity: quantity,
+      p_expires_at: expiresAt,
+    }),
+  );
 }
 
 export type CouponBuyer = Tables['coupon_redemptions']['Row'];
 
 /** Who bought a coupon, newest first. */
-export async function listCouponBuyers(couponId: string): Promise<CouponBuyer[]> {
+export async function listCouponBuyers(couponId: string, round: number): Promise<CouponBuyer[]> {
   return (
     (await call(
       getSupabase()
         .from('coupon_redemptions')
         .select('*')
         .eq('coupon_id', couponId)
+        .eq('round', round)
         .order('created_at', { ascending: false })
         .limit(500),
     )) ?? []

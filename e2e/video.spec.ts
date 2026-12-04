@@ -61,14 +61,14 @@ test('sound turns on with the first tap, and the speaker button turns it off', a
   await expect(page.getByRole('button', { name: 'شغّل الصوت' })).toBeVisible();
 
   // Any tap in the app counts (here: the section title).
-  await page.getByRole('heading', { name: 'إعلانات اليوم' }).click();
+  await page.locator('section[aria-labelledby="ads-title"]').click({ position: { x: 4, y: 4 } });
   await expect.poll(muted).toBe(false);
   await expect(page.getByRole('button', { name: 'اقفل الصوت' })).toBeVisible();
 
   // The member's own choice sticks.
   await page.getByRole('button', { name: 'اقفل الصوت' }).click();
   await expect.poll(muted).toBe(true);
-  await page.getByRole('heading', { name: 'إعلانات اليوم' }).click();
+  await page.locator('section[aria-labelledby="ads-title"]').click({ position: { x: 4, y: 4 } });
   expect(await muted()).toBe(true);
 });
 
