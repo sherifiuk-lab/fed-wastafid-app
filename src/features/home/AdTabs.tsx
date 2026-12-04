@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { formatCount } from '@/lib/format';
 import { NEW_TAB_COLOR } from '@/features/admin/categoryColors';
@@ -26,28 +25,46 @@ export function AdTabs({
     <div
       role="group"
       aria-label={t('home.ads.tabsLabel')}
-      className="flex gap-2 overflow-x-auto ps-4 pe-4 py-1 mb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex items-end gap-1 overflow-x-auto border-b border-line ps-4 pe-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      <Button variant="primary" className="shrink-0" onClick={onPublish}>
+      <button
+        type="button"
+        onClick={onPublish}
+        className="-mb-px inline-flex h-12 shrink-0 items-center rounded-t-2xl border border-b-0 border-ink bg-ink px-4 text-sm font-bold whitespace-nowrap text-on-ink"
+      >
         + {t('home.ads.publishShort')}
-      </Button>
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          aria-pressed={selected === tab.id}
-          onClick={() => {
-            onSelect(tab.id);
-          }}
-          style={{ backgroundColor: tab.color ?? NEW_TAB_COLOR }}
-          className={cn(
-            "relative h-9 shrink-0 rounded-chip px-3 text-sm font-semibold whitespace-nowrap text-white after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:opacity-90",
-            'aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-surface',
-          )}
-        >
-          {tab.name} <span className="tabular-nums">{formatCount(tab.count)}</span>
-        </button>
-      ))}
+      </button>
+      {tabs.map((tab) => {
+        const color = tab.color ?? NEW_TAB_COLOR;
+        const on = selected === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => {
+              onSelect(tab.id);
+            }}
+            style={
+              on
+                ? {
+                    borderColor: color,
+                    backgroundColor: `color-mix(in srgb, ${color} 16%, var(--color-surface))`,
+                  }
+                : undefined
+            }
+            className={cn(
+              '-mb-px inline-flex h-12 shrink-0 items-center gap-1.5 rounded-t-2xl border border-b-0 px-4 text-sm whitespace-nowrap',
+              on
+                ? 'font-bold text-ink'
+                : 'border-line bg-surface font-semibold text-sub hover:text-ink',
+            )}
+          >
+            <span aria-hidden style={{ backgroundColor: color }} className="size-2 rounded-full" />
+            {tab.name} <span className="tabular-nums">{formatCount(tab.count)}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
