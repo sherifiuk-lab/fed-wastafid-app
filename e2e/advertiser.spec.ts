@@ -59,7 +59,7 @@ test('members without roles see no publishing tools', async ({ page }) => {
   await page.goto('/#/tree');
   await page.getByRole('button', { name: 'الحساب' }).click();
   await expect(page.getByRole('menuitem')).toHaveText([
-    'عدّل الاسم والمحافظة',
+    'تعديل البروفايل',
     'غيّر الكود السري',
     'تسجيل الخروج',
     'سياسة الخصوصية',
@@ -134,7 +134,7 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
     'كوبوناتي (معلن)',
     '+ أنشئ جايزة',
     'جوايزي',
-    'عدّل الاسم والمحافظة',
+    'تعديل البروفايل',
     'غيّر الكود السري',
     'تسجيل الخروج',
     'سياسة الخصوصية',

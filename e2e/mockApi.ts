@@ -679,6 +679,21 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       }
       case 'my_coupons':
         return json(route, state.myCoupons);
+      case 'my_coupons_v2':
+        return json(route, state.myCoupons);
+      case 'rate_coupon':
+        state.myCoupons = state.myCoupons.map((c) =>
+          c.id === args.p_redemption_id ? { ...c, rating: args.p_good ? 1 : -1 } : c,
+        );
+        return json(route, { ok: true });
+      case 'my_coupon_report':
+        return json(route, []);
+      case 'my_profile':
+        return json(route, {
+          contact_whatsapp: '',
+          hide_phone: false,
+          links: ['https://facebook.com/shop'],
+        });
       case 'advertiser_submit_coupon':
         return json(route, {
           id: 'cp-new',
