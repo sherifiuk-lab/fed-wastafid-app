@@ -6,12 +6,14 @@ import {
   deliverCoupon,
   getMyCouponBuyers,
   getMyCouponOffers,
+  getMyCouponReport,
   submitCoupon,
   type CouponOffer,
 } from '@/api/engagement';
 import { Sheet } from '@/components/ui/Sheet';
 import { CouponBuyers } from './CouponBuyers';
 import { MyAdLinkPicker } from './AdLinkPicker';
+import { GovernoratePicker } from './pickers';
 import { useRoles } from './roles';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
@@ -41,6 +43,7 @@ export function CouponForm() {
     quantity: '20',
     expires: toLocalInput(weeksFromNow(2)),
     adId: '',
+    governorate: '',
   });
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<typeof d>) => {
@@ -56,6 +59,7 @@ export function CouponForm() {
         quantity: toInt(d.quantity),
         expiresAt: fromLocalInput(d.expires) ?? '',
         adId: d.adId || null,
+        governorate: d.governorate,
       }),
     onSuccess: (status) => {
       toast(status === 'pending' ? t('advertiser.coupon.sent') : t('advertiser.coupon.published'));
@@ -123,6 +127,7 @@ export function CouponForm() {
         onChange={(e) => set({ expires: e.target.value })}
       />
       <MyAdLinkPicker value={d.adId} onChange={(adId) => set({ adId })} />
+      <GovernoratePicker value={d.governorate} onChange={(governorate) => set({ governorate })} />
       <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
         {save.isPending ? t('common.saving') : t('advertiser.coupon.submit')}
       </Button>
@@ -145,6 +150,13 @@ export function MyCouponOffers() {
     enabled: Boolean(phone),
     refetchInterval: 15_000,
   });
+  const report = useQuery({
+    queryKey: ['my-coupon-report', phone],
+    queryFn: () => getMyCouponReport(phone),
+    enabled: Boolean(phone),
+    refetchInterval: 30_000,
+  });
+  const reportOf = new Map((report.data ?? []).map((r) => [r.id, r]));
   const [code, setCode] = useState('');
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const confirm = useMutation({
@@ -223,6 +235,19 @@ export function MyCouponOffers() {
                   ? ` • ${t('admin.ads.until', { date: formatDateTime(c.expires_at) })}`
                   : ''}
               </p>
+              {reportOf.get(c.id)?.bought ? (
+                <p className="text-xs text-sub tabular-nums">
+                  {t('advertiser.coupon.report', {
+                    bought: formatCount(reportOf.get(c.id)?.bought ?? 0),
+                    delivered: formatCount(reportOf.get(c.id)?.delivered ?? 0),
+                    good: formatCount(reportOf.get(c.id)?.good ?? 0),
+                    bad: formatCount(reportOf.get(c.id)?.bad ?? 0),
+                  })}
+                  {reportOf.get(c.id)?.avg_minutes != null
+                    ? ` • ${t('advertiser.coupon.avgTime', { minutes: formatCount(Math.round(reportOf.get(c.id)?.avg_minutes ?? 0)) })}`
+                    : ''}
+                </p>
+              ) : null}
               {c.status === 'rejected' && c.review_note ? (
                 <p className="text-sm text-danger">
                   {t('advertiser.reason', { note: c.review_note })}

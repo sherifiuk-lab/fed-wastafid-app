@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { LinkRow } from '@/features/profile/LinkRow';
 import { Link, useParams } from 'react-router';
 import { followAdvertiser, getAdvertiserProfile } from '@/api/engagement';
 import { EyeIcon } from '@/components/icons';
@@ -56,6 +57,7 @@ export function AdvertiserPage() {
           {p.following ? t('advertiserPage.following') : t('advertiserPage.follow')}
         </Button>
         {p.following ? <p className="text-xs text-sub">{t('advertiserPage.followHint')}</p> : null}
+        <LinkRow whatsapp={p.contact_whatsapp} links={p.links} />
       </section>
 
       <section className="ps-4 pe-4 py-4">

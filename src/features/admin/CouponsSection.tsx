@@ -24,6 +24,7 @@ import { formatCount } from '@/lib/format';
 import { digitsOnly } from '@/lib/phone';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { AdLinkPicker } from '@/features/advertiser/AdLinkPicker';
+import { GovernoratePicker } from '@/features/advertiser/pickers';
 import { CouponBuyers } from '@/features/advertiser/CouponBuyers';
 import { fromLocalInput, toLocalInput, weeksFromNow } from './lib';
 import { useAdminMutation } from './useAdminMutation';
@@ -52,6 +53,7 @@ function CouponForm({
           quantity: String(editing.quantity),
           expires: toLocalInput(editing.expires_at),
           adId: editing.ad_id ?? '',
+          governorate: editing.governorate,
         }
       : {
           title: '',
@@ -60,6 +62,7 @@ function CouponForm({
           quantity: '50',
           expires: toLocalInput(weeksFromNow(4)),
           adId: '',
+          governorate: '',
         },
   );
   const [error, setError] = useState<string | undefined>();
@@ -72,6 +75,7 @@ function CouponForm({
         quantity: toInt(d.quantity),
         expires_at: fromLocalInput(d.expires),
         ad_id: d.adId || null,
+        governorate: d.governorate,
       };
       return editing ? updateCouponAdmin(editing, input, sold) : createCouponAdmin(input);
     },
@@ -134,6 +138,10 @@ function CouponForm({
         onChange={(e) => setD({ ...d, expires: e.target.value })}
       />
       <AdLinkPicker ads={ads.data ?? []} value={d.adId} onChange={(adId) => setD({ ...d, adId })} />
+      <GovernoratePicker
+        value={d.governorate}
+        onChange={(governorate) => setD({ ...d, governorate })}
+      />
       <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
         {save.isPending
           ? t('common.saving')
@@ -310,6 +318,19 @@ export function CouponsSection() {
                     ? ` • ${t('admin.ads.until', { date: formatDateTime(c.expires_at) })}`
                     : ''}
                 </p>
+                {st && st.bought > 0 ? (
+                  <p className="text-xs text-sub tabular-nums">
+                    {t('advertiser.coupon.report', {
+                      bought: formatCount(st.bought),
+                      delivered: formatCount(st.delivered),
+                      good: formatCount(st.good),
+                      bad: formatCount(st.bad),
+                    })}
+                    {st.avg_minutes !== null
+                      ? ` • ${t('advertiser.coupon.avgTime', { minutes: formatCount(Math.round(st.avg_minutes)) })}`
+                      : ''}
+                  </p>
+                ) : null}
                 {c.status !== 'published' ? (
                   <p className="text-xs font-semibold">
                     <span

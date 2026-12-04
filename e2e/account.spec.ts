@@ -114,7 +114,7 @@ test('settings sheets on the narrowest phone (320px)', async ({ page }, info) =>
   await page.getByRole('button', { name: 'الحساب' }).click();
   const menu = page.getByRole('menu');
   await expect(menu.getByRole('menuitem')).toHaveText([
-    'عدّل الاسم والمحافظة',
+    'تعديل البروفايل',
     'غيّر الكود السري',
     'تسجيل الخروج',
     'سياسة الخصوصية',
@@ -123,8 +123,8 @@ test('settings sheets on the narrowest phone (320px)', async ({ page }, info) =>
   ]);
   await snap(page, info, '05-account-menu-320', false);
   await expectAccessible(page);
-  await menu.getByRole('menuitem', { name: 'عدّل الاسم والمحافظة' }).click();
-  await expect(page.getByRole('dialog', { name: 'بياناتك' })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'تعديل البروفايل' }).click();
+  await expect(page.getByRole('dialog', { name: 'تعديل البروفايل' })).toBeVisible();
   await snap(page, info, '04-edit-profile-320', false);
   await expectAccessible(page);
 });

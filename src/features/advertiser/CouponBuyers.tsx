@@ -73,6 +73,7 @@ export function CouponBuyers({
                 className="rounded-chip bg-gold-soft px-2 py-1 text-xs font-semibold text-gold-ink"
               >
                 {t('coupons.delivery.delivered')}
+                {b.rating ? (b.rating > 0 ? ' 👍' : ' 👎') : ''}
               </span>
             ) : (
               <Button

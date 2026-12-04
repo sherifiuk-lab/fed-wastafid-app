@@ -247,6 +247,7 @@ export function adminState(): AdminMock {
       { key: 'daily_points_cap', value: 20 },
       { key: 'member_content_needs_approval', value: true },
       { key: 'advertiser_min_reward_points', value: 5 },
+      { key: 'coupon_daily_limit', value: 5 },
       { key: 'points_per_checkin', value: 1 },
       { key: 'streak_bonus', value: 5 },
       { key: 'leaderboard_prize', value: '' },

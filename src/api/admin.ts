@@ -416,9 +416,42 @@ export async function deleteNotification(id: string): Promise<void> {
 }
 
 /** A message to every registered member (pushed in waves). Returns how many got it. */
-export async function broadcast(title: string, body: string): Promise<number> {
-  const n = await call(getSupabase().rpc('admin_broadcast', { p_title: title, p_body: body }));
+export async function broadcast(
+  title: string,
+  body: string,
+  advertiserId: string | null = null,
+): Promise<number> {
+  // With an advertiser, the notice carries their name, follow and shortcut buttons.
+  const n = advertiserId
+    ? await call(
+        getSupabase().rpc('admin_broadcast_v2', {
+          p_title: title,
+          p_body: body,
+          p_advertiser_id: advertiserId,
+        }),
+      )
+    : await call(getSupabase().rpc('admin_broadcast', { p_title: title, p_body: body }));
   return n ?? 0;
+}
+
+export interface AdvertiserChoice {
+  id: string;
+  name: string;
+  governorate: string;
+}
+
+/** The advertisers the admin can promote in a notice. */
+export async function listAdvertisersAdmin(): Promise<AdvertiserChoice[]> {
+  return (
+    (await call(
+      getSupabase()
+        .from('members')
+        .select('id, name, governorate')
+        .eq('can_advertise', true)
+        .order('name')
+        .limit(500),
+    )) ?? []
+  );
 }
 
 /** Add (positive) or take (negative) points; the member sees the reason. Returns the balance. */
@@ -447,6 +480,7 @@ export const SETTING_KEYS = [
   'points_per_checkin',
   'streak_bonus',
   'leaderboard_prize',
+  'coupon_daily_limit',
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export type SettingsValues = Record<SettingKey, string>;
@@ -480,6 +514,7 @@ export async function saveSettings(values: SettingsValues): Promise<void> {
     'advertiser_min_reward_points',
     'points_per_checkin',
     'streak_bonus',
+    'coupon_daily_limit',
   ]);
   const rows = SETTING_KEYS.map((key) => ({
     key,
@@ -614,6 +649,8 @@ export interface AdminCouponInput {
   expires_at: string | null;
   /** The ad it is linked to (its button on the home page); null = none. */
   ad_id: string | null;
+  /** Only members of this governorate can buy it; '' = all of Egypt. */
+  governorate: string;
 }
 
 /** The admin's own coupon: live at once. */
@@ -663,6 +700,9 @@ const couponStatsSchema = z.array(
     bought: z.coerce.number(),
     delivered: z.coerce.number(),
     pending_all: z.coerce.number(),
+    avg_minutes: z.coerce.number().nullable().default(null),
+    good: z.coerce.number().default(0),
+    bad: z.coerce.number().default(0),
   }),
 );
 export type CouponStats = z.infer<typeof couponStatsSchema>[number];
