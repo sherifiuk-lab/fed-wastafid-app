@@ -27,13 +27,13 @@ test('the web app is installable and shares with the new preview image', async (
   // WhatsApp needs absolute preview URLs (HANDOFF §2).
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     'content',
-    'https://fed.e2e.test/og-image-v2.jpg',
+    'https://fed.e2e.test/og-image-v3.jpg',
   );
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     'content',
-    '🎁 فيد واستفيد — هدايا وكروت شحن ببلاش',
+    '🎁 فيد واستفيد — هدايا مجانية وخصومات يوميًا',
   );
-  expect((await request.get('og-image-v2.jpg')).ok()).toBe(true);
+  expect((await request.get('og-image-v3.jpg')).ok()).toBe(true);
   expect((await request.get('sw.js')).ok()).toBe(true);
 });
 

@@ -138,3 +138,22 @@ test('YouTube starts by itself, the next ad follows when it ends, and blocked vi
   );
   await expect(slide(2).locator('iframe')).toHaveCount(0);
 });
+
+test('the link button takes its platform colour: Facebook blue, YouTube red, a shop stays neutral', async ({
+  page,
+}) => {
+  await openWith(page, [
+    { ...ad(1, 'https://cdn.e2e.test/ad-1.svg', 'image'), link: 'https://www.facebook.com/page' },
+    { ...ad(2, 'https://cdn.e2e.test/ad-2.svg', 'image'), link: 'https://www.youtube.com/@x' },
+    { ...ad(3, 'https://cdn.e2e.test/ad-1.svg', 'image'), link: 'https://www.noon.com/offer' },
+  ]);
+  const color = (name: string) =>
+    page
+      .getByRole('link', { name, exact: true })
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+  await expect(page.getByRole('link', { name: 'فيسبوك', exact: true }).first()).toBeAttached();
+  expect(await color('فيسبوك')).toBe('rgb(21, 101, 216)');
+  expect(await color('يوتيوب')).toBe('rgb(204, 0, 0)');
+  expect(await color('المتجر')).not.toBe('rgb(21, 101, 216)');
+});
