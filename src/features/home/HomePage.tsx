@@ -126,7 +126,7 @@ export function HomePage() {
       <Hero />
       <section
         aria-labelledby="ads-title"
-        className="pt-4"
+        className="pt-0"
         onPointerDown={() => {
           lastTouch.current = Date.now();
         }}

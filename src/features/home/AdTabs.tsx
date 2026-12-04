@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { formatCount } from '@/lib/format';
 import { NEW_TAB_COLOR } from '@/features/admin/categoryColors';
@@ -26,11 +25,15 @@ export function AdTabs({
     <div
       role="group"
       aria-label={t('home.ads.tabsLabel')}
-      className="flex gap-1 overflow-x-auto ps-4 pe-4 py-1 mb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="flex items-end gap-1 overflow-x-auto border-b border-line ps-4 pe-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      <Button variant="primary" className="me-1 shrink-0" onClick={onPublish}>
+      <button
+        type="button"
+        onClick={onPublish}
+        className="-mb-px inline-flex h-12 shrink-0 items-center rounded-t-2xl border border-b-0 border-ink bg-ink px-4 text-sm font-bold whitespace-nowrap text-on-ink"
+      >
         + {t('home.ads.publishShort')}
-      </Button>
+      </button>
       {tabs.map((tab) => {
         const color = tab.color ?? NEW_TAB_COLOR;
         const on = selected === tab.id;
@@ -42,26 +45,23 @@ export function AdTabs({
             onClick={() => {
               onSelect(tab.id);
             }}
+            style={
+              on
+                ? {
+                    borderColor: color,
+                    backgroundColor: `color-mix(in srgb, ${color} 16%, var(--color-surface))`,
+                  }
+                : undefined
+            }
             className={cn(
-              "relative inline-flex h-9 shrink-0 items-center gap-1.5 px-2 text-sm whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
-              on ? 'font-bold text-ink' : 'font-semibold text-sub hover:text-ink',
+              '-mb-px inline-flex h-12 shrink-0 items-center gap-1.5 rounded-t-2xl border border-b-0 px-4 text-sm whitespace-nowrap',
+              on
+                ? 'font-bold text-ink'
+                : 'border-line bg-surface font-semibold text-sub hover:text-ink',
             )}
           >
-            {/* The category's colour: a dot while idle, the bar under the active tab. */}
-            <span
-              aria-hidden
-              style={{ backgroundColor: color }}
-              className={cn('size-2 rounded-full', on && 'opacity-0')}
-            />
+            <span aria-hidden style={{ backgroundColor: color }} className="size-2 rounded-full" />
             {tab.name} <span className="tabular-nums">{formatCount(tab.count)}</span>
-            <span
-              aria-hidden
-              style={{ backgroundColor: color }}
-              className={cn(
-                'absolute inset-x-1 bottom-0 h-[3px] rounded-pill transition-opacity',
-                on ? 'opacity-100' : 'opacity-0',
-              )}
-            />
           </button>
         );
       })}
