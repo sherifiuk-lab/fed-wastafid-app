@@ -25,46 +25,46 @@ export function AdTabs({
     <div
       role="group"
       aria-label={t('home.ads.tabsLabel')}
-      className="flex items-end gap-1 overflow-x-auto border-b border-line ps-4 pe-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="overflow-x-auto overscroll-x-contain py-2 ps-2 pe-2 [scrollbar-width:none] [touch-action:pan-x] [&::-webkit-scrollbar]:hidden"
     >
-      <button
-        type="button"
-        onClick={onPublish}
-        className="-mb-px inline-flex h-12 shrink-0 items-center rounded-t-2xl border border-b-0 border-ink bg-ink px-4 text-sm font-bold whitespace-nowrap text-on-ink"
-      >
-        + {t('home.ads.publishShort')}
-      </button>
-      {tabs.map((tab) => {
-        const color = tab.color ?? NEW_TAB_COLOR;
-        const on = selected === tab.id;
-        return (
-          <button
-            key={tab.id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => {
-              onSelect(tab.id);
-            }}
-            style={
-              on
-                ? {
-                    borderColor: color,
-                    backgroundColor: `color-mix(in srgb, ${color} 16%, var(--color-surface))`,
-                  }
-                : undefined
-            }
-            className={cn(
-              '-mb-px inline-flex h-12 shrink-0 items-center gap-1.5 rounded-t-2xl border border-b-0 px-4 text-sm whitespace-nowrap',
-              on
-                ? 'font-bold text-ink'
-                : 'border-line bg-surface font-semibold text-sub hover:text-ink',
-            )}
-          >
-            <span aria-hidden style={{ backgroundColor: color }} className="size-2 rounded-full" />
-            {tab.name} <span className="tabular-nums">{formatCount(tab.count)}</span>
-          </button>
-        );
-      })}
+      {/* One joined strip of share-style buttons: no gaps, rounded only at both ends. */}
+      <div className="flex w-max overflow-hidden rounded-pill">
+        <button
+          type="button"
+          onClick={onPublish}
+          className="inline-flex h-10 shrink-0 items-center bg-ink px-4 text-sm font-semibold whitespace-nowrap text-on-ink"
+        >
+          + {t('home.ads.publishShort')}
+        </button>
+        {tabs.map((tab) => {
+          const color = tab.color ?? NEW_TAB_COLOR;
+          const on = selected === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => {
+                onSelect(tab.id);
+              }}
+              style={on ? { backgroundColor: color } : undefined}
+              className={cn(
+                'inline-flex h-10 shrink-0 items-center gap-1.5 border-s border-surface px-4 text-sm font-semibold whitespace-nowrap',
+                on ? 'text-white' : 'bg-chip text-ink hover:bg-chip-hover',
+              )}
+            >
+              {!on ? (
+                <span
+                  aria-hidden
+                  style={{ backgroundColor: color }}
+                  className="size-2 rounded-full"
+                />
+              ) : null}
+              {tab.name} <span className="tabular-nums">{formatCount(tab.count)}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
