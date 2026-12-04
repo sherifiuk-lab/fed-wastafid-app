@@ -70,7 +70,8 @@ export function TextField({ label, hint, error, className, id, ref, ...props }: 
 export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
   label: ReactNode;
   placeholder: string;
-  options: readonly string[];
+  /** Plain strings (value = text) or {value, label} pairs. */
+  options: readonly (string | { value: string; label: string })[];
   error?: string | undefined;
   ref?: Ref<HTMLSelectElement>;
 }
@@ -99,11 +100,14 @@ export function SelectField({
         {...props}
       >
         <option value="">{placeholder}</option>
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
+        {options.map((o) => {
+          const { value, label } = typeof o === 'string' ? { value: o, label: o } : o;
+          return (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          );
+        })}
       </select>
     </FieldShell>
   );

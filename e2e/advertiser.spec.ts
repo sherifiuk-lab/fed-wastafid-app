@@ -27,8 +27,6 @@ test('each ad shows its advertiser, views, a one-line description and the right 
       advertiser: { name: 'متجر النور', avatar: '', governorate: 'أسوان' },
     };
   });
-  // Numbers sit in LTR isolates inside the Arabic text.
-  await expect(page.getByText(/^\u20662\u2069 إعلان$/)).toBeVisible();
   const ad = page.getByRole('article', { name: 'إعلان 1 من 2' });
   await expect(ad.getByText('متجر النور')).toBeVisible();
   await expect(ad.getByText('· أسوان')).toBeVisible();
@@ -176,7 +174,7 @@ test('the ads feed comes without photos; each advertiser photo is asked for once
   await expect(ad.locator('img[src^="data:image/svg"]').first()).toBeVisible();
   const asked = state.calls.filter((c) => c.fn === 'advertiser_avatars');
   expect(asked).toHaveLength(1);
-  expect(state.calls.some((c) => c.fn === 'ads_feed_v3')).toBe(true);
+  expect(state.calls.some((c) => c.fn === 'ads_feed_v4')).toBe(true);
   expect(state.calls.some((c) => c.fn === 'ads_feed')).toBe(false);
 });
 
@@ -237,7 +235,6 @@ test('ad tabs: one per category with its count, the fullest first; a tab puts it
     'شركات 1',
     'مشاهير 1',
   ]);
-  await expect(page.getByText(/^⁦5⁩ إعلان$/)).toBeVisible();
   await snap(page, info, '26-ad-tabs');
   await tabs.getByRole('button', { name: 'مطاعم 2' }).click();
   await expect(tabs.getByRole('button', { name: 'مطاعم 2' })).toHaveAttribute(

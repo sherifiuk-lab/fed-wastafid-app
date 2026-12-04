@@ -143,6 +143,8 @@ export function adminState(): AdminMock {
         status: 'pending',
         review_note: '',
         created_at: iso(2),
+        round: 1,
+        ad_id: null,
       },
       {
         id: 'cp-8',
@@ -151,7 +153,7 @@ export function adminState(): AdminMock {
         description: '',
         points_cost: 10,
         quantity: 50,
-        remaining: 40,
+        remaining: 48,
         expires_at: iso(-60 * 24 * 7),
         status: 'published',
         review_note: '',
@@ -167,6 +169,7 @@ export function adminState(): AdminMock {
         points: 10,
         created_at: iso(30),
         used_at: iso(5),
+        round: 1,
       },
       {
         id: 'rd-2',
@@ -176,6 +179,7 @@ export function adminState(): AdminMock {
         points: 10,
         created_at: iso(60),
         used_at: null,
+        round: 1,
       },
     ],
     categories: [
@@ -386,6 +390,34 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         const r = state.redemptions.find((x) => x.id === args.p_redemption_id);
         if (r) r.used_at = new Date().toISOString();
         return json(route, { id: args.p_redemption_id });
+      }
+      if (fn === 'admin_coupon_stats')
+        return json(
+          route,
+          state.coupons.map((c) => {
+            const mine = state.redemptions.filter((r) => r.coupon_id === c.id);
+            return {
+              id: c.id,
+              round: c.round ?? 1,
+              bought: mine.length,
+              delivered: mine.filter((r) => r.used_at).length,
+              pending_all: mine.filter((r) => !r.used_at).length,
+            };
+          }),
+        );
+      if (fn === 'admin_delete_coupon') {
+        state.coupons = state.coupons.filter((c) => c.id !== args.p_id);
+        return json(route, { ok: true });
+      }
+      if (fn === 'admin_coupon_new_round') {
+        const c = state.coupons.find((x) => x.id === args.p_id);
+        if (c) {
+          c.round = Number(c.round ?? 1) + 1;
+          c.quantity = args.p_quantity;
+          c.remaining = args.p_quantity;
+          c.expires_at = args.p_expires_at;
+        }
+        return json(route, { ok: true });
       }
       if (fn === 'admin_review_reward_request') return json(route, { ok: true });
       if (fn === 'admin_fraud_signals')

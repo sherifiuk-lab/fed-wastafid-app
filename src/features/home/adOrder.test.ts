@@ -17,6 +17,8 @@ const ad = (id: string, extra: Partial<Ad> = {}): Ad => ({
   category: null,
   governorate: '',
   createdAt: '2026-11-01T00:00:00Z',
+  rewardId: null,
+  couponId: null,
   ...extra,
 });
 

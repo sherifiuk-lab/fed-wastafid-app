@@ -55,7 +55,8 @@ test('home shows balance, nearest reward, today and the three numbers', async ({
   await expect(hero.getByText('فتحوا رابطك').locator('..')).toContainText('9');
   await expect(hero.getByText('سجّلوا منك').locator('..')).toContainText('2');
   await expect(page.getByRole('img', { name: 'خصم 30% على الشحن' })).toBeVisible();
-  await expect(page.getByLabel('عدد مرات فتح رابطك للإعلان ده: 4')).toBeVisible();
+  // Opens moved to the advertiser's own page: no counter on home.
+  await expect(page.getByLabel(/عدد مرات فتح رابطك للإعلان ده/)).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   await snap(page, info, '10-home');
   await expectAccessible(page);

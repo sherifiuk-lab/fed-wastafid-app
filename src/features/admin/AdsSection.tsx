@@ -31,6 +31,7 @@ import {
   fromLocalInput,
   normalizeAdUrl,
   reorder,
+  reorderWithin,
   toLocalInput,
   weeksFromNow,
 } from './lib';
@@ -335,9 +336,14 @@ export function AdsSection() {
   // Fixed at mount: enough to tell live from expired ads.
   const [now] = useState(() => Date.now());
 
+  // «الكل» moves ads in the whole strip; one category moves them inside that category only.
+  const [catFilter, setCatFilter] = useState('');
+  const shown = catFilter ? list.filter((a) => a.category_id === catFilter) : list;
   const move = useAdminMutation(async (v: { index: number; delta: -1 | 1 }) => {
-    for (const r of reorder(list, v.index, v.delta))
-      await updateAd(r.id, { sort_order: r.sort_order });
+    const moves = catFilter
+      ? reorderWithin(shown, v.index, v.delta)
+      : reorder(list, v.index, v.delta);
+    for (const r of moves) await updateAd(r.id, { sort_order: r.sort_order });
   });
   const stop = useAdminMutation(
     (id: string) => updateAd(id, { expires_at: new Date().toISOString() }),
@@ -362,9 +368,32 @@ export function AdsSection() {
           {t('admin.review.pendingAds', { count: pendingCount })}
         </p>
       ) : null}
-      {list.length ? (
+      {categories.data?.length ? (
+        <div
+          role="group"
+          aria-label={t('admin.ads.filterLabel')}
+          className="mb-2 flex flex-wrap gap-1.5"
+        >
+          {[{ id: '', name: t('admin.ads.filterAll'), color: '' }, ...categories.data].map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              aria-pressed={catFilter === c.id}
+              onClick={() => setCatFilter(c.id)}
+              style={c.color ? { backgroundColor: c.color } : undefined}
+              className={`h-8 rounded-pill px-3 text-sm font-semibold ring-offset-2 ring-offset-surface ${
+                c.color ? 'text-white' : 'bg-chip'
+              } ${catFilter === c.id ? 'ring-2 ring-ink' : ''}`}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {catFilter ? <p className="mb-2 text-xs text-sub">{t('admin.ads.filterHint')}</p> : null}
+      {shown.length ? (
         <ul className="divide-y divide-line">
-          {list.map((ad, i) => {
+          {shown.map((ad, i) => {
             const expired = Boolean(ad.expires_at && Date.parse(ad.expires_at) <= now);
             const s = stats.data?.per_ad[ad.id];
             const kind = adKind({ url: ad.url, mediaType: ad.media_type });
@@ -496,7 +525,7 @@ export function AdsSection() {
                     </Button>
                     <Button
                       aria-label={`${t('admin.ads.down')}: ${ad.title}`}
-                      disabled={i === list.length - 1 || move.isPending}
+                      disabled={i === shown.length - 1 || move.isPending}
                       onClick={() => move.mutate({ index: i, delta: 1 })}
                     >
                       ↓

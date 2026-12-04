@@ -4,6 +4,7 @@ import {
   fromLocalInput,
   normalizeAdUrl,
   reorder,
+  reorderWithin,
   toCsv,
   toLocalInput,
   weeksFromNow,
@@ -55,5 +56,34 @@ describe('admin helpers', () => {
       { id: 'b', sort_order: 3 },
     ]);
     expect(reorder(list, 0, -1)).toEqual([]);
+  });
+
+  it("reorders inside one group, keeping the group's own sort_order values", () => {
+    // A category's ads sit at 2, 5 and 9 in the whole strip: moving one only swaps those values.
+    const group = [
+      { id: 'a', sort_order: 2 },
+      { id: 'b', sort_order: 5 },
+      { id: 'c', sort_order: 9 },
+    ];
+    expect(reorderWithin(group, 2, -1)).toEqual([
+      { id: 'a', sort_order: 2 },
+      { id: 'c', sort_order: 5 },
+      { id: 'b', sort_order: 9 },
+    ]);
+    expect(reorderWithin(group, 0, -1)).toEqual([]);
+    // Equal values (never numbered) still come out strictly increasing.
+    expect(
+      reorderWithin(
+        [
+          { id: 'x', sort_order: 0 },
+          { id: 'y', sort_order: 0 },
+        ],
+        1,
+        -1,
+      ),
+    ).toEqual([
+      { id: 'y', sort_order: 0 },
+      { id: 'x', sort_order: 1 },
+    ]);
   });
 });

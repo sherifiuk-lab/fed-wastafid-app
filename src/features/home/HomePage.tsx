@@ -12,10 +12,9 @@ import { ConsentSheet } from './ConsentSheet';
 import { DevicePickerSheet } from './DevicePickerSheet';
 import { Hero } from './Hero';
 import { InviteSection } from './InviteSection';
-import { useAds, useAdViews, useShareStats } from './queries';
+import { useAds, useAdViews } from './queries';
 import { useRoles } from '@/features/advertiser/roles';
 import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
-import { formatCount } from '@/lib/format';
 import { adsForGovernorate, adTabs, inTab, orderForTab } from './adOrder';
 import { AdTabs } from './AdTabs';
 import { useSendState } from './sendState';
@@ -30,7 +29,6 @@ export function HomePage() {
   const openAuth = useSession((s) => s.openAuth);
   const ads = useAds();
   const views = useAdViews();
-  const stats = useShareStats();
   const roles = useRoles();
   const openSheet = useAdvertiserSheets((s) => s.open);
   const textFor = useShareTextFor();
@@ -133,16 +131,9 @@ export function HomePage() {
           lastTouch.current = Date.now();
         }}
       >
-        <div className="mb-3 flex items-center gap-2 ps-4 pe-4">
-          <h2 id="ads-title" className="text-lg font-bold">
-            {t('home.ads.title')}
-          </h2>
-          {ads.data ? (
-            <span className="text-sm text-sub tabular-nums">
-              {t('home.ads.count', { count: formatCount(mine.length) })}
-            </span>
-          ) : null}
-        </div>
+        <h2 id="ads-title" className="sr-only">
+          {t('home.ads.title')}
+        </h2>
         <AdTabs tabs={tabs} selected={tab} onSelect={chooseTab} onPublish={publish} />
         {ads.isPending ? (
           <div className="aspect-video animate-pulse bg-chip" />
@@ -152,7 +143,6 @@ export function HomePage() {
             ads={ordered}
             startId={view.startId}
             onCurrentChange={onCurrentChange}
-            perAd={stats.data?.perAd ?? {}}
             views={views.data ?? {}}
             onSendToTree={sendToTree}
             onShareStatus={(ad) => void shareStatus(ad)}

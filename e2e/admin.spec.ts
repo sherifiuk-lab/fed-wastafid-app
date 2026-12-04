@@ -324,12 +324,14 @@ test('coupons and fraud signals: approve an advertiser coupon, open a suspicious
 
 test('coupons: the admin edits any coupon and deletes the ones nobody bought', async ({ page }) => {
   const state = await openAdmin(page, '/#/admin/coupons');
-  // 10 of 50 were sold: it can be edited and stopped, not deleted.
+  // 2 of 50 were sold and one buyer still waits: it can be edited and stopped, not deleted,
+  // and no new round yet.
   const sold = page.getByRole('listitem').filter({ hasText: 'كارت شحن ٥٠' });
   await expect(sold.getByRole('button', { name: 'حذف' })).toHaveCount(0);
+  await expect(sold.getByRole('button', { name: 'جولة جديدة' })).toHaveCount(0);
   await sold.getByRole('button', { name: 'تعديل' }).click();
   const form = page.getByRole('dialog', { name: 'تعديل الكوبون' });
-  await form.getByLabel('العدد').fill('5');
+  await form.getByLabel('العدد').fill('1');
   await form.getByRole('button', { name: 'احفظ التعديل' }).click();
   await expect(form.getByText(/العدد مايقلّش عن اللي اتباع/)).toBeVisible();
   await form.getByLabel('العدد').fill('60');
@@ -338,7 +340,7 @@ test('coupons: the admin edits any coupon and deletes the ones nobody bought', a
   expect(calls(state, 'PATCH', '/rest/v1/coupons').at(-1)?.body).toMatchObject({
     title: 'كارت شحن ٥٠',
     quantity: 60,
-    remaining: 50,
+    remaining: 58,
   });
 
   // Nobody bought this one yet: it can be deleted.
@@ -346,7 +348,9 @@ test('coupons: the admin edits any coupon and deletes the ones nobody bought', a
   await fresh.getByRole('button', { name: 'حذف' }).click();
   await page.getByRole('dialog', { name: /حذف/ }).getByRole('button', { name: 'حذف' }).click();
   await expect(page.getByText('اتحذف الكوبون ✓')).toBeVisible();
-  expect(calls(state, 'DELETE', '/rest/v1/coupons')).toHaveLength(1);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_delete_coupon').at(-1)?.body).toEqual({
+    p_id: 'cp-9',
+  });
 });
 
 test('admin tools: points by hand, a message to everyone, coupon buyers, one notice deleted', async ({
@@ -411,8 +415,19 @@ test('admin tools: points by hand, a message to everyone, coupon buyers, one not
   });
   await expect(buyers.getByText('اتسلّم ✓')).toHaveCount(2);
 
-  // Stopping a sale asks first.
+  // Everyone got theirs: «جولة جديدة» and «حذف» show up; the round starts after a form.
   await page.keyboard.press('Escape');
+  await sold.getByRole('button', { name: 'جولة جديدة' }).click();
+  const round = page.getByRole('dialog', { name: /جولة جديدة/ });
+  await round.getByLabel('العدد').fill('20');
+  await round.getByRole('button', { name: 'جولة جديدة' }).click();
+  await expect(page.getByText('بدأت جولة جديدة ✓')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_coupon_new_round').at(-1)?.body).toMatchObject({
+    p_id: 'cp-8',
+    p_quantity: 20,
+  });
+
+  // Stopping a sale asks first.
   await sold.getByRole('button', { name: 'وقّف البيع' }).click();
   await expect(page.getByRole('dialog', { name: /توقّف بيع/ })).toBeVisible();
 });

@@ -11,6 +11,7 @@ import {
 } from '@/api/engagement';
 import { Sheet } from '@/components/ui/Sheet';
 import { CouponBuyers } from './CouponBuyers';
+import { MyAdLinkPicker } from './AdLinkPicker';
 import { useRoles } from './roles';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
@@ -39,6 +40,7 @@ export function CouponForm() {
     points: '10',
     quantity: '20',
     expires: toLocalInput(weeksFromNow(2)),
+    adId: '',
   });
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<typeof d>) => {
@@ -53,6 +55,7 @@ export function CouponForm() {
         points: toInt(d.points),
         quantity: toInt(d.quantity),
         expiresAt: fromLocalInput(d.expires) ?? '',
+        adId: d.adId || null,
       }),
     onSuccess: (status) => {
       toast(status === 'pending' ? t('advertiser.coupon.sent') : t('advertiser.coupon.published'));
@@ -119,6 +122,7 @@ export function CouponForm() {
         value={d.expires}
         onChange={(e) => set({ expires: e.target.value })}
       />
+      <MyAdLinkPicker value={d.adId} onChange={(adId) => set({ adId })} />
       <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
         {save.isPending ? t('common.saving') : t('advertiser.coupon.submit')}
       </Button>

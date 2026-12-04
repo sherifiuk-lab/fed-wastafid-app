@@ -6,6 +6,7 @@ import {
   drawAction,
   getAdminDraws,
   getOwners,
+  listAdsAdmin,
   listRewardRequests,
   listRewardsAdmin,
   reviewRewardRequest,
@@ -24,9 +25,11 @@ import { digitsOnly } from '@/lib/phone';
 import { prizeCodes } from '@/lib/prizeCodes';
 import { formatClock } from '@/lib/wheel';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
+import { AdLinkPicker } from '@/features/advertiser/AdLinkPicker';
 import { useAdminMutation } from './useAdminMutation';
 
 interface RewardDraft {
+  adId: string;
   title: string;
   description: string;
   points: string;
@@ -69,7 +72,9 @@ function RewardForm({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
+  const ads = useQuery({ queryKey: ['admin', 'ads'], queryFn: listAdsAdmin });
   const [d, setD] = useState<RewardDraft>({
+    adId: reward?.ad_id ?? '',
     title: reward?.title ?? '',
     description: reward?.description ?? '',
     points: String(reward?.points ?? 10),
@@ -112,6 +117,7 @@ function RewardForm({
           sponsor_name: d.sponsor.trim().slice(0, 60),
           deduct_points: d.deduct,
           countdown_minutes: countdownMinutes(d) ?? 59,
+          ad_id: d.adId || null,
         },
         { codes: d.codes.trim(), link: d.link.trim() },
         nextSort,
@@ -229,6 +235,7 @@ function RewardForm({
         value={d.link}
         onChange={(e) => set({ link: e.target.value })}
       />
+      <AdLinkPicker ads={ads.data ?? []} value={d.adId} onChange={(adId) => set({ adId })} />
       <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
         {save.isPending ? t('common.saving') : t('admin.rewards.save')}
       </Button>

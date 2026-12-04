@@ -2,8 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  deleteMyAd,
-  getMyAds,
   getMyRewardRequests,
   saveMyAd,
   submitMyReward,
@@ -13,7 +11,6 @@ import {
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
-import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -28,7 +25,6 @@ import { formatDateTime } from '@/features/rewards/format';
 import { isPlayableLink } from '@/lib/ads';
 import { resolveAdLink } from '@/api/media';
 import { digitsOnly } from '@/lib/phone';
-import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { getMyRewardResults } from '@/api/engagement';
 import { WhatsAppIcon } from '@/components/icons';
@@ -38,6 +34,8 @@ import { CouponForm, MyCouponOffers } from './couponSheets';
 import { useRoles } from './roles';
 import { useAdvertiserSheets } from './sheetsStore';
 import { categoryForSave, NO_CATEGORY } from './category';
+import { MyAdLinkPicker } from './AdLinkPicker';
+import { MyAdsList } from './MyAdsList';
 import { CategoryPicker, GovernoratePicker } from './pickers';
 import { AdvertiserRequestForm } from './requestSheet';
 
@@ -262,95 +260,6 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
 }
 
 // ---------------------------------------------------------------------------
-// My ads
-// ---------------------------------------------------------------------------
-
-function MyAds() {
-  const { t } = useTranslation();
-  const errorText = useErrorText();
-  const queryClient = useQueryClient();
-  const phone = useSession((s) => s.account?.phone ?? '');
-  const open = useAdvertiserSheets((s) => s.open);
-  const q = useQuery({
-    queryKey: myAdsKey(phone),
-    queryFn: () => getMyAds(phone),
-    enabled: Boolean(phone),
-    refetchInterval: 15_000,
-  });
-  const [deleting, setDeleting] = useState<MyAd | null>(null);
-  const remove = useMutation({
-    mutationFn: (id: string) => deleteMyAd(phone, id),
-    onSuccess: () => {
-      toast(t('admin.ads.deleted'));
-      setDeleting(null);
-      void queryClient.invalidateQueries({ queryKey: myAdsKey(phone) });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.ads });
-    },
-    onError: (e) => toastError(errorText(e)),
-  });
-  const ads = q.data ?? [];
-  return (
-    <div className="flex flex-col gap-3 pb-2">
-      <Button variant="primary" onClick={() => open('ad')} className="self-start">
-        + {t('home.ads.publish')}
-      </Button>
-      {q.isPending ? (
-        <p className="py-6 text-center text-sm text-sub">{t('common.loading')}</p>
-      ) : ads.length === 0 ? (
-        <p className="py-6 text-center text-sm text-sub">{t('advertiser.noAds')}</p>
-      ) : (
-        <ul className="divide-y divide-line">
-          {ads.map((ad) => (
-            <li key={ad.id} className="flex flex-col gap-1.5 py-3">
-              <div className="flex items-start gap-2">
-                <p className="min-w-0 flex-1 truncate font-bold">{ad.title}</p>
-                <span
-                  className={`shrink-0 rounded-chip px-2 py-0.5 text-xs font-semibold ${statusChip[ad.status] ?? ''}`}
-                >
-                  {t(`advertiser.status.${ad.status}`)}
-                </span>
-              </div>
-              {ad.status === 'rejected' && ad.review_note ? (
-                <p className="text-sm text-danger">
-                  {t('advertiser.reason', { note: ad.review_note })}
-                </p>
-              ) : null}
-              <p className="text-xs text-sub tabular-nums">
-                {t('advertiser.adNumbers', {
-                  views: formatCompact(ad.views),
-                  opens: formatCompact(ad.opens),
-                })}
-                {ad.expires_at
-                  ? ` • ${t('admin.ads.until', { date: formatDateTime(ad.expires_at) })}`
-                  : ''}
-              </p>
-              <div className="flex gap-2">
-                <Button onClick={() => open('ad', ad)}>{t('advertiser.edit')}</Button>
-                <Button variant="danger" onClick={() => setDeleting(ad)}>
-                  {t('admin.ads.delete')}
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      <ConfirmSheet
-        open={deleting !== null}
-        danger
-        title={t('advertiser.deleteTitle', { title: deleting?.title ?? '' })}
-        body={t('admin.ads.deleteBody')}
-        confirmLabel={t('admin.ads.delete')}
-        busy={remove.isPending}
-        onClose={() => setDeleting(null)}
-        onConfirm={() => {
-          if (deleting) remove.mutate(deleting.id);
-        }}
-      />
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Create a reward / my rewards
 // ---------------------------------------------------------------------------
 
@@ -376,6 +285,7 @@ function RewardForm({ onDone }: { onDone: () => void }) {
     codes: prizeCodes(1),
     link: '',
     email: '',
+    adId: '',
   }));
   // Codes follow the number of winners until the creator edits them by hand.
   const [codesEdited, setCodesEdited] = useState(false);
@@ -405,6 +315,7 @@ function RewardForm({ onDone }: { onDone: () => void }) {
         codes: d.codes.trim(),
         link: d.link.trim(),
         email: d.email.trim(),
+        adId: d.adId || null,
       });
     },
     onSuccess: (status) => {
@@ -532,6 +443,7 @@ function RewardForm({ onDone }: { onDone: () => void }) {
         value={d.email}
         onChange={(e) => set({ email: e.target.value })}
       />
+      <MyAdLinkPicker value={d.adId} onChange={(adId) => set({ adId })} />
       <Button type="submit" variant="primary" size="lg" block disabled={submit.isPending}>
         {submit.isPending ? t('common.saving') : t('advertiser.submitReward')}
       </Button>
@@ -670,7 +582,7 @@ export function AdvertiserSheets() {
         onOpenChange={onOpenChange}
         title={t('advertiser.myAds')}
       >
-        <MyAds />
+        <MyAdsList />
       </Sheet>
       <Sheet
         open={sheet === 'reward' && roles.rewards}
