@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { Ad } from '@/api/home';
 import { EyeIcon, PlayIcon, SoundOffIcon, SoundOnIcon, WhatsAppIcon } from '@/components/icons';
+import { LINK_COLORS } from './linkColors';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import {
@@ -621,7 +622,14 @@ function Slide({
                 href={link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative inline-flex h-9 shrink-0 items-center rounded-pill bg-chip px-4 text-sm font-semibold whitespace-nowrap hover:bg-chip-hover after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']"
+                style={
+                  LINK_COLORS[linkKind(link)]
+                    ? { backgroundColor: LINK_COLORS[linkKind(link)] }
+                    : undefined
+                }
+                className={`relative inline-flex h-9 shrink-0 items-center rounded-pill px-4 text-sm font-semibold whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] ${
+                  LINK_COLORS[linkKind(link)] ? 'text-white' : 'bg-chip hover:bg-chip-hover'
+                }`}
               >
                 {t(`home.ads.link.${linkKind(link)}`)}
               </a>
