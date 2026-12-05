@@ -80,7 +80,7 @@ export function AdPreviewSheet({
           </div>
           <div>
             <p className="mb-1.5 text-sm font-semibold text-sub">{t('advertiser.preview.card')}</p>
-            <div className="w-1/2">
+            <div>
               <AdTile
                 ad={{
                   id: 'preview',

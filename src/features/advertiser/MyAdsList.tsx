@@ -104,7 +104,7 @@ export function MyAdsList() {
       ) : ads.length === 0 ? (
         <p className="py-6 text-center text-sm text-sub">{t('advertiser.noAds')}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="flex flex-col gap-3">
           {ads.map((ad) => (
             <li key={ad.id} className="flex">
               <AdTile
