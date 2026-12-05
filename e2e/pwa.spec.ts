@@ -133,28 +133,3 @@ test('a minute after opening the site, Android phones are offered the app; «ب�
   await page.clock.runFor(70_000);
   await expect(prompt).toBeVisible();
 });
-
-test('iPhones are shown the install steps once a day', async ({ page }, info) => {
-  test.skip(info.project.name !== 'iphone-15', 'iPhone only');
-  await page.clock.install();
-  await mockApi(page);
-  await page.goto('/');
-  const signup = page.getByRole('dialog');
-  if (await signup.isVisible()) await page.keyboard.press('Escape');
-  const steps = page.getByRole('dialog', { name: 'ثبّت فيد واستفيد' });
-  await page.clock.runFor(70_000);
-  await expect(steps).toBeVisible();
-  await steps.getByRole('button', { name: 'تمام' }).click();
-  await page.clock.runFor(600_000);
-  await expect(steps).toHaveCount(0);
-  // The next visit the same day: quiet. A day later: again.
-  await page.reload();
-  if (await signup.isVisible()) await page.keyboard.press('Escape');
-  await page.clock.runFor(70_000);
-  await expect(steps).toHaveCount(0);
-  await page.clock.fastForward(86_400_000 + 1000);
-  await page.reload();
-  if (await signup.isVisible()) await page.keyboard.press('Escape');
-  await page.clock.runFor(70_000);
-  await expect(steps).toBeVisible();
-});

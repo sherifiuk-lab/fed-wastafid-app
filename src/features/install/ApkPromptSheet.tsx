@@ -5,7 +5,7 @@ import { getLatestAndroidApp, megabytes } from '@/api/appRelease';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { refreshSite } from '@/lib/refreshSite';
-import { isAndroidWeb, isIos, useInstall } from './installState';
+import { isAndroidWeb, useInstall } from './installState';
 
 /** The first suggestion comes this long after the site opens (owner's choice). */
 export const APK_PROMPT_AFTER_MS = 60_000;
@@ -14,8 +14,6 @@ export const APK_PROMPT_REPEAT_MS = 120_000;
 /** Times per visit. The next visit starts again from zero. */
 const SHOWS_PER_VISIT = 2;
 const AFTER_DOWNLOAD_MS = 30 * 86_400_000;
-/** iPhone: the install steps once a day (owner's choice), not twice per visit. */
-const IPHONE_EVERY_MS = 86_400_000;
 const KEY = 'fw-apk-prompt-until';
 
 function quietUntil(): number {
@@ -39,7 +37,7 @@ const dialogOpen = () => Boolean(document.querySelector('[role="dialog"]'));
 
 /**
  * Visitors who have not installed the app: every visit, twice (a minute after the site opens,
- * then 2 minutes after that one is closed); on iPhone, once a day. Android phones get the Android app (with
+ * then 2 minutes after that one is closed). Android phones get the Android app (with
  * «ثبّت من الموقع» and «حدّث الموقع» under it); other browsers get the install steps.
  * Downloading the app keeps it away for 30 days; installing it, for good.
  */
@@ -53,9 +51,8 @@ export function ApkPromptSheet() {
   const [shown, setShown] = useState(0);
   // Decided once when the site opens.
   const [android] = useState(() => isAndroidWeb());
-  const [iphone] = useState(() => isIos());
   const [quiet, setQuiet] = useState(() => quietUntil() >= Date.now());
-  const eligible = available && !quiet && shown < (iphone ? 1 : SHOWS_PER_VISIT);
+  const eligible = available && !quiet && shown < SHOWS_PER_VISIT;
   const helpOwned = useRef(false);
   const app = useQuery({
     queryKey: ['android-app', 'latest'],
@@ -104,7 +101,6 @@ export function ApkPromptSheet() {
           helpOwned.current = false;
           setDue(false);
           setShown((n) => n + 1);
-          if (isIos()) stayQuiet(IPHONE_EVERY_MS);
         }
       }),
     [],
