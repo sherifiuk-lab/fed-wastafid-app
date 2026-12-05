@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react';
 import { cn } from './cn';
 
 type Variant = 'primary' | 'secondary' | 'wa' | 'gold' | 'danger' | 'ghost';
-type Size = 'md' | 'lg';
+type Size = 'sm' | 'md' | 'lg';
 
 const VARIANTS: Record<Variant, string> = {
   primary: 'bg-ink text-on-ink hover:opacity-90',
@@ -14,6 +14,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
+  sm: 'h-8 px-3 text-xs',
   md: 'h-9 px-4 text-sm',
   lg: 'h-11 px-5 text-base',
 };

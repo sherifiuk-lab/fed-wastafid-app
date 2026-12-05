@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { AdTile } from '@/features/home/AdTile';
 import { LinkRow } from '@/features/profile/LinkRow';
 import { Link, useParams } from 'react-router';
 import { followAdvertiser, getAdvertiserProfile } from '@/api/engagement';
-import { EyeIcon } from '@/components/icons';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
-import { formatCompact, formatCount } from '@/lib/format';
+import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 
 /** An advertiser's public page: who they are, follow, and their live ads, rewards and coupons. */
@@ -63,19 +63,10 @@ export function AdvertiserPage() {
       <section className="ps-4 pe-4 py-4">
         <h3 className="mb-2 font-bold">{t('advertiserPage.ads')}</h3>
         {p.ads.length ? (
-          <ul className="divide-y divide-line">
+          <ul className="grid grid-cols-2 gap-2">
             {p.ads.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold">{a.title}</p>
-                  {a.description ? (
-                    <p className="truncate text-sm text-sub">{a.description}</p>
-                  ) : null}
-                </div>
-                <span className="inline-flex shrink-0 items-center gap-1 text-sm text-sub tabular-nums">
-                  <EyeIcon aria-hidden />
-                  {formatCompact(a.views)}
-                </span>
+              <li key={a.id} className="flex">
+                <AdTile ad={a} />
               </li>
             ))}
           </ul>

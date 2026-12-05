@@ -119,6 +119,7 @@ test('settings sheets on the narrowest phone (320px)', async ({ page }, info) =>
     'تسجيل الخروج',
     'سياسة الخصوصية',
     'الشروط وقواعد السحوبات',
+    '🔄 حدّث الموقع',
     'احذف حسابي',
   ]);
   await snap(page, info, '05-account-menu-320', false);

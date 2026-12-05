@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getLatestAndroidApp, megabytes } from '@/api/appRelease';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
+import { refreshSite } from '@/lib/refreshSite';
 import { isAndroidWeb, isIos, useInstall } from './installState';
 
 function Steps({ steps }: { steps: string[] }) {
@@ -86,6 +87,9 @@ export function InstallSheet() {
         onClick={() => setOpen(false)}
       >
         {t('install.done')}
+      </Button>
+      <Button variant="ghost" block className="mt-2" onClick={() => void refreshSite()}>
+        {t('install.refreshSite')}
       </Button>
     </Sheet>
   );

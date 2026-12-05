@@ -58,6 +58,8 @@ export interface MockMyAd {
   category_id?: string | null;
   governorate?: string;
   new_category?: string;
+  reward_id?: string | null;
+  coupon_id?: string | null;
 }
 
 export interface MockDraw {
@@ -786,6 +788,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, null);
       case 'my_ads':
       case 'my_ads_v2':
+      case 'my_ads_v3':
         return json(route, state.myAds);
       case 'request_advertiser':
         state.advertiserRequest = {

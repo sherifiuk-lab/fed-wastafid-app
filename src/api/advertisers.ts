@@ -197,11 +197,20 @@ const myAdSchema = z.object({
   governorate: z.string().default(''),
   views: z.coerce.number(),
   opens: z.coerce.number(),
+  reward_id: z.string().nullish(),
+  coupon_id: z.string().nullish(),
 });
 export type MyAd = z.infer<typeof myAdSchema>;
 
 export async function getMyAds(phone: string): Promise<MyAd[]> {
-  return z.array(myAdSchema).parse(await call(getSupabase().rpc('my_ads_v2', { p_phone: phone })));
+  // The version with the linked prize and coupon; an older database falls back to v2.
+  let data: unknown;
+  try {
+    data = await call(getSupabase().rpc('my_ads_v3', { p_phone: phone }));
+  } catch {
+    data = await call(getSupabase().rpc('my_ads_v2', { p_phone: phone }));
+  }
+  return z.array(myAdSchema).parse(data);
 }
 
 // ---------------------------------------------------------------------------

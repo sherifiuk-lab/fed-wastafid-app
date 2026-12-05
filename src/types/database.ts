@@ -1274,6 +1274,7 @@ export type Database = {
       advertiser_list_delegates: { Args: { p_phone: string }; Returns: Json };
       advertiser_profile: { Args: { p_id: string }; Returns: Json };
       advertiser_profile_v2: { Args: { p_id: string }; Returns: Json };
+      advertiser_profile_v3: { Args: { p_id: string }; Returns: Json };
       advertiser_revoke_delegate: {
         Args: { p_permission: string; p_phone: string; p_target: string };
         Returns: undefined;
@@ -1412,6 +1413,7 @@ export type Database = {
       };
       my_ads: { Args: { p_phone: string }; Returns: Json };
       my_ads_v2: { Args: { p_phone: string }; Returns: Json };
+      my_ads_v3: { Args: { p_phone: string }; Returns: Json };
       my_advertiser_request: { Args: { p_phone: string }; Returns: Json };
       my_claims: {
         Args: { p_phone: string };
