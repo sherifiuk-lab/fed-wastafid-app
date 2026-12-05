@@ -53,7 +53,7 @@ test('a helper confirms a code from the «⋮» menu', async ({ page }) => {
   await expect(sheet.getByRole('status')).toContainText('اتأكد');
 });
 
-test('an advertiser adds and removes a helper', async ({ page }, info) => {
+test('an advertiser adds and removes a helper', async ({ page }) => {
   const state = await open(page, '/#/tree', (s) => {
     s.roles = { advertiser: true, rewards: false, needs_approval: true };
   });
@@ -69,5 +69,4 @@ test('an advertiser adds and removes a helper', async ({ page }, info) => {
   });
   await sheet.getByRole('button', { name: 'شيله' }).click();
   await expect(sheet.getByText('لسه مضفتش حد')).toBeVisible();
-  void info;
 });
