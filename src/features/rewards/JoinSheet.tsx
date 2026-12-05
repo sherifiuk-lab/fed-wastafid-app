@@ -1,7 +1,12 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { setMyArea } from '@/api/account';
 import type { DrawItem } from '@/api/draws';
 import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
+import { AvatarEditor } from '@/features/profile/AvatarEditor';
+import { useSession } from '@/state/session';
 import { formatCount } from '@/lib/format';
 import { formatCountdownLength } from './format';
 import { useJoinDraw } from './useJoinDraw';
@@ -17,7 +22,6 @@ export function JoinSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const join = useJoinDraw();
   return (
     <Sheet
       open={item !== null}
@@ -25,6 +29,67 @@ export function JoinSheet({
       title={item ? t('rewards.confirm.title', { title: item.title }) : ''}
     >
       {item ? (
+        <JoinBody key={item.rewardId} item={item} balance={balance} onClose={onClose} />
+      ) : null}
+    </Sheet>
+  );
+}
+
+function JoinBody({
+  item,
+  balance,
+  onClose,
+}: {
+  item: DrawItem;
+  balance: number;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const join = useJoinDraw();
+  const account = useSession((s) => s.account);
+  // The photo is mandatory before joining any draw: asked once, when it is missing.
+  const [gate, setGate] = useState(() => !account?.avatar);
+  const [area, setArea] = useState('');
+
+  if (gate && account) {
+    const hasPhoto = Boolean(account.avatar);
+    return (
+      <div className="flex flex-col gap-4 pb-2 text-center">
+        <h3 className="text-lg font-bold">{t('rewards.photoGate.title')}</h3>
+        <p className="text-sm text-sub">{t('rewards.photoGate.body')}</p>
+        <AvatarEditor />
+        <TextField
+          label={t('rewards.photoGate.area')}
+          value={area}
+          maxLength={80}
+          onChange={(e) => {
+            setArea(e.target.value);
+          }}
+        />
+        <div className="flex gap-2">
+          <Button size="lg" className="flex-1" onClick={onClose}>
+            {t('common.cancel')}
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            className="flex-1"
+            disabled={!hasPhoto}
+            onClick={() => {
+              if (area.trim()) void setMyArea(account.phone, area.trim()).catch(() => undefined);
+              setGate(false);
+            }}
+          >
+            {t('rewards.photoGate.next')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {
         <div className="flex flex-col gap-4 pb-2 text-center">
           <div aria-hidden className="text-4xl">
             🎁
@@ -60,7 +125,7 @@ export function JoinSheet({
             </Button>
           </div>
         </div>
-      ) : null}
-    </Sheet>
+      }
+    </>
   );
 }

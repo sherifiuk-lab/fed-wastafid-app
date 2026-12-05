@@ -739,6 +739,7 @@ export type Database = {
           invited_by: string | null;
           is_new: boolean;
           links: NonNullable<Json>;
+          area: string;
           locked_until: string | null;
           name: string;
           phone: string;
@@ -764,6 +765,7 @@ export type Database = {
           invited_by?: string | null;
           is_new?: boolean;
           links?: NonNullable<Json>;
+          area?: string;
           locked_until?: string | null;
           name: string;
           phone: string;
@@ -788,6 +790,7 @@ export type Database = {
           invited_by?: string | null;
           is_new?: boolean;
           links?: NonNullable<Json>;
+          area?: string;
           locked_until?: string | null;
           name?: string;
           phone?: string;
@@ -1523,6 +1526,7 @@ export type Database = {
         Returns: Json;
       };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
+      set_my_area: { Args: { p_area: string; p_phone: string }; Returns: undefined };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       share_item: { Args: { p_id: string; p_kind: string; p_phone: string }; Returns: Json };
       track_open: {

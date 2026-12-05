@@ -14,6 +14,10 @@ export interface MockMember {
   pin: string;
   points: number;
   governorate: string;
+  /** The profile photo (a data URL); empty = none. */
+  avatar?: string;
+  /** The optional «المركز/المدينة/الحي». */
+  area?: string;
 }
 
 export interface MockAd {
@@ -357,7 +361,7 @@ function payload(m: MockMember) {
     phone: m.phone,
     points: m.points,
     invited_by: null,
-    avatar: '',
+    avatar: m.avatar ?? '',
     governorate: m.governorate,
     registered_at: '2026-11-01T10:00:00Z',
   };
@@ -436,6 +440,14 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           governorate: String(args.p_governorate),
         };
         return json(route, { ok: true });
+      case 'set_my_avatar':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        state.member = { ...state.member, avatar: String(args.p_avatar) };
+        return json(route, { ok: true });
+      case 'set_my_area':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        state.member = { ...state.member, area: String(args.p_area) };
+        return json(route, null);
       case 'get_my_points':
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
         return json(route, m.points);
@@ -884,7 +896,7 @@ export async function signedIn(
         phone: m.phone,
         points: m.points,
         invitedBy: null,
-        avatar: '',
+        avatar: m.avatar ?? '',
         governorate: m.governorate,
         registeredAt: null,
       },

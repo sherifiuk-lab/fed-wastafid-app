@@ -52,7 +52,15 @@ export function ParticipantsList({ roundId, joined }: { roundId: string; joined:
                   >
                     {p.avatar ? (
                       <Avatar name={p.name} seed={p.name} src={p.avatar} size={40} />
-                    ) : null}
+                    ) : (
+                      <span
+                        aria-hidden
+                        data-testid="no-photo"
+                        className="grid size-10 shrink-0 place-items-center rounded-full bg-chip text-sub"
+                      >
+                        <PersonIcon size={24} />
+                      </span>
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold">
                         {p.name}
@@ -64,16 +72,6 @@ export function ParticipantsList({ roundId, joined }: { roundId: string; joined:
                       </p>
                       <p className="text-xs text-sub tabular-nums">{formatDateTime(p.joined_at)}</p>
                     </div>
-                    {/* No photo: a person icon at the far left of the row (names stay on the right). */}
-                    {!p.avatar ? (
-                      <span
-                        aria-hidden
-                        data-testid="no-photo"
-                        className="grid size-10 shrink-0 place-items-center rounded-full bg-chip text-sub"
-                      >
-                        <PersonIcon size={24} />
-                      </span>
-                    ) : null}
                   </li>
                 ))}
               </ul>
