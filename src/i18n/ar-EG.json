@@ -783,6 +783,19 @@
       "accounts": "{{count}} حساب من شبكة {{network}}"
     },
     "advertisers": {
+      "tabsLabel": "أقسام المعلنين",
+      "tabs": { "list": "المعلنين", "requests": "الطلبات", "categories": "الفئات" },
+      "total": "⁦{{count}}⁩ معلن",
+      "listEmpty": "مفيش معلنين لسه",
+      "publicPage": "صفحة المعلن",
+      "stats": {
+        "ads": "الإعلانات: ⁦{{live}}⁩ شغّالة من ⁦{{total}}⁩",
+        "pending": "⁦{{count}}⁩ مستني موافقة",
+        "views": "👁 ⁦{{count}}⁩",
+        "followers": "👥 ⁦{{count}}⁩",
+        "coupons": "🎟️ ⁦{{count}}⁩",
+        "rewards": "🎁 ⁦{{count}}⁩"
+      },
       "requests": "طلبات المعلنين",
       "pending": "⁦{{count}}⁩ طلب مستني ردّك",
       "empty": "مفيش طلبات لسه",

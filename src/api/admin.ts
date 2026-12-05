@@ -159,6 +159,39 @@ export async function getRegistered(opts: {
   );
 }
 
+const advertiserRowSchema = registeredSchema.shape.rows.element.extend({
+  id: z.string(),
+  ads_total: z.coerce.number(),
+  ads_published: z.coerce.number(),
+  ads_pending: z.coerce.number(),
+  views: z.coerce.number(),
+  followers: z.coerce.number(),
+  coupons: z.coerce.number(),
+  rewards: z.coerce.number(),
+});
+const advertisersSchema = z.object({
+  total: z.coerce.number(),
+  rows: z.array(advertiserRowSchema),
+});
+export type AdvertiserMember = z.infer<typeof advertiserRowSchema>;
+
+/** Members who may advertise, with their numbers (ads, views, followers, coupons, prizes). */
+export async function getAdvertisers(opts: {
+  search?: string;
+  offset: number;
+  limit: number;
+}): Promise<z.infer<typeof advertisersSchema>> {
+  return advertisersSchema.parse(
+    await call(
+      getSupabase().rpc('admin_advertisers', {
+        p_search: opts.search ?? '',
+        p_offset: opts.offset,
+        p_limit: opts.limit,
+      }),
+    ),
+  );
+}
+
 export type MemberAction = 'ban' | 'unban' | 'logout' | 'reset_pin' | 'delete';
 
 export async function memberAction(

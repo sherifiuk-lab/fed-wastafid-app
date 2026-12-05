@@ -18,6 +18,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { formatDateTime } from '@/features/rewards/format';
 import { openExternal, whatsAppChatUrl } from '@/lib/whatsapp';
 import { CATEGORY_COLORS } from './categoryColors';
+import { AdvertisersList } from './AdvertisersList';
 import { reorder } from './lib';
 import { useAdminMutation } from './useAdminMutation';
 
@@ -333,13 +334,52 @@ function Categories({ list }: { list: readonly CategoryRow[] }) {
   );
 }
 
-/** «المعلنين»: requests to become an advertiser, and the ad categories. */
+type Tab = 'list' | 'requests' | 'categories';
+const TABS: readonly Tab[] = ['list', 'requests', 'categories'];
+
+/** «المعلنين»: three tabs: the advertisers, the requests to become one, and the ad categories. */
 export function AdvertisersSection() {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState<Tab>('list');
   const categories = useQuery({ queryKey: ['admin', 'categories'], queryFn: listCategoriesAdmin });
+  const requests = useQuery({
+    queryKey: ['admin', 'advertiser-requests'],
+    queryFn: listAdvertiserRequests,
+    refetchInterval: 60_000,
+  });
+  const pending = (requests.data ?? []).filter((r) => r.status === 'pending').length;
   return (
-    <div className="flex flex-col gap-6 ps-4 pe-4 py-4">
-      <Requests categories={categories.data ?? []} />
-      <Categories list={categories.data ?? []} />
+    <div className="flex flex-col gap-4 ps-4 pe-4 py-4">
+      <div
+        role="tablist"
+        aria-label={t('admin.advertisers.tabsLabel')}
+        className="flex gap-2 overflow-x-auto [scrollbar-width:none]"
+      >
+        {TABS.map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => {
+              setTab(k);
+            }}
+            className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-chip px-4 text-sm font-semibold whitespace-nowrap aria-selected:bg-ink aria-selected:text-on-ink"
+          >
+            {t(`admin.advertisers.tabs.${k}`)}
+            {k === 'requests' && pending ? (
+              <span className="rounded-full bg-gold-soft px-1.5 text-xs text-gold-ink">
+                {pending}
+              </span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">
+        {tab === 'list' ? <AdvertisersList /> : null}
+        {tab === 'requests' ? <Requests categories={categories.data ?? []} /> : null}
+        {tab === 'categories' ? <Categories list={categories.data ?? []} /> : null}
+      </div>
     </div>
   );
 }
