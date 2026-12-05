@@ -49,6 +49,7 @@ export interface AdminMock {
   redemptions: Record<string, unknown>[];
   categories: Record<string, unknown>[];
   advertiserRequests: Record<string, unknown>[];
+  advertisers: Record<string, unknown>[];
 }
 
 export function adminState(): AdminMock {
@@ -186,6 +187,27 @@ export function adminState(): AdminMock {
       { id: 'cat-food', name: 'مطاعم', color: '#c2410c', sort_order: 1, status: 'active' },
       { id: 'cat-traders', name: 'تجار', color: '#0f766e', sort_order: 2, status: 'active' },
       { id: 'cat-sweets', name: 'حلويات', color: '#4f46e5', sort_order: 3, status: 'pending' },
+    ],
+    advertisers: [
+      {
+        id: 'adv-uuid-1',
+        name: 'متجر النور',
+        phone: '01012345678',
+        avatar: '',
+        governorate: 'أسوان',
+        registered_at: iso(500),
+        points: 40,
+        invited_by: null,
+        banned_until: null,
+        ban_reason: '',
+        ads_total: 4,
+        ads_published: 2,
+        ads_pending: 1,
+        views: 1500,
+        followers: 12,
+        coupons: 3,
+        rewards: 1,
+      },
     ],
     advertiserRequests: [
       {
@@ -357,6 +379,13 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           banned: rows.filter((r) => r.banned_until).length,
           rows,
         });
+      }
+      if (fn === 'admin_advertisers') {
+        const q = typeof args.p_search === 'string' ? args.p_search : '';
+        const rows = state.advertisers.filter(
+          (r) => !q || String(r.name).includes(q) || String(r.phone).includes(q),
+        );
+        return json(route, { total: rows.length, rows });
       }
       if (fn === 'admin_member_action') return json(route, { ok: true });
       if (fn === 'admin_adjust_points') return json(route, 150);

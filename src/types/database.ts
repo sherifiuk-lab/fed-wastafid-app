@@ -1232,6 +1232,10 @@ export type Database = {
         Args: { p_delta: number; p_phone: string; p_reason: string };
         Returns: number;
       };
+      admin_advertisers: {
+        Args: { p_limit?: number; p_offset?: number; p_search?: string };
+        Returns: Json;
+      };
       admin_broadcast: { Args: { p_body: string; p_title: string }; Returns: number };
       admin_broadcast_v2: {
         Args: { p_advertiser_id?: string; p_body: string; p_title: string };

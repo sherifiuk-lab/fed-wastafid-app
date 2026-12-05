@@ -440,6 +440,7 @@ test('admin tools: points by hand, a message to everyone, coupon buyers, one not
 
 test('advertiser requests: approve one; categories can be added and approved', async ({ page }) => {
   const state = await openAdmin(page, '/#/admin/advertisers');
+  await page.getByRole('tab', { name: /^الطلبات/ }).click();
   const request = page.getByRole('listitem').filter({ hasText: 'مطعم كريم' });
   await expect(request.getByText('الفئة: مطاعم')).toBeVisible();
   await request.getByRole('button', { name: 'وافق وخليه معلن' }).click();
@@ -453,6 +454,7 @@ test('advertiser requests: approve one; categories can be added and approved', a
   ).toMatchObject({ p_id: 'ar-1', p_approve: true });
 
   // A category suggested by an advertiser, approved by the admin.
+  await page.getByRole('tab', { name: 'الفئات' }).click();
   const sweets = page.getByRole('listitem').filter({ hasText: 'حلويات' });
   await expect(sweets.getByText('مقترحة من معلن')).toBeVisible();
   await sweets.getByRole('button', { name: 'وافق وانشر' }).click();
@@ -485,4 +487,38 @@ test('an ad keeps its place and views when its picture or video is replaced', as
     url: 'https://youtu.be/dQw4w9WgXcQ',
     media_type: '',
   });
+});
+
+test('advertisers: a list with numbers and the same «⋮» menu as the registered members', async ({
+  page,
+}) => {
+  const state = await openAdmin(page, '/#/admin/advertisers');
+  // Three tabs: the advertisers first, the pending requests counted on theirs.
+  await expect(page.getByRole('tab', { name: 'المعلنين' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('tab', { name: /^الطلبات/ })).toContainText('1');
+  const row = page.getByRole('listitem').filter({ hasText: 'متجر النور' });
+  await expect(row.getByText(/الإعلانات:\D*2\D*شغّالة من\D*4/)).toBeVisible();
+  await expect(row.getByText(/\D1\D* مستني موافقة/)).toBeVisible();
+  await expect(row.getByText(/👥\D*12/)).toBeVisible();
+  await row.getByRole('button', { name: 'إجراءات متجر النور' }).click();
+  const menu = page.getByRole('dialog', { name: 'متجر النور' });
+  for (const name of [
+    'كلّمه على واتساب',
+    'صفحة المعلن',
+    'تعديل النقاط',
+    'إيقاف',
+    'خروج من كل الأجهزة',
+    'إعادة تعيين الكود',
+    'حذف الحساب',
+  ])
+    await expect(menu.getByText(name, { exact: true })).toBeVisible();
+  await menu.getByRole('button', { name: 'كلّمه على واتساب' }).waitFor();
+  expect(state.calls.some((c) => c.path.endsWith('/rpc/admin_advertisers'))).toBe(true);
+  // Search by name.
+  await menu.getByRole('button', { name: 'اقفل' }).click();
+  await page.getByLabel('دوّر بالاسم أو الرقم').fill('غير موجود');
+  await expect(page.getByText('مفيش معلنين لسه')).toBeVisible();
 });

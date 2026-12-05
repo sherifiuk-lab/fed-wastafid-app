@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getDrawParticipants } from '@/api/draws';
 import { PersonIcon } from '@/components/icons';
+import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
@@ -47,27 +48,12 @@ export function ParticipantsList({ roundId, joined }: { roundId: string; joined:
                 {rows.map((p, i) => (
                   <li
                     key={`${p.joined_at}-${String(i)}`}
-                    dir="ltr"
-                    className="flex items-center gap-3 py-2.5 text-left"
+                    className="flex items-center gap-3 py-2.5"
                   >
                     {p.avatar ? (
-                      <img
-                        src={p.avatar}
-                        alt=""
-                        width={40}
-                        height={40}
-                        className="size-10 shrink-0 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span
-                        aria-hidden
-                        data-testid="no-photo"
-                        className="grid size-10 shrink-0 place-items-center rounded-full bg-chip text-sub"
-                      >
-                        <PersonIcon size={24} />
-                      </span>
-                    )}
-                    <div dir="auto" className="min-w-0 flex-1">
+                      <Avatar name={p.name} seed={p.name} src={p.avatar} size={40} />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold">
                         {p.name}
                         {p.me ? (
@@ -78,6 +64,16 @@ export function ParticipantsList({ roundId, joined }: { roundId: string; joined:
                       </p>
                       <p className="text-xs text-sub tabular-nums">{formatDateTime(p.joined_at)}</p>
                     </div>
+                    {/* No photo: a person icon at the far left of the row (names stay on the right). */}
+                    {!p.avatar ? (
+                      <span
+                        aria-hidden
+                        data-testid="no-photo"
+                        className="grid size-10 shrink-0 place-items-center rounded-full bg-chip text-sub"
+                      >
+                        <PersonIcon size={24} />
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
