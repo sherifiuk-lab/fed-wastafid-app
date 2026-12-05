@@ -333,6 +333,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      contact_awards: {
+        Row: {
+          added: number;
+          awarded: number;
+          day: string;
+          sender_phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added?: number;
+          awarded?: number;
+          day: string;
+          sender_phone: string;
+        };
+        Update: {
+          added?: number;
+          awarded?: number;
+          day?: string;
+          sender_phone?: string;
+        };
+        Relationships: [];
+      };
       contacts: {
         Row: {
           created_at: string;

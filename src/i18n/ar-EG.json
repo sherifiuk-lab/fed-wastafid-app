@@ -270,6 +270,7 @@
       "sendWa": "ابعت واتساب ({{count}})",
       "selectionBar": "الأرقام المحددة",
       "sentAdmin": "⁦+{{points}}⁩ نقطة ✓ وصل {{count}} رقم للشجرة",
+      "sentAdminCapped": "وصل {{count}} رقم للشجرة ✓ النقاط وقفت عند الحد اليومي (⁦+{{points}}⁩ النهارده)، وبتتجدد بكره",
       "sentAdminNone": "الأرقام دي كانت عند الإدارة قبل كده",
       "queue": {
         "progress": "اتبعت {{done}} • باقي {{left}}",

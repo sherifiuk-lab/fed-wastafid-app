@@ -101,6 +101,8 @@ export interface MockState {
   rewards: { id: string; title: string; points: number }[];
   /** Numbers the admin already has. */
   adminPhones: Set<string>;
+  /** Points the daily cap still leaves for new numbers (unset = no cap). */
+  contactRoom?: number;
   stats: {
     opens_total: number;
     signups: number;
@@ -464,8 +466,15 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         const known = list.filter((c) => state.adminPhones.has(c.phone)).map((c) => c.phone);
         const added = list.length - known.length;
         list.forEach((c) => state.adminPhones.add(c.phone));
-        state.member.points += added;
-        return json(route, { added, earned: added, points: state.member.points, known });
+        const earned = Math.min(added, state.contactRoom ?? added);
+        state.member.points += earned;
+        return json(route, {
+          added,
+          earned,
+          points: state.member.points,
+          known,
+          capped: earned < added,
+        });
       }
       case 'draws_overview': {
         const now = Date.now();

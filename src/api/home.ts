@@ -297,6 +297,7 @@ const addMembersSchema = z.object({
   earned: z.coerce.number().optional(),
   points: z.coerce.number().nullable(),
   known: z.array(z.string()).default([]),
+  capped: z.boolean().default(false),
 });
 
 export interface SendToAdminResult {
@@ -304,6 +305,8 @@ export interface SendToAdminResult {
   earned: number;
   points: number | null;
   known: string[];
+  /** The numbers were added, but today's points cap cut the points. */
+  capped: boolean;
 }
 
 /** Sends numbers to the admin in chunks (the RPC accepts up to 500 per call). */
@@ -311,7 +314,7 @@ export async function sendToAdmin(
   phone: string,
   contacts: readonly { name: string; phone: string }[],
 ): Promise<SendToAdminResult> {
-  const total: SendToAdminResult = { added: 0, earned: 0, points: null, known: [] };
+  const total: SendToAdminResult = { added: 0, earned: 0, points: null, known: [], capped: false };
   for (let i = 0; i < contacts.length; i += 400) {
     const chunk = contacts.slice(i, i + 400).map((c) => ({ name: c.name, phone: c.phone }));
     const raw = await call(
@@ -322,6 +325,7 @@ export async function sendToAdmin(
     total.earned += r.earned ?? r.added;
     total.points = r.points;
     total.known.push(...r.known);
+    total.capped ||= r.capped;
   }
   return total;
 }

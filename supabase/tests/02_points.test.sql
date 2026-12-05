@@ -35,7 +35,7 @@ select is(
     {"name":"غلط","phone":"123"},
     {"name":"مسجل","phone":"01099999999"}
   ]'::jsonb),
-  '{"added": 2, "earned": 2, "known": ["01099999999"], "points": 3}'::jsonb,
+  '{"added": 2, "earned": 2, "known": ["01099999999"], "points": 3, "capped": false}'::jsonb,
   'each new number = +1; own, invalid and known numbers earn nothing');
 select is(pg_temp.pts('01011111111'), 3, 'points were added to the sender');
 select is((select invited_by from members where phone = '01022222222'), 'صاحب الرابط (01011111111)',
@@ -89,7 +89,8 @@ select pg_temp.hdr(pg_temp.t('owner'), '20.0.0.9');
 select is(track_open('01011111111', null, 'device-0005'), '{"self": true, "counted": false}'::jsonb,
   'the owner opening their own link earns nothing');
 
--- Daily cap (opens + sign-ups only) ------------------------------------------
+-- Daily cap of opens and sign-ups: the points of new numbers are tested in 24 ---------
+delete from contact_awards;
 update settings set value = '3' where key = 'daily_points_cap';
 select pg_temp.hdr(null, '20.0.0.3');
 select is(track_open('01011111111', null, 'device-0006') -> 'awarded', '1'::jsonb, 'reaches the cap of 3');
