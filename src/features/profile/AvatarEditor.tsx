@@ -9,7 +9,7 @@ import { imageFileToAvatarDataUrl } from '@/lib/image';
 import { useSession } from '@/state/session';
 
 /** Profile photo: resized on the device to a 128px JPEG and saved with set_my_avatar. */
-export function AvatarEditor() {
+export function AvatarEditor({ inSheet = false }: { inSheet?: boolean }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const account = useSession((s) => s.account);
@@ -65,9 +65,14 @@ export function AvatarEditor() {
           e.target.value = '';
         }}
       />
-      {account.avatar ? (
+      {inSheet && account.avatar ? (
         <Button variant="ghost" disabled={busy} onClick={() => void save('')}>
           {t('profile.removePhoto')}
+        </Button>
+      ) : null}
+      {!inSheet && !account.avatar ? (
+        <Button disabled={busy} onClick={() => input.current?.click()}>
+          {t('profile.addPhoto')}
         </Button>
       ) : null}
     </div>

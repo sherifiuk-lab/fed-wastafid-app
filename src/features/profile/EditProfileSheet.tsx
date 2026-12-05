@@ -80,7 +80,7 @@ export function EditProfileSheet({ open, onClose }: { open: boolean; onClose: ()
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()} title={t('profile.editTitle')}>
       <form noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4 pb-2">
-        <AvatarEditor />
+        <AvatarEditor inSheet />
         <TextField
           label={t('auth.name')}
           error={err(errors.name?.message)}

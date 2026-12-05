@@ -19,7 +19,9 @@ select tables_are('public', array[
   -- lighter traffic
   'online_devices',
   -- categories and advertiser requests
-  'ad_categories', 'advertiser_requests'
+  'ad_categories', 'advertiser_requests',
+  -- delegated permissions and share points
+  'delegates', 'share_awards'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -111,6 +113,9 @@ select functions_are('public', array[
   'admin_coupon_stats', 'admin_coupon_new_round', 'admin_delete_coupon', '_reward_request_link_ad',
   '_require_own_ad', 'advertiser_submit_coupon_v2', 'member_submit_reward_v2', 'ads_feed_v4',
   -- coupons plus, profile links, promo notices
+  '_can_deliver', 'delegate_coupons', 'admin_grant_permission', 'admin_revoke_permission',
+  'admin_list_delegates', 'advertiser_grant_delegate', 'advertiser_revoke_delegate',
+  'advertiser_list_delegates', 'share_item', 'draw_participants',
   'my_coupons_v2', 'rate_coupon', 'my_coupon_report', 'advertiser_submit_coupon_v3', '_clean_links',
   'update_my_profile_v2', 'my_profile', 'advertiser_profile_v2', 'admin_broadcast_v2'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
@@ -139,19 +144,22 @@ select is(
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
     '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed', 'ads_feed_v2',
-    'ads_feed_v3', 'ads_feed_v4', 'advertiser_avatars', 'advertiser_delete_ad', 'advertiser_profile',
-    'advertiser_profile_v2', 'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon',
-    'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'change_pin', 'check_phones',
-    'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
-    'coupons_feed', 'daily_checkin', 'delete_my_account', 'deliver_coupon', 'draw_join', 'draws_overview',
-    'follow_advertiser', 'get_my_points', 'is_admin', 'leaderboard', 'login_account', 'logout_session',
-    'mark_notifications_read', 'member_submit_reward', 'member_submit_reward_v2', 'my_ads', 'my_ads_v2',
-    'my_advertiser_request', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers',
-    'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws', 'my_notifications', 'my_prize',
-    'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
-    'ping_online', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
-    'register_account', 'register_push_token', 'request_ad_upload', 'request_advertiser', 'set_my_avatar',
-    'track_open', 'unregister_push_token', 'update_my_profile', 'update_my_profile_v2'
+    'ads_feed_v3', 'ads_feed_v4', 'advertiser_avatars', 'advertiser_delete_ad',
+    'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
+    'advertiser_profile_v2', 'advertiser_revoke_delegate', 'advertiser_save_ad',
+    'advertiser_save_ad_v2', 'advertiser_submit_coupon', 'advertiser_submit_coupon_v2',
+    'advertiser_submit_coupon_v3', 'change_pin', 'check_phones', 'claim_media_upload', 'claim_pin',
+    'claim_reward', 'community_stats', 'confirm_coupon_code', 'coupons_feed', 'daily_checkin',
+    'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join', 'draw_participants',
+    'draws_overview', 'follow_advertiser', 'get_my_points', 'is_admin', 'leaderboard', 'login_account',
+    'logout_session', 'mark_notifications_read', 'member_submit_reward', 'member_submit_reward_v2',
+    'my_ads', 'my_ads_v2', 'my_advertiser_request', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers',
+    'my_coupon_offers', 'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws',
+    'my_notifications', 'my_prize', 'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles',
+    'my_share_stats', 'my_tree', 'ping_online', 'prize_contact', 'rate_coupon', 'record_ad_view',
+    'record_visit', 'redeem_coupon', 'register_account', 'register_push_token', 'request_ad_upload',
+    'request_advertiser', 'set_my_avatar', 'share_item', 'track_open', 'unregister_push_token',
+    'update_my_profile', 'update_my_profile_v2'
   ],
   'anon can execute exactly the public + member RPCs');
 
@@ -168,7 +176,7 @@ select set_eq(
   array['admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
         'points_per_signup', 'daily_points_cap', 'member_content_needs_approval',
         'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',
-        'media_base_url', 'welcome_points', 'coupon_daily_limit'],
+        'media_base_url', 'welcome_points', 'coupon_daily_limit', 'points_per_share'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

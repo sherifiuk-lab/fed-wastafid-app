@@ -83,10 +83,25 @@
         font-size: 15px;
         margin-bottom: 24px;
       }
+      .home {
+        display: inline-block;
+        background: var(--brand);
+        color: #fff;
+        padding: 8px 16px;
+        border-radius: 999px;
+        text-decoration: none;
+        margin-bottom: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .home {
+          color: #0f1513;
+        }
+      }
     </style>
   </head>
   <body>
     <main>
+      <a class="home" href="/">← رجوع للرئيسية</a>
       <nav>
         <a href="/">فيد واستفيد</a><a href="/privacy/">سياسة الخصوصية</a
         ><a href="/terms/">الشروط وقواعد السحوبات</a><a href="/delete-account/">حذف الحساب</a>
@@ -163,6 +178,7 @@
 
       <h2>التواصل</h2>
       <p><a href="mailto:sherifiuk@gmail.com">sherifiuk@gmail.com</a></p>
+      <p><a class="home" href="/">← رجوع للرئيسية</a></p>
     </main>
   </body>
 </html>

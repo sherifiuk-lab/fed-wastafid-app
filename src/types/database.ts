@@ -485,6 +485,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      delegates: {
+        Row: {
+          created_at: string;
+          granted_by: string;
+          id: string;
+          member_phone: string;
+          permission: string;
+          scope_phone: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          granted_by?: string;
+          id?: string;
+          member_phone: string;
+          permission: string;
+          scope_phone?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          granted_by?: string;
+          id?: string;
+          member_phone?: string;
+          permission?: string;
+          scope_phone?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'delegates_member_phone_fkey';
+            columns: ['member_phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'delegates_scope_phone_fkey';
+            columns: ['scope_phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+        ];
+      };
       draw_entries: {
         Row: {
           joined_at: string;
@@ -991,6 +1034,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      share_awards: {
+        Row: {
+          awarded: number;
+          created_at: string;
+          item_id: string;
+          kind: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          awarded?: number;
+          created_at?: string;
+          item_id: string;
+          kind: string;
+          phone: string;
+        };
+        Update: {
+          awarded?: number;
+          created_at?: string;
+          item_id?: string;
+          kind?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       user_notifications: {
         Row: {
           body: string;
@@ -1042,6 +1110,7 @@ export type Database = {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
       _approve_reward_request: { Args: { p_id: string }; Returns: string };
       _cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
+      _can_deliver: { Args: { p_owner: string; p_phone: string }; Returns: boolean };
       _category_color: { Args: { p_n: number }; Returns: string };
       _category_for: {
         Args: { p_category_id: string; p_new: string; p_phone: string };
@@ -1156,6 +1225,11 @@ export type Database = {
       admin_draw_action: { Args: { p_action: string; p_reward_id: string }; Returns: Json };
       admin_draws: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_fraud_signals: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_grant_permission: {
+        Args: { p_permission: string; p_phone: string };
+        Returns: undefined;
+      };
+      admin_list_delegates: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_member_action: {
         Args: { p_action: string; p_days?: number; p_phone: string; p_reason?: string };
         Returns: Json;
@@ -1174,6 +1248,10 @@ export type Database = {
         Args: { p_approve: boolean; p_id: string; p_note?: string };
         Returns: Json;
       };
+      admin_revoke_permission: {
+        Args: { p_permission: string; p_phone: string };
+        Returns: undefined;
+      };
       admin_set_member_roles: {
         Args: { p_advertise: boolean; p_phone: string; p_rewards: boolean };
         Returns: Json;
@@ -1189,8 +1267,17 @@ export type Database = {
       ads_feed_v4: { Args: Record<PropertyKey, never>; Returns: Json };
       advertiser_avatars: { Args: { p_ids: string[] }; Returns: Json };
       advertiser_delete_ad: { Args: { p_id: string; p_phone: string }; Returns: undefined };
+      advertiser_grant_delegate: {
+        Args: { p_permission: string; p_phone: string; p_target: string };
+        Returns: undefined;
+      };
+      advertiser_list_delegates: { Args: { p_phone: string }; Returns: Json };
       advertiser_profile: { Args: { p_id: string }; Returns: Json };
       advertiser_profile_v2: { Args: { p_id: string }; Returns: Json };
+      advertiser_revoke_delegate: {
+        Args: { p_permission: string; p_phone: string; p_target: string };
+        Returns: undefined;
+      };
       advertiser_save_ad: {
         Args: {
           p_description: string;
@@ -1269,10 +1356,15 @@ export type Database = {
       confirm_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       coupons_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       daily_checkin: { Args: { p_phone: string }; Returns: Json };
+      delegate_coupons: { Args: { p_phone: string }; Returns: Json };
       delete_my_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       deliver_coupon: { Args: { p_phone: string; p_redemption_id: string }; Returns: Json };
       dispatch_push: { Args: Record<PropertyKey, never>; Returns: boolean };
       draw_join: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
+      draw_participants: {
+        Args: { p_limit?: number; p_offset?: number; p_phone: string; p_round_id: string };
+        Returns: Json;
+      };
       draws_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       follow_advertiser: {
         Args: { p_follow: boolean; p_id: string; p_phone: string };
@@ -1403,6 +1495,7 @@ export type Database = {
       };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
+      share_item: { Args: { p_id: string; p_kind: string; p_phone: string }; Returns: Json };
       track_open: {
         Args: { p_ad_id: string; p_device: string; p_ref_phone: string };
         Returns: Json;
