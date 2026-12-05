@@ -74,7 +74,8 @@ test('«شجرتي» of an advertiser: «إعلاناتي (N)» first and active
   await expect(tabs.getByRole('tab').nth(1)).toHaveText(/^شجرتي/);
 
   // Newest first, then by views, then by opens.
-  const titles = () => page.getByRole('tabpanel').getByRole('listitem').locator('p.font-bold');
+  const titles = () =>
+    page.getByRole('tabpanel').getByRole('listitem').getByRole('heading', { level: 4 });
   await expect(titles()).toHaveText(['عرض جديد', 'عرض مفتوح', 'عرض قديم']);
   await page.getByRole('button', { name: 'الأكتر مشاهدة' }).click();
   await expect(titles()).toHaveText(['عرض جديد', 'عرض مفتوح', 'عرض قديم']);
