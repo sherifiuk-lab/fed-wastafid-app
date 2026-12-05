@@ -108,7 +108,7 @@ export interface MockState {
   failedLogins: number;
   tree: { name: string; phone: string; registered: boolean; at: string }[];
   calls: { fn: string; args: Record<string, unknown>; token: string | null }[];
-  roles: { advertiser: boolean; rewards: boolean; needs_approval: boolean };
+  roles: { advertiser: boolean; rewards: boolean; needs_approval: boolean; delegate?: boolean };
   adViews: Record<string, number>;
   myAds: MockMyAd[];
   myRewards: {
@@ -126,6 +126,8 @@ export interface MockState {
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
   coupons: Record<string, unknown>[];
   myCoupons: Record<string, unknown>[];
+  helpers: { phone: string; name: string; created_at: string }[];
+  shared: Set<string>;
   following: boolean;
   /** The member's latest «أعلن معانا» request. */
   advertiserRequest: { id: string; status: string; review_note: string; created_at: string } | null;
@@ -300,6 +302,8 @@ export function defaultState(): MockState {
       },
     ],
     myCoupons: [],
+    helpers: [],
+    shared: new Set<string>(),
     following: false,
     advertiserRequest: null,
     couponBuyers: [],
@@ -619,6 +623,37 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
               category_id: null,
             })
           : pgError(route, 'expired', '28000');
+      case 'delegate_coupons':
+        return json(route, [
+          { id: 'cp-9', title: 'كوبون الأخ', advertiser: 'متجر النور', redeemed: 3, used: 1 },
+        ]);
+      case 'advertiser_list_delegates':
+        return json(route, state.helpers);
+      case 'advertiser_grant_delegate':
+        state.helpers.push({
+          phone: String(args.p_target),
+          name: 'مساعد',
+          created_at: new Date().toISOString(),
+        });
+        return json(route, null);
+      case 'advertiser_revoke_delegate':
+        state.helpers = state.helpers.filter((h) => h.phone !== args.p_target);
+        return json(route, null);
+      case 'share_item':
+        return json(
+          route,
+          state.shared.has(String(args.p_id))
+            ? { awarded: 0, already: true }
+            : (state.shared.add(String(args.p_id)), { awarded: 2, already: false }),
+        );
+      case 'draw_participants':
+        return json(route, {
+          total: 2,
+          items: [
+            { name: 'منى أحمد', avatar: '', joined_at: '2026-12-01T10:30:00Z', me: false },
+            { name: 'كريم', avatar: '', joined_at: '2026-12-01T11:00:00Z', me: true },
+          ],
+        });
       case 'daily_checkin':
         return json(route, state.checkin);
       case 'leaderboard':

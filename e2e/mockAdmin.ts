@@ -361,6 +361,8 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
       if (fn === 'admin_member_action') return json(route, { ok: true });
       if (fn === 'admin_adjust_points') return json(route, 150);
       if (fn === 'admin_broadcast') return json(route, 6);
+      if (fn === 'admin_grant_permission' || fn === 'admin_revoke_permission')
+        return json(route, null);
       if (fn === 'admin_draws') {
         return json(route, {
           now: new Date().toISOString(),
