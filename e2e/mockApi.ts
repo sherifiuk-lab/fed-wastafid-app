@@ -788,6 +788,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, null);
       case 'my_ads':
       case 'my_ads_v2':
+      case 'my_follower_count':
+        return json(route, 12);
       case 'my_ads_v3':
         return json(route, state.myAds);
       case 'request_advertiser':

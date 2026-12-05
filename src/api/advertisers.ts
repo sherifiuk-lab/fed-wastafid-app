@@ -202,6 +202,16 @@ const myAdSchema = z.object({
 });
 export type MyAd = z.infer<typeof myAdSchema>;
 
+/** How many members follow me (a number, never names). 0 on an older database. */
+export async function getMyFollowerCount(phone: string): Promise<number> {
+  try {
+    const data = await call(getSupabase().rpc('my_follower_count', { p_phone: phone }));
+    return z.coerce.number().parse(data);
+  } catch {
+    return 0;
+  }
+}
+
 export async function getMyAds(phone: string): Promise<MyAd[]> {
   // The version with the linked prize and coupon; an older database falls back to v2.
   let data: unknown;

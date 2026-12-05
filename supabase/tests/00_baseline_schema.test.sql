@@ -113,7 +113,7 @@ select functions_are('public', array[
   'admin_coupon_stats', 'admin_coupon_new_round', 'admin_delete_coupon', '_reward_request_link_ad',
   '_require_own_ad', 'advertiser_submit_coupon_v2', 'member_submit_reward_v2', 'ads_feed_v4',
   -- coupons plus, profile links, promo notices
-  'my_ads_v3', 'advertiser_profile_v3',
+  'my_ads_v3', 'advertiser_profile_v3', 'my_follower_count',
   '_can_deliver', 'delegate_coupons', 'admin_grant_permission', 'admin_revoke_permission',
   'admin_list_delegates', 'advertiser_grant_delegate', 'advertiser_revoke_delegate',
   'advertiser_list_delegates', 'share_item', 'draw_participants',
@@ -156,7 +156,7 @@ select is(
     'is_admin', 'leaderboard', 'login_account', 'logout_session', 'mark_notifications_read',
     'member_submit_reward', 'member_submit_reward_v2', 'my_ads', 'my_ads_v2', 'my_ads_v3',
     'my_advertiser_request', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers',
-    'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws', 'my_notifications', 'my_prize',
+    'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws', 'my_follower_count', 'my_notifications', 'my_prize',
     'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
     'ping_online', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'register_account', 'register_push_token', 'request_ad_upload', 'request_advertiser',
