@@ -11,6 +11,7 @@ import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
 import { showAppBadge } from '@/lib/appBadge';
 import { startPush } from '@/features/notifications/push';
+import { WebUpdateBanner } from '@/features/install/WebUpdateBanner';
 import { ApkPromptSheet } from '@/features/install/ApkPromptSheet';
 import { AppUpdateSheet } from '@/features/install/AppUpdateSheet';
 import { InstallSheet } from '@/features/install/InstallSheet';
@@ -144,6 +145,7 @@ export function AppShell() {
       <InstallSheet />
       <AppUpdateSheet />
       <ApkPromptSheet />
+      <WebUpdateBanner />
       <AdvertiserSheets />
       <Toaster />
     </div>
