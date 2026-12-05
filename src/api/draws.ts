@@ -52,7 +52,7 @@ export interface DrawItem {
   meJoined: boolean;
   /** Minutes the countdown runs once the draw is full (admin setting, up to 23:59). */
   countdownMinutes: number;
-  /** Up to 24 entrants (first two words of the name) and a stable key per entrant. */
+  /** Up to 200 entrants (first two words of the name) and a stable key per entrant. */
   wheel: { name: string; key: string }[];
   winners: { rank: number; name: string; phoneHint: string; key: string; me: boolean }[];
 }
@@ -171,4 +171,37 @@ export type MyDraw = z.infer<typeof myDrawSchema>[number];
 
 export async function getMyDraws(phone: string): Promise<MyDraw[]> {
   return myDrawSchema.parse((await call(getSupabase().rpc('my_draws', { p_phone: phone }))) ?? []);
+}
+
+const participantsSchema = z.object({
+  total: z.coerce.number(),
+  items: z.array(
+    z.object({
+      name: z.string(),
+      avatar: z.string().default(''),
+      joined_at: z.string(),
+      me: z.boolean().default(false),
+    }),
+  ),
+});
+export type Participants = z.infer<typeof participantsSchema>;
+
+export const PARTICIPANTS_PAGE = 40;
+
+/** Everyone in a draw round, in joining order (registered members only; names and photos). */
+export async function getDrawParticipants(
+  phone: string,
+  roundId: string,
+  offset: number,
+): Promise<Participants> {
+  return participantsSchema.parse(
+    await call(
+      getSupabase().rpc('draw_participants', {
+        p_phone: phone,
+        p_round_id: roundId,
+        p_offset: offset,
+        p_limit: PARTICIPANTS_PAGE,
+      }),
+    ),
+  );
 }

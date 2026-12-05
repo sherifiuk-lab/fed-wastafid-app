@@ -8,7 +8,7 @@ import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatDateTime } from '@/features/rewards/format';
-import { formatCompact } from '@/lib/format';
+import { AdTile } from '@/features/home/AdTile';
 import { useSession } from '@/state/session';
 import { useAdvertiserSheets } from './sheetsStore';
 
@@ -90,37 +90,41 @@ export function MyAdsList() {
       ) : ads.length === 0 ? (
         <p className="py-6 text-center text-sm text-sub">{t('advertiser.noAds')}</p>
       ) : (
-        <ul className="divide-y divide-line">
+        <ul className="grid grid-cols-2 gap-2">
           {ads.map((ad) => (
-            <li key={ad.id} className="flex flex-col gap-1.5 py-3">
-              <div className="flex items-start gap-2">
-                <p className="min-w-0 flex-1 truncate font-bold">{ad.title}</p>
-                <span
-                  className={`shrink-0 rounded-chip px-2 py-0.5 text-xs font-semibold ${statusChip[ad.status] ?? ''}`}
-                >
-                  {t(`advertiser.status.${ad.status}`)}
-                </span>
-              </div>
-              {ad.status === 'rejected' && ad.review_note ? (
-                <p className="text-sm text-danger">
-                  {t('advertiser.reason', { note: ad.review_note })}
-                </p>
-              ) : null}
-              <p className="text-xs text-sub tabular-nums">
-                {t('advertiser.adNumbers', {
-                  views: formatCompact(ad.views),
-                  opens: formatCompact(ad.opens),
-                })}
-                {ad.expires_at
-                  ? ` • ${t('admin.ads.until', { date: formatDateTime(ad.expires_at) })}`
-                  : ''}
-              </p>
-              <div className="flex gap-2">
-                <Button onClick={() => open('ad', ad)}>{t('advertiser.edit')}</Button>
-                <Button variant="danger" onClick={() => setDeleting(ad)}>
-                  {t('admin.ads.delete')}
-                </Button>
-              </div>
+            <li key={ad.id} className="flex">
+              <AdTile
+                ad={ad}
+                top={
+                  <span
+                    className={`self-start rounded-chip px-2 py-0.5 text-xs font-semibold ${statusChip[ad.status] ?? ''}`}
+                  >
+                    {t(`advertiser.status.${ad.status}`)}
+                  </span>
+                }
+                bottom={
+                  <>
+                    {ad.status === 'rejected' && ad.review_note ? (
+                      <p className="text-xs text-danger">
+                        {t('advertiser.reason', { note: ad.review_note })}
+                      </p>
+                    ) : null}
+                    {ad.expires_at ? (
+                      <p className="text-xs text-sub tabular-nums">
+                        {t('admin.ads.until', { date: formatDateTime(ad.expires_at) })}
+                      </p>
+                    ) : null}
+                    <div className="flex gap-1.5 pt-1">
+                      <Button size="sm" onClick={() => open('ad', ad)}>
+                        {t('advertiser.edit')}
+                      </Button>
+                      <Button size="sm" variant="danger" onClick={() => setDeleting(ad)}>
+                        {t('admin.ads.delete')}
+                      </Button>
+                    </div>
+                  </>
+                }
+              />
             </li>
           ))}
         </ul>

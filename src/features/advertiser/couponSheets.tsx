@@ -135,10 +135,63 @@ export function CouponForm() {
   );
 }
 
+/** The box where the advertiser (or a helper) types a customer's code to confirm delivery. */
+export function ConfirmCodeForm({ onConfirmed }: { onConfirmed: () => void }) {
+  const { t } = useTranslation();
+  const errorText = useErrorText();
+  const phone = useSession((s) => s.account?.phone ?? '');
+  const [code, setCode] = useState('');
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const confirm = useMutation({
+    mutationFn: () => confirmCouponCode(phone, code),
+    onSuccess: (r) => {
+      setResult({
+        ok: true,
+        text: t('advertiser.coupon.confirmed', { title: r.title, name: r.member }),
+      });
+      setCode('');
+      onConfirmed();
+    },
+    onError: (e) => setResult({ ok: false, text: errorText(e) }),
+  });
+  return (
+    <form
+      noValidate
+      className="flex flex-col gap-2 rounded-chip bg-chip p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (code.trim()) confirm.mutate();
+      }}
+    >
+      <TextField
+        label={t('advertiser.coupon.codeLabel')}
+        dir="ltr"
+        autoCapitalize="characters"
+        placeholder="FW-XXXX-XXXX"
+        value={code}
+        onChange={(e) => {
+          setCode(e.target.value.toUpperCase());
+          setResult(null);
+        }}
+      />
+      {result ? (
+        <p
+          role="status"
+          className={result.ok ? 'text-sm font-semibold text-ok' : 'text-sm text-danger'}
+        >
+          {result.text}
+        </p>
+      ) : null}
+      <Button type="submit" variant="primary" disabled={confirm.isPending || !code.trim()}>
+        {t('advertiser.coupon.confirm')}
+      </Button>
+    </form>
+  );
+}
+
 /** The advertiser's coupons with sales, and the box to confirm a customer's code. */
 export function MyCouponOffers() {
   const { t } = useTranslation();
-  const errorText = useErrorText();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
   const open = useAdvertiserSheets((s) => s.open);
@@ -157,54 +210,14 @@ export function MyCouponOffers() {
     refetchInterval: 30_000,
   });
   const reportOf = new Map((report.data ?? []).map((r) => [r.id, r]));
-  const [code, setCode] = useState('');
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
-  const confirm = useMutation({
-    mutationFn: () => confirmCouponCode(phone, code),
-    onSuccess: (r) => {
-      setResult({
-        ok: true,
-        text: t('advertiser.coupon.confirmed', { title: r.title, name: r.member }),
-      });
-      setCode('');
-      void queryClient.invalidateQueries({ queryKey: offersKey(phone) });
-    },
-    onError: (e) => setResult({ ok: false, text: errorText(e) }),
-  });
   const rows = q.data ?? [];
   return (
     <div className="flex flex-col gap-3 pb-2">
-      <form
-        noValidate
-        className="flex flex-col gap-2 rounded-chip bg-chip p-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (code.trim()) confirm.mutate();
+      <ConfirmCodeForm
+        onConfirmed={() => {
+          void queryClient.invalidateQueries({ queryKey: offersKey(phone) });
         }}
-      >
-        <TextField
-          label={t('advertiser.coupon.codeLabel')}
-          dir="ltr"
-          autoCapitalize="characters"
-          placeholder="FW-XXXX-XXXX"
-          value={code}
-          onChange={(e) => {
-            setCode(e.target.value.toUpperCase());
-            setResult(null);
-          }}
-        />
-        {result ? (
-          <p
-            role="status"
-            className={result.ok ? 'text-sm font-semibold text-ok' : 'text-sm text-danger'}
-          >
-            {result.text}
-          </p>
-        ) : null}
-        <Button type="submit" variant="primary" disabled={confirm.isPending || !code.trim()}>
-          {t('advertiser.coupon.confirm')}
-        </Button>
-      </form>
+      />
       {roles.coupons ? (
         <Button onClick={() => open('coupon')} className="self-start">
           + {t('advertiser.coupon.new')}

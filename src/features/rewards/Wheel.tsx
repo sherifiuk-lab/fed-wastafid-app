@@ -13,7 +13,9 @@ export interface WheelProps {
 /** SVG wheel (HANDOFF §3.5): pointer on top, 🎁 hub, slices clockwise from 12 o'clock. */
 export function Wheel({ segments, rotation, durationMs, winnerIndex, label }: WheelProps) {
   const n = segments.length;
-  const fontSize = n > 16 ? 10 : 12.5;
+  const fontSize = n > 28 ? 7.5 : n > 16 ? 10 : 12.5;
+  // With many entrants the names are too small to read: the full list sits under the wheel.
+  const showNames = n <= 40;
   return (
     <div
       className="relative mx-auto aspect-square w-full max-w-[320px]"
@@ -56,17 +58,19 @@ export function Wheel({ segments, rotation, durationMs, winnerIndex, label }: Wh
                   strokeWidth={i === winnerIndex ? 5 : 0}
                   opacity={winnerIndex === null || i === winnerIndex ? 1 : 0.55}
                 />
-                <text
-                  transform={transform}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill={s.textColor}
-                  fontSize={fontSize}
-                  fontWeight={700}
-                  fontFamily="inherit"
-                >
-                  {s.label}
-                </text>
+                {showNames ? (
+                  <text
+                    transform={transform}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill={s.textColor}
+                    fontSize={fontSize}
+                    fontWeight={700}
+                    fontFamily="inherit"
+                  >
+                    {s.label}
+                  </text>
+                ) : null}
               </g>
             );
           })}

@@ -64,6 +64,7 @@ test('members without roles see no publishing tools', async ({ page }) => {
     'تسجيل الخروج',
     'سياسة الخصوصية',
     'الشروط وقواعد السحوبات',
+    '🔄 حدّث الموقع',
     'احذف حسابي',
   ]);
 });
@@ -132,6 +133,7 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
     'إعلاناتي',
     '+ انشر كوبون',
     'كوبوناتي (معلن)',
+    'مساعدينك في التسليم',
     '+ أنشئ جايزة',
     'جوايزي',
     'تعديل البروفايل',
@@ -139,6 +141,7 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
     'تسجيل الخروج',
     'سياسة الخصوصية',
     'الشروط وقواعد السحوبات',
+    '🔄 حدّث الموقع',
     'احذف حسابي',
   ]);
   await page.getByRole('menuitem', { name: '+ أنشئ جايزة' }).click();

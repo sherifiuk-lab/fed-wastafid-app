@@ -1,9 +1,11 @@
+import { Capacitor } from '@capacitor/core';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/components/ui/cn';
 import { useRoles } from '@/features/advertiser/roles';
 import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
 import { legalUrl } from '@/lib/legal';
+import { refreshSite } from '@/lib/refreshSite';
 
 export type AccountAction = 'edit' | 'pin' | 'logout' | 'delete';
 
@@ -49,6 +51,16 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
               {t('advertiser.coupon.mine')}
             </Menu.Item>
           ) : null}
+          {roles.advertiser ? (
+            <Menu.Item className={item} onSelect={() => openSheet('helpers')}>
+              {t('advertiser.helpers.title')}
+            </Menu.Item>
+          ) : null}
+          {roles.delegate ? (
+            <Menu.Item className={cn(item, 'font-semibold')} onSelect={() => openSheet('deliver')}>
+              {t('advertiser.helpers.deliverTitle')}
+            </Menu.Item>
+          ) : null}
           {roles.rewards ? (
             <>
               <Menu.Item className={cn(item, 'font-semibold')} onSelect={() => openSheet('reward')}>
@@ -59,7 +71,7 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
               </Menu.Item>
             </>
           ) : null}
-          {roles.advertiser || roles.rewards ? (
+          {roles.advertiser || roles.rewards || roles.delegate ? (
             <Menu.Separator className="my-1 h-px bg-line" />
           ) : null}
           <Menu.Item className={item} onSelect={() => onSelect('edit')}>
@@ -86,6 +98,11 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
               {t('profile.terms')}
             </a>
           </Menu.Item>
+          {Capacitor.isNativePlatform() ? null : (
+            <Menu.Item className={cn(item, 'text-sm')} onSelect={() => void refreshSite()}>
+              {t('install.refreshMenu')}
+            </Menu.Item>
+          )}
           <Menu.Item className={cn(item, 'text-sm text-sub')} onSelect={() => onSelect('delete')}>
             {t('profile.deleteAccount')}
           </Menu.Item>

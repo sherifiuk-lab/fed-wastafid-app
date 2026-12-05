@@ -113,12 +113,23 @@ test('a minute after opening the site, Android phones are offered the app; «ب�
     'https://rontab.com/app.apk',
   );
   await expectAccessible(page);
+  await expect(prompt.getByRole('button', { name: 'ثبّت من الموقع' })).toBeVisible();
+  await expect(prompt.getByRole('button', { name: /حدّث الموقع/ })).toBeVisible();
   await prompt.getByRole('button', { name: 'بعدين' }).click();
   await expect(prompt).toBeHidden();
 
-  // Next visit within 3 days: not asked again.
+  // Twice per visit: again 2 minutes after the first was closed, then not any more.
+  await page.clock.runFor(100_000);
+  await expect(prompt).toHaveCount(0);
+  await page.clock.runFor(30_000);
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole('button', { name: 'بعدين' }).click();
+  await page.clock.runFor(600_000);
+  await expect(prompt).toHaveCount(0);
+
+  // Every new visit starts again.
   await page.reload();
   if (await signup.isVisible()) await page.keyboard.press('Escape');
   await page.clock.runFor(70_000);
-  await expect(prompt).toHaveCount(0);
+  await expect(prompt).toBeVisible();
 });

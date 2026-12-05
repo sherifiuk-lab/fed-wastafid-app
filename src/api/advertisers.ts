@@ -16,6 +16,7 @@ const rolesSchema = z.object({
   // Older databases don't send these: coupons follow the advertiser permission there.
   coupons: z.boolean().optional(),
   category_id: z.string().nullish(),
+  delegate: z.boolean().optional(),
 });
 
 export interface MemberRoles {
@@ -29,6 +30,8 @@ export interface MemberRoles {
   coupons: boolean;
   /** The category chosen when they asked to become an advertiser (preselected on new ads). */
   categoryId: string | null;
+  /** Somebody (the admin or an advertiser) let them confirm coupon delivery. */
+  delegate: boolean;
 }
 
 export async function getMyRoles(phone: string): Promise<MemberRoles> {
@@ -40,6 +43,7 @@ export async function getMyRoles(phone: string): Promise<MemberRoles> {
     minRewardPoints: r.min_reward_points,
     coupons: r.coupons ?? r.advertiser,
     categoryId: r.category_id ?? null,
+    delegate: r.delegate ?? false,
   };
 }
 
@@ -193,11 +197,20 @@ const myAdSchema = z.object({
   governorate: z.string().default(''),
   views: z.coerce.number(),
   opens: z.coerce.number(),
+  reward_id: z.string().nullish(),
+  coupon_id: z.string().nullish(),
 });
 export type MyAd = z.infer<typeof myAdSchema>;
 
 export async function getMyAds(phone: string): Promise<MyAd[]> {
-  return z.array(myAdSchema).parse(await call(getSupabase().rpc('my_ads_v2', { p_phone: phone })));
+  // The version with the linked prize and coupon; an older database falls back to v2.
+  let data: unknown;
+  try {
+    data = await call(getSupabase().rpc('my_ads_v3', { p_phone: phone }));
+  } catch {
+    data = await call(getSupabase().rpc('my_ads_v2', { p_phone: phone }));
+  }
+  return z.array(myAdSchema).parse(data);
 }
 
 // ---------------------------------------------------------------------------

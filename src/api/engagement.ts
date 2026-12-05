@@ -65,6 +65,8 @@ const profileSchema = z.object({
       description: z.string(),
       link: z.string(),
       views: z.coerce.number(),
+      reward_id: z.string().nullish(),
+      coupon_id: z.string().nullish(),
     }),
   ),
   rewards: z.array(z.object({ id: z.string(), title: z.string(), points: z.coerce.number() })),
@@ -86,9 +88,13 @@ export async function getAdvertiserProfile(id: string): Promise<AdvertiserProfil
   // The version with links first; an older database falls back to the plain one.
   let data: unknown;
   try {
-    data = await call(getSupabase().rpc('advertiser_profile_v2', { p_id: id }));
+    data = await call(getSupabase().rpc('advertiser_profile_v3', { p_id: id }));
   } catch {
-    data = await call(getSupabase().rpc('advertiser_profile', { p_id: id }));
+    try {
+      data = await call(getSupabase().rpc('advertiser_profile_v2', { p_id: id }));
+    } catch {
+      data = await call(getSupabase().rpc('advertiser_profile', { p_id: id }));
+    }
   }
   return data ? profileSchema.parse(data) : null;
 }
@@ -356,5 +362,18 @@ export type PrizeContact = z.infer<typeof contactSchema>;
 export async function getPrizeContact(roundId: string): Promise<PrizeContact> {
   return contactSchema.parse(
     await call(getSupabase().rpc('prize_contact', { p_round_id: roundId })),
+  );
+}
+
+const shareSchema = z.object({ awarded: z.coerce.number(), already: z.boolean().default(false) });
+
+/** Records a share of a coupon or a prize; the points come once per item, however often. */
+export async function shareItem(
+  phone: string,
+  kind: 'coupon' | 'reward',
+  id: string,
+): Promise<{ awarded: number; already: boolean }> {
+  return shareSchema.parse(
+    await call(getSupabase().rpc('share_item', { p_phone: phone, p_kind: kind, p_id: id })),
   );
 }

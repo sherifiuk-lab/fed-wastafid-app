@@ -9,6 +9,7 @@ import { buildSegments, formatClock } from '@/lib/wheel';
 import { useSession } from '@/state/session';
 import { formatCountdownLength, formatDateTime } from './format';
 import { JoinSheet } from './JoinSheet';
+import { ParticipantsList } from './ParticipantsList';
 import { PrizeSheet } from './PrizeSheet';
 import { canJoin, isDrawing } from './status';
 import { AUTO_REVEAL_WINDOW_MS, markSeen, useReveal, wasSeen } from './useReveal';
@@ -207,6 +208,8 @@ function DrawStage({ item, balance, now }: { item: DrawItem; balance: number; no
         winnerIndex={state.winnerIndex}
         label={t('rewards.draw.wheelLabel', { count: item.joined })}
       />
+
+      <ParticipantsList roundId={item.roundId} joined={item.joined} />
 
       {item.status === 'drawn' ? (
         <section aria-labelledby="draw-results" className="flex flex-col gap-2">

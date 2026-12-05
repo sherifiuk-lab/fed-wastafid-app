@@ -187,6 +187,7 @@ const NUMBER_FIELDS = [
   { key: 'daily_points_cap', label: 'dailyCap', max: 100000 },
   { key: 'points_per_checkin', label: 'perCheckin', max: 100 },
   { key: 'streak_bonus', label: 'streakBonus', max: 1000 },
+  { key: 'points_per_share', label: 'perShare', max: 1000 },
   { key: 'advertiser_min_reward_points', label: 'minRewardPoints', max: 100000 },
   { key: 'coupon_daily_limit', label: 'couponDailyLimit', max: 1000 },
 ] as const;

@@ -31,6 +31,7 @@ import { WhatsAppIcon } from '@/components/icons';
 import { prizeCodes } from '@/lib/prizeCodes';
 import { whatsAppChatUrl } from '@/lib/whatsapp';
 import { CouponForm, MyCouponOffers } from './couponSheets';
+import { DeliverSheetBody, HelpersSheetBody } from './delegateSheets';
 import { useRoles } from './roles';
 import { useAdvertiserSheets } from './sheetsStore';
 import { categoryForSave, NO_CATEGORY } from './category';
@@ -621,6 +622,20 @@ export function AdvertiserSheets() {
         title={t('advertiser.coupon.mine')}
       >
         <MyCouponOffers />
+      </Sheet>
+      <Sheet
+        open={sheet === 'helpers' && roles.advertiser}
+        onOpenChange={onOpenChange}
+        title={t('advertiser.helpers.title')}
+      >
+        <HelpersSheetBody />
+      </Sheet>
+      <Sheet
+        open={sheet === 'deliver' && roles.delegate}
+        onOpenChange={onOpenChange}
+        title={t('advertiser.helpers.deliverTitle')}
+      >
+        <DeliverSheetBody />
       </Sheet>
     </>
   );
