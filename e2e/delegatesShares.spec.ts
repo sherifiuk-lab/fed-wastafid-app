@@ -38,13 +38,13 @@ test('the draw page lists every participant for a registered member', async ({ p
   await page.getByRole('button', { name: /كل المشتركين/ }).click();
   await expect(page.getByText('منى أحمد')).toBeVisible();
   await expect(page.getByText('إنت', { exact: true })).toBeVisible();
-  // A person icon only for the account without a photo, at the left end; names stay on the right.
+  // A person icon only for the account without a photo; everything stays on the right.
   const icon = page.getByTestId('no-photo');
   await expect(icon).toHaveCount(1);
   const row = page.getByRole('listitem').filter({ has: icon });
   const iconBox = await icon.boundingBox();
   const nameBox = await row.getByText('منى أحمد').boundingBox();
-  expect(iconBox && nameBox && iconBox.x < nameBox.x).toBe(true);
+  expect(iconBox && nameBox && iconBox.x > nameBox.x).toBe(true);
 });
 
 test('a helper confirms a code from the «⋮» menu', async ({ page }) => {
@@ -76,4 +76,19 @@ test('an advertiser adds and removes a helper', async ({ page }) => {
   });
   await sheet.getByRole('button', { name: 'شيله' }).click();
   await expect(sheet.getByText('لسه مضفتش حد')).toBeVisible();
+});
+
+test('a helper also sees «تسليم الكوبونات» on the coupons tab', async ({ page }) => {
+  await open(page, '/#/rewards/coupons', (s) => {
+    s.roles = { advertiser: false, rewards: false, needs_approval: true, delegate: true };
+  });
+  await page.getByRole('button', { name: 'تسليم الكوبونات' }).click();
+  await expect(page.getByRole('dialog', { name: 'تسليم الكوبونات' })).toBeVisible();
+});
+
+test('members without the permission see no delivery button on the coupons tab', async ({
+  page,
+}) => {
+  await open(page, '/#/rewards/coupons');
+  await expect(page.getByRole('button', { name: 'تسليم الكوبونات' })).toHaveCount(0);
 });

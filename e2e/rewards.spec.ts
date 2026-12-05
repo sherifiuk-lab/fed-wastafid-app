@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
 import { defaultState, mockApi, signedIn, type MockState } from './mockApi';
 
+const PHOTO = 'data:image/jpeg;base64,/9j/4AAQ';
 const DRAWN_ROUND = 'bbbbbbbb-0000-4000-8000-000000000003';
 
 async function open(
@@ -54,7 +55,9 @@ test('not enough points: the button says how many are missing', async ({ page })
 });
 
 test('joining asks first, deducts, then opens that draw', async ({ page }, info) => {
-  const state = await open(page, '/#/rewards');
+  const state = await open(page, '/#/rewards', (s) => {
+    s.member.avatar = PHOTO;
+  });
   await page.getByRole('button', { name: 'انضم للسحب' }).click();
   const sheet = page.getByRole('dialog', { name: 'تنضم للسحب على «قسيمة خصم 100 جنيه»؟' });
   await expect(sheet).toContainText('هيتخصم');
@@ -180,4 +183,38 @@ test('visitors see the rewards and are asked to sign up to join', async ({ page 
     .click();
   await page.getByRole('button', { name: 'انضم للسحب' }).first().click();
   await expect(page.getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' })).toBeVisible();
+});
+
+test('joining a draw without a profile photo first asks for the photo', async ({ page }) => {
+  const state = await open(page, '/#/rewards');
+  await page.getByRole('button', { name: 'انضم للسحب' }).click();
+  const gate = page.getByRole('dialog', { name: 'تنضم للسحب على «قسيمة خصم 100 جنيه»؟' });
+  await expect(gate.getByRole('heading', { name: 'كمّل بياناتك' })).toBeVisible();
+  // The area is optional; only the photo blocks.
+  await expect(gate.getByLabel('المركز أو المدينة أو الحي (اختياري)')).toBeVisible();
+  await expect(gate.getByRole('button', { name: 'كمّل' })).toBeDisabled();
+  expect(state.calls.some((c) => c.fn === 'draw_join')).toBe(false);
+});
+
+test('after adding the photo the join confirmation follows and the area is saved', async ({
+  page,
+}) => {
+  const state = await open(page, '/#/rewards');
+  await page.getByRole('button', { name: 'انضم للسحب' }).click();
+  const gate = page.getByRole('dialog', { name: 'تنضم للسحب على «قسيمة خصم 100 جنيه»؟' });
+  await gate.getByLabel('المركز أو المدينة أو الحي (اختياري)').fill('أبو تيج');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await gate
+    .getByLabel('صورة البروفايل', { exact: true })
+    .setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+  await expect(gate.getByRole('button', { name: 'كمّل' })).toBeEnabled();
+  await gate.getByRole('button', { name: 'كمّل' }).click();
+  await expect(gate).toContainText('هيتخصم');
+  expect(state.calls.find((c) => c.fn === 'set_my_avatar')).toBeTruthy();
+  expect(state.calls.find((c) => c.fn === 'set_my_area')?.args).toMatchObject({
+    p_area: 'أبو تيج',
+  });
 });

@@ -724,6 +724,7 @@ export type Database = {
       members: {
         Row: {
           advertiser_category_id: string | null;
+          area: string;
           avatar: string;
           ban_reason: string;
           banned_until: string | null;
@@ -749,6 +750,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           advertiser_category_id?: string | null;
+          area?: string;
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
@@ -773,6 +775,7 @@ export type Database = {
         };
         Update: {
           advertiser_category_id?: string | null;
+          area?: string;
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
@@ -1523,6 +1526,7 @@ export type Database = {
         Returns: Json;
       };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
+      set_my_area: { Args: { p_area: string; p_phone: string }; Returns: undefined };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       share_item: { Args: { p_id: string; p_kind: string; p_phone: string }; Returns: Json };
       track_open: {

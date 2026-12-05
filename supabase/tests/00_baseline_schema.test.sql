@@ -35,7 +35,7 @@ select columns_are('public', 'members', array[
   'id', 'name', 'phone', 'invited_by', 'points', 'is_new', 'created_at', 'avatar', 'pin_hash',
   'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason',
   'can_advertise', 'can_create_rewards', 'advertiser_category_id', 'can_create_coupons',
-  'contact_whatsapp', 'hide_phone', 'links'
+  'contact_whatsapp', 'hide_phone', 'links', 'area'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
@@ -63,7 +63,7 @@ select functions_are('public', array[
   'check_phones', 'track_open', 'draws_overview',
   -- member
   'get_my_points', 'add_members', 'my_share_stats', 'my_contacts_sent', 'my_tree',
-  'update_my_profile', 'set_my_avatar', 'change_pin', 'logout_session', 'claim_reward', 'my_claims',
+  'update_my_profile', 'set_my_avatar', 'set_my_area', 'change_pin', 'logout_session', 'claim_reward', 'my_claims',
   'draw_join', 'my_draws', 'my_prize',
   -- admin
   'admin_share_stats', 'admin_registered', 'admin_member_action', 'admin_draws',
@@ -162,7 +162,7 @@ select is(
     'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
     'ping_online', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'register_account', 'register_push_token', 'request_ad_upload', 'request_advertiser',
-    'set_my_avatar', 'share_item', 'track_open', 'unregister_push_token', 'update_my_profile',
+    'set_my_area', 'set_my_avatar', 'share_item', 'track_open', 'unregister_push_token', 'update_my_profile',
     'update_my_profile_v2'
   ],
   'anon can execute exactly the public + member RPCs');

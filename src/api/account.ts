@@ -140,6 +140,10 @@ export async function setMyAvatar(phone: string, dataUrl: string): Promise<void>
   await call(getSupabase().rpc('set_my_avatar', { p_phone: phone, p_avatar: dataUrl }));
 }
 
+export async function setMyArea(phone: string, area: string): Promise<void> {
+  await call(getSupabase().rpc('set_my_area', { p_phone: phone, p_area: area }));
+}
+
 export async function getMyPoints(phone: string): Promise<number> {
   const data = await call(getSupabase().rpc('get_my_points', { p_phone: phone }));
   return z.number().catch(0).parse(data);
