@@ -653,7 +653,12 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           total: 2,
           items: [
             { name: 'منى أحمد', avatar: '', joined_at: '2026-12-01T10:30:00Z', me: false },
-            { name: 'كريم', avatar: '', joined_at: '2026-12-01T11:00:00Z', me: true },
+            {
+              name: 'كريم',
+              avatar: `${CDN}/ad-1.svg`,
+              joined_at: '2026-12-01T11:00:00Z',
+              me: true,
+            },
           ],
         });
       case 'daily_checkin':
