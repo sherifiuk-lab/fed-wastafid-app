@@ -250,6 +250,7 @@ export function adminState(): AdminMock {
       { key: 'coupon_daily_limit', value: 5 },
       { key: 'points_per_checkin', value: 1 },
       { key: 'streak_bonus', value: 5 },
+      { key: 'points_per_share', value: 1 },
       { key: 'leaderboard_prize', value: '' },
     ],
     notifications: [

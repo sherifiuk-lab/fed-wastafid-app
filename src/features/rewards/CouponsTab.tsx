@@ -8,6 +8,7 @@ import { QrCode } from '@/components/QrCode';
 import { Button } from '@/components/ui/Button';
 import { SelectField } from '@/components/ui/Field';
 import { FollowButton } from '@/features/engagement/FollowButton';
+import { ShareItemButton } from '@/features/engagement/ShareItemButton';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
@@ -322,6 +323,18 @@ export function CouponsTab({ balance }: { balance: number }) {
                     {c.advertiser ? (
                       <FollowButton id={c.advertiser.id} label={t('coupons.followMe')} />
                     ) : null}
+                    <ShareItemButton
+                      kind="coupon"
+                      id={c.id}
+                      message={(url) =>
+                        t('share.coupon', {
+                          title: c.title,
+                          by: c.advertiser ? ` من ${c.advertiser.name}` : '',
+                          points: formatCount(c.points_cost),
+                          url,
+                        })
+                      }
+                    />
                   </div>
                 </li>
               );

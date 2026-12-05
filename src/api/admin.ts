@@ -479,6 +479,7 @@ export const SETTING_KEYS = [
   'advertiser_min_reward_points',
   'points_per_checkin',
   'streak_bonus',
+  'points_per_share',
   'leaderboard_prize',
   'coupon_daily_limit',
 ] as const;
@@ -514,6 +515,7 @@ export async function saveSettings(values: SettingsValues): Promise<void> {
     'advertiser_min_reward_points',
     'points_per_checkin',
     'streak_bonus',
+    'points_per_share',
     'coupon_daily_limit',
   ]);
   const rows = SETTING_KEYS.map((key) => ({

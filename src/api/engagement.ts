@@ -358,3 +358,16 @@ export async function getPrizeContact(roundId: string): Promise<PrizeContact> {
     await call(getSupabase().rpc('prize_contact', { p_round_id: roundId })),
   );
 }
+
+const shareSchema = z.object({ awarded: z.coerce.number(), already: z.boolean().default(false) });
+
+/** Records a share of a coupon or a prize; the points come once per item, however often. */
+export async function shareItem(
+  phone: string,
+  kind: 'coupon' | 'reward',
+  id: string,
+): Promise<{ awarded: number; already: boolean }> {
+  return shareSchema.parse(
+    await call(getSupabase().rpc('share_item', { p_phone: phone, p_kind: kind, p_id: id })),
+  );
+}

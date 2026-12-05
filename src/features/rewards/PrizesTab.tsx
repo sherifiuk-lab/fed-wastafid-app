@@ -5,6 +5,7 @@ import type { DrawItem } from '@/api/draws';
 import { Button } from '@/components/ui/Button';
 import { formatCount } from '@/lib/format';
 import { formatClock } from '@/lib/wheel';
+import { ShareItemButton } from '@/features/engagement/ShareItemButton';
 import { useSession } from '@/state/session';
 import { formatDateTime } from './format';
 import { JoinSheet } from './JoinSheet';
@@ -136,7 +137,14 @@ function RewardRow({
             </div>
           </div>
         ) : null}
-        <div className="pt-1">{action}</div>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          {action}
+          <ShareItemButton
+            kind="reward"
+            id={item.rewardId}
+            message={(url) => t('share.reward', { title: item.title, url })}
+          />
+        </div>
       </div>
     </li>
   );
