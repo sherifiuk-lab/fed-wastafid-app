@@ -724,6 +724,7 @@ export type Database = {
       members: {
         Row: {
           advertiser_category_id: string | null;
+          area: string;
           avatar: string;
           ban_reason: string;
           banned_until: string | null;
@@ -739,7 +740,6 @@ export type Database = {
           invited_by: string | null;
           is_new: boolean;
           links: NonNullable<Json>;
-          area: string;
           locked_until: string | null;
           name: string;
           phone: string;
@@ -750,6 +750,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           advertiser_category_id?: string | null;
+          area?: string;
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
@@ -765,7 +766,6 @@ export type Database = {
           invited_by?: string | null;
           is_new?: boolean;
           links?: NonNullable<Json>;
-          area?: string;
           locked_until?: string | null;
           name: string;
           phone: string;
@@ -775,6 +775,7 @@ export type Database = {
         };
         Update: {
           advertiser_category_id?: string | null;
+          area?: string;
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
@@ -790,7 +791,6 @@ export type Database = {
           invited_by?: string | null;
           is_new?: boolean;
           links?: NonNullable<Json>;
-          area?: string;
           locked_until?: string | null;
           name?: string;
           phone?: string;
