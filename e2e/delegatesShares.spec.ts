@@ -77,3 +77,18 @@ test('an advertiser adds and removes a helper', async ({ page }) => {
   await sheet.getByRole('button', { name: 'شيله' }).click();
   await expect(sheet.getByText('لسه مضفتش حد')).toBeVisible();
 });
+
+test('a helper also sees «تسليم الكوبونات» on the coupons tab', async ({ page }) => {
+  await open(page, '/#/rewards/coupons', (s) => {
+    s.roles = { advertiser: false, rewards: false, needs_approval: true, delegate: true };
+  });
+  await page.getByRole('button', { name: 'تسليم الكوبونات' }).click();
+  await expect(page.getByRole('dialog', { name: 'تسليم الكوبونات' })).toBeVisible();
+});
+
+test('members without the permission see no delivery button on the coupons tab', async ({
+  page,
+}) => {
+  await open(page, '/#/rewards/coupons');
+  await expect(page.getByRole('button', { name: 'تسليم الكوبونات' })).toHaveCount(0);
+});

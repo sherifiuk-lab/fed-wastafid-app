@@ -14,6 +14,8 @@ import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatCount } from '@/lib/format';
+import { useRoles } from '@/features/advertiser/roles';
+import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
 import { useSession } from '@/state/session';
 import { formatDateTime } from './format';
 import {
@@ -84,6 +86,8 @@ export function CouponsTab({ balance }: { balance: number }) {
   const account = useSession((s) => s.account);
   const openAuth = useSession((s) => s.openAuth);
   const phone = account?.phone ?? '';
+  const roles = useRoles();
+  const openSheet = useAdvertiserSheets((s) => s.open);
   const feed = useQuery({
     queryKey: couponKeys.feed,
     queryFn: getCoupons,
@@ -140,6 +144,17 @@ export function CouponsTab({ balance }: { balance: number }) {
   };
   return (
     <div className="flex flex-col gap-4 ps-4 pe-4 py-4">
+      {roles.delegate ? (
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => {
+            openSheet('deliver');
+          }}
+        >
+          {t('advertiser.helpers.deliverTitle')}
+        </Button>
+      ) : null}
       {myCoupons.length ? (
         <section>
           <h2 className="mb-2 text-lg font-bold">{t('coupons.mine')}</h2>
