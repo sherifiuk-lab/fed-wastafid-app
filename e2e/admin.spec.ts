@@ -275,6 +275,12 @@ test('advertisers: grant the role, approve a pending ad, review a member reward'
   await expect(pending.getByText(/من: سعيد حسن/)).toBeVisible();
   await snap(page, info, '45-admin-pending-ad');
   await expectAccessible(page);
+  // The admin can play the ad before approving it.
+  await pending.getByRole('button', { name: /معاينة/ }).click();
+  const preview = page.getByRole('dialog', { name: 'معاينة الإعلان' });
+  await expect(preview.getByText('عرض من معلن').first()).toBeVisible();
+  await preview.getByRole('button', { name: 'تمام' }).click();
+  await expect(preview).toHaveCount(0);
   await pending.getByRole('button', { name: 'وافق وانشر' }).click();
   await expect(page.getByText('اتنشر ✓')).toBeVisible();
   expect(calls(state, 'PATCH', '/rest/v1/ads').at(-1)?.body).toEqual({

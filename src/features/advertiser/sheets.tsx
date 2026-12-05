@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   getMyRewardRequests,
@@ -19,7 +19,9 @@ import {
   prepareAdUpload,
   RISKY_VIDEO_EXT,
   UploadProblem,
-  videoPlaysHere,
+  checkVideo,
+  isPortrait,
+  probeVideo,
 } from '@/features/admin/media';
 import { formatDateTime } from '@/features/rewards/format';
 import { isPlayableLink } from '@/lib/ads';
@@ -30,6 +32,8 @@ import { getMyRewardResults } from '@/api/engagement';
 import { WhatsAppIcon } from '@/components/icons';
 import { prizeCodes } from '@/lib/prizeCodes';
 import { whatsAppChatUrl } from '@/lib/whatsapp';
+import { AdPreviewSheet, type AdPreview } from './AdPreviewSheet';
+import { AdShapeGuide } from './AdShapeGuide';
 import { CouponForm, MyCouponOffers } from './couponSheets';
 import { DeliverSheetBody, HelpersSheetBody } from './delegateSheets';
 import { useRoles } from './roles';
@@ -78,6 +82,49 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
   const [expires, setExpires] = useState(toLocalInput(editing?.expires_at ?? weeksFromNow(1)));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'upload' | 'save' | null>(null);
+  const [preview, setPreview] = useState<AdPreview | null>(null);
+  const objectUrl = useRef<string | null>(null);
+  const dropObjectUrl = () => {
+    if (objectUrl.current) URL.revokeObjectURL(objectUrl.current);
+    objectUrl.current = null;
+  };
+  useEffect(() => dropObjectUrl, []);
+
+  const openPreview = () => {
+    dropObjectUrl();
+    let url = editing?.url ?? '';
+    let mediaType = editing?.media_type ?? '';
+    if (source === 'youtube') {
+      url = normalizeAdUrl(youtube);
+      mediaType = '';
+    } else if (file) {
+      url = URL.createObjectURL(file);
+      objectUrl.current = url;
+      mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+    }
+    if (!url) {
+      setError(t('admin.ads.errors.noMedia'));
+      return;
+    }
+    setPreview({
+      url,
+      mediaType,
+      title: title.trim(),
+      description: description.trim(),
+      link: link.trim(),
+    });
+  };
+
+  const pick = async (f: File | null) => {
+    setFile(f);
+    setError(null);
+    if (!f || !f.type.startsWith('video/')) return;
+    const probe = await probeVideo(f);
+    if (probe.ok && isPortrait(probe.width, probe.height)) {
+      setFile(null);
+      setError(t('admin.ads.errors.portraitVideo'));
+    }
+  };
 
   const save = async () => {
     setError(null);
@@ -112,7 +159,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         setBusy('upload');
         const prepared = await prepareAdUpload(file);
         if (prepared.mediaType === 'video') {
-          if (!(await videoPlaysHere(prepared.blob))) throw new UploadProblem('badVideo');
+          await checkVideo(prepared.blob);
           risky = RISKY_VIDEO_EXT.has(prepared.extension);
         }
         url = await uploadMemberAdFile(phone, prepared.blob, prepared.extension);
@@ -180,6 +227,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
       </div>
       {source === 'file' ? (
         <>
+          <AdShapeGuide />
           <Button onClick={() => fileInput.current?.click()} className="self-start">
             {file
               ? t('admin.ads.fileChosen', { name: file.name })
@@ -195,8 +243,8 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
             className="sr-only"
             tabIndex={-1}
             onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-              setError(null);
+              void pick(e.target.files?.[0] ?? null);
+              e.target.value = '';
             }}
           />
         </>
@@ -247,6 +295,16 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
           </Button>
         ))}
       </div>
+      <Button onClick={openPreview} block>
+        {t('advertiser.preview.button')}
+      </Button>
+      <AdPreviewSheet
+        preview={preview}
+        onClose={() => {
+          setPreview(null);
+          dropObjectUrl();
+        }}
+      />
       <Button type="submit" variant="primary" size="lg" block disabled={busy !== null}>
         {busy === 'upload'
           ? t('admin.ads.uploading')
