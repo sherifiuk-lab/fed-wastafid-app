@@ -63,10 +63,10 @@ export function AdvertiserPage() {
       <section className="ps-4 pe-4 py-4">
         <h3 className="mb-2 font-bold">{t('advertiserPage.ads')}</h3>
         {p.ads.length ? (
-          <ul className="grid grid-cols-2 gap-2">
+          <ul className="flex flex-col gap-3">
             {p.ads.map((a) => (
               <li key={a.id} className="flex">
-                <AdTile ad={a} />
+                <AdTile ad={a} countViews />
               </li>
             ))}
           </ul>

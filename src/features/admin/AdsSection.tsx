@@ -18,6 +18,8 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
+import { AdPreviewSheet, type AdPreview } from '@/features/advertiser/AdPreviewSheet';
+import { AdShapeGuide } from '@/features/advertiser/AdShapeGuide';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatDateTime } from '@/features/rewards/format';
 import { getAdViews } from '@/api/advertisers';
@@ -35,7 +37,7 @@ import {
   toLocalInput,
   weeksFromNow,
 } from './lib';
-import { prepareAdUpload, RISKY_VIDEO_EXT, UploadProblem, videoPlaysHere } from './media';
+import { checkVideo, prepareAdUpload, RISKY_VIDEO_EXT, UploadProblem } from './media';
 import { useAdminMutation } from './useAdminMutation';
 import { CategoryPicker, GovernoratePicker } from '@/features/advertiser/pickers';
 import { categoryForSave, NO_CATEGORY } from '@/features/advertiser/category';
@@ -138,7 +140,7 @@ function AdForm({
         const prepared = await prepareAdUpload(draft.file);
         let risky = false;
         if (prepared.mediaType === 'video') {
-          if (!(await videoPlaysHere(prepared.blob))) throw new UploadProblem('badVideo');
+          await checkVideo(prepared.blob);
           risky = RISKY_VIDEO_EXT.has(prepared.extension);
         }
         const url = await uploadAdFile(prepared.blob, prepared.extension);
@@ -231,6 +233,7 @@ function AdForm({
           </div>
           {draft.source === 'file' ? (
             <>
+              <AdShapeGuide />
               <Button onClick={() => fileInput.current?.click()} className="self-start">
                 {draft.file
                   ? t('admin.ads.fileChosen', { name: draft.file.name })
@@ -322,6 +325,7 @@ export function AdsSection() {
   const [deleting, setDeleting] = useState<AdRow | null>(null);
   const [stopping, setStopping] = useState<AdRow | null>(null);
   const [rejecting, setRejecting] = useState<AdRow | null>(null);
+  const [previewing, setPreviewing] = useState<AdPreview | null>(null);
   const [reason, setReason] = useState('');
   const list = ads.data ?? [];
   const ownerPhones = list.flatMap((a) => (a.owner_phone ? [a.owner_phone] : []));
@@ -496,6 +500,20 @@ export function AdsSection() {
                     {s ? ` • ${t('admin.ads.opens', { count: s.opens, sharers: s.sharers })}` : ''}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
+                    <Button
+                      aria-label={`${t('advertiser.preview.button')}: ${ad.title}`}
+                      onClick={() =>
+                        setPreviewing({
+                          url: ad.url,
+                          mediaType: ad.media_type,
+                          title: ad.title,
+                          description: ad.description,
+                          link: ad.link,
+                        })
+                      }
+                    >
+                      {t('advertiser.preview.button')}
+                    </Button>
                     {ad.status !== 'published' ? (
                       <Button
                         variant="primary"
@@ -612,6 +630,7 @@ export function AdsSection() {
           if (deleting) remove.mutate(deleting, { onSuccess: () => setDeleting(null) });
         }}
       />
+      <AdPreviewSheet preview={previewing} onClose={() => setPreviewing(null)} />
     </div>
   );
 }

@@ -116,6 +116,7 @@ test('an advertiser publishes an ad with a required end date, and it waits for r
 
   // «إعلاناتي» shows it waiting for the admin.
   const mine = page.getByRole('dialog', { name: 'إعلاناتي' });
+  await expect(mine.getByText(/12.*متابع/)).toBeVisible();
   await expect(mine.getByText('خصم الشتا')).toBeVisible();
   await expect(mine.getByText('مستني موافقة')).toBeVisible();
 });

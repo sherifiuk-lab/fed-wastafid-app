@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { deleteMyAd, getMyAds, type MyAd } from '@/api/advertisers';
+import { deleteMyAd, getMyAds, getMyFollowerCount, type MyAd } from '@/api/advertisers';
 import { Button } from '@/components/ui/Button';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { toast, toastError } from '@/components/ui/toast';
@@ -9,6 +9,7 @@ import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatDateTime } from '@/features/rewards/format';
 import { AdTile } from '@/features/home/AdTile';
+import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { useAdvertiserSheets } from './sheetsStore';
 
@@ -48,6 +49,12 @@ export function MyAdsList() {
     enabled: Boolean(phone),
     refetchInterval: 15_000,
   });
+  const followers = useQuery({
+    queryKey: ['my-followers', phone],
+    queryFn: () => getMyFollowerCount(phone),
+    enabled: Boolean(phone),
+    refetchInterval: 60_000,
+  });
   const [sort, setSort] = useState<Sort>('newest');
   const [deleting, setDeleting] = useState<MyAd | null>(null);
   const remove = useMutation({
@@ -63,9 +70,16 @@ export function MyAdsList() {
   const ads = sortAds(q.data ?? [], sort);
   return (
     <div className="flex flex-col gap-3 pb-2">
-      <Button variant="primary" onClick={() => open('ad')} className="self-start">
-        + {t('home.ads.publish')}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="primary" onClick={() => open('ad')}>
+          + {t('home.ads.publish')}
+        </Button>
+        {followers.data !== undefined ? (
+          <span className="rounded-pill bg-chip px-3 py-1.5 text-sm font-semibold">
+            {t('advertiser.followersBadge', { count: formatCompact(followers.data) })}
+          </span>
+        ) : null}
+      </div>
       {ads.length > 1 ? (
         <div
           role="group"
@@ -90,7 +104,7 @@ export function MyAdsList() {
       ) : ads.length === 0 ? (
         <p className="py-6 text-center text-sm text-sub">{t('advertiser.noAds')}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-2">
+        <ul className="flex flex-col gap-3">
           {ads.map((ad) => (
             <li key={ad.id} className="flex">
               <AdTile

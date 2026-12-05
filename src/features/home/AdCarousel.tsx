@@ -20,6 +20,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { formatCompact } from '@/lib/format';
 import { recordAdView } from '@/api/advertisers';
 import { AD_VIDEO_ATTR, useAdSound } from './adSound';
+import { useListPlayer } from './listPlayer';
 
 /** Images advance after 8 s (HANDOFF §3.2). */
 export const IMAGE_MS = 8000;
@@ -712,7 +713,9 @@ export function AdCarousel({
   const offset = loop ? 1 : 0;
   const safeIndex = Math.min(index, Math.max(0, count - 1));
   // On screen and in front: the current video may play. Touching only holds the rotation.
-  const active = visible && pageVisible;
+  // A video playing in a list (the advertiser's page or «إعلاناتي») in front: the strip waits.
+  const listPlaying = useListPlayer((s) => s.id !== null);
+  const active = visible && pageVisible && !listPlaying;
   // Players (YouTube, Facebook…) load only after the strip has been on screen once.
   const [seen, setSeen] = useState(false);
   if (active && !seen) setSeen(true);

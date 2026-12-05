@@ -8,9 +8,9 @@ export interface PreparedUpload {
 }
 
 export class UploadProblem extends Error {
-  readonly kind: 'badFile' | 'tooBig' | 'badVideo';
+  readonly kind: 'badFile' | 'tooBig' | 'badVideo' | 'portraitVideo';
 
-  constructor(kind: 'badFile' | 'tooBig' | 'badVideo') {
+  constructor(kind: 'badFile' | 'tooBig' | 'badVideo' | 'portraitVideo') {
     super(kind);
     this.kind = kind;
   }
@@ -69,11 +69,23 @@ export async function prepareAdUpload(file: File): Promise<PreparedUpload> {
 /** Formats that phones (especially Android) often can't play; MP4 (H.264) and WebM are safe. */
 export const RISKY_VIDEO_EXT = new Set(['mov', 'mkv', '3gp', 'ogv']);
 
+/** A video taller than it is wide (a phone held upright): it does not fit the ad frame. */
+export function isPortrait(width: number, height: number): boolean {
+  return width > 0 && height > width * 1.02;
+}
+
+export interface VideoProbe {
+  /** The browser could decode the picture (unknown after the timeout counts as yes). */
+  ok: boolean;
+  width: number;
+  height: number;
+}
+
 /**
- * Whether this browser can decode the video (picture, not just sound). A video that won't
- * play on the admin's own device will fail for many members too, e.g. iPhone HEVC on Android.
+ * Reads a video's size and whether this browser can decode it (picture, not just sound). A video
+ * that won't play on the admin's own device will fail for many members too, e.g. iPhone HEVC.
  */
-export function videoPlaysHere(blob: Blob, timeoutMs = 8000): Promise<boolean> {
+export function probeVideo(blob: Blob, timeoutMs = 8000): Promise<VideoProbe> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(blob);
     const v = document.createElement('video');
@@ -82,10 +94,11 @@ export function videoPlaysHere(blob: Blob, timeoutMs = 8000): Promise<boolean> {
       if (settled) return;
       settled = true;
       window.clearTimeout(timer);
+      const result = { ok, width: v.videoWidth, height: v.videoHeight };
       v.removeAttribute('src');
       v.load();
       URL.revokeObjectURL(url);
-      resolve(ok);
+      resolve(result);
     };
     // Unknown after the timeout (slow device): let the upload go ahead.
     const timer = window.setTimeout(() => {
@@ -104,4 +117,11 @@ export function videoPlaysHere(blob: Blob, timeoutMs = 8000): Promise<boolean> {
     });
     v.src = url;
   });
+}
+
+/** Throws when the video can't play here, or is upright (portrait). */
+export async function checkVideo(blob: Blob): Promise<void> {
+  const probe = await probeVideo(blob);
+  if (!probe.ok) throw new UploadProblem('badVideo');
+  if (isPortrait(probe.width, probe.height)) throw new UploadProblem('portraitVideo');
 }

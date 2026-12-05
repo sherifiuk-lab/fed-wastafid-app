@@ -74,7 +74,8 @@ export default defineConfig({
     VitePWA({
       // Registered from src/pwa.ts, and only on the web (not inside the native app).
       injectRegister: false,
-      registerType: 'autoUpdate',
+      // A new version waits for «حدّث دلوقتي» (src/features/install/WebUpdateBanner.tsx).
+      registerType: 'prompt',
       includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'og-image-v3.jpg'],
       manifest: {
         id: './',
@@ -113,7 +114,6 @@ export default defineConfig({
         ],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        skipWaiting: true,
       },
     }),
   ],
