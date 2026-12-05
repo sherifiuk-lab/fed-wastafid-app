@@ -49,6 +49,16 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
               {t('advertiser.coupon.mine')}
             </Menu.Item>
           ) : null}
+          {roles.advertiser ? (
+            <Menu.Item className={item} onSelect={() => openSheet('helpers')}>
+              {t('advertiser.helpers.title')}
+            </Menu.Item>
+          ) : null}
+          {roles.delegate ? (
+            <Menu.Item className={cn(item, 'font-semibold')} onSelect={() => openSheet('deliver')}>
+              {t('advertiser.helpers.deliverTitle')}
+            </Menu.Item>
+          ) : null}
           {roles.rewards ? (
             <>
               <Menu.Item className={cn(item, 'font-semibold')} onSelect={() => openSheet('reward')}>
@@ -59,7 +69,7 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
               </Menu.Item>
             </>
           ) : null}
-          {roles.advertiser || roles.rewards ? (
+          {roles.advertiser || roles.rewards || roles.delegate ? (
             <Menu.Separator className="my-1 h-px bg-line" />
           ) : null}
           <Menu.Item className={item} onSelect={() => onSelect('edit')}>

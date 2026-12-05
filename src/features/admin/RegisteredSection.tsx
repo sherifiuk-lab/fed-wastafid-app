@@ -11,6 +11,7 @@ import {
   type MemberAction,
   type RegisteredMember,
 } from '@/api/admin';
+import { getAdminHelpers, setAdminHelper } from '@/api/delegates';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
@@ -147,6 +148,16 @@ export function RegisteredSection() {
     enabled: phones.length > 0,
   });
   const roles = Object.fromEntries((rolesQ.data ?? []).map((r) => [r.phone, r]));
+  const helpersQ = useQuery({
+    queryKey: ['admin', 'helpers', phones],
+    queryFn: () => getAdminHelpers(phones),
+    enabled: phones.length > 0,
+  });
+  const helpers = helpersQ.data ?? new Set<string>();
+  const setHelper = useAdminMutation(
+    (v: { phone: string; on: boolean }) => setAdminHelper(v.phone, v.on),
+    (v) => t(v.on ? 'admin.roles.deliveryOn' : 'admin.roles.deliveryOff'),
+  );
   const grant = useAdminMutation(
     (v: { phone: string; advertise?: boolean; rewards?: boolean; coupons?: boolean }) =>
       setMemberRoles(v.phone, v),
@@ -236,6 +247,11 @@ export function RegisteredSection() {
                   {roles[m.phone]?.can_create_rewards ? (
                     <span className="ms-1.5 rounded-chip bg-gold-soft px-1.5 text-xs font-semibold text-gold-ink">
                       {t('admin.roles.rewardsBadge')}
+                    </span>
+                  ) : null}
+                  {helpers.has(m.phone) ? (
+                    <span className="ms-1.5 rounded-chip bg-chip px-1.5 text-xs font-semibold">
+                      {t('admin.roles.deliveryBadge')}
                     </span>
                   ) : null}
                   {m.banned_until ? (
@@ -342,6 +358,17 @@ export function RegisteredSection() {
                   : t('admin.roles.grantCoupons')}
               </Button>
             ) : null}
+            <Button
+              block
+              onClick={() => {
+                setMenu(null);
+                setHelper.mutate({ phone: menu.phone, on: !helpers.has(menu.phone) });
+              }}
+            >
+              {helpers.has(menu.phone)
+                ? t('admin.roles.revokeDelivery')
+                : t('admin.roles.grantDelivery')}
+            </Button>
             <Button
               block
               onClick={() => {

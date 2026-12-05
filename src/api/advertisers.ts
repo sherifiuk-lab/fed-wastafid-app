@@ -16,6 +16,7 @@ const rolesSchema = z.object({
   // Older databases don't send these: coupons follow the advertiser permission there.
   coupons: z.boolean().optional(),
   category_id: z.string().nullish(),
+  delegate: z.boolean().optional(),
 });
 
 export interface MemberRoles {
@@ -29,6 +30,8 @@ export interface MemberRoles {
   coupons: boolean;
   /** The category chosen when they asked to become an advertiser (preselected on new ads). */
   categoryId: string | null;
+  /** Somebody (the admin or an advertiser) let them confirm coupon delivery. */
+  delegate: boolean;
 }
 
 export async function getMyRoles(phone: string): Promise<MemberRoles> {
@@ -40,6 +43,7 @@ export async function getMyRoles(phone: string): Promise<MemberRoles> {
     minRewardPoints: r.min_reward_points,
     coupons: r.coupons ?? r.advertiser,
     categoryId: r.category_id ?? null,
+    delegate: r.delegate ?? false,
   };
 }
 
