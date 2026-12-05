@@ -101,3 +101,13 @@ export function SoundOffIcon({ size = 18, ...props }: IconProps) {
     </svg>
   );
 }
+
+/** A plain person: stands in for the profile photo of an account that has none. */
+export function PersonIcon({ size = 20, ...props }: IconProps) {
+  return (
+    <svg {...base(size)} fill="currentColor" {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7Z" />
+    </svg>
+  );
+}

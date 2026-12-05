@@ -101,6 +101,8 @@ export interface MockState {
   rewards: { id: string; title: string; points: number }[];
   /** Numbers the admin already has. */
   adminPhones: Set<string>;
+  /** Points the daily cap still leaves for new numbers (unset = no cap). */
+  contactRoom?: number;
   stats: {
     opens_total: number;
     signups: number;
@@ -464,8 +466,15 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         const known = list.filter((c) => state.adminPhones.has(c.phone)).map((c) => c.phone);
         const added = list.length - known.length;
         list.forEach((c) => state.adminPhones.add(c.phone));
-        state.member.points += added;
-        return json(route, { added, earned: added, points: state.member.points, known });
+        const earned = Math.min(added, state.contactRoom ?? added);
+        state.member.points += earned;
+        return json(route, {
+          added,
+          earned,
+          points: state.member.points,
+          known,
+          capped: earned < added,
+        });
       }
       case 'draws_overview': {
         const now = Date.now();
@@ -653,7 +662,12 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           total: 2,
           items: [
             { name: 'منى أحمد', avatar: '', joined_at: '2026-12-01T10:30:00Z', me: false },
-            { name: 'كريم', avatar: '', joined_at: '2026-12-01T11:00:00Z', me: true },
+            {
+              name: 'كريم',
+              avatar: `${CDN}/ad-1.svg`,
+              joined_at: '2026-12-01T11:00:00Z',
+              me: true,
+            },
           ],
         });
       case 'daily_checkin':

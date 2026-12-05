@@ -50,7 +50,9 @@ function useSendToAdmin() {
       }
       void queryClient.invalidateQueries({ queryKey: ['share-stats'] });
       void queryClient.invalidateQueries({ queryKey: ['tree'] });
-      if (result.earned > 0)
+      if (result.capped)
+        toast(t('home.tree.sentAdminCapped', { points: result.earned, count: result.added }));
+      else if (result.earned > 0)
         toast(t('home.tree.sentAdmin', { points: result.earned, count: result.added }));
       else toastError(t('home.tree.sentAdminNone'));
     },

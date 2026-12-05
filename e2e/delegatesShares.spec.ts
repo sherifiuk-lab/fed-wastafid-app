@@ -38,6 +38,9 @@ test('the draw page lists every participant for a registered member', async ({ p
   await page.getByRole('button', { name: /كل المشتركين/ }).click();
   await expect(page.getByText('منى أحمد')).toBeVisible();
   await expect(page.getByText('إنت', { exact: true })).toBeVisible();
+  // A person icon only for the account without a photo, and rows start from the left.
+  await expect(page.getByTestId('no-photo')).toHaveCount(1);
+  await expect(page.locator('li[dir="ltr"] img')).toHaveCount(1);
 });
 
 test('a helper confirms a code from the «⋮» menu', async ({ page }) => {

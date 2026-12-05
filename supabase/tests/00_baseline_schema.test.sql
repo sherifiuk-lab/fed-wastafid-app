@@ -21,7 +21,9 @@ select tables_are('public', array[
   -- categories and advertiser requests
   'ad_categories', 'advertiser_requests',
   -- delegated permissions and share points
-  'delegates', 'share_awards'
+  'delegates', 'share_awards',
+  -- one daily cap for contacts too
+  'contact_awards'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(

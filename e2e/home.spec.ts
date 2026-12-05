@@ -119,6 +119,18 @@ test('+1 sends a new number to the admin and updates the balance', async ({ page
   expect(state.member.points).toBe(13);
 });
 
+test('past the daily points cap the number is still sent and the member is told', async ({
+  page,
+}) => {
+  const state = await openHome(page);
+  state.contactRoom = 0;
+  await page.getByRole('button', { name: 'ابعت أحمد سمير للشجرة واكسب 1' }).click();
+  await expect(page.getByText(/وصل 1 رقم للشجرة ✓ النقاط وقفت عند الحد اليومي/)).toBeVisible();
+  const row = page.getByRole('listitem').filter({ hasText: 'أحمد سمير' });
+  await expect(row.getByText('✓ وصل للشجرة')).toBeVisible();
+  expect(state.member.points).toBe(12);
+});
+
 test('selection bar has only the two actions; WhatsApp goes one chat per tap', async ({
   page,
 }, info) => {
