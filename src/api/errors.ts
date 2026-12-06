@@ -32,3 +32,10 @@ export function toApiError(error: unknown): ApiError {
 export function isSessionExpired(error: unknown): boolean {
   return error instanceof ApiError && error.kind === 'session-expired';
 }
+
+/** The RPC is not deployed yet (older database): callers fall back to the previous version. */
+export function isMissingRpc(error: unknown): boolean {
+  return (
+    error instanceof ApiError && /could not find the function|schema cache/i.test(error.message)
+  );
+}

@@ -550,6 +550,31 @@ export type Database = {
           },
         ];
       };
+      device_uses: {
+        Row: {
+          created_at: string;
+          device_id: string;
+          kind: string;
+          phone: string;
+          target: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          device_id: string;
+          kind: string;
+          phone: string;
+          target: string;
+        };
+        Update: {
+          created_at?: string;
+          device_id?: string;
+          kind?: string;
+          phone?: string;
+          target?: string;
+        };
+        Relationships: [];
+      };
       draw_entries: {
         Row: {
           joined_at: string;
@@ -1141,6 +1166,10 @@ export type Database = {
         Args: { p_category_id: string; p_new: string; p_phone: string };
         Returns: string;
       };
+      _claim_device: {
+        Args: { p_device: string; p_kind: string; p_phone: string; p_target: string };
+        Returns: undefined;
+      };
       _clean_links: { Args: { p_links: Json }; Returns: Json };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
@@ -1391,6 +1420,10 @@ export type Database = {
       deliver_coupon: { Args: { p_phone: string; p_redemption_id: string }; Returns: Json };
       dispatch_push: { Args: Record<PropertyKey, never>; Returns: boolean };
       draw_join: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
+      draw_join_v2: {
+        Args: { p_device: string; p_phone: string; p_reward_id: string };
+        Returns: Json;
+      };
       draw_participants: {
         Args: { p_limit?: number; p_offset?: number; p_phone: string; p_round_id: string };
         Returns: Json;
@@ -1496,6 +1529,10 @@ export type Database = {
       record_ad_view: { Args: { p_ad_id: string }; Returns: undefined };
       record_visit: { Args: Record<PropertyKey, never>; Returns: undefined };
       redeem_coupon: { Args: { p_coupon_id: string; p_phone: string }; Returns: Json };
+      redeem_coupon_v2: {
+        Args: { p_coupon_id: string; p_device: string; p_phone: string };
+        Returns: Json;
+      };
       register_account: {
         Args: {
           p_invited_by: string;

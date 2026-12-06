@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { call } from './call';
+import { isMissingRpc } from './errors';
 import { getSupabase } from './client';
+import { getDeviceId } from '@/lib/device';
 
 // ---------------------------------------------------------------------------
 // Daily streak
@@ -142,11 +144,16 @@ export async function redeemCoupon(
   phone: string,
   couponId: string,
 ): Promise<{ code: string; points: number }> {
-  return z
-    .object({ code: z.string(), points: z.coerce.number() })
-    .parse(
-      await call(getSupabase().rpc('redeem_coupon', { p_phone: phone, p_coupon_id: couponId })),
-    );
+  const args = { p_phone: phone, p_coupon_id: couponId };
+  let res: unknown;
+  try {
+    // One device, one purchase per coupon round (the server refuses a second one).
+    res = await call(getSupabase().rpc('redeem_coupon_v2', { ...args, p_device: getDeviceId() }));
+  } catch (e) {
+    if (!isMissingRpc(e)) throw e;
+    res = await call(getSupabase().rpc('redeem_coupon', args));
+  }
+  return z.object({ code: z.string(), points: z.coerce.number() }).parse(res);
 }
 
 const myCouponSchema = z.object({
