@@ -15,7 +15,7 @@ test('a member arriving from the old address stays signed in, and the fragment i
     phone: '01012345678',
     points: 12,
     invitedBy: null,
-    avatar: '',
+    avatar: 'data:image/jpeg;base64,/9j/4AAQ',
     governorate: 'الجيزة',
     registeredAt: null,
   };

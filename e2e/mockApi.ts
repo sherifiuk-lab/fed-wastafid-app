@@ -150,6 +150,9 @@ export interface MockState {
   }[];
 }
 
+/** Signed-in test members have a profile photo, so the «كمّل بياناتك» gate stays out of the way. */
+export const PHOTO = 'data:image/jpeg;base64,/9j/4AAQ';
+
 export function defaultState(): MockState {
   return {
     member: {
@@ -158,6 +161,7 @@ export function defaultState(): MockState {
       pin: '1234',
       points: 12,
       governorate: 'الجيزة',
+      avatar: PHOTO,
     },
     failedLogins: 0,
     notifications: [
@@ -430,6 +434,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           pin: String(args.p_pin),
           points: 1,
           governorate: '',
+          avatar: '',
         };
         return json(route, payload(state.member));
       case 'update_my_profile':
@@ -505,6 +510,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           })),
         });
       }
+      case 'draw_join_v2':
       case 'draw_join': {
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
         const d = state.draws.find((x) => x.reward_id === args.p_reward_id);
@@ -722,6 +728,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, { following: state.following, followers: state.following ? 8 : 7 });
       case 'coupons_feed':
         return json(route, state.coupons);
+      case 'redeem_coupon_v2':
       case 'redeem_coupon': {
         const code = 'FW-7K2D-9QXA';
         state.coupons = state.coupons.map((c) =>
