@@ -26,8 +26,8 @@ test('sign-up validates, then saves the governorate', async ({ page }) => {
   await sheet.getByLabel('المحافظة').selectOption('القليوبية');
   await sheet.getByRole('button', { name: /اعمل الحساب/ }).click();
   await expect(page.getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' })).toBeHidden();
-  // Right after sign-up we ask before reading contacts (HANDOFF §3.1).
-  await expect(page.getByRole('dialog', { name: 'نكوّن شجرتك من جهات الاتصال؟' })).toBeVisible();
+  // A member without a photo is held on the profile-photo gate first (the contacts ask follows).
+  await expect(page.getByRole('dialog', { name: 'كمّل بياناتك' })).toBeVisible();
   await expect.poll(() => state.member.governorate).toBe('القليوبية');
   const profileCall = state.calls.find((c) => c.fn === 'update_my_profile');
   expect(profileCall?.token).toBe(TOKEN);
@@ -175,4 +175,44 @@ test('the sign-up button shows the welcome points the admin set', async ({ page 
   await expect(
     signup.getByRole('button', { name: /اعمل الحساب \(\u2066\+100\u2069 نقطة\)/ }),
   ).toBeVisible();
+});
+
+test('a member without a photo is held on the tree for 120 s unless a photo is added', async ({
+  page,
+}) => {
+  const state = defaultState();
+  state.member.avatar = '';
+  await page.clock.install();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/rewards');
+  const gate = page.getByRole('dialog', { name: 'كمّل بياناتك' });
+  await expect(gate).toBeVisible();
+  await expect(page).toHaveURL(/#\/tree$/);
+  await expect(gate.getByRole('button', { name: 'كمّل من غير صورة' })).toBeDisabled();
+  await expect(gate).toContainText('120');
+  await page.keyboard.press('Escape');
+  await expect(gate).toBeVisible();
+  await page.clock.runFor(121_000);
+  await expect(gate.getByRole('button', { name: 'كمّل من غير صورة' })).toBeEnabled();
+  await gate.getByRole('button', { name: 'كمّل من غير صورة' }).click();
+  await expect(gate).toBeHidden();
+});
+
+test('adding the photo releases the gate before the time is up', async ({ page }) => {
+  const state = defaultState();
+  state.member.avatar = '';
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  const gate = page.getByRole('dialog', { name: 'كمّل بياناتك' });
+  await expect(gate).toBeVisible();
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64',
+  );
+  await gate
+    .getByLabel('صورة البروفايل', { exact: true })
+    .setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: png });
+  await expect(gate).toBeHidden();
 });

@@ -1,18 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
-import { defaultState, mockApi, signedIn, type MockState } from './mockApi';
+import { defaultState, mockApi, PHOTO, signedIn, type MockState } from './mockApi';
 
-const PHOTO = 'data:image/jpeg;base64,/9j/4AAQ';
 const DRAWN_ROUND = 'bbbbbbbb-0000-4000-8000-000000000003';
 
 async function open(
   page: Page,
   path: string,
   tweak?: (s: MockState) => void,
-  opts: { seen?: boolean } = {},
+  opts: { seen?: boolean; noPhoto?: boolean } = {},
 ) {
   const state = defaultState();
+  if (opts.noPhoto) state.member.avatar = '';
   tweak?.(state);
+  if (opts.noPhoto) await page.clock.install();
   await mockApi(page, state);
   await signedIn(page, state);
   if (opts.seen ?? true) {
@@ -21,6 +22,16 @@ async function open(
     }, DRAWN_ROUND);
   }
   await page.goto(path);
+  if (opts.noPhoto) {
+    // The global photo gate holds the app for 120 s; let that pass, then leave it.
+    await expect(page.getByRole('dialog', { name: 'كمّل بياناتك' })).toBeVisible();
+    await page.clock.runFor(121_000);
+    await page.getByRole('button', { name: 'كمّل من غير صورة' }).click();
+    // The gate sent the member to the tree; go back to where the test wants to be.
+    await page.evaluate((p) => {
+      location.hash = p.replace(/^\/#/, '');
+    }, path);
+  }
   return state;
 }
 
@@ -69,7 +80,7 @@ test('joining asks first, deducts, then opens that draw', async ({ page }, info)
   await expect(page).toHaveURL(/#\/rewards\/draw\/aaaaaaaa-0000-4000-8000-000000000001$/);
   await expect(page.getByText('✓ إنت منضم للسحب ده')).toBeVisible();
   await expect(page.getByLabel('7 نقطة')).toBeVisible();
-  expect(state.calls.find((c) => c.fn === 'draw_join')?.args).toMatchObject({
+  expect(state.calls.find((c) => c.fn === 'draw_join_v2')?.args).toMatchObject({
     p_phone: '01012345678',
     p_reward_id: 'aaaaaaaa-0000-4000-8000-000000000001',
   });
@@ -186,20 +197,20 @@ test('visitors see the rewards and are asked to sign up to join', async ({ page 
 });
 
 test('joining a draw without a profile photo first asks for the photo', async ({ page }) => {
-  const state = await open(page, '/#/rewards');
+  const state = await open(page, '/#/rewards', undefined, { noPhoto: true });
   await page.getByRole('button', { name: 'انضم للسحب' }).click();
   const gate = page.getByRole('dialog', { name: 'تنضم للسحب على «قسيمة خصم 100 جنيه»؟' });
   await expect(gate.getByRole('heading', { name: 'كمّل بياناتك' })).toBeVisible();
   // The area is optional; only the photo blocks.
   await expect(gate.getByLabel('المركز أو المدينة أو الحي (اختياري)')).toBeVisible();
   await expect(gate.getByRole('button', { name: 'كمّل' })).toBeDisabled();
-  expect(state.calls.some((c) => c.fn === 'draw_join')).toBe(false);
+  expect(state.calls.some((c) => c.fn === 'draw_join_v2')).toBe(false);
 });
 
 test('after adding the photo the join confirmation follows and the area is saved', async ({
   page,
 }) => {
-  const state = await open(page, '/#/rewards');
+  const state = await open(page, '/#/rewards', undefined, { noPhoto: true });
   await page.getByRole('button', { name: 'انضم للسحب' }).click();
   const gate = page.getByRole('dialog', { name: 'تنضم للسحب على «قسيمة خصم 100 جنيه»؟' });
   await gate.getByLabel('المركز أو المدينة أو الحي (اختياري)').fill('أبو تيج');

@@ -51,9 +51,10 @@ test('a coupon is bought with points and shows a code and QR for the shop', asyn
   const code = page.getByRole('dialog', { name: 'خصم 20% على أي شاحن' });
   await expect(code.getByText('FW-7K2D-9QXA')).toBeVisible();
   await expect(code.getByRole('img', { name: 'QR للكود FW-7K2D-9QXA' })).toBeVisible();
-  expect(state.calls.find((c) => c.fn === 'redeem_coupon')?.args).toEqual({
+  expect(state.calls.find((c) => c.fn === 'redeem_coupon_v2')?.args).toEqual({
     p_phone: '01012345678',
     p_coupon_id: 'cp-1',
+    p_device: expect.any(String),
   });
   await snap(page, info, '38-coupon-code', false);
   await expectAccessible(page);

@@ -17,6 +17,7 @@ import { AppUpdateSheet } from '@/features/install/AppUpdateSheet';
 import { InstallSheet } from '@/features/install/InstallSheet';
 import { useInstall } from '@/features/install/installState';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
+import { PhotoGate } from '@/features/profile/PhotoGate';
 import { formatCount } from '@/lib/format';
 import { useLiveUpdates } from '@/features/live/useLiveUpdates';
 import { useDailyCheckin } from '@/features/engagement/streak';
@@ -142,6 +143,7 @@ export function AppShell() {
       <AuthSheet />
       <AdminLoginSheet />
       <GovernorateGate />
+      <PhotoGate />
       <InstallSheet />
       <AppUpdateSheet />
       <ApkPromptSheet />
