@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(11);
 
 create function pg_temp.hdr(p_token text) returns void language sql as $$
   select set_config('request.headers',
