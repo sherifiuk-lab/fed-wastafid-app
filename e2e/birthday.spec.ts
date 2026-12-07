@@ -88,3 +88,28 @@ test('members without a birthday are not tracked', async ({ page }) => {
   await page.clock.runFor(330_000);
   expect(state.calls.some((c) => c.fn === 'presence_ping')).toBe(false);
 });
+
+test('week, badges, the governorate board, friends and the two switches', async ({ page }) => {
+  const state = defaultState();
+  state.birthday = { day: 14, month: 11, year: null };
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ميلادي' });
+  await expect(sheet.getByRole('list', { name: 'آخر 7 أيام' }).getByRole('listitem')).toHaveCount(
+    7,
+  );
+  await expect(sheet).toContainText('شارات الالتزام');
+  await expect(sheet).toContainText('باقي 18 يوم على شارة 30 يوم');
+  await expect(sheet).toContainText('الأكتر التزامًا في الجيزة الشهر ده');
+  await expect(sheet).toContainText('2. منى (إنت)');
+  await expect(sheet).toContainText('كريم سامي');
+  await expect(sheet).toContainText('بعد 2 يوم (9 ديسمبر)');
+  await expectAccessible(page);
+
+  await sheet.getByLabel('خلّي أصحاب شجرتي يشوفوا يوم وشهر ميلادي').check();
+  await expect.poll(() => state.birthdayPrefs.share).toBe(true);
+  await sheet.getByLabel('ذكّرني آخر اليوم لو اليوم ما اتحسبش').check();
+  await expect.poll(() => state.birthdayPrefs.reminder).toBe(true);
+});

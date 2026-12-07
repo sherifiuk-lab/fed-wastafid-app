@@ -369,6 +369,24 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           top_sharers: [{ name: 'منى علي', phone: '01010000000', opens: 18, points: 12 }],
         });
       }
+      if (fn === 'admin_birthday_stats') {
+        return json(route, {
+          members: 400,
+          registered: 120,
+          with_year: 30,
+          counted_today: 45,
+          active_7d: 80,
+          active_30d: 95,
+          sharing: 20,
+          reminders: 33,
+          gifts_this_year: 4,
+          by_month: [10, 8, 12, 9, 11, 7, 14, 10, 9, 13, 11, 6],
+          top_governorates: [
+            { governorate: 'القليوبية', count: 40 },
+            { governorate: 'الجيزة', count: 31 },
+          ],
+        });
+      }
       if (fn === 'admin_registered') {
         const q = typeof args.p_search === 'string' ? args.p_search : '';
         const rows = state.registered.filter(

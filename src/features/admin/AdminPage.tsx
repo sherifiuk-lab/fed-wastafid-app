@@ -8,6 +8,7 @@ import { toast } from '@/components/ui/toast';
 import { useAdmin } from '@/state/admin';
 import { AdsSection } from './AdsSection';
 import { AdvertisersSection } from './AdvertisersSection';
+import { BirthdaySection } from './BirthdaySection';
 import { CouponsSection } from './CouponsSection';
 import { FraudSection } from './FraudSection';
 import { NumbersSection } from './NumbersSection';
@@ -24,6 +25,7 @@ const SECTIONS = {
   advertisers: AdvertisersSection,
   rewards: RewardsSection,
   coupons: CouponsSection,
+  birthday: BirthdaySection,
   fraud: FraudSection,
   notifications: NotificationsSection,
   settings: SettingsSection,

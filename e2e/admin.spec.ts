@@ -522,3 +522,12 @@ test('advertisers: a list with numbers and the same «⋮» menu as the register
   await page.getByLabel('دوّر بالاسم أو الرقم').fill('غير موجود');
   await expect(page.getByText('مفيش معلنين لسه')).toBeVisible();
 });
+
+test('«ميلادي» numbers for the admin', async ({ page }) => {
+  await openAdmin(page, '/#/admin/birthday');
+  await expect(page.getByText('سجّلوا ميلادهم')).toBeVisible();
+  await expect(page.getByText('نسبة التسجيل: 30%')).toBeVisible();
+  await expect(page.getByText('أكتر المحافظات تسجيلًا')).toBeVisible();
+  await expect(page.getByText('1. القليوبية')).toBeVisible();
+  await expectAccessible(page);
+});
