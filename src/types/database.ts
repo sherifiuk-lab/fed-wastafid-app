@@ -1367,6 +1367,7 @@ export type Database = {
         Returns: Json;
       };
       admin_request_upload: { Args: { p_ext: string }; Returns: string };
+      admin_reset_birthday: { Args: { p_phone: string }; Returns: Json };
       admin_reset_pin: { Args: { p_phone: string }; Returns: undefined };
       admin_review_advertiser_request: {
         Args: { p_approve: boolean; p_id: string; p_note?: string };

@@ -16,7 +16,7 @@ export function useBirthdayGift() {
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone);
   const { data } = useMyBirthday();
-  const due = Boolean(data?.set && data.days_left === 0 && !data.gift_claimed);
+  const due = Boolean(data?.enabled && data.set && data.days_left === 0 && !data.gift_claimed);
 
   useEffect(() => {
     if (!phone || !due) return;

@@ -1,8 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getBirthdayAdminStats } from '@/api/admin';
+import { getBirthdayAdminStats, setBirthdayEnabled } from '@/api/admin';
+import { Button } from '@/components/ui/Button';
+import { toast } from '@/components/ui/toast';
 import { MONTHS } from '@/features/birthday/date';
 import { formatCount } from '@/lib/format';
+import { useAdminMutation } from './useAdminMutation';
 
 function Tile({ value, label }: { value: number; label: string }) {
   return (
@@ -16,13 +19,35 @@ function Tile({ value, label }: { value: number; label: string }) {
 /** Numbers that decide whether the next «ميلادي» phase is worth building. */
 export function BirthdaySection() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const q = useQuery({ queryKey: ['admin', 'birthday'], queryFn: getBirthdayAdminStats });
+  const toggle = useAdminMutation((on: boolean) => setBirthdayEnabled(on));
   if (!q.data) return <p className="py-8 text-center text-sm text-sub">{t('common.loading')}</p>;
   const d = q.data;
   const percent = d.members > 0 ? Math.round((d.registered / d.members) * 100) : 0;
   const peak = Math.max(1, ...d.by_month);
   return (
     <div className="divide-y divide-line">
+      <div className="flex items-center justify-between gap-3 ps-4 pe-4 py-3">
+        <p className="text-sm">
+          {d.enabled ? t('admin.birthday.on') : t('admin.birthday.off')}
+          <span className="block text-xs text-sub">{t('admin.birthday.switchHint')}</span>
+        </p>
+        <Button
+          variant={d.enabled ? 'danger' : 'primary'}
+          disabled={toggle.isPending}
+          onClick={() => {
+            toggle.mutate(!d.enabled, {
+              onSuccess: () => {
+                toast(t(d.enabled ? 'admin.birthday.nowOff' : 'admin.birthday.nowOn'));
+                void queryClient.invalidateQueries({ queryKey: ['admin', 'birthday'] });
+              },
+            });
+          }}
+        >
+          {d.enabled ? t('admin.birthday.turnOff') : t('admin.birthday.turnOn')}
+        </Button>
+      </div>
       <div className="grid grid-cols-2 divide-x divide-y divide-line border-b border-line sm:grid-cols-3">
         <Tile value={d.members} label={t('admin.birthday.members')} />
         <Tile value={d.registered} label={t('admin.birthday.registered')} />

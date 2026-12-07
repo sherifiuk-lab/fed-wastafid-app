@@ -59,7 +59,7 @@ export function usePresenceTracker() {
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone);
   const { data } = useMyBirthday();
-  const enabled = Boolean(phone && data?.set);
+  const enabled = Boolean(phone && data?.set && data.enabled);
 
   useEffect(() => {
     if (!data?.set) return;

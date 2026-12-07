@@ -16,13 +16,17 @@ import { selectSeconds, usePresence } from './presence';
 import { percent, wholeMinutes } from './presenceMath';
 import { birthdayKeys, useBirthdayStats, useMyBirthday } from './queries';
 import { Badges, Board, Friends, Prefs, WeekStrip } from './Sections';
+import { useBirthdayUi } from './ui';
 
 /** Header button + the «ميلادي» sheet: set the birthday once, then follow the daily presence. */
 export function BirthdayButton() {
   const { t } = useTranslation();
   const signedIn = useSession((s) => Boolean(s.account));
-  const [open, setOpen] = useState(false);
-  if (!signedIn) return null;
+  const open = useBirthdayUi((s) => s.open);
+  const setOpen = useBirthdayUi((s) => s.setOpen);
+  const query = useMyBirthday();
+  // Hidden until the server answers, and while the admin has switched the feature off.
+  if (!signedIn || !query.data?.enabled) return null;
   return (
     <>
       <button

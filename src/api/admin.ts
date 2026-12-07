@@ -72,6 +72,7 @@ export async function getShareStatsAdmin(): Promise<AdminShareStats> {
 }
 
 const birthdayAdminSchema = z.object({
+  enabled: z.boolean().default(true),
   members: z.coerce.number(),
   registered: z.coerce.number(),
   with_year: z.coerce.number(),
@@ -907,4 +908,18 @@ export async function updateCategory(
 /** Deleting a category leaves its ads without one (they stay in «الكل»). */
 export async function deleteCategory(id: string): Promise<void> {
   await call(getSupabase().from('ad_categories').delete().eq('id', id));
+}
+
+/** Switch the whole «ميلادي» feature on or off (settings.birthday_enabled). */
+export async function setBirthdayEnabled(on: boolean): Promise<void> {
+  await call(
+    getSupabase()
+      .from('settings')
+      .upsert([{ key: 'birthday_enabled', value: on ? 1 : 0 }], { onConflict: 'key' }),
+  );
+}
+
+/** Clears a wrong birthday so the member can enter it again. */
+export async function resetMemberBirthday(phone: string): Promise<void> {
+  await call(getSupabase().rpc('admin_reset_birthday', { p_phone: phone }));
 }

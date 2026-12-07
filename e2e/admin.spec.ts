@@ -531,3 +531,26 @@ test('«ميلادي» numbers for the admin', async ({ page }) => {
   await expect(page.getByText('1. القليوبية')).toBeVisible();
   await expectAccessible(page);
 });
+
+test('«ميلادي»: switch it off, and clear a wrong birthday from the member menu', async ({
+  page,
+}) => {
+  const state = await openAdmin(page, '/#/admin/birthday');
+  await expect(page.getByText('ميلادي شغّالة')).toBeVisible();
+  await page.getByRole('button', { name: 'أوقفها' }).click();
+  await expect(page.getByText('ميلادي اتوقفت ✓')).toBeVisible();
+  const saved = calls(state, 'POST', '/rest/v1/settings').at(-1)?.body;
+  expect(JSON.stringify(saved)).toContain('birthday_enabled');
+
+  await page.goto('/#/admin/registered');
+  await page.getByRole('button', { name: 'إجراءات منى علي' }).click();
+  await page.getByRole('button', { name: 'مسح تاريخ الميلاد' }).click();
+  await page
+    .getByRole('dialog', { name: 'تمسح تاريخ ميلاد منى علي؟' })
+    .getByRole('button', { name: 'مسح تاريخ الميلاد' })
+    .click();
+  await expect(page.getByText('اتمسح تاريخ الميلاد ✓')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_reset_birthday').at(-1)?.body).toEqual({
+    p_phone: '01010000000',
+  });
+});

@@ -136,6 +136,8 @@ export interface MockState {
   birthday: { day: number; month: number; year: number | null } | null;
   presence: { seconds: number; counted: boolean; streak: number };
   birthdayPrefs: { share: boolean; reminder: boolean };
+  /** settings.birthday_enabled. */
+  birthdayEnabled: boolean;
   coupons: Record<string, unknown>[];
   myCoupons: Record<string, unknown>[];
   helpers: { phone: string; name: string; created_at: string }[];
@@ -170,6 +172,7 @@ export function defaultState(): MockState {
     birthday: null,
     presence: { seconds: 0, counted: false, streak: 3 },
     birthdayPrefs: { share: false, reminder: false },
+    birthdayEnabled: true,
     failedLogins: 0,
     notifications: [
       {
@@ -699,6 +702,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, state.checkin);
       case 'my_birthday':
         return json(route, {
+          enabled: state.birthdayEnabled,
           set: state.birthday !== null,
           day: state.birthday?.day ?? null,
           month: state.birthday?.month ?? null,

@@ -371,6 +371,7 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
       }
       if (fn === 'admin_birthday_stats') {
         return json(route, {
+          enabled: true,
           members: 400,
           registered: 120,
           with_year: 30,
@@ -387,6 +388,7 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           ],
         });
       }
+      if (fn === 'admin_reset_birthday') return json(route, { ok: true });
       if (fn === 'admin_registered') {
         const q = typeof args.p_search === 'string' ? args.p_search : '';
         const rows = state.registered.filter(

@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(11);
+select plan(16);
 
 create function pg_temp.hdr(p_token text) returns void language sql as $$
   select set_config('request.headers',
@@ -58,6 +58,14 @@ select is(send_presence_reminders(), 0, 'and never a second one the same day');
 -- Admin numbers -----------------------------------------------------------------------
 select throws_like($$select admin_birthday_stats()$$, '%صلاحية%', 'only admins see the numbers');
 select is(my_birthday('01000000001') ->> 'reminder', 'true', 'the reminder choice is saved');
+
+-- The switch -----------------------------------------------------------------------------
+select is(my_birthday('01000000001') ->> 'enabled', 'true', 'the feature is on by default');
+update public.settings set value = '0'::jsonb where key = 'birthday_enabled';
+select is(my_birthday('01000000001') ->> 'enabled', 'false', 'the admin can switch it off');
+select is(presence_ping('01000000001', 60, 'device-aaaaaaaa') ->> 'reason', 'disabled', 'nothing is counted while off');
+select throws_like($$select set_my_birthday('01000000002', 1, 1)$$, '%متوقفة%', 'and no new birthday is taken');
+select throws_like($$select admin_reset_birthday('01000000001')$$, '%صلاحية%', 'only admins clear a birthday');
 
 select * from finish();
 rollback;

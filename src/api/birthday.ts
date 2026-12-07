@@ -6,6 +6,7 @@ import { getDeviceId } from '@/lib/device';
 // «ميلادي» phase 1: the birthday is written once; presence minutes are counted on the server.
 
 const mineSchema = z.object({
+  enabled: z.boolean().default(true),
   set: z.boolean(),
   day: z.coerce.number().nullable().default(null),
   month: z.coerce.number().nullable().default(null),
