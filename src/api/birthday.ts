@@ -116,11 +116,23 @@ const boardSchema = z.object({
       rank: z.coerce.number(),
       days: z.coerce.number(),
       name: z.string(),
-      avatar: z.string().default(''),
+      governorate: z.string().default(''),
+      avatar: z
+        .string()
+        .nullable()
+        .default('')
+        .transform((v) => v ?? ''),
+      streak: z.coerce.number().default(0),
       me: z.boolean(),
     }),
   ),
-  me: z.object({ rank: z.coerce.number(), days: z.coerce.number() }).nullable(),
+  me: z
+    .object({
+      rank: z.coerce.number(),
+      days: z.coerce.number(),
+      streak: z.coerce.number().default(0),
+    })
+    .nullable(),
 });
 export type PresenceBoard = z.infer<typeof boardSchema>;
 

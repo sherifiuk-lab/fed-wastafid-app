@@ -103,7 +103,8 @@ test('week, badges, the governorate board, friends and the two switches', async 
   await expect(sheet).toContainText('شارات الالتزام');
   await expect(sheet).toContainText('باقي 18 يوم على شارة 30 يوم');
   await expect(sheet).toContainText('الأكتر التزامًا في الجيزة الشهر ده');
-  await expect(sheet).toContainText('2. منى (إنت)');
+  await expect(sheet).toContainText('منى علي (إنت)');
+  await expect(sheet).toContainText('بسمة زكي');
   await expect(sheet).toContainText('كريم سامي');
   await expect(sheet).toContainText('بعد 2 يوم (9 ديسمبر)');
   await expectAccessible(page);

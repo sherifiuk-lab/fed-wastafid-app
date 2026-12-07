@@ -734,10 +734,26 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, {
           governorate: 'الجيزة',
           top: [
-            { rank: 1, days: 6, name: 'بسمة', avatar: '', me: false },
-            { rank: 2, days: 4, name: 'منى', avatar: '', me: true },
+            {
+              rank: 1,
+              days: 6,
+              name: 'بسمة زكي',
+              governorate: 'الجيزة',
+              avatar: '',
+              streak: 3,
+              me: false,
+            },
+            {
+              rank: 2,
+              days: 4,
+              name: 'منى علي',
+              governorate: 'الجيزة',
+              avatar: '',
+              streak: 0,
+              me: true,
+            },
           ],
-          me: { rank: 2, days: 4 },
+          me: { rank: 2, days: 4, streak: 0 },
         });
       case 'friends_birthdays':
         return json(route, [

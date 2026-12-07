@@ -48,7 +48,7 @@ select is(friends_birthdays('01000000001') -> 0 ->> 'days_left', '3', 'after say
 -- Governorate board ----------------------------------------------------------------
 insert into presence_days (phone, day, seconds, counted, streak)
 values ('01000000002', public._cairo_today(), 1800, true, 1);
-select is(presence_leaderboard('01000000001') -> 'top' -> 0 ->> 'name', 'بسمة', 'the board lists first names only');
+select is(presence_leaderboard('01000000001') -> 'top' -> 0 ->> 'name', 'بسمة زكي', 'the board lists first and second names');
 
 -- Reminder ---------------------------------------------------------------------------
 select set_birthday_prefs('01000000001', null, true);

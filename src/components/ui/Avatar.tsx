@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { initial } from '@/lib/format';
 import { cn } from './cn';
 
@@ -15,10 +16,12 @@ export interface AvatarProps {
   src?: string | null | undefined;
   size?: number;
   className?: string;
+  /** Extra inline style, e.g. a ring colour. */
+  style?: CSSProperties;
 }
 
-export function Avatar({ name, seed, src, size = 40, className }: AvatarProps) {
-  const style = { width: size, height: size, fontSize: Math.round(size * 0.42) };
+export function Avatar({ name, seed, src, size = 40, className, style: extra }: AvatarProps) {
+  const style = { width: size, height: size, fontSize: Math.round(size * 0.42), ...extra };
   if (src) {
     return (
       <img

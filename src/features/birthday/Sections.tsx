@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
+import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { setBirthdayPrefs, type MyBirthday } from '@/api/birthday';
+import { setBirthdayPrefs, type MyBirthday, type PresenceBoard } from '@/api/birthday';
+import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -73,37 +75,156 @@ export function Badges({ totalDays }: { totalDays: number }) {
   );
 }
 
+type BoardRow = PresenceBoard['top'][number];
+
+const MEDALS = ['🥇', '🥈', '🥉'] as const;
+const RINGS = ['#F2B100', '#AEB7C2', '#CD7F32'] as const;
+const PILLARS = ['h-16', 'h-11', 'h-8'] as const;
+
+function PodiumSpot({ row }: { row: BoardRow }) {
+  const { t } = useTranslation();
+  const i = Math.min(row.rank, 3) - 1;
+  const first = row.rank === 1;
+  return (
+    <li className="flex min-w-0 flex-1 flex-col items-center justify-end text-center">
+      {first ? (
+        <span aria-hidden className="text-xl leading-none">
+          👑
+        </span>
+      ) : null}
+      <span className="relative mt-1">
+        <Avatar
+          name={row.name}
+          seed={row.name}
+          src={row.avatar}
+          size={first ? 64 : 52}
+          className="ring-[3px] ring-offset-2 ring-offset-chip"
+          style={{ ['--tw-ring-color' as string]: RINGS[i] }}
+        />
+        <span aria-hidden className="absolute -bottom-1 -start-1 text-lg leading-none">
+          {MEDALS[i]}
+        </span>
+      </span>
+      <span
+        className={`mt-2 line-clamp-2 w-full text-xs font-bold leading-tight ${row.me ? 'text-brand-dark' : ''}`}
+      >
+        {row.name}
+        {row.me ? ` (${t('birthday.you')})` : ''}
+      </span>
+      {row.governorate ? (
+        <span className="w-full truncate text-[11px] text-sub">📍 {row.governorate}</span>
+      ) : null}
+      {row.streak > 1 ? (
+        <span className="text-[11px] font-semibold text-gold-ink">
+          {t('birthday.boardStreak', { days: formatCount(row.streak) })}
+        </span>
+      ) : null}
+      <span
+        className={`mt-1 flex w-full flex-col items-center justify-center rounded-t-chip ${PILLARS[i] ?? ''} ${
+          first ? 'bg-gold text-on-gold' : 'bg-line text-ink'
+        }`}
+      >
+        <span className="text-sm font-extrabold tabular-nums">
+          {t('birthday.boardDays', { days: formatCount(row.days) })}
+        </span>
+        <span className="sr-only">{t('birthday.boardRank', { rank: formatCount(row.rank) })}</span>
+      </span>
+    </li>
+  );
+}
+
+function BoardLine({ row }: { row: BoardRow }) {
+  const { t } = useTranslation();
+  return (
+    <li
+      className={`flex items-center gap-2 rounded-chip px-2 py-1.5 ${row.me ? 'bg-gold-soft' : 'bg-surface'}`}
+    >
+      <span className="w-6 shrink-0 text-center text-xs font-bold tabular-nums text-sub">
+        {formatCount(row.rank)}
+      </span>
+      <Avatar name={row.name} seed={row.name} src={row.avatar} size={36} />
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate text-sm ${row.me ? 'font-bold' : 'font-semibold'}`}>
+          {row.name}
+          {row.me ? ` (${t('birthday.you')})` : ''}
+        </span>
+        <span className="block truncate text-[11px] text-sub">
+          {row.governorate ? `📍 ${row.governorate}` : ''}
+          {row.governorate && row.streak > 1 ? ' · ' : ''}
+          {row.streak > 1 ? t('birthday.boardStreak', { days: formatCount(row.streak) }) : ''}
+        </span>
+      </span>
+      <span className="shrink-0 rounded-full bg-chip px-2 py-0.5 text-xs font-bold tabular-nums">
+        {t('birthday.boardDays', { days: formatCount(row.days) })}
+      </span>
+    </li>
+  );
+}
+
+/** The motivating line under the board: who to pass next, or how far the top 10 is. */
+function chaseText(board: PresenceBoard, t: TFunction): string | null {
+  const me = board.me;
+  if (!me) return t('birthday.boardJoin');
+  if (me.rank === 1) return null;
+  const above = board.top.find((r) => r.rank === me.rank - 1);
+  if (above) {
+    return t('birthday.boardChase', {
+      days: formatCount(Math.max(1, above.days - me.days + 1)),
+      name: above.name.split(' ')[0] ?? above.name,
+    });
+  }
+  const last = board.top[board.top.length - 1];
+  if (last)
+    return t('birthday.boardTop10', { days: formatCount(Math.max(1, last.days - me.days + 1)) });
+  return null;
+}
+
 export function Board() {
   const { t } = useTranslation();
   const q = usePresenceBoard(true);
   const board = q.data;
   if (!board || !board.governorate || board.top.length === 0) return null;
+  const podium = board.top.filter((r) => r.rank <= 3);
+  // Second, first, third: the winner stands in the middle.
+  const order = [podium[1], podium[0], podium[2]].filter((r): r is BoardRow => Boolean(r));
+  const rest = board.top.filter((r) => r.rank > 3);
+  const meOutside = board.me && !board.top.some((r) => r.me) ? board.me : null;
+  const chase = chaseText(board, t);
   return (
-    <section className="rounded-chip bg-chip p-3">
-      <h3 className="text-sm font-bold">{t('birthday.boardTitle', { name: board.governorate })}</h3>
-      <ol className="mt-2 flex flex-col gap-1 text-sm">
-        {board.top.map((r) => (
-          <li
-            key={`${String(r.rank)}-${r.name}-${r.me ? 'me' : ''}`}
-            className={`flex justify-between rounded-chip px-2 py-1 ${r.me ? 'bg-gold-soft font-bold' : ''}`}
-          >
-            <span>
-              {formatCount(r.rank)}. {r.name}
-              {r.me ? ` (${t('birthday.you')})` : ''}
-            </span>
-            <span className="tabular-nums text-sub">
-              {t('birthday.boardDays', { days: formatCount(r.days) })}
-            </span>
-          </li>
+    <section className="overflow-hidden rounded-chip bg-chip">
+      <header className="bg-gradient-to-l from-brand-dark to-brand px-3 py-3 text-white">
+        <h3 className="text-sm font-bold">
+          <span aria-hidden>🏆 </span>
+          {t('birthday.boardTitle', { name: board.governorate })}
+        </h3>
+        <p className="mt-0.5 text-[11px] opacity-90">{t('birthday.boardSubtitle')}</p>
+      </header>
+      <ol className="flex items-end gap-2 px-3 pt-4">
+        {order.map((r) => (
+          <PodiumSpot key={`p-${String(r.rank)}`} row={r} />
         ))}
       </ol>
-      {board.me && !board.top.some((r) => r.me) ? (
-        <p className="mt-2 text-xs text-sub">
-          {t('birthday.boardMe', {
-            rank: formatCount(board.me.rank),
-            days: formatCount(board.me.days),
-          })}
-        </p>
+      {rest.length > 0 ? (
+        <ol start={4} className="flex flex-col gap-1.5 p-3">
+          {rest.map((r) => (
+            <BoardLine key={`l-${String(r.rank)}`} row={r} />
+          ))}
+        </ol>
+      ) : (
+        <div className="h-3" />
+      )}
+      {meOutside || chase ? (
+        <div className="mx-3 mb-3 rounded-chip border border-dashed border-gold bg-gold-soft px-3 py-2 text-xs">
+          {meOutside ? (
+            <p className="font-bold text-gold-ink">
+              {t('birthday.boardMe', {
+                rank: formatCount(meOutside.rank),
+                days: formatCount(meOutside.days),
+              })}
+            </p>
+          ) : null}
+          {chase ? <p className="text-gold-ink">{chase}</p> : null}
+        </div>
       ) : null}
     </section>
   );
