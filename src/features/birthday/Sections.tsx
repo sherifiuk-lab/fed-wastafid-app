@@ -12,6 +12,7 @@ import { openExternal, whatsAppChatUrl } from '@/lib/whatsapp';
 import { useSession } from '@/state/session';
 import { badgeStates, nextBadge } from './badges';
 import { monthName } from './date';
+import { CakeMark } from './CakeMark';
 import { birthdayKeys, useFriendsBirthdays, usePresenceBoard } from './queries';
 
 /** The last seven days: a filled dot for every day that counted. */
@@ -26,12 +27,20 @@ export function WeekStrip({ week }: { week: MyBirthday['week'] }) {
         <li key={d.day} className="flex flex-col items-center gap-1 text-xs text-sub">
           <span
             className={`grid size-7 place-items-center rounded-full text-xs font-bold ${
-              d.counted ? 'bg-brand text-white' : 'bg-line text-sub'
+              d.counted
+                ? 'bg-brand text-white'
+                : d.frozen
+                  ? 'bg-gold-soft text-gold-ink'
+                  : 'bg-line text-sub'
             }`}
           >
-            <span aria-hidden>{d.counted ? '✓' : ''}</span>
+            <span aria-hidden>{d.counted ? '✓' : d.frozen ? '❄' : ''}</span>
             <span className="sr-only">
-              {d.counted ? t('birthday.dayDone') : t('birthday.dayMissed')}
+              {d.counted
+                ? t('birthday.dayDone')
+                : d.frozen
+                  ? t('birthday.dayFrozen')
+                  : t('birthday.dayMissed')}
             </span>
           </span>
           <span>{name(d.day)}</span>
@@ -136,6 +145,7 @@ export function Board() {
                 <span className="block truncate text-sm font-bold">
                   {r.name}
                   {r.me ? ` (${t('birthday.you')})` : ''}
+                  {r.birthday ? <CakeMark /> : null}
                 </span>
                 {r.governorate ? (
                   <span className="block truncate text-xs text-sub">{r.governorate}</span>
@@ -205,16 +215,19 @@ export function Prefs({ data }: { data: MyBirthday }) {
   // Shown at once; put back if the server says no.
   const [share, setShare] = useState(data.share_birthday);
   const [reminder, setReminder] = useState(data.reminder);
+  const [badge, setBadge] = useState(data.show_badge);
   if (!phone) return null;
-  const save = async (prefs: { share?: boolean; reminder?: boolean }) => {
+  const save = async (prefs: { share?: boolean; reminder?: boolean; badge?: boolean }) => {
     if (prefs.share !== undefined) setShare(prefs.share);
     if (prefs.reminder !== undefined) setReminder(prefs.reminder);
+    if (prefs.badge !== undefined) setBadge(prefs.badge);
     try {
       await setBirthdayPrefs(phone, prefs);
       await queryClient.invalidateQueries({ queryKey: birthdayKeys.mine(phone) });
     } catch (e) {
       setShare(data.share_birthday);
       setReminder(data.reminder);
+      setBadge(data.show_badge);
       toastError(errorText(e));
     }
   };
@@ -246,6 +259,20 @@ export function Prefs({ data }: { data: MyBirthday }) {
         <span>
           {t('birthday.reminderLabel')}
           <span className="block text-xs text-sub">{t('birthday.reminderHint')}</span>
+        </span>
+      </label>
+      <label className="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          checked={badge}
+          className="mt-0.5 size-5 shrink-0"
+          onChange={(e) => {
+            void save({ badge: e.target.checked });
+          }}
+        />
+        <span>
+          {t('birthday.badgeLabel')}
+          <span className="block text-xs text-sub">{t('birthday.badgeHint')}</span>
         </span>
       </label>
     </section>

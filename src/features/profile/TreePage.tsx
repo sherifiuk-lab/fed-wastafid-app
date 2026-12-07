@@ -1,3 +1,4 @@
+import { CakeMark } from '@/features/birthday/CakeMark';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -203,7 +204,10 @@ export function TreePage() {
                   <li key={m.phone} className="flex items-center gap-3 py-2.5">
                     <Avatar name={m.name} seed={m.phone} size={40} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-base font-semibold">{m.name}</p>
+                      <p className="truncate text-base font-semibold">
+                        {m.name}
+                        {m.birthday ? <CakeMark /> : null}
+                      </p>
                       <p className="text-xs text-sub tabular-nums">
                         <bdi dir="ltr">{m.phone}</bdi>
                       </p>

@@ -83,6 +83,9 @@ const birthdayAdminSchema = z.object({
   reminders: z.coerce.number(),
   gifts_this_year: z.coerce.number(),
   by_month: z.array(z.coerce.number()),
+  badges_on: z.coerce.number().default(0),
+  challenge_this_month: z.coerce.number().default(0),
+  wishes: z.array(z.string()).default([]),
   top_governorates: z.array(z.object({ governorate: z.string(), count: z.coerce.number() })),
 });
 export type AdminBirthdayStats = z.infer<typeof birthdayAdminSchema>;

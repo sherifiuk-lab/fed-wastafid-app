@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { formatDateTime } from './format';
+import { CakeMark } from '@/features/birthday/CakeMark';
 
 /** «المشتركين»: the whole list of a draw, for any registered member (joined or not). */
 export function ParticipantsList({ roundId, joined }: { roundId: string; joined: number }) {
@@ -64,6 +65,7 @@ export function ParticipantsList({ roundId, joined }: { roundId: string; joined:
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold">
                         {p.name}
+                        {p.birthday ? <CakeMark /> : null}
                         {p.me ? (
                           <span className="ms-1.5 rounded-chip bg-gold-soft px-1.5 text-xs text-gold-ink">
                             {t('rewards.participants.me')}

@@ -169,3 +169,63 @@ test('no invitation once the birthday is saved', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'ميلادي' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeHidden();
 });
+
+test('birthday week countdown, challenge, freeze, wish and the cake switch', async ({ page }) => {
+  const state = defaultState();
+  state.birthday = { day: 14, month: 11, year: null };
+  state.birthdayDaysLeft = 3;
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ميلادي' });
+  await expect(sheet).toContainText('باقي 3 يوم على ميلادك');
+  await expect(sheet.getByRole('progressbar', { name: 'تحدّي الشهر' })).toHaveAttribute(
+    'aria-valuenow',
+    '8',
+  );
+  await expect(sheet).toContainText('8 من 20 يوم');
+  await expect(sheet).toContainText('حماية السلسلة متاحة الشهر ده');
+  await expect(sheet.getByText('يوم محمي')).toHaveCount(1);
+  await expect(sheet.getByText('عيد ميلاده النهارده')).toHaveCount(1);
+  await expectAccessible(page);
+
+  await sheet.getByLabel('نفسك في إيه السنة دي؟').fill('موبايل جديد');
+  await sheet.getByRole('button', { name: 'احفظ الأمنية' }).click();
+  await expect.poll(() => state.wish).toBe('موبايل جديد');
+  await sheet.getByLabel('اظهر كيكة جنب اسمي يوم ميلادي').check();
+  await expect.poll(() => state.badge).toBe(true);
+});
+
+test('on the birthday: the card to share, and the members born today', async ({ page }) => {
+  const state = defaultState();
+  state.birthday = { day: 7, month: 12, year: null };
+  state.birthdayDaysLeft = 0;
+  state.bornToday = 14;
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ميلادي' });
+  await expect(sheet).toContainText('النهارده عيد ميلادك');
+  await expect(sheet).toContainText('إنت و13 عضو بتحتفلوا النهارده');
+  const download = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: 'بطاقة ميلادي' }).click();
+  expect((await download).suggestedFilename()).toBe('birthday-card.png');
+});
+
+test('anyone can cheer the members born today, once', async ({ page }) => {
+  const state = defaultState();
+  state.birthday = { day: 14, month: 11, year: null };
+  state.bornToday = 14;
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ميلادي' });
+  await expect(sheet).toContainText('14 عضو بيحتفلوا بعيد ميلادهم النهارده');
+  await sheet.getByRole('button', { name: 'قول كل سنة وإنتو طيبين' }).click();
+  await expect(sheet.getByRole('button', { name: 'قلتها النهارده ✓' })).toBeDisabled();
+  await expect(sheet).toContainText('6 عضو قالوا لهم كل سنة وإنتو طيبين');
+  expect(state.calls.some((c) => c.fn === 'cheer_birthdays')).toBe(true);
+});

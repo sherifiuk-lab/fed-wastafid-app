@@ -382,6 +382,9 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           reminders: 33,
           gifts_this_year: 4,
           by_month: [10, 8, 12, 9, 11, 7, 14, 10, 9, 13, 11, 6],
+          badges_on: 12,
+          challenge_this_month: 7,
+          wishes: ['موبايل جديد', 'رحلة للغردقة'],
           top_governorates: [
             { governorate: 'القليوبية', count: 40 },
             { governorate: 'الجيزة', count: 31 },

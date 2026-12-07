@@ -138,6 +138,10 @@ export interface MockState {
   birthdayPrefs: { share: boolean; reminder: boolean };
   /** settings.birthday_enabled. */
   birthdayEnabled: boolean;
+  birthdayDaysLeft: number;
+  bornToday: number | null;
+  wish: string;
+  badge: boolean;
   coupons: Record<string, unknown>[];
   myCoupons: Record<string, unknown>[];
   helpers: { phone: string; name: string; created_at: string }[];
@@ -173,6 +177,10 @@ export function defaultState(): MockState {
     presence: { seconds: 0, counted: false, streak: 3 },
     birthdayPrefs: { share: false, reminder: false },
     birthdayEnabled: true,
+    birthdayDaysLeft: 38,
+    bornToday: null,
+    wish: '',
+    badge: false,
     failedLogins: 0,
     notifications: [
       {
@@ -707,20 +715,34 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           day: state.birthday?.day ?? null,
           month: state.birthday?.month ?? null,
           year: state.birthday?.year ?? null,
-          days_left: state.birthday ? 38 : null,
+          days_left: state.birthday ? state.birthdayDaysLeft : null,
           seconds: state.presence.seconds,
           required: 1800,
           counted: state.presence.counted,
           streak: state.presence.streak,
           total_days: 12,
           gift_claimed: false,
+          month_days: 8,
+          challenge_target: 20,
+          challenge_done: false,
+          challenge_months: 1,
+          freeze_available: true,
+          wish: state.wish,
+          show_badge: state.badge,
+          born_today: state.bornToday,
+          cheers_today: 5,
+          cheered: false,
           share_birthday: state.birthdayPrefs.share,
           reminder: state.birthdayPrefs.reminder,
           week: [-6, -5, -4, -3, -2, -1, 0].map((n) => ({
             day: new Date(Date.UTC(2026, 11, 7 + n)).toISOString().slice(0, 10),
             counted: n < -1,
+            frozen: n === -1,
           })),
         });
+      case 'set_birthday_prefs_v2':
+        if (args.p_badge !== undefined) state.badge = Boolean(args.p_badge);
+      // falls through
       case 'set_birthday_prefs':
         state.birthdayPrefs = {
           share: args.p_share === undefined ? state.birthdayPrefs.share : Boolean(args.p_share),
@@ -728,6 +750,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             args.p_reminder === undefined ? state.birthdayPrefs.reminder : Boolean(args.p_reminder),
         };
         return json(route, { ok: true });
+      case 'cheer_birthdays':
+        return json(route, { ok: true, cheers: 6 });
+      case 'set_birthday_wish':
+        state.wish = String(args.p_wish).trim();
+        return json(route, { ok: true, wish: state.wish });
       case 'claim_birthday_gift':
         return json(route, { claimed: false, reason: 'not_today' });
       case 'presence_leaderboard_v2':
@@ -770,6 +797,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
                     governorate: 'الجيزة',
                     avatar: '',
                     me: false,
+                    birthday: true,
                   },
                   {
                     rank: 2,
