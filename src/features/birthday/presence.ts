@@ -22,14 +22,21 @@ interface PresenceState {
   blocked: boolean;
 }
 
-export const usePresence = create<PresenceState>()(() => ({
+const INITIAL: PresenceState = {
   base: null,
   pending: 0,
   required: 1800,
   counted: false,
   streak: 0,
   blocked: false,
-}));
+};
+
+export const usePresence = create<PresenceState>()(() => INITIAL);
+
+/** Forget today's numbers: another member (or nobody) is signed in now. */
+export function resetPresence() {
+  usePresence.setState(INITIAL);
+}
 
 /** Seconds to show on the bar: what the server knows plus what was used since. */
 export const selectSeconds = (s: PresenceState) => (s.base ?? 0) + s.pending;
@@ -60,6 +67,11 @@ export function usePresenceTracker() {
   const phone = useSession((s) => s.account?.phone);
   const { data } = useMyBirthday();
   const enabled = Boolean(phone && data?.set && data.enabled);
+
+  // Whoever signs in next must not see (or send) the previous member's seconds.
+  useEffect(() => {
+    resetPresence();
+  }, [phone]);
 
   useEffect(() => {
     if (!data?.set) return;

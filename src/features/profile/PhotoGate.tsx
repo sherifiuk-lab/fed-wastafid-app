@@ -9,8 +9,8 @@ import { AvatarEditor } from '@/features/profile/AvatarEditor';
 import { useSession } from '@/state/session';
 
 const LOCK_SECONDS = 120;
-// Skipped once the time is up: not shown again until the app is reopened.
-let skipped = false;
+// Skipped once the time is up: not shown again to that member until the app is reopened.
+let skippedPhone: string | null = null;
 
 /**
  * Any signed-in member without a profile photo lands on «شجرتي» with this sheet. The other tabs stay
@@ -21,7 +21,8 @@ export function PhotoGate() {
   const navigate = useNavigate();
   const account = useSession((s) => s.account);
   const authOpen = useSession((s) => Boolean(s.auth));
-  const [hidden, setHidden] = useState(skipped);
+  const [skippedFor, setSkippedFor] = useState(skippedPhone);
+  const hidden = account !== null && skippedFor === account.phone;
 
   const open = Boolean(account && account.governorate && !account.avatar && !authOpen && !hidden);
 
@@ -30,8 +31,9 @@ export function PhotoGate() {
   }, [open, navigate]);
 
   const skip = () => {
-    skipped = true;
-    setHidden(true);
+    if (!account) return;
+    skippedPhone = account.phone;
+    setSkippedFor(account.phone);
   };
 
   return (
