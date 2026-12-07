@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   adjustPoints,
   memberAction,
+  resetMemberBirthday,
   setMemberRoles,
   type MemberAction,
   type MemberRolesRow,
@@ -171,6 +172,11 @@ export function MemberActions({
   const { t } = useTranslation();
   const [pending, setPending] = useState<Pending>(null);
   const [pointsFor, setPointsFor] = useState<RegisteredMember | null>(null);
+  const [birthdayFor, setBirthdayFor] = useState<RegisteredMember | null>(null);
+  const resetBirthday = useAdminMutation(
+    (phone: string) => resetMemberBirthday(phone),
+    () => t('admin.registered.birthdayCleared'),
+  );
   const [days, setDays] = useState('3');
   const [reason, setReason] = useState('');
   const setHelper = useAdminMutation(
@@ -298,6 +304,15 @@ export function MemberActions({
             >
               {t('admin.registered.actions.points')}
             </Button>
+            <Button
+              block
+              onClick={() => {
+                onClose();
+                setBirthdayFor(member);
+              }}
+            >
+              {t('admin.registered.actions.clearBirthday')}
+            </Button>
             {member.banned_until ? (
               <Button block onClick={() => run(member, 'unban')}>
                 {t('admin.registered.actions.unban')}
@@ -321,6 +336,18 @@ export function MemberActions({
       </Sheet>
 
       <PointsSheet member={pointsFor} onClose={() => setPointsFor(null)} />
+      <ConfirmSheet
+        open={birthdayFor !== null}
+        title={t('admin.registered.clearBirthdayTitle', { name: birthdayFor?.name ?? '' })}
+        body={t('admin.registered.clearBirthdayBody')}
+        confirmLabel={t('admin.registered.actions.clearBirthday')}
+        busy={resetBirthday.isPending}
+        onConfirm={() => {
+          if (birthdayFor)
+            resetBirthday.mutate(birthdayFor.phone, { onSuccess: () => setBirthdayFor(null) });
+        }}
+        onClose={() => setBirthdayFor(null)}
+      />
       <ConfirmSheet
         open={pending?.action === 'ban'}
         title={t('admin.registered.banTitle', { name: pending?.member.name ?? '' })}

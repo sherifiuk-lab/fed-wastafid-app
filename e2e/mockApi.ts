@@ -135,6 +135,9 @@ export interface MockState {
   /** «ميلادي»: the member's birthday (null = not set yet) and today's counted seconds. */
   birthday: { day: number; month: number; year: number | null } | null;
   presence: { seconds: number; counted: boolean; streak: number };
+  birthdayPrefs: { share: boolean; reminder: boolean };
+  /** settings.birthday_enabled. */
+  birthdayEnabled: boolean;
   coupons: Record<string, unknown>[];
   myCoupons: Record<string, unknown>[];
   helpers: { phone: string; name: string; created_at: string }[];
@@ -168,6 +171,8 @@ export function defaultState(): MockState {
     },
     birthday: null,
     presence: { seconds: 0, counted: false, streak: 3 },
+    birthdayPrefs: { share: false, reminder: false },
+    birthdayEnabled: true,
     failedLogins: 0,
     notifications: [
       {
@@ -697,6 +702,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, state.checkin);
       case 'my_birthday':
         return json(route, {
+          enabled: state.birthdayEnabled,
           set: state.birthday !== null,
           day: state.birthday?.day ?? null,
           month: state.birthday?.month ?? null,
@@ -707,7 +713,36 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           counted: state.presence.counted,
           streak: state.presence.streak,
           total_days: 12,
+          gift_claimed: false,
+          share_birthday: state.birthdayPrefs.share,
+          reminder: state.birthdayPrefs.reminder,
+          week: [-6, -5, -4, -3, -2, -1, 0].map((n) => ({
+            day: new Date(Date.UTC(2026, 11, 7 + n)).toISOString().slice(0, 10),
+            counted: n < -1,
+          })),
         });
+      case 'set_birthday_prefs':
+        state.birthdayPrefs = {
+          share: args.p_share === undefined ? state.birthdayPrefs.share : Boolean(args.p_share),
+          reminder:
+            args.p_reminder === undefined ? state.birthdayPrefs.reminder : Boolean(args.p_reminder),
+        };
+        return json(route, { ok: true });
+      case 'claim_birthday_gift':
+        return json(route, { claimed: false, reason: 'not_today' });
+      case 'presence_leaderboard':
+        return json(route, {
+          governorate: 'الجيزة',
+          top: [
+            { rank: 1, days: 6, name: 'بسمة', avatar: '', me: false },
+            { rank: 2, days: 4, name: 'منى', avatar: '', me: true },
+          ],
+          me: { rank: 2, days: 4 },
+        });
+      case 'friends_birthdays':
+        return json(route, [
+          { name: 'كريم سامي', phone: '01011112222', day: 9, month: 12, days_left: 2 },
+        ]);
       case 'set_my_birthday':
         if (state.birthday) return pgError(route, 'تاريخ ميلادك اتسجّل قبل كده ومبيتغيّرش');
         state.birthday = {

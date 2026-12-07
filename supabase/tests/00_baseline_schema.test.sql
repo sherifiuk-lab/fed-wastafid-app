@@ -27,7 +27,7 @@ select tables_are('public', array[
   -- one device per prize / coupon round
   'device_uses',
   -- «ميلادي» phase 1
-  'presence_days'
+  'presence_days', 'birthday_gifts'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -40,7 +40,7 @@ select columns_are('public', 'members', array[
   'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason',
   'can_advertise', 'can_create_rewards', 'advertiser_category_id', 'can_create_coupons',
   'contact_whatsapp', 'hide_phone', 'links', 'area',
-  'birth_day', 'birth_month', 'birth_year', 'birthday_set_at'
+  'birth_day', 'birth_month', 'birth_year', 'birthday_set_at', 'share_birthday', 'presence_reminder'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
@@ -127,7 +127,9 @@ select functions_are('public', array[
   'my_coupons_v2', 'rate_coupon', 'my_coupon_report', 'advertiser_submit_coupon_v3', '_clean_links',
   'update_my_profile_v2', 'my_profile', 'advertiser_profile_v2', 'admin_broadcast_v2',
   '_claim_device', 'draw_join_v2', 'redeem_coupon_v2',
-  'set_my_birthday', 'presence_ping', 'my_birthday', 'birthday_stats'
+  'set_my_birthday', 'presence_ping', 'my_birthday', 'birthday_stats',
+  '_next_birthday', 'claim_birthday_gift', 'presence_leaderboard', 'set_birthday_prefs',
+  'friends_birthdays', 'admin_birthday_stats', 'send_presence_reminders', 'admin_reset_birthday'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -159,17 +161,17 @@ select is(
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
     'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon',
     'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'birthday_stats', 'change_pin', 'check_phones',
-    'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
+    'claim_birthday_gift', 'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
     'coupons_feed', 'daily_checkin', 'delegate_coupons', 'delete_my_account', 'deliver_coupon',
-    'draw_join', 'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser', 'get_my_points',
+    'draw_join', 'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser', 'friends_birthdays', 'get_my_points',
     'is_admin', 'leaderboard', 'login_account', 'logout_session', 'mark_notifications_read',
     'member_submit_reward', 'member_submit_reward_v2', 'my_ads', 'my_ads_v2', 'my_ads_v3',
     'my_advertiser_request', 'my_birthday', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers',
     'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws', 'my_follower_count', 'my_notifications', 'my_prize',
     'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
-    'ping_online', 'presence_ping', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon', 'redeem_coupon_v2',
+    'ping_online', 'presence_leaderboard', 'presence_ping', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon', 'redeem_coupon_v2',
     'register_account', 'register_push_token', 'request_ad_upload', 'request_advertiser',
-    'set_my_area', 'set_my_avatar', 'set_my_birthday', 'share_item', 'track_open', 'unregister_push_token', 'update_my_profile',
+    'set_birthday_prefs', 'set_my_area', 'set_my_avatar', 'set_my_birthday', 'share_item', 'track_open', 'unregister_push_token', 'update_my_profile',
     'update_my_profile_v2'
   ],
   'anon can execute exactly the public + member RPCs');
@@ -188,7 +190,7 @@ select set_eq(
         'points_per_signup', 'daily_points_cap', 'member_content_needs_approval',
         'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',
         'media_base_url', 'welcome_points', 'coupon_daily_limit', 'points_per_share',
-        'birthday_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus'],
+        'birthday_points', 'birthday_gift_points', 'birthday_gift_min_days', 'birthday_enabled', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

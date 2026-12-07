@@ -263,6 +263,28 @@ export type Database = {
           },
         ];
       };
+      birthday_gifts: {
+        Row: {
+          awarded: number;
+          created_at: string;
+          phone: string;
+          year: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          awarded: number;
+          created_at?: string;
+          phone: string;
+          year: number;
+        };
+        Update: {
+          awarded?: number;
+          created_at?: string;
+          phone?: string;
+          year?: number;
+        };
+        Relationships: [];
+      };
       claims: {
         Row: {
           created_at: string;
@@ -774,7 +796,9 @@ export type Database = {
           phone: string;
           pin_hash: string | null;
           points: number;
+          presence_reminder: boolean;
           registered_at: string | null;
+          share_birthday: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -804,7 +828,9 @@ export type Database = {
           phone: string;
           pin_hash?: string | null;
           points?: number;
+          presence_reminder?: boolean;
           registered_at?: string | null;
+          share_birthday?: boolean;
         };
         Update: {
           advertiser_category_id?: string | null;
@@ -833,7 +859,9 @@ export type Database = {
           phone?: string;
           pin_hash?: string | null;
           points?: number;
+          presence_reminder?: boolean;
           registered_at?: string | null;
+          share_birthday?: boolean;
         };
         Relationships: [
           {
@@ -1263,6 +1291,7 @@ export type Database = {
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
+      _next_birthday: { Args: { p_day: number; p_from: string; p_month: number }; Returns: string };
       _notify: {
         Args: {
           p_body: string;
@@ -1308,6 +1337,7 @@ export type Database = {
         Args: { p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
       };
+      admin_birthday_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_broadcast: { Args: { p_body: string; p_title: string }; Returns: number };
       admin_broadcast_v2: {
         Args: { p_advertiser_id?: string; p_body: string; p_title: string };
@@ -1337,6 +1367,7 @@ export type Database = {
         Returns: Json;
       };
       admin_request_upload: { Args: { p_ext: string }; Returns: string };
+      admin_reset_birthday: { Args: { p_phone: string }; Returns: Json };
       admin_reset_pin: { Args: { p_phone: string }; Returns: undefined };
       admin_review_advertiser_request: {
         Args: { p_approve: boolean; p_id: string; p_note?: string };
@@ -1445,6 +1476,7 @@ export type Database = {
       birthday_stats: { Args: { p_phone: string }; Returns: Json };
       change_pin: { Args: { p_new: string; p_old: string; p_phone: string }; Returns: undefined };
       check_phones: { Args: { p_phones: string[] }; Returns: string[] };
+      claim_birthday_gift: { Args: { p_phone: string }; Returns: Json };
       claim_media_upload: {
         Args: { p_bytes: number; p_mime: string; p_path: string };
         Returns: boolean;
@@ -1474,6 +1506,7 @@ export type Database = {
         Args: { p_follow: boolean; p_id: string; p_phone: string };
         Returns: Json;
       };
+      friends_birthdays: { Args: { p_phone: string }; Returns: Json };
       get_my_points: { Args: { p_phone: string }; Returns: number };
       get_my_points__impl: { Args: { p_phone: string }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -1556,6 +1589,7 @@ export type Database = {
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
+      presence_leaderboard: { Args: { p_phone: string }; Returns: Json };
       presence_ping: {
         Args: { p_device: string; p_phone: string; p_seconds: number };
         Returns: Json;
@@ -1609,6 +1643,11 @@ export type Database = {
         Returns: Json;
       };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
+      send_presence_reminders: { Args: Record<PropertyKey, never>; Returns: number };
+      set_birthday_prefs: {
+        Args: { p_phone: string; p_reminder?: boolean; p_share?: boolean };
+        Returns: Json;
+      };
       set_my_area: { Args: { p_area: string; p_phone: string }; Returns: undefined };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       set_my_birthday: {

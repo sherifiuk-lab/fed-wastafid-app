@@ -6,6 +6,7 @@ import { getDeviceId } from '@/lib/device';
 // «ميلادي» phase 1: the birthday is written once; presence minutes are counted on the server.
 
 const mineSchema = z.object({
+  enabled: z.boolean().default(true),
   set: z.boolean(),
   day: z.coerce.number().nullable().default(null),
   month: z.coerce.number().nullable().default(null),
@@ -16,6 +17,10 @@ const mineSchema = z.object({
   counted: z.boolean().default(false),
   streak: z.coerce.number().default(0),
   total_days: z.coerce.number().default(0),
+  gift_claimed: z.boolean().default(false),
+  share_birthday: z.boolean().default(false),
+  reminder: z.boolean().default(false),
+  week: z.array(z.object({ day: z.string(), counted: z.boolean() })).default([]),
 });
 export type MyBirthday = z.infer<typeof mineSchema>;
 
@@ -77,4 +82,68 @@ export type BirthdayStats = z.infer<typeof statsSchema>;
 /** Whole groups only, and none under 10 people (the server never sends them). */
 export async function getBirthdayStats(phone: string): Promise<BirthdayStats> {
   return statsSchema.parse(await call(getSupabase().rpc('birthday_stats', { p_phone: phone })));
+}
+
+const giftSchema = z.object({
+  claimed: z.boolean(),
+  reason: z.string().optional(),
+  awarded: z.coerce.number().optional(),
+  points: z.coerce.number().optional(),
+});
+
+/** The birthday gift of points (the server checks the day, the week of waiting and once a year). */
+export async function claimBirthdayGift(phone: string) {
+  return giftSchema.parse(await call(getSupabase().rpc('claim_birthday_gift', { p_phone: phone })));
+}
+
+export async function setBirthdayPrefs(
+  phone: string,
+  prefs: { share?: boolean; reminder?: boolean },
+): Promise<void> {
+  await call(
+    getSupabase().rpc('set_birthday_prefs', {
+      p_phone: phone,
+      ...(prefs.share === undefined ? {} : { p_share: prefs.share }),
+      ...(prefs.reminder === undefined ? {} : { p_reminder: prefs.reminder }),
+    }),
+  );
+}
+
+const boardSchema = z.object({
+  governorate: z.string(),
+  top: z.array(
+    z.object({
+      rank: z.coerce.number(),
+      days: z.coerce.number(),
+      name: z.string(),
+      avatar: z.string().default(''),
+      me: z.boolean(),
+    }),
+  ),
+  me: z.object({ rank: z.coerce.number(), days: z.coerce.number() }).nullable(),
+});
+export type PresenceBoard = z.infer<typeof boardSchema>;
+
+export async function getPresenceBoard(phone: string): Promise<PresenceBoard> {
+  return boardSchema.parse(
+    await call(getSupabase().rpc('presence_leaderboard', { p_phone: phone })),
+  );
+}
+
+const friendsSchema = z.array(
+  z.object({
+    name: z.string(),
+    phone: z.string(),
+    day: z.coerce.number(),
+    month: z.coerce.number(),
+    days_left: z.coerce.number(),
+  }),
+);
+export type FriendBirthday = z.infer<typeof friendsSchema>[number];
+
+/** Members of my tree who chose to show their day and month, within the next 14 days. */
+export async function getFriendsBirthdays(phone: string): Promise<FriendBirthday[]> {
+  return friendsSchema.parse(
+    (await call(getSupabase().rpc('friends_birthdays', { p_phone: phone }))) ?? [],
+  );
 }

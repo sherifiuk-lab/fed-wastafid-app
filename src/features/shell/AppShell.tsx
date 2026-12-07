@@ -19,6 +19,7 @@ import { useInstall } from '@/features/install/installState';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { PhotoGate } from '@/features/profile/PhotoGate';
 import { BirthdayButton } from '@/features/birthday/BirthdayButton';
+import { useBirthdayGift } from '@/features/birthday/gift';
 import { usePresenceTracker } from '@/features/birthday/presence';
 import { formatCount } from '@/lib/format';
 import { useLiveUpdates } from '@/features/live/useLiveUpdates';
@@ -94,6 +95,7 @@ export function AppShell() {
   useLiveUpdates();
   useDailyCheckin();
   usePresenceTracker();
+  useBirthdayGift();
   const phone = account?.phone;
   // Native push: register this device for the signed-in member.
   useEffect(() => {

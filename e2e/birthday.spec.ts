@@ -88,3 +88,73 @@ test('members without a birthday are not tracked', async ({ page }) => {
   await page.clock.runFor(330_000);
   expect(state.calls.some((c) => c.fn === 'presence_ping')).toBe(false);
 });
+
+test('week, badges, the governorate board, friends and the two switches', async ({ page }) => {
+  const state = defaultState();
+  state.birthday = { day: 14, month: 11, year: null };
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ميلادي' });
+  await expect(sheet.getByRole('list', { name: 'آخر 7 أيام' }).getByRole('listitem')).toHaveCount(
+    7,
+  );
+  await expect(sheet).toContainText('شارات الالتزام');
+  await expect(sheet).toContainText('باقي 18 يوم على شارة 30 يوم');
+  await expect(sheet).toContainText('الأكتر التزامًا في الجيزة الشهر ده');
+  await expect(sheet).toContainText('2. منى (إنت)');
+  await expect(sheet).toContainText('كريم سامي');
+  await expect(sheet).toContainText('بعد 2 يوم (9 ديسمبر)');
+  await expectAccessible(page);
+
+  await sheet.getByLabel('خلّي أصحاب شجرتي يشوفوا يوم وشهر ميلادي').check();
+  await expect.poll(() => state.birthdayPrefs.share).toBe(true);
+  await sheet.getByLabel('ذكّرني آخر اليوم لو اليوم ما اتحسبش').check();
+  await expect.poll(() => state.birthdayPrefs.reminder).toBe(true);
+});
+
+test('the button and the tracking disappear while the admin has it switched off', async ({
+  page,
+}) => {
+  const state = defaultState();
+  state.birthday = { day: 14, month: 11, year: null };
+  state.birthdayEnabled = false;
+  await page.clock.install();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await expect(page.getByText('فيد واستفيد').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ميلادي' })).toHaveCount(0);
+  await page.mouse.click(5, 5);
+  await page.clock.runFor(330_000);
+  expect(state.calls.some((c) => c.fn === 'presence_ping')).toBe(false);
+});
+
+test('Home invites a member without a birthday once, and can be dismissed for good', async ({
+  page,
+}) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeVisible();
+  await page.getByRole('button', { name: 'سجّل', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'ميلادي' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'مش دلوقتي' }).click();
+  await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'ميلادي' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeHidden();
+});
+
+test('no invitation once the birthday is saved', async ({ page }) => {
+  const state = defaultState();
+  state.birthday = { day: 14, month: 11, year: null };
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'ميلادي' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeHidden();
+});

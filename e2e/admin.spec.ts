@@ -522,3 +522,35 @@ test('advertisers: a list with numbers and the same «⋮» menu as the register
   await page.getByLabel('دوّر بالاسم أو الرقم').fill('غير موجود');
   await expect(page.getByText('مفيش معلنين لسه')).toBeVisible();
 });
+
+test('«ميلادي» numbers for the admin', async ({ page }) => {
+  await openAdmin(page, '/#/admin/birthday');
+  await expect(page.getByText('سجّلوا ميلادهم')).toBeVisible();
+  await expect(page.getByText('نسبة التسجيل: 30%')).toBeVisible();
+  await expect(page.getByText('أكتر المحافظات تسجيلًا')).toBeVisible();
+  await expect(page.getByText('1. القليوبية')).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('«ميلادي»: switch it off, and clear a wrong birthday from the member menu', async ({
+  page,
+}) => {
+  const state = await openAdmin(page, '/#/admin/birthday');
+  await expect(page.getByText('ميلادي شغّالة')).toBeVisible();
+  await page.getByRole('button', { name: 'أوقفها' }).click();
+  await expect(page.getByText('ميلادي اتوقفت ✓')).toBeVisible();
+  const saved = calls(state, 'POST', '/rest/v1/settings').at(-1)?.body;
+  expect(JSON.stringify(saved)).toContain('birthday_enabled');
+
+  await page.goto('/#/admin/registered');
+  await page.getByRole('button', { name: 'إجراءات منى علي' }).click();
+  await page.getByRole('button', { name: 'مسح تاريخ الميلاد' }).click();
+  await page
+    .getByRole('dialog', { name: 'تمسح تاريخ ميلاد منى علي؟' })
+    .getByRole('button', { name: 'مسح تاريخ الميلاد' })
+    .click();
+  await expect(page.getByText('اتمسح تاريخ الميلاد ✓')).toBeVisible();
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_reset_birthday').at(-1)?.body).toEqual({
+    p_phone: '01010000000',
+  });
+});

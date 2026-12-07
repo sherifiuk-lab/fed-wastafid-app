@@ -71,6 +71,27 @@ export async function getShareStatsAdmin(): Promise<AdminShareStats> {
   return shareStatsSchema.parse(await call(getSupabase().rpc('admin_share_stats')));
 }
 
+const birthdayAdminSchema = z.object({
+  enabled: z.boolean().default(true),
+  members: z.coerce.number(),
+  registered: z.coerce.number(),
+  with_year: z.coerce.number(),
+  counted_today: z.coerce.number(),
+  active_7d: z.coerce.number(),
+  active_30d: z.coerce.number(),
+  sharing: z.coerce.number(),
+  reminders: z.coerce.number(),
+  gifts_this_year: z.coerce.number(),
+  by_month: z.array(z.coerce.number()),
+  top_governorates: z.array(z.object({ governorate: z.string(), count: z.coerce.number() })),
+});
+export type AdminBirthdayStats = z.infer<typeof birthdayAdminSchema>;
+
+/** «ميلادي» numbers: who registered, who keeps the daily presence, where they are. */
+export async function getBirthdayAdminStats(): Promise<AdminBirthdayStats> {
+  return birthdayAdminSchema.parse(await call(getSupabase().rpc('admin_birthday_stats')));
+}
+
 async function exactCount(
   query: PromiseLike<{ count: number | null; error: unknown }>,
 ): Promise<number> {
@@ -887,4 +908,18 @@ export async function updateCategory(
 /** Deleting a category leaves its ads without one (they stay in «الكل»). */
 export async function deleteCategory(id: string): Promise<void> {
   await call(getSupabase().from('ad_categories').delete().eq('id', id));
+}
+
+/** Switch the whole «ميلادي» feature on or off (settings.birthday_enabled). */
+export async function setBirthdayEnabled(on: boolean): Promise<void> {
+  await call(
+    getSupabase()
+      .from('settings')
+      .upsert([{ key: 'birthday_enabled', value: on ? 1 : 0 }], { onConflict: 'key' }),
+  );
+}
+
+/** Clears a wrong birthday so the member can enter it again. */
+export async function resetMemberBirthday(phone: string): Promise<void> {
+  await call(getSupabase().rpc('admin_reset_birthday', { p_phone: phone }));
 }
