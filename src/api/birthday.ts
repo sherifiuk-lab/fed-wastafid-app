@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
+import { isMissingRpc } from './errors';
 import { getDeviceId } from '@/lib/device';
 
 // «ميلادي» phase 1: the birthday is written once; presence minutes are counted on the server.
@@ -110,12 +111,14 @@ export async function setBirthdayPrefs(
 }
 
 const boardSchema = z.object({
+  scope: z.enum(['governorate', 'country']).default('governorate'),
   governorate: z.string(),
   top: z.array(
     z.object({
       rank: z.coerce.number(),
       days: z.coerce.number(),
       name: z.string(),
+      governorate: z.string().default(''),
       avatar: z.string().default(''),
       me: z.boolean(),
     }),
@@ -123,11 +126,20 @@ const boardSchema = z.object({
   me: z.object({ rank: z.coerce.number(), days: z.coerce.number() }).nullable(),
 });
 export type PresenceBoard = z.infer<typeof boardSchema>;
+export type BoardScope = PresenceBoard['scope'];
 
-export async function getPresenceBoard(phone: string): Promise<PresenceBoard> {
-  return boardSchema.parse(
-    await call(getSupabase().rpc('presence_leaderboard', { p_phone: phone })),
-  );
+/** Most committed members this month: my governorate or all of Egypt (v1 on older databases). */
+export async function getPresenceBoard(phone: string, scope: BoardScope): Promise<PresenceBoard> {
+  try {
+    return boardSchema.parse(
+      await call(getSupabase().rpc('presence_leaderboard_v2', { p_phone: phone, p_scope: scope })),
+    );
+  } catch (e) {
+    if (!isMissingRpc(e)) throw e;
+    return boardSchema.parse(
+      await call(getSupabase().rpc('presence_leaderboard', { p_phone: phone })),
+    );
+  }
 }
 
 const friendsSchema = z.array(

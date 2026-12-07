@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { setBirthdayPrefs, type MyBirthday } from '@/api/birthday';
+import { setBirthdayPrefs, type BoardScope, type MyBirthday } from '@/api/birthday';
+import { PersonIcon } from '@/components/icons';
+import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -75,29 +77,78 @@ export function Badges({ totalDays }: { totalDays: number }) {
 
 export function Board() {
   const { t } = useTranslation();
-  const q = usePresenceBoard(true);
+  const myGov = useSession((s) => s.account?.governorate ?? '');
+  const [scope, setScope] = useState<BoardScope>(myGov ? 'governorate' : 'country');
+  const q = usePresenceBoard(scope, true);
   const board = q.data;
-  if (!board || !board.governorate || board.top.length === 0) return null;
+  const title =
+    scope === 'country'
+      ? t('birthday.boardTitleCountry')
+      : t('birthday.boardTitle', { name: board?.governorate || myGov });
+  const tab = (value: BoardScope, label: string) => (
+    <button
+      type="button"
+      aria-pressed={scope === value}
+      onClick={() => {
+        setScope(value);
+      }}
+      className={`relative h-9 flex-1 rounded-pill text-sm font-semibold after:absolute after:-inset-1 after:content-[''] ${
+        scope === value ? 'bg-ink text-on-ink' : 'bg-surface text-ink'
+      }`}
+    >
+      {label}
+    </button>
+  );
   return (
     <section className="rounded-chip bg-chip p-3">
-      <h3 className="text-sm font-bold">{t('birthday.boardTitle', { name: board.governorate })}</h3>
-      <ol className="mt-2 flex flex-col gap-1 text-sm">
-        {board.top.map((r) => (
-          <li
-            key={`${String(r.rank)}-${r.name}-${r.me ? 'me' : ''}`}
-            className={`flex justify-between rounded-chip px-2 py-1 ${r.me ? 'bg-gold-soft font-bold' : ''}`}
-          >
-            <span>
-              {formatCount(r.rank)}. {r.name}
-              {r.me ? ` (${t('birthday.you')})` : ''}
-            </span>
-            <span className="tabular-nums text-sub">
-              {t('birthday.boardDays', { days: formatCount(r.days) })}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {board.me && !board.top.some((r) => r.me) ? (
+      <h3 className="text-sm font-bold">{title}</h3>
+      <div className="mt-2 flex gap-2">
+        {myGov ? tab('governorate', t('birthday.boardMine')) : null}
+        {tab('country', t('birthday.boardCountry'))}
+      </div>
+      {!board ? (
+        <p className="mt-2 text-xs text-sub">{t('common.loading')}</p>
+      ) : board.top.length === 0 ? (
+        <p className="mt-2 text-xs text-sub">{t('birthday.boardEmpty')}</p>
+      ) : (
+        <ol className="mt-2 flex flex-col gap-1">
+          {board.top.map((r) => (
+            <li
+              key={`${String(r.rank)}-${r.name}`}
+              className={`flex items-center gap-3 rounded-chip px-2 py-1.5 ${
+                r.me ? 'bg-gold-soft' : ''
+              }`}
+            >
+              <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums">
+                {formatCount(r.rank)}
+              </span>
+              {r.avatar ? (
+                <Avatar name={r.name} seed={r.name} src={r.avatar} size={36} />
+              ) : (
+                <span
+                  aria-hidden
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-sub"
+                >
+                  <PersonIcon size={20} />
+                </span>
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold">
+                  {r.name}
+                  {r.me ? ` (${t('birthday.you')})` : ''}
+                </span>
+                {r.governorate ? (
+                  <span className="block truncate text-xs text-sub">{r.governorate}</span>
+                ) : null}
+              </span>
+              <span className="shrink-0 text-sm tabular-nums text-sub">
+                {t('birthday.boardDays', { days: formatCount(r.days) })}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {board?.me && !board.top.some((r) => r.me) ? (
         <p className="mt-2 text-xs text-sub">
           {t('birthday.boardMe', {
             rank: formatCount(board.me.rank),

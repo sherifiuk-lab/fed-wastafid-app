@@ -103,7 +103,18 @@ test('week, badges, the governorate board, friends and the two switches', async 
   await expect(sheet).toContainText('شارات الالتزام');
   await expect(sheet).toContainText('باقي 18 يوم على شارة 30 يوم');
   await expect(sheet).toContainText('الأكتر التزامًا في الجيزة الشهر ده');
-  await expect(sheet).toContainText('2. منى (إنت)');
+  const board = sheet.getByRole('list').filter({ hasText: 'بسمة زكي' });
+  await expect(board.getByRole('listitem')).toHaveCount(2);
+  await expect(board.getByRole('listitem').nth(1)).toContainText('منى علي (إنت)');
+  await expect(board.getByRole('listitem').nth(1)).toContainText('الجيزة');
+  await sheet.getByRole('button', { name: 'مصر كلها' }).click();
+  await expect(sheet).toContainText('الأكتر التزامًا في مصر الشهر ده');
+  await expect(board.getByRole('listitem')).toHaveCount(3);
+  await expect(board.getByRole('listitem').first()).toContainText('كريم سامي');
+  await expect(board.getByRole('listitem').first()).toContainText('أسوان');
+  expect(
+    state.calls.find((c) => c.fn === 'presence_leaderboard_v2' && c.args.p_scope === 'country'),
+  ).toBeTruthy();
   await expect(sheet).toContainText('كريم سامي');
   await expect(sheet).toContainText('بعد 2 يوم (9 ديسمبر)');
   await expectAccessible(page);

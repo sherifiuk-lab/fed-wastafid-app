@@ -1590,6 +1590,7 @@ export type Database = {
       my_tree: { Args: { p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
       presence_leaderboard: { Args: { p_phone: string }; Returns: Json };
+      presence_leaderboard_v2: { Args: { p_phone: string; p_scope?: string }; Returns: Json };
       presence_ping: {
         Args: { p_device: string; p_phone: string; p_seconds: number };
         Returns: Json;

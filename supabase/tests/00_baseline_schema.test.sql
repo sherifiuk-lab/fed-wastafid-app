@@ -129,7 +129,8 @@ select functions_are('public', array[
   '_claim_device', 'draw_join_v2', 'redeem_coupon_v2',
   'set_my_birthday', 'presence_ping', 'my_birthday', 'birthday_stats',
   '_next_birthday', 'claim_birthday_gift', 'presence_leaderboard', 'set_birthday_prefs',
-  'friends_birthdays', 'admin_birthday_stats', 'send_presence_reminders', 'admin_reset_birthday'
+  'friends_birthdays', 'admin_birthday_stats', 'send_presence_reminders', 'admin_reset_birthday',
+  'presence_leaderboard_v2'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -169,7 +170,7 @@ select is(
     'my_advertiser_request', 'my_birthday', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers',
     'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws', 'my_follower_count', 'my_notifications', 'my_prize',
     'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
-    'ping_online', 'presence_leaderboard', 'presence_ping', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon', 'redeem_coupon_v2',
+    'ping_online', 'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon', 'redeem_coupon_v2',
     'register_account', 'register_push_token', 'request_ad_upload', 'request_advertiser',
     'set_birthday_prefs', 'set_my_area', 'set_my_avatar', 'set_my_birthday', 'share_item', 'track_open', 'unregister_push_token', 'update_my_profile',
     'update_my_profile_v2'

@@ -730,6 +730,58 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, { ok: true });
       case 'claim_birthday_gift':
         return json(route, { claimed: false, reason: 'not_today' });
+      case 'presence_leaderboard_v2':
+        return json(route, {
+          scope: args.p_scope === 'country' ? 'country' : 'governorate',
+          governorate: args.p_scope === 'country' ? '' : 'الجيزة',
+          top:
+            args.p_scope === 'country'
+              ? [
+                  {
+                    rank: 1,
+                    days: 9,
+                    name: 'كريم سامي',
+                    governorate: 'أسوان',
+                    avatar: '',
+                    me: false,
+                  },
+                  {
+                    rank: 2,
+                    days: 6,
+                    name: 'بسمة زكي',
+                    governorate: 'الجيزة',
+                    avatar: '',
+                    me: false,
+                  },
+                  {
+                    rank: 3,
+                    days: 4,
+                    name: 'منى علي',
+                    governorate: 'الجيزة',
+                    avatar: PHOTO,
+                    me: true,
+                  },
+                ]
+              : [
+                  {
+                    rank: 1,
+                    days: 6,
+                    name: 'بسمة زكي',
+                    governorate: 'الجيزة',
+                    avatar: '',
+                    me: false,
+                  },
+                  {
+                    rank: 2,
+                    days: 4,
+                    name: 'منى علي',
+                    governorate: 'الجيزة',
+                    avatar: PHOTO,
+                    me: true,
+                  },
+                ],
+          me: { rank: args.p_scope === 'country' ? 3 : 2, days: 4 },
+        });
       case 'presence_leaderboard':
         return json(route, {
           governorate: 'الجيزة',
