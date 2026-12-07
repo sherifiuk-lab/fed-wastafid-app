@@ -39,7 +39,8 @@ select columns_are('public', 'members', array[
   'id', 'name', 'phone', 'invited_by', 'points', 'is_new', 'created_at', 'avatar', 'pin_hash',
   'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason',
   'can_advertise', 'can_create_rewards', 'advertiser_category_id', 'can_create_coupons',
-  'contact_whatsapp', 'hide_phone', 'links', 'area'
+  'contact_whatsapp', 'hide_phone', 'links', 'area',
+  'birth_day', 'birth_month', 'birth_year', 'birthday_set_at'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
@@ -186,7 +187,8 @@ select set_eq(
   array['admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
         'points_per_signup', 'daily_points_cap', 'member_content_needs_approval',
         'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',
-        'media_base_url', 'welcome_points', 'coupon_daily_limit', 'points_per_share'],
+        'media_base_url', 'welcome_points', 'coupon_daily_limit', 'points_per_share',
+        'birthday_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');
