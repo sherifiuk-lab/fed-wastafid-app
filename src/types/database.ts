@@ -263,6 +263,25 @@ export type Database = {
           },
         ];
       };
+      birthday_cheers: {
+        Row: {
+          created_at: string;
+          day: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          phone: string;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       birthday_gifts: {
         Row: {
           awarded: number;
@@ -282,6 +301,47 @@ export type Database = {
           created_at?: string;
           phone?: string;
           year?: number;
+        };
+        Relationships: [];
+      };
+      birthday_wishes: {
+        Row: {
+          phone: string;
+          updated_at: string;
+          wish: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          phone: string;
+          updated_at?: string;
+          wish: string;
+        };
+        Update: {
+          phone?: string;
+          updated_at?: string;
+          wish?: string;
+        };
+        Relationships: [];
+      };
+      challenge_awards: {
+        Row: {
+          awarded: number;
+          created_at: string;
+          month: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          awarded?: number;
+          created_at?: string;
+          month: string;
+          phone: string;
+        };
+        Update: {
+          awarded?: number;
+          created_at?: string;
+          month?: string;
+          phone?: string;
         };
         Relationships: [];
       };
@@ -799,6 +859,7 @@ export type Database = {
           presence_reminder: boolean;
           registered_at: string | null;
           share_birthday: boolean;
+          show_birthday_badge: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -831,6 +892,7 @@ export type Database = {
           presence_reminder?: boolean;
           registered_at?: string | null;
           share_birthday?: boolean;
+          show_birthday_badge?: boolean;
         };
         Update: {
           advertiser_category_id?: string | null;
@@ -862,6 +924,7 @@ export type Database = {
           presence_reminder?: boolean;
           registered_at?: string | null;
           share_birthday?: boolean;
+          show_birthday_badge?: boolean;
         };
         Relationships: [
           {
@@ -1177,6 +1240,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      streak_freezes: {
+        Row: {
+          day: string;
+          month: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          month: string;
+          phone: string;
+        };
+        Update: {
+          day?: string;
+          month?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       user_notifications: {
         Row: {
           body: string;
@@ -1476,6 +1558,7 @@ export type Database = {
       birthday_stats: { Args: { p_phone: string }; Returns: Json };
       change_pin: { Args: { p_new: string; p_old: string; p_phone: string }; Returns: undefined };
       check_phones: { Args: { p_phones: string[] }; Returns: string[] };
+      cheer_birthdays: { Args: { p_phone: string }; Returns: Json };
       claim_birthday_gift: { Args: { p_phone: string }; Returns: Json };
       claim_media_upload: {
         Args: { p_bytes: number; p_mime: string; p_path: string };
@@ -1590,6 +1673,7 @@ export type Database = {
       my_tree: { Args: { p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
       presence_leaderboard: { Args: { p_phone: string }; Returns: Json };
+      presence_leaderboard_v2: { Args: { p_phone: string; p_scope?: string }; Returns: Json };
       presence_ping: {
         Args: { p_device: string; p_phone: string; p_seconds: number };
         Returns: Json;
@@ -1643,11 +1727,17 @@ export type Database = {
         Returns: Json;
       };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
+      send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
       send_presence_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_birthday_prefs: {
         Args: { p_phone: string; p_reminder?: boolean; p_share?: boolean };
         Returns: Json;
       };
+      set_birthday_prefs_v2: {
+        Args: { p_badge?: boolean; p_phone: string; p_reminder?: boolean; p_share?: boolean };
+        Returns: Json;
+      };
+      set_birthday_wish: { Args: { p_phone: string; p_wish: string }; Returns: Json };
       set_my_area: { Args: { p_area: string; p_phone: string }; Returns: undefined };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       set_my_birthday: {

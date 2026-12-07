@@ -529,6 +529,7 @@ test('«ميلادي» numbers for the admin', async ({ page }) => {
   await expect(page.getByText('نسبة التسجيل: 30%')).toBeVisible();
   await expect(page.getByText('أكتر المحافظات تسجيلًا')).toBeVisible();
   await expect(page.getByText('1. القليوبية')).toBeVisible();
+  await expect(page.getByText('رحلة للغردقة')).toBeVisible();
   await expectAccessible(page);
 });
 

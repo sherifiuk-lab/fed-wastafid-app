@@ -190,6 +190,7 @@ const participantsSchema = z.object({
       avatar: z.string().default(''),
       joined_at: z.string(),
       me: z.boolean().default(false),
+      birthday: z.boolean().default(false),
     }),
   ),
 });

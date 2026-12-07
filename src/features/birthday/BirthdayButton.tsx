@@ -15,6 +15,7 @@ import { isValidBirthday, monthName, MONTHS } from './date';
 import { selectSeconds, usePresence } from './presence';
 import { percent, wholeMinutes } from './presenceMath';
 import { birthdayKeys, useBirthdayStats, useMyBirthday } from './queries';
+import { BirthdayHero, BornToday, Challenge, Wish } from './Extras';
 import { Badges, Board, Friends, Prefs, WeekStrip } from './Sections';
 import { useBirthdayUi } from './ui';
 
@@ -200,6 +201,7 @@ function Overview({ data }: { data: MyBirthday }) {
 
   return (
     <div className="flex flex-col gap-4 pb-2">
+      <BirthdayHero data={data} />
       <p className="text-center text-base font-bold">
         {data.day && data.month
           ? data.days_left === 0
@@ -245,13 +247,19 @@ function Overview({ data }: { data: MyBirthday }) {
           {t('birthday.streak', { days: formatCount(streak) })} ·{' '}
           {t('birthday.totalDays', { days: formatCount(data.total_days) })}
         </p>
+        <p className="mt-1 text-xs text-sub">
+          {data.freeze_available ? t('birthday.freezeAvailable') : t('birthday.freezeUsed')}
+        </p>
         <WeekStrip week={data.week} />
       </section>
 
+      <Challenge data={data} />
       <Badges totalDays={data.total_days} />
+      <BornToday data={data} />
       <Board />
       <Friends />
       <Community stats={stats.data} />
+      <Wish data={data} />
       <Prefs data={data} />
 
       <p className="rounded-chip bg-chip p-3 text-xs text-sub">{t('birthday.noPromise')}</p>

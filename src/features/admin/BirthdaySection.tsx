@@ -58,6 +58,8 @@ export function BirthdaySection() {
         <Tile value={d.sharing} label={t('admin.birthday.sharing')} />
         <Tile value={d.reminders} label={t('admin.birthday.reminders')} />
         <Tile value={d.gifts_this_year} label={t('admin.birthday.gifts')} />
+        <Tile value={d.badges_on} label={t('admin.birthday.badges')} />
+        <Tile value={d.challenge_this_month} label={t('admin.birthday.challenge')} />
       </div>
       <p className="ps-4 pe-4 py-3 text-sm text-sub">{t('admin.birthday.rate', { percent })}</p>
       <section className="ps-4 pe-4 py-4">
@@ -77,6 +79,18 @@ export function BirthdaySection() {
           ))}
         </ul>
       </section>
+      {d.wishes.length > 0 ? (
+        <section className="ps-4 pe-4 py-4">
+          <h3 className="mb-2 text-base font-bold">{t('admin.birthday.wishes')}</h3>
+          <ul className="flex flex-col gap-1.5 text-sm">
+            {d.wishes.map((w, i) => (
+              <li key={`${String(i)}-${w}`} className="rounded-chip bg-chip px-3 py-2">
+                {w}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className="ps-4 pe-4 py-4">
         <h3 className="mb-2 text-base font-bold">{t('admin.birthday.governorates')}</h3>
         <ol className="divide-y divide-line">

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
+import { isMissingRpc } from './errors';
 import { getDeviceId } from '@/lib/device';
 
 // «ميلادي» phase 1: the birthday is written once; presence minutes are counted on the server.
@@ -20,7 +21,19 @@ const mineSchema = z.object({
   gift_claimed: z.boolean().default(false),
   share_birthday: z.boolean().default(false),
   reminder: z.boolean().default(false),
-  week: z.array(z.object({ day: z.string(), counted: z.boolean() })).default([]),
+  week: z
+    .array(z.object({ day: z.string(), counted: z.boolean(), frozen: z.boolean().default(false) }))
+    .default([]),
+  month_days: z.coerce.number().default(0),
+  challenge_target: z.coerce.number().default(20),
+  challenge_done: z.boolean().default(false),
+  challenge_months: z.coerce.number().default(0),
+  freeze_available: z.boolean().default(true),
+  wish: z.string().default(''),
+  show_badge: z.boolean().default(false),
+  born_today: z.coerce.number().nullable().default(null),
+  cheers_today: z.coerce.number().default(0),
+  cheered: z.boolean().default(false),
 });
 export type MyBirthday = z.infer<typeof mineSchema>;
 
@@ -98,36 +111,72 @@ export async function claimBirthdayGift(phone: string) {
 
 export async function setBirthdayPrefs(
   phone: string,
-  prefs: { share?: boolean; reminder?: boolean },
+  prefs: { share?: boolean; reminder?: boolean; badge?: boolean },
 ): Promise<void> {
-  await call(
-    getSupabase().rpc('set_birthday_prefs', {
-      p_phone: phone,
-      ...(prefs.share === undefined ? {} : { p_share: prefs.share }),
-      ...(prefs.reminder === undefined ? {} : { p_reminder: prefs.reminder }),
-    }),
-  );
+  const args = {
+    p_phone: phone,
+    ...(prefs.share === undefined ? {} : { p_share: prefs.share }),
+    ...(prefs.reminder === undefined ? {} : { p_reminder: prefs.reminder }),
+  };
+  try {
+    await call(
+      getSupabase().rpc('set_birthday_prefs_v2', {
+        ...args,
+        ...(prefs.badge === undefined ? {} : { p_badge: prefs.badge }),
+      }),
+    );
+  } catch (e) {
+    if (!isMissingRpc(e) || prefs.badge !== undefined) throw e;
+    await call(getSupabase().rpc('set_birthday_prefs', args));
+  }
+}
+
+/** «كل سنة وإنتو طيبين» to everyone born today: one tap a day, a shared counter, no messages. */
+export async function cheerBirthdays(phone: string): Promise<number> {
+  return z
+    .object({ cheers: z.coerce.number() })
+    .parse(await call(getSupabase().rpc('cheer_birthdays', { p_phone: phone }))).cheers;
+}
+
+/** A short wish (80 characters, no phone numbers); empty removes it. */
+export async function setBirthdayWish(phone: string, wish: string): Promise<string> {
+  return z
+    .object({ wish: z.string() })
+    .parse(await call(getSupabase().rpc('set_birthday_wish', { p_phone: phone, p_wish: wish })))
+    .wish;
 }
 
 const boardSchema = z.object({
+  scope: z.enum(['governorate', 'country']).default('governorate'),
   governorate: z.string(),
   top: z.array(
     z.object({
       rank: z.coerce.number(),
       days: z.coerce.number(),
       name: z.string(),
+      governorate: z.string().default(''),
       avatar: z.string().default(''),
       me: z.boolean(),
+      birthday: z.boolean().default(false),
     }),
   ),
   me: z.object({ rank: z.coerce.number(), days: z.coerce.number() }).nullable(),
 });
 export type PresenceBoard = z.infer<typeof boardSchema>;
+export type BoardScope = PresenceBoard['scope'];
 
-export async function getPresenceBoard(phone: string): Promise<PresenceBoard> {
-  return boardSchema.parse(
-    await call(getSupabase().rpc('presence_leaderboard', { p_phone: phone })),
-  );
+/** Most committed members this month: my governorate or all of Egypt (v1 on older databases). */
+export async function getPresenceBoard(phone: string, scope: BoardScope): Promise<PresenceBoard> {
+  try {
+    return boardSchema.parse(
+      await call(getSupabase().rpc('presence_leaderboard_v2', { p_phone: phone, p_scope: scope })),
+    );
+  } catch (e) {
+    if (!isMissingRpc(e)) throw e;
+    return boardSchema.parse(
+      await call(getSupabase().rpc('presence_leaderboard', { p_phone: phone })),
+    );
+  }
 }
 
 const friendsSchema = z.array(

@@ -155,6 +155,7 @@ const treeSchema = z.array(
     phone: z.string(),
     registered: z.boolean(),
     at: z.string().nullish(),
+    birthday: z.boolean().default(false),
   }),
 );
 export type TreeMember = z.infer<typeof treeSchema>[number];
