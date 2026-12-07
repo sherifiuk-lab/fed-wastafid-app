@@ -25,7 +25,9 @@ select tables_are('public', array[
   -- one daily cap for contacts too
   'contact_awards',
   -- one device per prize / coupon round
-  'device_uses'
+  'device_uses',
+  -- «ميلادي» phase 1
+  'presence_days'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -123,7 +125,8 @@ select functions_are('public', array[
   'advertiser_list_delegates', 'share_item', 'draw_participants',
   'my_coupons_v2', 'rate_coupon', 'my_coupon_report', 'advertiser_submit_coupon_v3', '_clean_links',
   'update_my_profile_v2', 'my_profile', 'advertiser_profile_v2', 'admin_broadcast_v2',
-  '_claim_device', 'draw_join_v2', 'redeem_coupon_v2'
+  '_claim_device', 'draw_join_v2', 'redeem_coupon_v2',
+  'set_my_birthday', 'presence_ping', 'my_birthday', 'birthday_stats'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -154,18 +157,18 @@ select is(
     'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
     'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon',
-    'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'change_pin', 'check_phones',
+    'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'birthday_stats', 'change_pin', 'check_phones',
     'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
     'coupons_feed', 'daily_checkin', 'delegate_coupons', 'delete_my_account', 'deliver_coupon',
     'draw_join', 'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser', 'get_my_points',
     'is_admin', 'leaderboard', 'login_account', 'logout_session', 'mark_notifications_read',
     'member_submit_reward', 'member_submit_reward_v2', 'my_ads', 'my_ads_v2', 'my_ads_v3',
-    'my_advertiser_request', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers',
+    'my_advertiser_request', 'my_birthday', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers',
     'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws', 'my_follower_count', 'my_notifications', 'my_prize',
     'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
-    'ping_online', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon', 'redeem_coupon_v2',
+    'ping_online', 'presence_ping', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon', 'redeem_coupon_v2',
     'register_account', 'register_push_token', 'request_ad_upload', 'request_advertiser',
-    'set_my_area', 'set_my_avatar', 'share_item', 'track_open', 'unregister_push_token', 'update_my_profile',
+    'set_my_area', 'set_my_avatar', 'set_my_birthday', 'share_item', 'track_open', 'unregister_push_token', 'update_my_profile',
     'update_my_profile_v2'
   ],
   'anon can execute exactly the public + member RPCs');

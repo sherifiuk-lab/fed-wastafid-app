@@ -111,3 +111,20 @@ export function PersonIcon({ size = 20, ...props }: IconProps) {
     </svg>
   );
 }
+
+/** Birthday cake: the «ميلادي» button. */
+export function CakeIcon({ size = 18, ...props }: IconProps) {
+  return (
+    <svg
+      {...base(size)}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M4 21h16M5 21v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7M12 12V8M12 4v1" />
+    </svg>
+  );
+}

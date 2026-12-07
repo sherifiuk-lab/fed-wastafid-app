@@ -18,6 +18,8 @@ import { InstallSheet } from '@/features/install/InstallSheet';
 import { useInstall } from '@/features/install/installState';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { PhotoGate } from '@/features/profile/PhotoGate';
+import { BirthdayButton } from '@/features/birthday/BirthdayButton';
+import { usePresenceTracker } from '@/features/birthday/presence';
 import { formatCount } from '@/lib/format';
 import { useLiveUpdates } from '@/features/live/useLiveUpdates';
 import { useDailyCheckin } from '@/features/engagement/streak';
@@ -91,6 +93,7 @@ export function AppShell() {
   const navigate = useNavigate();
   useLiveUpdates();
   useDailyCheckin();
+  usePresenceTracker();
   const phone = account?.phone;
   // Native push: register this device for the signed-in member.
   useEffect(() => {
@@ -103,6 +106,7 @@ export function AppShell() {
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4">
           <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{t('app.name')}</h1>
           <InstallButton />
+          <BirthdayButton />
           {account ? (
             <PointsPill />
           ) : (

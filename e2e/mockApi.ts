@@ -132,6 +132,9 @@ export interface MockState {
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
+  /** «ميلادي»: the member's birthday (null = not set yet) and today's counted seconds. */
+  birthday: { day: number; month: number; year: number | null } | null;
+  presence: { seconds: number; counted: boolean; streak: number };
   coupons: Record<string, unknown>[];
   myCoupons: Record<string, unknown>[];
   helpers: { phone: string; name: string; created_at: string }[];
@@ -163,6 +166,8 @@ export function defaultState(): MockState {
       governorate: 'الجيزة',
       avatar: PHOTO,
     },
+    birthday: null,
+    presence: { seconds: 0, counted: false, streak: 3 },
     failedLogins: 0,
     notifications: [
       {
@@ -690,6 +695,50 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         });
       case 'daily_checkin':
         return json(route, state.checkin);
+      case 'my_birthday':
+        return json(route, {
+          set: state.birthday !== null,
+          day: state.birthday?.day ?? null,
+          month: state.birthday?.month ?? null,
+          year: state.birthday?.year ?? null,
+          days_left: state.birthday ? 38 : null,
+          seconds: state.presence.seconds,
+          required: 1800,
+          counted: state.presence.counted,
+          streak: state.presence.streak,
+          total_days: 12,
+        });
+      case 'set_my_birthday':
+        if (state.birthday) return pgError(route, 'تاريخ ميلادك اتسجّل قبل كده ومبيتغيّرش');
+        state.birthday = {
+          day: Number(args.p_day),
+          month: Number(args.p_month),
+          year: args.p_year ? Number(args.p_year) : null,
+        };
+        state.member = { ...state.member, points: state.member.points + 5 };
+        return json(route, { ok: true, awarded: 5, points: state.member.points });
+      case 'presence_ping':
+        state.presence.seconds += Number(args.p_seconds);
+        return json(route, {
+          ok: true,
+          seconds: state.presence.seconds,
+          required: 1800,
+          counted: state.presence.counted,
+          newly: false,
+          streak: state.presence.streak,
+          awarded: 0,
+        });
+      case 'birthday_stats':
+        return json(route, {
+          registered: 1240,
+          counted_today: 310,
+          my_date_count: null,
+          top_dates: [
+            { day: 14, month: 11, count: 64 },
+            { day: 3, month: 3, count: 38 },
+          ],
+          governorate_top: [{ day: 9, month: 8, count: 17 }],
+        });
       case 'leaderboard':
         return json(route, {
           month_start: new Date().toISOString(),
