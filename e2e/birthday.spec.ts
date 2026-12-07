@@ -1,0 +1,90 @@
+import { expect, test } from '@playwright/test';
+import { expectAccessible, snap } from './helpers';
+import { defaultState, mockApi, signedIn } from './mockApi';
+
+test('a member sets the birthday once and then sees the daily progress and community numbers', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ميلادي' });
+  await expect(sheet).toContainText('مش وعد بجايزة');
+  await snap(page, info, '60-birthday-setup', false);
+  await expectAccessible(page);
+
+  // Needs a real date and the consent first.
+  await sheet.getByRole('button', { name: 'احفظ تاريخ ميلادي' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('اختار يوم وشهر صح');
+  await sheet.getByLabel('اليوم').selectOption('31');
+  await sheet.getByLabel('الشهر').selectOption('4');
+  await sheet.getByRole('button', { name: 'احفظ تاريخ ميلادي' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('اختار يوم وشهر صح');
+  await sheet.getByLabel('اليوم').selectOption('14');
+  await sheet.getByLabel('الشهر').selectOption('11');
+  await sheet.getByRole('button', { name: 'احفظ تاريخ ميلادي' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText('لازم توافق علشان نحفظ التاريخ');
+  await sheet.getByRole('checkbox').check();
+  await sheet.getByRole('button', { name: 'احفظ تاريخ ميلادي' }).click();
+
+  await expect(sheet.getByRole('progressbar', { name: 'حضور النهارده' })).toBeVisible();
+  expect(state.calls.find((c) => c.fn === 'set_my_birthday')?.args).toEqual({
+    p_phone: '01012345678',
+    p_day: 14,
+    p_month: 11,
+  });
+  await expect(sheet).toContainText('باقي 38 يوم على ميلادك (14 نوفمبر)');
+  await expect(sheet).toContainText('1,240 عضو سجّلوا تاريخ ميلادهم');
+  await expect(sheet).toContainText('الأعضاء اللي ميلادهم زي ميلادك لسه قليلين');
+  await expect(sheet).toContainText('أكتر تواريخ الميلاد');
+  await snap(page, info, '61-birthday-progress', false);
+  await expectAccessible(page);
+});
+
+test('the bar shows the minutes the server counted today', async ({ page }) => {
+  const state = defaultState();
+  state.birthday = { day: 14, month: 11, year: null };
+  state.presence = { seconds: 540, counted: false, streak: 3 };
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const bar = page.getByRole('progressbar', { name: 'حضور النهارده' });
+  await expect(bar).toHaveAttribute('aria-valuenow', '9');
+  await expect(bar).toHaveAttribute('aria-valuemax', '30');
+  await expect(page.getByRole('dialog', { name: 'ميلادي' })).toContainText('كمّل 21 دقيقة كمان');
+});
+
+test('active seconds are sent to the server in a batch', async ({ page }) => {
+  const state = defaultState();
+  state.birthday = { day: 14, month: 11, year: null };
+  await page.clock.install();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'ميلادي' })).toBeVisible();
+  // Five minutes of use with a touch now and then.
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.click(5, 5);
+    await page.clock.runFor(55_000);
+  }
+  await expect
+    .poll(() => state.calls.filter((c) => c.fn === 'presence_ping').length)
+    .toBeGreaterThan(0);
+  const sent = state.calls.find((c) => c.fn === 'presence_ping');
+  expect(Number(sent?.args.p_seconds)).toBeGreaterThanOrEqual(300);
+  expect(typeof sent?.args.p_device).toBe('string');
+});
+
+test('members without a birthday are not tracked', async ({ page }) => {
+  const state = defaultState();
+  await page.clock.install();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.mouse.click(5, 5);
+  await page.clock.runFor(330_000);
+  expect(state.calls.some((c) => c.fn === 'presence_ping')).toBe(false);
+});

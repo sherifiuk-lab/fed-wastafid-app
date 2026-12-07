@@ -753,6 +753,10 @@ export type Database = {
           avatar: string;
           ban_reason: string;
           banned_until: string | null;
+          birth_day: number | null;
+          birth_month: number | null;
+          birth_year: number | null;
+          birthday_set_at: string | null;
           can_advertise: boolean;
           can_create_coupons: boolean;
           can_create_rewards: boolean;
@@ -779,6 +783,10 @@ export type Database = {
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
+          birth_day?: number | null;
+          birth_month?: number | null;
+          birth_year?: number | null;
+          birthday_set_at?: string | null;
           can_advertise?: boolean;
           can_create_coupons?: boolean;
           can_create_rewards?: boolean;
@@ -804,6 +812,10 @@ export type Database = {
           avatar?: string;
           ban_reason?: string;
           banned_until?: string | null;
+          birth_day?: number | null;
+          birth_month?: number | null;
+          birth_year?: number | null;
+          birthday_set_at?: string | null;
           can_advertise?: boolean;
           can_create_coupons?: boolean;
           can_create_rewards?: boolean;
@@ -846,6 +858,34 @@ export type Database = {
         Update: {
           device_id?: string;
           seen_at?: string;
+        };
+        Relationships: [];
+      };
+      presence_days: {
+        Row: {
+          counted: boolean;
+          day: string;
+          last_ping_at: string | null;
+          phone: string;
+          seconds: number;
+          streak: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          counted?: boolean;
+          day: string;
+          last_ping_at?: string | null;
+          phone: string;
+          seconds?: number;
+          streak?: number;
+        };
+        Update: {
+          counted?: boolean;
+          day?: string;
+          last_ping_at?: string | null;
+          phone?: string;
+          seconds?: number;
+          streak?: number;
         };
         Relationships: [];
       };
@@ -1402,6 +1442,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      birthday_stats: { Args: { p_phone: string }; Returns: Json };
       change_pin: { Args: { p_new: string; p_old: string; p_phone: string }; Returns: undefined };
       check_phones: { Args: { p_phones: string[] }; Returns: string[] };
       claim_media_upload: {
@@ -1477,6 +1518,7 @@ export type Database = {
       my_ads_v2: { Args: { p_phone: string }; Returns: Json };
       my_ads_v3: { Args: { p_phone: string }; Returns: Json };
       my_advertiser_request: { Args: { p_phone: string }; Returns: Json };
+      my_birthday: { Args: { p_phone: string }; Returns: Json };
       my_claims: {
         Args: { p_phone: string };
         Returns: {
@@ -1514,6 +1556,10 @@ export type Database = {
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
+      presence_ping: {
+        Args: { p_device: string; p_phone: string; p_seconds: number };
+        Returns: Json;
+      };
       prize_contact: { Args: { p_round_id: string }; Returns: Json };
       push_unread_counts: {
         Args: { p_phones: string[] };
@@ -1565,6 +1611,10 @@ export type Database = {
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       set_my_area: { Args: { p_area: string; p_phone: string }; Returns: undefined };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
+      set_my_birthday: {
+        Args: { p_day: number; p_month: number; p_phone: string; p_year?: number };
+        Returns: Json;
+      };
       share_item: { Args: { p_id: string; p_kind: string; p_phone: string }; Returns: Json };
       track_open: {
         Args: { p_ad_id: string; p_device: string; p_ref_phone: string };
