@@ -13,6 +13,17 @@ const listSchema = z.object({
       data: z.record(z.string(), z.unknown()).nullish(),
       created_at: z.string(),
       read: z.boolean(),
+      category: z.string().default('system'),
+      actor: z
+        .object({
+          id: z.string(),
+          name: z.string(),
+          avatar: z.string().default(''),
+          governorate: z.string().default(''),
+          following: z.boolean(),
+          follows_me: z.boolean(),
+        })
+        .nullish(),
     }),
   ),
 });
@@ -53,4 +64,45 @@ export async function registerPushToken(
 
 export async function unregisterPushToken(token: string) {
   await call(getSupabase().rpc('unregister_push_token', { p_token: token }));
+}
+
+export const NOTIFICATION_CATEGORIES = [
+  'follows',
+  'draws',
+  'points',
+  'offers',
+  'birthday',
+] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+const prefsSchema = z.object({
+  muted: z.array(z.string()).default([]),
+  quiet_on: z.boolean(),
+  quiet_from: z.coerce.number(),
+  quiet_to: z.coerce.number(),
+});
+export type NotificationPrefs = z.infer<typeof prefsSchema>;
+
+export async function getNotificationPrefs(phone: string): Promise<NotificationPrefs> {
+  return prefsSchema.parse(
+    await call(getSupabase().rpc('my_notification_prefs', { p_phone: phone })),
+  );
+}
+
+/** Which kinds reach the phone, and quiet hours (minutes after midnight, Cairo time). */
+export async function setNotificationPrefs(
+  phone: string,
+  prefs: NotificationPrefs,
+): Promise<NotificationPrefs> {
+  return prefsSchema.parse(
+    await call(
+      getSupabase().rpc('set_notification_prefs', {
+        p_phone: phone,
+        p_muted: prefs.muted,
+        p_quiet_on: prefs.quiet_on,
+        p_quiet_from: prefs.quiet_from,
+        p_quiet_to: prefs.quiet_to,
+      }),
+    ),
+  );
 }

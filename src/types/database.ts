@@ -860,6 +860,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      member_notification_prefs: {
+        Row: {
+          muted: string[];
+          phone: string;
+          quiet_from: number;
+          quiet_on: boolean;
+          quiet_to: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          muted?: string[];
+          phone: string;
+          quiet_from?: number;
+          quiet_on?: boolean;
+          quiet_to?: number;
+          updated_at?: string;
+        };
+        Update: {
+          muted?: string[];
+          phone?: string;
+          quiet_from?: number;
+          quiet_on?: boolean;
+          quiet_to?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       member_sessions: {
         Row: {
           created_at: string;
@@ -1457,6 +1485,7 @@ export type Database = {
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
       _next_birthday: { Args: { p_day: number; p_from: string; p_month: number }; Returns: string };
+      _notif_category: { Args: { p_data: Json; p_kind: string }; Returns: string };
       _notify: {
         Args: {
           p_body: string;
@@ -1753,6 +1782,7 @@ export type Database = {
       my_draws: { Args: { p_phone: string }; Returns: Json };
       my_follower_count: { Args: { p_phone: string }; Returns: number };
       my_follows: { Args: { p_phone: string }; Returns: Json };
+      my_notification_prefs: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
       my_points_ledger: {
         Args: { p_before?: number; p_limit?: number; p_phone: string };
@@ -1837,6 +1867,16 @@ export type Database = {
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       set_my_birthday: {
         Args: { p_day: number; p_month: number; p_phone: string; p_year?: number };
+        Returns: Json;
+      };
+      set_notification_prefs: {
+        Args: {
+          p_muted: string[];
+          p_phone: string;
+          p_quiet_from: number;
+          p_quiet_on: boolean;
+          p_quiet_to: number;
+        };
         Returns: Json;
       };
       share_item: { Args: { p_id: string; p_kind: string; p_phone: string }; Returns: Json };

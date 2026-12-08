@@ -99,6 +99,7 @@ export interface MockNotification {
 export interface MockState {
   member: MockMember;
   notifications: MockNotification[];
+  notificationPrefs: { muted: string[]; quiet_on: boolean; quiet_from: number; quiet_to: number };
   draws: MockDraw[];
   prize: { code: string; link: string };
   ads: MockAd[];
@@ -249,7 +250,17 @@ export function defaultState(): MockState {
         minutesAgo: 60 * 26,
         read: true,
       },
+      {
+        id: 'n-follow',
+        kind: 'system',
+        title: 'متابع جديد: سعيد حسن',
+        body: 'افتح صفحته وتابعه برضه علشان تبقوا أصحاب.',
+        data: { route: '/u/p-1', follow: 'p-1' },
+        minutesAgo: 90,
+        read: true,
+      },
     ],
+    notificationPrefs: { muted: [], quiet_on: false, quiet_from: 1380, quiet_to: 480 },
     draws: [
       {
         reward_id: 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -734,11 +745,46 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
         return json(route, {
           unread: state.notifications.filter((n) => !n.read).length,
-          items: state.notifications.map(({ minutesAgo, ...n }) => ({
-            ...n,
-            created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
-          })),
+          items: state.notifications.map(({ minutesAgo, ...n }) => {
+            const actor =
+              typeof n.data.follow === 'string'
+                ? state.people.find((p) => p.id === n.data.follow)
+                : undefined;
+            return {
+              ...n,
+              created_at: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+              category: actor
+                ? 'follows'
+                : n.kind === 'draw_win'
+                  ? 'system'
+                  : n.kind.startsWith('draw_')
+                    ? 'draws'
+                    : n.kind === 'points'
+                      ? 'points'
+                      : 'system',
+              actor: actor
+                ? {
+                    id: actor.id,
+                    name: actor.name,
+                    avatar: actor.avatar,
+                    governorate: actor.governorate,
+                    following: actor.following,
+                    follows_me: actor.follows_me,
+                  }
+                : null,
+            };
+          }),
         });
+      case 'my_notification_prefs':
+        return json(route, state.notificationPrefs);
+      case 'set_notification_prefs':
+        state.notificationPrefs = {
+          muted: (args.p_muted as string[] | undefined) ?? [],
+          quiet_on: Boolean(args.p_quiet_on),
+          quiet_from: Number(args.p_quiet_from),
+          quiet_to: Number(args.p_quiet_to),
+        };
+        return json(route, state.notificationPrefs);
       case 'mark_notifications_read': {
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
         const before = state.notifications.filter((n) => !n.read).length;

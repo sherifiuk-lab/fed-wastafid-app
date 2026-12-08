@@ -9,6 +9,7 @@ import { usePoints } from '@/features/account/queries';
 import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { showAppBadge } from '@/lib/appBadge';
 import { startPush } from '@/features/notifications/push';
 import { WebUpdateBanner } from '@/features/install/WebUpdateBanner';
@@ -38,7 +39,6 @@ const TABS = [
   { to: '/', key: 'home' },
   { to: '/tree', key: 'tree' },
   { to: '/rewards', key: 'rewards' },
-  { to: '/notifications', key: 'notifications' },
 ] as const;
 
 function PointsPill() {
@@ -140,6 +140,7 @@ export function AppShell() {
         <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4">
           <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{t('app.name')}</h1>
           <InstallButton />
+          <NotificationBell />
           <BirthdayButton />
           {account ? (
             <PointsPill />
@@ -157,19 +158,7 @@ export function AppShell() {
               end={tab.to === '/'}
               className={({ isActive }) => `${tabClass} ${isActive ? activeTab : inactiveTab}`}
             >
-              {tab.key === 'notifications' && unread > 0 ? (
-                <>
-                  <span className="sr-only">{t('notifications.unreadTab', { count: unread })}</span>
-                  <span aria-hidden className="inline-flex items-center gap-1">
-                    {t('tabs.notifications')}
-                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-xs font-bold text-brand tabular-nums">
-                      {unread > 99 ? '99+' : unread}
-                    </span>
-                  </span>
-                </>
-              ) : (
-                t(`tabs.${tab.key}`)
-              )}
+              {t(`tabs.${tab.key}`)}
             </NavLink>
           ))}
         </nav>
