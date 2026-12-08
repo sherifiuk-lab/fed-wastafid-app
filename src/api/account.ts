@@ -156,6 +156,9 @@ const treeSchema = z.array(
     registered: z.boolean(),
     at: z.string().nullish(),
     birthday: z.boolean().default(false),
+    id: z.string().optional(),
+    following: z.boolean().default(false),
+    follows_me: z.boolean().default(false),
   }),
 );
 export type TreeMember = z.infer<typeof treeSchema>[number];

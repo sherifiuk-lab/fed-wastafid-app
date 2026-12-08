@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { InstallIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
@@ -44,10 +44,30 @@ const TABS = [
 function PointsPill() {
   const { t } = useTranslation();
   const points = usePoints();
+  const phone = useSession((s) => s.account?.phone);
+  // When the balance changes while the app is open: a gold glow and a «+3» / «−5» bump.
+  const last = useRef<{ phone: string | undefined; points: number } | null>(null);
+  const [change, setChange] = useState<{ delta: number; key: number } | null>(null);
+  useEffect(() => {
+    const prev = last.current;
+    last.current = { phone, points };
+    if (!prev || prev.phone !== phone || prev.points === points) return;
+    setChange({ delta: points - prev.points, key: Date.now() });
+    const id = window.setTimeout(() => {
+      setChange(null);
+    }, 2400);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [points, phone]);
   return (
-    <span
-      className="inline-flex h-9 items-center gap-1.5 rounded-pill bg-brand-dark ps-1.5 pe-3 text-sm font-bold"
+    <Link
+      to="/points"
       aria-label={t('app.points', { count: points })}
+      className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border-2 border-gold bg-brand-dark ps-1 pe-2.5 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-[''] ${
+        change ? 'fw-glow' : ''
+      }`}
+      key={change?.key ?? 0}
     >
       <span
         aria-hidden
@@ -56,7 +76,19 @@ function PointsPill() {
         ★
       </span>
       <span className="tabular-nums">{formatCount(points)}</span>
-    </span>
+      <span aria-hidden className="text-xs opacity-80">
+        ‹
+      </span>
+      {change ? (
+        <span
+          aria-hidden
+          dir="ltr"
+          className="fw-bump absolute -top-3 start-0 rounded-pill bg-gold px-1.5 text-xs font-extrabold text-gold-ink"
+        >
+          {change.delta > 0 ? `+${formatCount(change.delta)}` : `−${formatCount(-change.delta)}`}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 

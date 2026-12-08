@@ -229,3 +229,72 @@ test('anyone can cheer the members born today, once', async ({ page }) => {
   await expect(sheet).toContainText('6 عضو قالوا لهم كل سنة وإنتو طيبين');
   expect(state.calls.some((c) => c.fn === 'cheer_birthdays')).toBe(true);
 });
+
+test('the points pill opens «نقاطي»: totals, sources and the history by day', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('link', { name: '12 نقطة' }).click();
+  await expect(page).toHaveURL(/#\/points$/);
+  await expect(page.getByText('كسبت الشهر ده')).toBeVisible();
+  await expect(page.getByText('نقاطك جت منين الشهر ده')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'النهارده' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'امبارح' })).toBeVisible();
+  await expect(page.getByText('حد سجّل من رابطك').first()).toBeVisible();
+  await expect(page.getByText('حركة تانية').first()).toBeVisible();
+  // The balance counts up, then stays.
+  await expect(page.locator('main .text-4xl')).toHaveText('12');
+  await snap(page, info, '70-points');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'اعرض أقدم' }).click();
+  await expect(page.getByText('رصيدك قبل ما نبدأ نسجّل: 7 نقطة')).toBeVisible();
+  expect(state.calls.some((c) => c.fn === 'my_points_ledger' && c.args.p_before === 16)).toBe(true);
+});
+
+test('the points pill glows and shows the change when the balance moves', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ميلادي' });
+  await sheet.getByLabel('اليوم').selectOption('14');
+  await sheet.getByLabel('الشهر').selectOption('11');
+  await sheet.getByRole('checkbox').check();
+  await sheet.getByRole('button', { name: 'احفظ تاريخ ميلادي' }).click();
+  await expect(page.locator('.fw-bump')).toHaveText('+5');
+  await expect(page.locator('a[href="#/points"]')).toHaveClass(/fw-glow/);
+});
+
+test('follow from «شجرتي»: suggestions, follow back, friends, remove and block', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/tree');
+  await expect(page.getByRole('heading', { name: 'ناس تعرفهم' })).toBeVisible();
+  await page.getByRole('button', { name: 'تابع كريم سامي' }).click();
+  await expect(page.getByRole('button', { name: 'متابَع ✓ كريم سامي' }).first()).toBeVisible();
+  expect(state.calls.find((c) => c.fn === 'follow_member')?.args).toMatchObject({
+    p_target: 'p-2',
+    p_on: true,
+  });
+  // سعيد follows me: «تابعه برضه» in the tree list.
+  await page.getByRole('button', { name: 'تابعه برضه سعيد حسن' }).first().click();
+  await expect.poll(() => state.people.find((p) => p.id === 'p-1')?.following).toBe(true);
+  // Every button for him follows the fresh state, not only the one tapped.
+  await expect(page.getByRole('button', { name: 'تابعه برضه سعيد حسن' })).toHaveCount(0);
+  await snap(page, info, '71-follows');
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: /بيتابعوني/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'بيتابعوني' });
+  await expect(sheet.getByText('أصحاب').first()).toBeVisible();
+  await sheet.getByRole('button', { name: 'حظر' }).first().click();
+  await page.getByRole('dialog', { name: /تحظر/ }).getByRole('button', { name: 'حظر' }).click();
+  await expect.poll(() => state.calls.some((c) => c.fn === 'block_member')).toBe(true);
+});

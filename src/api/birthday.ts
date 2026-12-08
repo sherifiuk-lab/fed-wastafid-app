@@ -158,6 +158,8 @@ const boardSchema = z.object({
       avatar: z.string().default(''),
       me: z.boolean(),
       birthday: z.boolean().default(false),
+      id: z.string().optional(),
+      following: z.boolean().default(false),
     }),
   ),
   me: z.object({ rank: z.coerce.number(), days: z.coerce.number() }).nullable(),
