@@ -34,8 +34,8 @@ function Row({
   onBlock,
 }: {
   card: MemberCard;
-  onRemove?: (c: MemberCard) => void;
-  onBlock?: (c: MemberCard) => void;
+  onRemove?: ((c: MemberCard) => void) | undefined;
+  onBlock?: ((c: MemberCard) => void) | undefined;
 }) {
   const { t } = useTranslation();
   return (

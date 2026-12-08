@@ -70,7 +70,7 @@ export function PointsPage() {
       </div>
     );
 
-  const items = q.data.pages.flatMap((p) => p.items);
+  const items = (q.data?.pages ?? []).flatMap((p) => p.items);
   const now = new Date();
   const groups: { label: string; rows: LedgerItem[] }[] = [];
   for (const it of items) {

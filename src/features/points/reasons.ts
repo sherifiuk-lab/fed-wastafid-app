@@ -1,5 +1,5 @@
 /** Colour per source of points (the label comes from i18n `points.reasons.<key>`). */
-export const REASON_COLOR: Record<string, string> = {
+export const REASON_COLOR = {
   welcome: '#008069',
   referral: '#25D366',
   link_open: '#0A84FF',
@@ -15,11 +15,14 @@ export const REASON_COLOR: Record<string, string> = {
   reward: '#9254DE',
   admin: '#595959',
   other: '#8C8C8C',
-};
+} as const;
 
-export const KNOWN_REASONS = Object.keys(REASON_COLOR);
+export type ReasonKey = keyof typeof REASON_COLOR;
 
-export const reasonKey = (r: string) => (KNOWN_REASONS.includes(r) ? r : 'other');
+export const KNOWN_REASONS = Object.keys(REASON_COLOR) as ReasonKey[];
+
+export const reasonKey = (r: string): ReasonKey =>
+  (KNOWN_REASONS as string[]).includes(r) ? (r as ReasonKey) : 'other';
 
 /** «النهارده» / «امبارح» / a date, in Cairo time. */
 export function dayLabel(iso: string, now: Date, labels: { today: string; yesterday: string }) {
