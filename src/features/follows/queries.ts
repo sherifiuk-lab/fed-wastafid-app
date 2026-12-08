@@ -1,0 +1,48 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
+import { getFollowSuggestions, getMyFollows } from '@/api/follows';
+import { queryKeys } from '@/features/account/queries';
+import { useSession } from '@/state/session';
+
+export const followKeys = {
+  mine: (phone: string) => ['follows', phone] as const,
+  suggestions: (phone: string) => ['follow-suggestions', phone] as const,
+};
+
+export function useMyFollows() {
+  const phone = useSession((s) => s.account?.phone);
+  return useQuery({
+    queryKey: followKeys.mine(phone ?? ''),
+    queryFn: () => getMyFollows(phone ?? ''),
+    enabled: Boolean(phone),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+export function useFollowSuggestions() {
+  const phone = useSession((s) => s.account?.phone);
+  return useQuery({
+    queryKey: followKeys.suggestions(phone ?? ''),
+    queryFn: () => getFollowSuggestions(phone ?? ''),
+    enabled: Boolean(phone),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+/** After any follow change: counts, lists, suggestions, the tree and the boards. */
+export function useRefreshFollows() {
+  const queryClient = useQueryClient();
+  const phone = useSession((s) => s.account?.phone ?? '');
+  return useCallback(
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: followKeys.mine(phone) }),
+        queryClient.invalidateQueries({ queryKey: followKeys.suggestions(phone) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.tree(phone) }),
+        queryClient.invalidateQueries({ queryKey: ['birthday-board'] }),
+      ]).then(() => undefined),
+    [queryClient, phone],
+  );
+}

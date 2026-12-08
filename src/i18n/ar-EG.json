@@ -827,7 +827,11 @@
     },
     "advertisers": {
       "tabsLabel": "أقسام المعلنين",
-      "tabs": { "list": "المعلنين", "requests": "الطلبات", "categories": "الفئات" },
+      "tabs": {
+        "list": "المعلنين",
+        "requests": "الطلبات",
+        "categories": "الفئات"
+      },
       "total": "⁦{{count}}⁩ معلن",
       "listEmpty": "مفيش معلنين لسه",
       "publicPage": "صفحة المعلن",
@@ -1272,5 +1276,62 @@
     "body": "النسخة {{version}} جاهزة.",
     "download": "نزّل التحديث",
     "later": "بعدين"
+  },
+  "points": {
+    "title": "رصيدك",
+    "signIn": "ادخل علشان تشوف نقاطك",
+    "monthIn": "كسبت الشهر ده",
+    "monthOut": "صرفت الشهر ده",
+    "sourcesTitle": "نقاطك جت منين الشهر ده",
+    "historyTitle": "كل الحركات",
+    "today": "النهارده",
+    "yesterday": "امبارح",
+    "after": "رصيدك بقى {{count}}",
+    "more": "اعرض أقدم",
+    "empty": "لسه مفيش حركات. أول ما تكسب أو تصرف نقاط هتظهر هنا.",
+    "opening": "رصيدك قبل ما نبدأ نسجّل: {{count}} نقطة",
+    "reasons": {
+      "welcome": "هدية التسجيل",
+      "referral": "حد سجّل من رابطك",
+      "link_open": "حد فتح رابطك",
+      "presence": "حضور اليوم",
+      "checkin": "دخولك اليومي",
+      "birthday": "تسجيل تاريخ ميلادك",
+      "birthday_gift": "هدية عيد ميلادك",
+      "contacts": "أرقام جديدة لشجرتك",
+      "share": "مشاركة",
+      "draw_join": "انضمام لسحب",
+      "draw_refund": "استرجاع من سحب",
+      "coupon": "كوبون",
+      "reward": "جايزة",
+      "admin": "تعديل من الإدارة",
+      "other": "حركة تانية"
+    }
+  },
+  "follows": {
+    "follow": "تابع",
+    "followBack": "تابعه برضه",
+    "following": "متابَع ✓",
+    "friends": "أصحاب",
+    "followsYou": "بيتابعك",
+    "fromContacts": "من جهات اتصالك",
+    "fromTree": "من شجرتك",
+    "suggestionsTitle": "ناس تعرفهم",
+    "tabs": {
+      "followers": "بيتابعوني",
+      "following": "بتابعهم",
+      "friends": "أصحاب"
+    },
+    "empty": {
+      "followers": "لسه محدش بيتابعك. شارك رابطك وتابع اللي تعرفهم.",
+      "following": "لسه مش بتتابع حد. ابدأ من «ناس تعرفهم».",
+      "friends": "الأصحاب هم اللي بتتابعوا بعض."
+    },
+    "remove": "شيله",
+    "removed": "{{name}} مبقاش بيتابعك",
+    "block": "حظر",
+    "blockTitle": "تحظر {{name}}؟",
+    "blockBody": "مش هيقدر يتابعك تاني، وهتتشال المتابعة بينكم. هو مش هيعرف إنك حظرته.",
+    "blocked": "اتحظر {{name}}"
   }
 }

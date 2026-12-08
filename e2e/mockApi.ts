@@ -139,6 +139,16 @@ export interface MockState {
   /** settings.birthday_enabled. */
   birthdayEnabled: boolean;
   birthdayDaysLeft: number;
+  /** Member follows: cards by id, and who follows whom (my side only). */
+  people: {
+    id: string;
+    name: string;
+    avatar: string;
+    governorate: string;
+    following: boolean;
+    follows_me: boolean;
+    source?: string;
+  }[];
   bornToday: number | null;
   wish: string;
   badge: boolean;
@@ -178,6 +188,35 @@ export function defaultState(): MockState {
     birthdayPrefs: { share: false, reminder: false },
     birthdayEnabled: true,
     birthdayDaysLeft: 38,
+    people: [
+      {
+        id: 'p-1',
+        name: 'سعيد حسن',
+        avatar: '',
+        governorate: 'الجيزة',
+        following: false,
+        follows_me: true,
+        source: 'tree',
+      },
+      {
+        id: 'p-2',
+        name: 'كريم سامي',
+        avatar: '',
+        governorate: 'أسوان',
+        following: false,
+        follows_me: false,
+        source: 'contact',
+      },
+      {
+        id: 'p-3',
+        name: 'هالة محمود',
+        avatar: '',
+        governorate: 'الجيزة',
+        following: true,
+        follows_me: true,
+        source: 'tree',
+      },
+    ],
     bornToday: null,
     wish: '',
     badge: false,
@@ -476,7 +515,87 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, m.points);
       case 'my_tree':
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
-        return json(route, state.tree);
+        return json(
+          route,
+          state.tree.map((t) => {
+            const p = state.people.find((x) => x.name === t.name);
+            return p ? { ...t, id: p.id, following: p.following, follows_me: p.follows_me } : t;
+          }),
+        );
+      case 'my_follows': {
+        const card = (p: (typeof state.people)[number]) => {
+          const c: Record<string, unknown> = { ...p };
+          delete c.source;
+          return c;
+        };
+        return json(route, {
+          followers_count: state.people.filter((p) => p.follows_me).length,
+          following_count: state.people.filter((p) => p.following).length,
+          friends_count: state.people.filter((p) => p.following && p.follows_me).length,
+          followers: state.people.filter((p) => p.follows_me).map(card),
+          following: state.people.filter((p) => p.following).map(card),
+        });
+      }
+      case 'follow_suggestions':
+        return json(
+          route,
+          state.people.filter((p) => !p.following),
+        );
+      case 'follow_member': {
+        const p = state.people.find((x) => x.id === args.p_target);
+        if (!p) return pgError(route, 'العضو ده مش متاح');
+        p.following = args.p_on !== false;
+        return json(route, p);
+      }
+      case 'remove_follower': {
+        const p = state.people.find((x) => x.id === args.p_target);
+        if (p) p.follows_me = false;
+        return json(route, { ok: true });
+      }
+      case 'block_member': {
+        state.people = state.people.filter((x) => x.id !== args.p_target);
+        return json(route, { ok: true });
+      }
+      case 'my_points_ledger': {
+        const all = [
+          { id: 45, delta: 1, balance: 12, reason: 'presence', at: new Date().toISOString() },
+          { id: 44, delta: 1, balance: 11, reason: 'link_open', at: new Date().toISOString() },
+          {
+            id: 43,
+            delta: -5,
+            balance: 10,
+            reason: 'draw_join',
+            at: new Date(Date.now() - 86_400_000).toISOString(),
+          },
+          {
+            id: 42,
+            delta: 5,
+            balance: 15,
+            reason: 'referral',
+            at: new Date(Date.now() - 86_400_000).toISOString(),
+          },
+          ...Array.from({ length: 30 }, (_, i) => ({
+            id: 41 - i,
+            delta: 1,
+            balance: 10 - i,
+            reason: i % 2 ? 'checkin' : 'mystery',
+            at: new Date(Date.now() - (3 + i) * 86_400_000).toISOString(),
+          })),
+        ];
+        const before = typeof args.p_before === 'number' ? args.p_before : Infinity;
+        return json(route, {
+          balance: state.member.points,
+          month_in: 86,
+          month_out: 40,
+          by_reason: [
+            { reason: 'referral', points: 25 },
+            { reason: 'presence', points: 12 },
+            { reason: 'link_open', points: 9 },
+          ],
+          opening: { balance: 7, at: '2026-12-01T10:00:00Z' },
+          items: all.filter((x) => x.id < before).slice(0, 30),
+        });
+      }
       case 'my_share_stats':
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
         return json(route, {

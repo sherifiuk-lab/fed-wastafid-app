@@ -1,4 +1,6 @@
 import { CakeMark } from '@/features/birthday/CakeMark';
+import { FollowBadge, FollowButton } from '@/features/follows/FollowButton';
+import { FollowSection } from '@/features/follows/FollowSection';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -186,6 +188,7 @@ export function TreePage() {
             <Stat value={joined} label={t('tree.joined')} />
             <Stat value={members.length} label={t('tree.inTree')} />
           </section>
+          <FollowSection />
 
           <section className="ps-4 pe-4 py-4">
             <div className="mb-3 flex items-center justify-between gap-2">
@@ -207,12 +210,23 @@ export function TreePage() {
                       <p className="truncate text-base font-semibold">
                         {m.name}
                         {m.birthday ? <CakeMark /> : null}
+                        <FollowBadge following={m.following} followsMe={m.follows_me} />
                       </p>
                       <p className="text-xs text-sub tabular-nums">
                         <bdi dir="ltr">{m.phone}</bdi>
                       </p>
                     </div>
-                    {m.registered ? (
+                    {m.registered && m.id ? (
+                      <FollowButton
+                        member={{
+                          id: m.id,
+                          name: m.name,
+                          following: m.following,
+                          follows_me: m.follows_me,
+                        }}
+                        small
+                      />
+                    ) : m.registered ? (
                       <span className="shrink-0 rounded-chip bg-chip px-2 py-1 text-xs font-semibold text-ok">
                         {t('tree.registered')}
                       </span>

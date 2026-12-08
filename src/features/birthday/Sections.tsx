@@ -13,6 +13,7 @@ import { useSession } from '@/state/session';
 import { badgeStates, nextBadge } from './badges';
 import { monthName } from './date';
 import { CakeMark } from './CakeMark';
+import { FollowButton } from '@/features/follows/FollowButton';
 import { birthdayKeys, useFriendsBirthdays, usePresenceBoard } from './queries';
 
 /** The last seven days: a filled dot for every day that counted. */
@@ -154,6 +155,12 @@ export function Board() {
               <span className="shrink-0 text-sm tabular-nums text-sub">
                 {t('birthday.boardDays', { days: formatCount(r.days) })}
               </span>
+              {r.id && !r.me ? (
+                <FollowButton
+                  member={{ id: r.id, name: r.name, following: r.following, follows_me: false }}
+                  small
+                />
+              ) : null}
             </li>
           ))}
         </ol>

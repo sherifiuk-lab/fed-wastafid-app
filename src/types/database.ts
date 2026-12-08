@@ -787,6 +787,22 @@ export type Database = {
           },
         ];
       };
+      follow_notices: {
+        Row: {
+          followee: string;
+          follower: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          followee: string;
+          follower: string;
+        };
+        Update: {
+          followee?: string;
+          follower?: string;
+        };
+        Relationships: [];
+      };
       follows: {
         Row: {
           advertiser_phone: string;
@@ -803,6 +819,44 @@ export type Database = {
           advertiser_phone?: string;
           created_at?: string;
           follower_phone?: string;
+        };
+        Relationships: [];
+      };
+      member_blocks: {
+        Row: {
+          blocked: string;
+          blocker: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked: string;
+          blocker: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked?: string;
+          blocker?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      member_follows: {
+        Row: {
+          created_at: string;
+          followee: string;
+          follower: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          followee: string;
+          follower: string;
+        };
+        Update: {
+          created_at?: string;
+          followee?: string;
+          follower?: string;
         };
         Relationships: [];
       };
@@ -949,6 +1003,34 @@ export type Database = {
         Update: {
           device_id?: string;
           seen_at?: string;
+        };
+        Relationships: [];
+      };
+      points_ledger: {
+        Row: {
+          balance: number;
+          created_at: string;
+          delta: number;
+          id: number;
+          phone: string;
+          reason: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          balance: number;
+          created_at?: string;
+          delta: number;
+          id?: number;
+          phone: string;
+          reason?: string;
+        };
+        Update: {
+          balance?: number;
+          created_at?: string;
+          delta?: number;
+          id?: number;
+          phone?: string;
+          reason?: string;
         };
         Relationships: [];
       };
@@ -1371,6 +1453,7 @@ export type Database = {
       _erase_member: { Args: { p_phone: string }; Returns: undefined };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
+      _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
       _next_birthday: { Args: { p_day: number; p_from: string; p_month: number }; Returns: string };
@@ -1389,6 +1472,7 @@ export type Database = {
         Args: { p_body: string; p_owner: string; p_route: string; p_title: string };
         Returns: undefined;
       };
+      _points_reason: { Args: { p_insert: boolean; p_new_member: boolean }; Returns: string };
       _points_today: { Args: { p_phone: string }; Returns: number };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
       _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
@@ -1556,6 +1640,7 @@ export type Database = {
         Returns: Json;
       };
       birthday_stats: { Args: { p_phone: string }; Returns: Json };
+      block_member: { Args: { p_on?: boolean; p_phone: string; p_target: string }; Returns: Json };
       change_pin: { Args: { p_new: string; p_old: string; p_phone: string }; Returns: undefined };
       check_phones: { Args: { p_phones: string[] }; Returns: string[] };
       cheer_birthdays: { Args: { p_phone: string }; Returns: Json };
@@ -1589,6 +1674,8 @@ export type Database = {
         Args: { p_follow: boolean; p_id: string; p_phone: string };
         Returns: Json;
       };
+      follow_member: { Args: { p_on?: boolean; p_phone: string; p_target: string }; Returns: Json };
+      follow_suggestions: { Args: { p_phone: string }; Returns: Json };
       friends_birthdays: { Args: { p_phone: string }; Returns: Json };
       get_my_points: { Args: { p_phone: string }; Returns: number };
       get_my_points__impl: { Args: { p_phone: string }; Returns: number };
@@ -1663,7 +1750,12 @@ export type Database = {
       my_coupons_v2: { Args: { p_phone: string }; Returns: Json };
       my_draws: { Args: { p_phone: string }; Returns: Json };
       my_follower_count: { Args: { p_phone: string }; Returns: number };
+      my_follows: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
+      my_points_ledger: {
+        Args: { p_before?: number; p_limit?: number; p_phone: string };
+        Returns: Json;
+      };
       my_prize: { Args: { p_round_id: string }; Returns: Json };
       my_profile: { Args: { p_phone: string }; Returns: Json };
       my_reward_requests: { Args: { p_phone: string }; Returns: Json };
@@ -1715,6 +1807,7 @@ export type Database = {
         Args: { p_invited_by?: string; p_name: string; p_phone: string };
         Returns: number;
       };
+      remove_follower: { Args: { p_phone: string; p_target: string }; Returns: Json };
       request_ad_upload: { Args: { p_ext: string; p_phone: string }; Returns: string };
       request_advertiser: {
         Args: {

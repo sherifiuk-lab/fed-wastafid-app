@@ -58,7 +58,9 @@ test('tree page shows rank, counts and invites', async ({ page }, info) => {
   await expect(page.getByText('سفير فيد واستفيد')).toBeVisible();
   await expect(page.getByText('محافظة الجيزة')).toBeVisible();
   await expect(page.getByRole('button', { name: 'ادعوه كريم عبد الرحمن السيد' })).toBeVisible();
-  await expect(page.getByText('✓ سجّل')).toHaveCount(2);
+  // Registered members of the tree get a follow button instead of «✓ سجّل».
+  await expect(page.getByRole('button', { name: 'تابعه برضه سعيد حسن' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'متابَع ✓ هالة محمود' }).first()).toBeVisible();
   await expectNoHorizontalScroll(page);
   await snap(page, info, '03-tree');
   await expectAccessible(page);
