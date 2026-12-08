@@ -245,6 +245,8 @@ test('the points pill opens «نقاطي»: totals, sources and the history by d
   await expect(page.getByRole('heading', { name: 'امبارح' })).toBeVisible();
   await expect(page.getByText('حد سجّل من رابطك').first()).toBeVisible();
   await expect(page.getByText('حركة تانية').first()).toBeVisible();
+  // The balance counts up, then stays.
+  await expect(page.locator('main .text-4xl')).toHaveText('12');
   await snap(page, info, '70-points');
   await expectAccessible(page);
   await page.getByRole('button', { name: 'اعرض أقدم' }).click();
