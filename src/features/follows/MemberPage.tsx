@@ -121,7 +121,7 @@ export function MemberPage() {
           ) : null}
         </div>
 
-        <dl className="mt-5 flex divide-x divide-line rounded-sheet border border-line rtl:divide-x-reverse">
+        <dl className="mt-5 flex rounded-sheet border border-line [&>*+*]:border-s [&>*+*]:border-line">
           {stats.map((s) => (
             <div key={s.key} className="flex flex-1 flex-col-reverse gap-0.5 py-3">
               <dt className="text-xs text-sub">{t(`member.stats.${s.key}`)}</dt>

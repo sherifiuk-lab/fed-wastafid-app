@@ -50,7 +50,7 @@ export function AdFollowersSheet({
         <p className="py-6 text-center text-sm text-sub">{t('advertiser.followers.unavailable')}</p>
       ) : (
         <div className="flex flex-col gap-4 pb-2">
-          <div className="flex divide-x divide-line rounded-sheet border border-line rtl:divide-x-reverse">
+          <div className="flex rounded-sheet border border-line [&>*+*]:border-s [&>*+*]:border-line">
             <Stat value={d.total} label={t('advertiser.followers.total')} />
             <Stat value={d.new_week} label={t('advertiser.followers.newWeek')} />
             <Stat value={d.by_governorate.length} label={t('advertiser.followers.govs')} />
