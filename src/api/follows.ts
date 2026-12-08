@@ -46,3 +46,22 @@ export async function removeFollower(phone: string, id: string): Promise<void> {
 export async function blockMember(phone: string, id: string): Promise<void> {
   await call(getSupabase().rpc('block_member', { p_phone: phone, p_target: id, p_on: true }));
 }
+
+const profileCardSchema = cardSchema.extend({ me: z.boolean().default(false) });
+export type ProfileCard = z.infer<typeof profileCardSchema>;
+
+const profileSchema = profileCardSchema.extend({
+  joined_at: z.string().nullable().default(null),
+  birthday: z.boolean().default(false),
+  followers_count: z.coerce.number(),
+  following_count: z.coerce.number(),
+  tree: z.array(profileCardSchema),
+});
+export type MemberProfile = z.infer<typeof profileSchema>;
+
+/** Another member's page: names, photo, follow counts and their «شجرة» (no phone numbers). */
+export async function getMemberProfile(phone: string, id: string): Promise<MemberProfile> {
+  return profileSchema.parse(
+    await call(getSupabase().rpc('member_profile', { p_phone: phone, p_target: id })),
+  );
+}

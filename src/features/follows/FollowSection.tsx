@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { blockMember, removeFollower, type MemberCard } from '@/api/follows';
-import { PersonIcon } from '@/components/icons';
-import { Avatar } from '@/components/ui/Avatar';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
@@ -10,23 +8,10 @@ import { useErrorText } from '@/features/account/useErrorText';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { FollowBadge, FollowButton } from './FollowButton';
+import { MemberFace as Face, MemberLink } from './MemberFace';
 import { useFollowSuggestions, useMyFollows, useRefreshFollows } from './queries';
 
 type ListKey = 'followers' | 'following' | 'friends';
-
-function Face({ card, size = 40 }: { card: MemberCard; size?: number }) {
-  return card.avatar ? (
-    <Avatar name={card.name} seed={card.id} src={card.avatar} size={size} />
-  ) : (
-    <span
-      aria-hidden
-      className="grid shrink-0 place-items-center rounded-full bg-chip text-sub"
-      style={{ width: size, height: size }}
-    >
-      <PersonIcon size={Math.round(size * 0.55)} />
-    </span>
-  );
-}
 
 function Row({
   card,
@@ -40,13 +25,17 @@ function Row({
   const { t } = useTranslation();
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <Face card={card} />
+      <MemberLink id={card.id} className="shrink-0">
+        <Face card={card} />
+      </MemberLink>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold">
-          {card.name}
-          <FollowBadge following={card.following} followsMe={card.follows_me} />
-        </p>
-        <p className="truncate text-xs text-sub">{card.governorate}</p>
+        <MemberLink id={card.id} className="block">
+          <span className="block truncate text-sm font-bold">
+            {card.name}
+            <FollowBadge following={card.following} followsMe={card.follows_me} />
+          </span>
+          <span className="block truncate text-xs text-sub">{card.governorate}</span>
+        </MemberLink>
         {onRemove || onBlock ? (
           <p className="mt-0.5 flex gap-3 text-xs">
             {onRemove ? (
@@ -156,8 +145,10 @@ export function FollowSection() {
                 key={c.id}
                 className="flex w-36 shrink-0 flex-col items-center gap-1.5 rounded-chip bg-chip p-3 text-center"
               >
-                <Face card={c} size={56} />
-                <p className="w-full truncate text-sm font-bold">{c.name}</p>
+                <MemberLink id={c.id} className="flex w-full flex-col items-center gap-1.5">
+                  <Face card={c} size={56} />
+                  <span className="w-full truncate text-sm font-bold">{c.name}</span>
+                </MemberLink>
                 <p className="w-full truncate text-xs text-sub">
                   {c.follows_me
                     ? t('follows.followsYou')

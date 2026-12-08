@@ -1,13 +1,25 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { getFollowSuggestions, getMyFollows } from '@/api/follows';
+import { getFollowSuggestions, getMemberProfile, getMyFollows } from '@/api/follows';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
 
 export const followKeys = {
   mine: (phone: string) => ['follows', phone] as const,
   suggestions: (phone: string) => ['follow-suggestions', phone] as const,
+  profile: (phone: string, id: string) => ['member-profile', phone, id] as const,
 };
+
+export function useMemberProfile(id: string) {
+  const phone = useSession((s) => s.account?.phone);
+  return useQuery({
+    queryKey: followKeys.profile(phone ?? '', id),
+    queryFn: () => getMemberProfile(phone ?? '', id),
+    enabled: Boolean(phone && id),
+    staleTime: 30_000,
+    retry: false,
+  });
+}
 
 export function useMyFollows() {
   const phone = useSession((s) => s.account?.phone);
@@ -42,6 +54,7 @@ export function useRefreshFollows() {
         queryClient.invalidateQueries({ queryKey: followKeys.suggestions(phone) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.tree(phone) }),
         queryClient.invalidateQueries({ queryKey: ['birthday-board'] }),
+        queryClient.invalidateQueries({ queryKey: ['member-profile'] }),
       ]).then(() => undefined),
     [queryClient, phone],
   );

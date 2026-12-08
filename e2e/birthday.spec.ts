@@ -298,3 +298,30 @@ test('follow from «شجرتي»: suggestions, follow back, friends, remove and 
   await page.getByRole('dialog', { name: /تحظر/ }).getByRole('button', { name: 'حظر' }).click();
   await expect.poll(() => state.calls.some((c) => c.fn === 'block_member')).toBe(true);
 });
+
+test("open a member's page from «شجرتي», see their tree and follow from it", async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/tree');
+  await page
+    .getByRole('link', { name: /كريم سامي/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/#\/u\/p-2$/);
+  await expect(page.getByRole('heading', { name: 'كريم سامي', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'شجرة كريم سامي' })).toBeVisible();
+  await expect(page.getByText('منى علي (إنت)')).toBeVisible();
+  // Follow him from the header, and someone in his tree from the list.
+  await page.getByRole('button', { name: 'تابع كريم سامي' }).click();
+  await expect.poll(() => state.people.find((p) => p.id === 'p-2')?.following).toBe(true);
+  await expect(page.getByRole('button', { name: 'متابَع ✓ كريم سامي' })).toBeVisible();
+  await snap(page, info, '72-member-page');
+  await expectAccessible(page);
+  // A name in his tree opens that member's page.
+  await page.getByRole('link', { name: /سعيد حسن/ }).click();
+  await expect(page).toHaveURL(/#\/u\/p-1$/);
+  await expect(page.getByText('بيتابعك').first()).toBeVisible();
+});

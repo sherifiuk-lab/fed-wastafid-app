@@ -1,0 +1,64 @@
+import { Link } from 'react-router';
+import { PersonIcon } from '@/components/icons';
+import { Avatar } from '@/components/ui/Avatar';
+
+/** A member's photo, or a neutral silhouette when they have none. */
+export function MemberFace({
+  card,
+  size = 40,
+}: {
+  card: { id: string; name: string; avatar: string };
+  size?: number;
+}) {
+  return card.avatar ? (
+    <Avatar name={card.name} seed={card.id} src={card.avatar} size={size} />
+  ) : (
+    <span
+      aria-hidden
+      className="grid shrink-0 place-items-center rounded-full bg-chip text-sub"
+      style={{ width: size, height: size }}
+    >
+      <PersonIcon size={Math.round(size * 0.55)} />
+    </span>
+  );
+}
+
+/** Opens a member's page (photo and name are the tap target, like social apps). */
+export function MemberLink({
+  id,
+  className,
+  onClick,
+  children,
+}: {
+  id: string;
+  className?: string | undefined;
+  onClick?: (() => void) | undefined;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link to={`/u/${id}`} className={className} onClick={onClick}>
+      {children}
+    </Link>
+  );
+}
+
+const ROW = 'flex min-w-0 flex-1 items-center gap-3';
+
+/** A row's photo and name: a link to the member's page when they are registered. */
+export function MaybeMemberLink({
+  id,
+  onClick,
+  children,
+}: {
+  id?: string | null | undefined;
+  onClick?: (() => void) | undefined;
+  children: React.ReactNode;
+}) {
+  return id ? (
+    <MemberLink id={id} className={ROW} onClick={onClick}>
+      {children}
+    </MemberLink>
+  ) : (
+    <div className={ROW}>{children}</div>
+  );
+}
