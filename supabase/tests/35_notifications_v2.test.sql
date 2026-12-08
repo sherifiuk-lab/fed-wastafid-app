@@ -31,10 +31,12 @@ select is((select push from user_notifications where phone = '01000000001' and d
   'a muted kind is not pushed');
 
 select pg_temp.hdr(pg_temp.t('a'));
-select is(my_notifications('01000000001') -> 'items' -> 0 ->> 'category', 'follows', 'each item has its category');
-select is(my_notifications('01000000001') -> 'items' -> 0 -> 'actor' ->> 'name', 'بسمة زكي',
+create temp table fol as
+  select x from jsonb_array_elements(my_notifications('01000000001') -> 'items') x where x -> 'data' ? 'follow';
+select is((select x ->> 'category' from fol), 'follows', 'each item has its category');
+select is((select x -> 'actor' ->> 'name' from fol), 'بسمة زكي',
   'and a follow notice carries the follower''s card');
-select is(my_notifications('01000000001') -> 'items' -> 0 -> 'actor' ->> 'follows_me', 'true', 'with the follow state');
+select is((select x -> 'actor' ->> 'follows_me' from fol), 'true', 'with the follow state');
 
 -- «كريم» is in quiet hours right now: the push waits until they end.
 select pg_temp.hdr(pg_temp.t('c'));
@@ -47,6 +49,7 @@ select ok((select push and push_at > now() + interval '50 minutes' from user_not
             where phone = '01000000003' and data ? 'follow'), 'quiet hours hold the push until they end');
 
 select is(_notif_category('draw_win', '{}'), 'system', 'a win always reaches the phone');
+select pg_temp.hdr(pg_temp.t('c'));
 select throws_like($$select set_notification_prefs('01000000003', '{}', true, 2000, 480)$$, '%الوقت%',
   'times are checked');
 
