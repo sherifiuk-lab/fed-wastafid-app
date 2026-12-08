@@ -1718,6 +1718,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      my_ad_followers: { Args: { p_phone: string }; Returns: Json };
       my_ads: { Args: { p_phone: string }; Returns: Json };
       my_ads_v2: { Args: { p_phone: string }; Returns: Json };
       my_ads_v3: { Args: { p_phone: string }; Returns: Json };

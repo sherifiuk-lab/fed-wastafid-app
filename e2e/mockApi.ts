@@ -1134,6 +1134,40 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       case 'my_ads_v2':
       case 'my_follower_count':
         return json(route, 12);
+      case 'my_ad_followers':
+        return json(route, {
+          total: 12,
+          new_week: 3,
+          by_governorate: [
+            { name: 'الفيوم', count: 6 },
+            { name: 'القاهرة', count: 3 },
+            { name: 'الجيزة', count: 2 },
+            { name: 'الإسكندرية', count: 1 },
+          ],
+          followers: [
+            {
+              id: 'f1',
+              name: 'منى أحمد',
+              avatar: '',
+              governorate: 'الفيوم',
+              since: '2026-12-07T10:00:00Z',
+            },
+            {
+              id: 'f2',
+              name: 'محمد اشرف',
+              avatar: '',
+              governorate: 'القاهرة',
+              since: '2026-12-05T10:00:00Z',
+            },
+            {
+              id: 'f3',
+              name: 'حبيبه حبيبه',
+              avatar: '',
+              governorate: 'الفيوم',
+              since: '2026-11-20T10:00:00Z',
+            },
+          ],
+        });
       case 'my_ads_v3':
         return json(route, state.myAds);
       case 'request_advertiser':

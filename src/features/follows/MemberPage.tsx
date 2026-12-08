@@ -84,86 +84,85 @@ export function MemberPage() {
     : '';
 
   return (
-    <div className="flex flex-col gap-4 ps-4 pe-4 py-4">
-      <section className="relative overflow-hidden rounded-sheet bg-gradient-to-bl from-brand to-brand-dark px-5 pt-4 pb-5 text-center text-white">
-        <span
-          aria-hidden
-          className="absolute -top-12 -start-12 size-44 rounded-full bg-gold opacity-20"
-        />
-        <span
-          aria-hidden
-          className="absolute -bottom-14 end-4 size-32 rounded-full bg-gold opacity-10"
-        />
+    <div className="flex flex-col gap-4 pb-4">
+      <section className="relative border-b border-line bg-surface px-4 pt-3 pb-5 text-center">
         <button
           type="button"
+          aria-label={t('member.back')}
           onClick={() => {
             void navigate(-1);
           }}
-          className="relative -ms-1 flex items-center gap-1 text-sm font-semibold opacity-90 after:absolute after:-inset-2 after:content-['']"
+          className="relative flex h-10 items-center gap-1.5 rounded-pill border border-line bg-surface ps-3 pe-4 text-sm font-bold text-ink shadow-sm transition-colors hover:bg-chip after:absolute after:-inset-1 after:content-['']"
         >
-          <span aria-hidden>›</span>
+          <span aria-hidden className="text-lg leading-none">
+            ›
+          </span>
           {t('member.back')}
         </button>
-        <div className="relative mt-2 flex flex-col items-center">
-          <span className={`rounded-full p-1 ${friends ? 'bg-gold fw-glow' : 'bg-white/30'}`}>
+        <div className="mt-1 flex flex-col items-center">
+          <span className={`rounded-full p-1 ${friends ? 'bg-gold fw-glow' : 'bg-line'}`}>
             <span className="block rounded-full bg-surface p-0.5">
-              <MemberFace card={p} size={92} />
+              <MemberFace card={p} size={96} />
             </span>
           </span>
-          <h2 className="mt-3 flex items-center text-2xl font-extrabold">
+          <h2 className="mt-3 flex items-center text-2xl font-extrabold text-ink">
             {p.name}
             {p.birthday ? <CakeMark /> : null}
           </h2>
-          {p.governorate ? <p className="mt-0.5 text-sm opacity-90">{p.governorate}</p> : null}
+          {p.governorate ? <p className="mt-0.5 text-sm text-sub">{p.governorate}</p> : null}
           {friends ? (
             <p className="mt-2 rounded-pill bg-gold px-3 py-0.5 text-xs font-bold text-gold-ink">
               {t('member.friends')}
             </p>
           ) : p.follows_me ? (
-            <p className="mt-2 rounded-pill bg-white/20 px-3 py-0.5 text-xs font-bold">
+            <p className="mt-2 rounded-pill bg-chip px-3 py-0.5 text-xs font-bold text-ink">
               {t('member.followsYou')}
             </p>
           ) : null}
         </div>
 
-        <dl className="relative mt-4 grid grid-cols-3 gap-2">
+        <dl className="mt-5 flex rounded-sheet border border-line [&>*+*]:border-s [&>*+*]:border-line">
           {stats.map((s) => (
-            <div key={s.key} className="flex flex-col-reverse rounded-chip bg-white/15 py-2.5">
-              <dt className="text-xs opacity-90">{t(`member.stats.${s.key}`)}</dt>
-              <dd className="text-xl font-extrabold tabular-nums">{formatCount(s.value)}</dd>
+            <div key={s.key} className="flex flex-1 flex-col-reverse gap-0.5 py-3">
+              <dt className="text-xs text-sub">{t(`member.stats.${s.key}`)}</dt>
+              <dd className="text-2xl font-extrabold tabular-nums text-brand">
+                {formatCount(s.value)}
+              </dd>
             </div>
           ))}
         </dl>
 
-        <div className="relative mt-4 flex justify-center">
+        <div className="mt-5 flex justify-center">
           <FollowButton member={p} onBrand />
         </div>
         {joined ? (
-          <p className="relative mt-3 text-xs opacity-80">{t('member.joined', { date: joined })}</p>
+          <p className="mt-3 text-xs text-sub">{t('member.joined', { date: joined })}</p>
         ) : null}
       </section>
 
-      <section>
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-base font-bold">{t('member.treeTitle', { name: p.name })}</h3>
-          {iKnow > 0 ? (
-            <span className="text-xs text-sub">
-              {t('member.youFollow', { n: formatCount(iKnow) })}
-            </span>
-          ) : null}
-        </div>
-        {p.tree.length === 0 ? (
-          <p className="mt-3 rounded-chip bg-chip p-4 text-center text-sm text-sub">
-            {t('member.treeEmpty')}
-          </p>
-        ) : (
-          <ul className="mt-1 divide-y divide-line">
-            {p.tree.map((c) => (
-              <TreeRow key={c.id} card={c} />
-            ))}
-          </ul>
-        )}
-      </section>
+      <div className="px-4">
+        <section>
+          <div className="flex items-baseline justify-between gap-2">
+            <h3 className="text-base font-bold">{t('member.treeTitle', { name: p.name })}</h3>
+            {iKnow > 0 ? (
+              <span className="text-xs text-sub">
+                {t('member.youFollow', { n: formatCount(iKnow) })}
+              </span>
+            ) : null}
+          </div>
+          {p.tree.length === 0 ? (
+            <p className="mt-3 rounded-chip bg-chip p-4 text-center text-sm text-sub">
+              {t('member.treeEmpty')}
+            </p>
+          ) : (
+            <ul className="mt-1 divide-y divide-line">
+              {p.tree.map((c) => (
+                <TreeRow key={c.id} card={c} />
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

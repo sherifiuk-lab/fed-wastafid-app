@@ -21,7 +21,7 @@ export function FollowButton({
 }: {
   member: FollowTarget;
   small?: boolean;
-  /** On the green profile header: gold to follow, glassy once followed. */
+  /** On the profile page: a wide, solid green button to follow, a calm outline once followed. */
   onBrand?: boolean;
 }) {
   const { t } = useTranslation();
@@ -66,12 +66,16 @@ export function FollowButton({
         void toggle();
       }}
       className={`relative inline-flex shrink-0 items-center justify-center rounded-pill font-bold whitespace-nowrap transition-colors after:absolute after:-inset-1 after:content-[''] ${
-        small ? 'h-8 px-3 text-xs' : onBrand ? 'h-11 px-6 text-base' : 'h-9 px-3.5 text-sm'
+        small
+          ? 'h-8 px-3 text-xs'
+          : onBrand
+            ? 'h-12 w-full max-w-xs gap-2 px-8 text-base shadow-sm'
+            : 'h-9 px-3.5 text-sm'
       } ${bump ? 'fw-press' : ''} ${
         onBrand
           ? following
-            ? 'border border-white/50 bg-white/15 text-white'
-            : 'bg-gold text-gold-ink shadow-md hover:opacity-90'
+            ? 'border-2 border-brand bg-surface text-brand'
+            : 'bg-brand text-white hover:opacity-90'
           : following
             ? 'border border-line bg-surface text-ink'
             : 'bg-brand text-white hover:opacity-90'
