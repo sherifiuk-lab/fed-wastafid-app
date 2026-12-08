@@ -1748,6 +1748,7 @@ export type Database = {
       my_coupon_offers: { Args: { p_phone: string }; Returns: Json };
       my_coupon_report: { Args: { p_phone: string }; Returns: Json };
       my_coupons: { Args: { p_phone: string }; Returns: Json };
+      my_ad_followers: { Args: { p_phone: string }; Returns: Json };
       my_coupons_v2: { Args: { p_phone: string }; Returns: Json };
       my_draws: { Args: { p_phone: string }; Returns: Json };
       my_follower_count: { Args: { p_phone: string }; Returns: number };

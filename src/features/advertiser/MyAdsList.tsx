@@ -11,6 +11,7 @@ import { formatDateTime } from '@/features/rewards/format';
 import { AdTile } from '@/features/home/AdTile';
 import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
+import { AdFollowersSheet } from './AdFollowersSheet';
 import { useAdvertiserSheets } from './sheetsStore';
 
 const myAdsKey = (phone: string) => ['my-ads', phone] as const;
@@ -56,6 +57,7 @@ export function MyAdsList() {
     refetchInterval: 60_000,
   });
   const [sort, setSort] = useState<Sort>('newest');
+  const [showFollowers, setShowFollowers] = useState(false);
   const [deleting, setDeleting] = useState<MyAd | null>(null);
   const remove = useMutation({
     mutationFn: (id: string) => deleteMyAd(phone, id),
@@ -75,9 +77,13 @@ export function MyAdsList() {
           + {t('home.ads.publish')}
         </Button>
         {followers.data !== undefined ? (
-          <span className="rounded-pill bg-chip px-3 py-1.5 text-sm font-semibold">
-            {t('advertiser.followersBadge', { count: formatCompact(followers.data) })}
-          </span>
+          <button
+            type="button"
+            onClick={() => setShowFollowers(true)}
+            className="rounded-pill bg-chip px-3 py-1.5 text-sm font-semibold hover:bg-chip-hover"
+          >
+            {t('advertiser.followersBadge', { count: formatCompact(followers.data) })} ›
+          </button>
         ) : null}
       </div>
       {ads.length > 1 ? (
@@ -155,6 +161,7 @@ export function MyAdsList() {
           if (deleting) remove.mutate(deleting.id);
         }}
       />
+      <AdFollowersSheet open={showFollowers} onOpenChange={setShowFollowers} />
     </div>
   );
 }

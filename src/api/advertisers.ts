@@ -212,6 +212,30 @@ export async function getMyFollowerCount(phone: string): Promise<number> {
   }
 }
 
+const adFollowersSchema = z.object({
+  total: z.coerce.number(),
+  new_week: z.coerce.number(),
+  by_governorate: z.array(z.object({ name: z.string(), count: z.coerce.number() })),
+  followers: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      avatar: z.string().default(''),
+      governorate: z.string().default(''),
+      since: z.string(),
+    }),
+  ),
+});
+export type AdFollowers = z.infer<typeof adFollowersSchema>;
+export type AdFollower = AdFollowers['followers'][number];
+
+/** Who follows my ads: totals, a count per governorate, and the members (name and governorate). */
+export async function getMyAdFollowers(phone: string): Promise<AdFollowers> {
+  return adFollowersSchema.parse(
+    await call(getSupabase().rpc('my_ad_followers', { p_phone: phone })),
+  );
+}
+
 export async function getMyAds(phone: string): Promise<MyAd[]> {
   // The version with the linked prize and coupon; an older database falls back to v2.
   let data: unknown;
