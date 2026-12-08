@@ -168,6 +168,10 @@
   .fw-press {
     animation: fw-press 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
+  .fw-shake {
+    animation: fw-shake 900ms ease-in-out;
+    transform-origin: 50% 10%;
+  }
   .fw-ad-progress {
     width: 0;
     animation: fw-ad-progress 8s linear forwards;
@@ -201,6 +205,28 @@
   100% {
     transform: translateY(-6px);
     opacity: 0;
+  }
+}
+
+@keyframes fw-shake {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(16deg);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  45% {
+    transform: rotate(10deg);
+  }
+  60% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
   }
 }
 
