@@ -1684,6 +1684,7 @@ export type Database = {
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       logout_session: { Args: Record<PropertyKey, never>; Returns: undefined };
       mark_notifications_read: { Args: { p_ids?: string[]; p_phone: string }; Returns: number };
+      member_profile: { Args: { p_phone: string; p_target: string }; Returns: Json };
       member_submit_reward: {
         Args: {
           p_codes: string;

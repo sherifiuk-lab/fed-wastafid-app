@@ -547,6 +547,34 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         p.following = args.p_on !== false;
         return json(route, p);
       }
+      case 'member_profile': {
+        const p = state.people.find((x) => x.id === args.p_target);
+        if (!p) return pgError(route, 'العضو ده مش متاح');
+        const card = (x: (typeof state.people)[number]) => {
+          const c: Record<string, unknown> = { ...x, me: false };
+          delete c.source;
+          return c;
+        };
+        return json(route, {
+          ...card(p),
+          joined_at: '2026-11-02T10:00:00Z',
+          birthday: false,
+          followers_count: 12,
+          following_count: 7,
+          tree: [
+            {
+              id: 'me',
+              name: 'منى علي',
+              avatar: '',
+              governorate: 'الجيزة',
+              following: false,
+              follows_me: false,
+              me: true,
+            },
+            ...state.people.filter((x) => x.id !== p.id).map(card),
+          ],
+        });
+      }
       case 'remove_follower': {
         const p = state.people.find((x) => x.id === args.p_target);
         if (p) p.follows_me = false;

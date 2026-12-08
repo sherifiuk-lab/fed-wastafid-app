@@ -14,6 +14,8 @@ import { badgeStates, nextBadge } from './badges';
 import { monthName } from './date';
 import { CakeMark } from './CakeMark';
 import { FollowButton } from '@/features/follows/FollowButton';
+import { MaybeMemberLink } from '@/features/follows/MemberFace';
+import { useBirthdayUi } from './ui';
 import { birthdayKeys, useFriendsBirthdays, usePresenceBoard } from './queries';
 
 /** The last seven days: a filled dot for every day that counted. */
@@ -91,6 +93,10 @@ export function Board() {
   const [scope, setScope] = useState<BoardScope>(myGov ? 'governorate' : 'country');
   const q = usePresenceBoard(scope, true);
   const board = q.data;
+  const setOpen = useBirthdayUi((x) => x.setOpen);
+  const closeSheet = () => {
+    setOpen(false);
+  };
   const title =
     scope === 'country'
       ? t('birthday.boardTitleCountry')
@@ -132,26 +138,28 @@ export function Board() {
               <span className="w-6 shrink-0 text-center text-sm font-bold tabular-nums">
                 {formatCount(r.rank)}
               </span>
-              {r.avatar ? (
-                <Avatar name={r.name} seed={r.name} src={r.avatar} size={36} />
-              ) : (
-                <span
-                  aria-hidden
-                  className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-sub"
-                >
-                  <PersonIcon size={20} />
+              <MaybeMemberLink id={r.me ? null : r.id} onClick={closeSheet}>
+                {r.avatar ? (
+                  <Avatar name={r.name} seed={r.name} src={r.avatar} size={36} />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="grid size-9 shrink-0 place-items-center rounded-full bg-surface text-sub"
+                  >
+                    <PersonIcon size={20} />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold">
+                    {r.name}
+                    {r.me ? ` (${t('birthday.you')})` : ''}
+                    {r.birthday ? <CakeMark /> : null}
+                  </span>
+                  {r.governorate ? (
+                    <span className="block truncate text-xs text-sub">{r.governorate}</span>
+                  ) : null}
                 </span>
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold">
-                  {r.name}
-                  {r.me ? ` (${t('birthday.you')})` : ''}
-                  {r.birthday ? <CakeMark /> : null}
-                </span>
-                {r.governorate ? (
-                  <span className="block truncate text-xs text-sub">{r.governorate}</span>
-                ) : null}
-              </span>
+              </MaybeMemberLink>
               <span className="shrink-0 text-sm tabular-nums text-sub">
                 {t('birthday.boardDays', { days: formatCount(r.days) })}
               </span>

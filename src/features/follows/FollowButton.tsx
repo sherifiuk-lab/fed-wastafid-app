@@ -14,7 +14,16 @@ export interface FollowTarget {
 }
 
 /** «تابع» → «متابَع ✓», or «تابعه برضه» when they already follow me. Tapping again unfollows. */
-export function FollowButton({ member, small = false }: { member: FollowTarget; small?: boolean }) {
+export function FollowButton({
+  member,
+  small = false,
+  onBrand = false,
+}: {
+  member: FollowTarget;
+  small?: boolean;
+  /** On the green profile header: gold to follow, glassy once followed. */
+  onBrand?: boolean;
+}) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const phone = useSession((s) => s.account?.phone);
@@ -57,11 +66,15 @@ export function FollowButton({ member, small = false }: { member: FollowTarget; 
         void toggle();
       }}
       className={`relative inline-flex shrink-0 items-center justify-center rounded-pill font-bold whitespace-nowrap transition-colors after:absolute after:-inset-1 after:content-[''] ${
-        small ? 'h-8 px-3 text-xs' : 'h-9 px-3.5 text-sm'
+        small ? 'h-8 px-3 text-xs' : onBrand ? 'h-11 px-6 text-base' : 'h-9 px-3.5 text-sm'
       } ${bump ? 'fw-press' : ''} ${
-        following
-          ? 'border border-line bg-surface text-ink'
-          : 'bg-brand text-white hover:opacity-90'
+        onBrand
+          ? following
+            ? 'border border-white/50 bg-white/15 text-white'
+            : 'bg-gold text-gold-ink shadow-md hover:opacity-90'
+          : following
+            ? 'border border-line bg-surface text-ink'
+            : 'bg-brand text-white hover:opacity-90'
       }`}
     >
       {label}
