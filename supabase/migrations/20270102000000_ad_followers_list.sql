@@ -40,8 +40,8 @@ begin
         select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'avatar', avatar,
                                             'governorate', governorate, 'since', since)
                          order by since desc)
-          from (select * from f order by since desc limit 500) l), '[]'::jsonb));
-  end;
+          from (select * from f order by since desc limit 500) l), '[]'::jsonb)));
+end;
 $$;
 
 revoke execute on function public.my_ad_followers(text) from public, anon, authenticated;

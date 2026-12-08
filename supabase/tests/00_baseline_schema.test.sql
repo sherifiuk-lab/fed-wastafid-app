@@ -136,7 +136,7 @@ select functions_are('public', array[
   'presence_leaderboard_v2', 'cheer_birthdays', 'set_birthday_prefs_v2', 'set_birthday_wish',
   'send_birthday_greetings', '_points_reason', '_points_ledger', 'my_points_ledger',
   '_member_card', 'follow_member', 'remove_follower', 'block_member', 'my_follows', 'follow_suggestions',
-  'member_profile'
+  'member_profile', 'my_ad_followers'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -172,7 +172,7 @@ select is(
     'coupons_feed', 'daily_checkin', 'delegate_coupons', 'delete_my_account', 'deliver_coupon',
     'draw_join', 'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser', 'follow_member', 'follow_suggestions', 'friends_birthdays', 'get_my_points',
     'is_admin', 'leaderboard', 'login_account', 'logout_session', 'mark_notifications_read',
-    'member_profile', 'member_submit_reward', 'member_submit_reward_v2', 'my_ads', 'my_ads_v2', 'my_ads_v3',
+    'member_profile', 'member_submit_reward', 'member_submit_reward_v2', 'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3',
     'my_advertiser_request', 'my_birthday', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers',
     'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws', 'my_follower_count', 'my_follows', 'my_notifications', 'my_points_ledger', 'my_prize',
     'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
