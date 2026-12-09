@@ -28,10 +28,12 @@ export function FollowButton({
   const errorText = useErrorText();
   const phone = useSession((s) => s.account?.phone);
   const refresh = useRefreshFollows();
-  // Shown at once while the server answers; afterwards the fresh lists say the same.
+  // The state I chose (and the server confirmed). It stays until the list I came from
+  // says the same, so a list that isn't refreshed (notifications, reactions) can't flip it back.
   const [pending, setPending] = useState<boolean | null>(null);
-  const following = pending ?? member.following;
   const [busy, setBusy] = useState(false);
+  if (pending !== null && pending === member.following && !busy) setPending(null);
+  const following = pending ?? member.following;
   const [bump, setBump] = useState(0);
   if (!phone) return null;
 
@@ -46,12 +48,13 @@ export function FollowButton({
     setBump((n) => n + 1);
     setBusy(true);
     try {
-      await followMember(phone, member.id, next);
-      await refresh();
+      const card = await followMember(phone, member.id, next);
+      setPending(card.following);
+      void refresh();
     } catch (e) {
+      setPending(null);
       toastError(errorText(e));
     } finally {
-      setPending(null);
       setBusy(false);
     }
   };

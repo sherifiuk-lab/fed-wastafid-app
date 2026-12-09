@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import type { ProfileCard } from '@/api/follows';
 import { Button } from '@/components/ui/Button';
+import { PhotoViewer } from '@/components/ui/PhotoViewer';
 import { useErrorText } from '@/features/account/useErrorText';
 import { CakeMark } from '@/features/birthday/CakeMark';
 import { MoreOnScroll } from '@/features/khawater/MoreOnScroll';
@@ -129,6 +130,7 @@ export function MemberPage() {
   const q = useMemberProfile(id);
   const p = q.data;
   const [tab, setTab] = useState<'posts' | 'tree'>('posts');
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -187,7 +189,18 @@ export function MemberPage() {
         <div className="mt-1 flex flex-col items-center">
           <span className={`rounded-full p-1 ${friends ? 'bg-gold fw-glow' : 'bg-line'}`}>
             <span className="block rounded-full bg-surface p-0.5">
-              <MemberFace card={p} size={96} />
+              {p.avatar ? (
+                <button
+                  type="button"
+                  aria-label={t('member.photoOf', { name: p.name })}
+                  onClick={() => setPhotoOpen(true)}
+                  className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  <MemberFace card={p} size={96} />
+                </button>
+              ) : (
+                <MemberFace card={p} size={96} />
+              )}
             </span>
           </span>
           <h2 className="mt-3 flex items-center text-2xl font-extrabold text-ink">
@@ -277,6 +290,9 @@ export function MemberPage() {
           )}
         </section>
       )}
+      {p.avatar ? (
+        <PhotoViewer src={p.avatar} name={p.name} open={photoOpen} onOpenChange={setPhotoOpen} />
+      ) : null}
     </div>
   );
 }

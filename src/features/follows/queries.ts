@@ -55,6 +55,10 @@ export function useRefreshFollows() {
         queryClient.invalidateQueries({ queryKey: queryKeys.tree(phone) }),
         queryClient.invalidateQueries({ queryKey: ['birthday-board'] }),
         queryClient.invalidateQueries({ queryKey: ['member-profile'] }),
+        // Other lists that carry a follow button / «أصحاب» badge.
+        queryClient.invalidateQueries({ queryKey: ['notifications', phone] }),
+        queryClient.invalidateQueries({ queryKey: ['posts', 'people'] }),
+        queryClient.invalidateQueries({ queryKey: ['follow-back', phone] }),
       ]).then(() => undefined),
     [queryClient, phone],
   );
