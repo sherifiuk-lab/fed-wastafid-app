@@ -277,3 +277,49 @@ export async function adminHidePost(id: string, hide: boolean): Promise<void> {
 export async function adminHideComment(id: string, hide: boolean): Promise<void> {
   await rpc('admin_hide_comment', { p_comment: id, p_hide: hide });
 }
+
+const questionsSchema = z.object({
+  today: z.object({ id: z.string(), body: z.string(), answers: z.coerce.number() }).nullable(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      body: z.string(),
+      active: z.boolean(),
+      show_on: z.string().nullable(),
+      in_days: z.number().nullable(),
+      answers: z.coerce.number(),
+    }),
+  ),
+});
+export type AdminQuestions = z.infer<typeof questionsSchema>;
+export type AdminQuestion = AdminQuestions['items'][number];
+
+export async function getAdminQuestions(): Promise<AdminQuestions> {
+  return questionsSchema.parse(await rpc('admin_daily_questions', {}));
+}
+
+/** New (no id) or edited question; show_on = one day (YYYY-MM-DD) or null for its turn. */
+export async function saveQuestion(q: {
+  id: string | null;
+  body: string;
+  active: boolean;
+  show_on: string | null;
+}): Promise<AdminQuestions> {
+  return questionsSchema.parse(
+    await rpc('admin_save_question', {
+      // A new question has no id yet: the database takes null.
+      p_id: q.id as string,
+      p_body: q.body,
+      p_active: q.active,
+      ...(q.show_on ? { p_show_on: q.show_on } : {}),
+    }),
+  );
+}
+
+export async function deleteQuestion(id: string): Promise<AdminQuestions> {
+  return questionsSchema.parse(await rpc('admin_delete_question', { p_id: id }));
+}
+
+export async function skipQuestion(): Promise<AdminQuestions> {
+  return questionsSchema.parse(await rpc('admin_skip_question', {}));
+}

@@ -146,7 +146,8 @@ select functions_are('public', array[
   'posts_feed', 'post_create', 'post_update', 'post_delete', 'post_react', 'post_mark_read', 'post_detail',
   'post_comment', 'comment_delete', 'comment_like', 'post_people', 'post_report', 'daily_question',
   'admin_posts', 'admin_hide_post', 'admin_hide_comment',
-  '_reaction_emoji', 'comment_react', 'comment_update'
+  '_reaction_emoji', 'comment_react', 'comment_update',
+  '_question_for', 'admin_daily_questions', 'admin_save_question', 'admin_delete_question', 'admin_skip_question'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).

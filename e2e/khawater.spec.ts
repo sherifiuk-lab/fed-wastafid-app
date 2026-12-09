@@ -204,3 +204,30 @@ test('admin: reported posts can be hidden', async ({ page }) => {
     .poll(() => state.calls.some((c) => c.path === '/rest/v1/rpc/admin_hide_post'))
     .toBe(true);
 });
+
+test('admin: change «سؤال النهارده», set one for a day, and skip', async ({ page }) => {
+  await mockApi(page);
+  const state = await mockAdmin(page);
+  await adminSignedIn(page);
+  await page.goto('/#/admin/khawater');
+  await page.getByRole('button', { name: '💡 سؤال النهارده' }).click();
+  await expect(page.getByText('إيه أحلى حاجة حصلتلك النهارده؟').first()).toBeVisible();
+
+  await page.getByRole('button', { name: /غيّر سؤال النهارده/ }).click();
+  const sheet = page.getByRole('dialog', { name: 'سؤال جديد' });
+  await sheet.getByRole('textbox').fill('رمضان كريم 🌙 إيه أكتر حاجة بتحبها في رمضان؟');
+  await expect(sheet.getByRole('radio', { name: /النهارده على طول/ })).toBeChecked();
+  await sheet.getByRole('button', { name: 'احفظ' }).click();
+  await expect(
+    page.getByText('رمضان كريم 🌙 إيه أكتر حاجة بتحبها في رمضان؟').first(),
+  ).toBeVisible();
+  expect(state.questions.at(-1)?.show_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+  await page.getByRole('switch', { name: 'مين الشخص اللي نفسك تشكره النهارده؟' }).click();
+  await expect.poll(() => state.questions.find((q) => q.id === 'q-2')?.active).toBe(false);
+  await page.getByRole('button', { name: /اللي بعده/ }).click();
+  await expect
+    .poll(() => state.calls.some((c) => c.path === '/rest/v1/rpc/admin_skip_question'))
+    .toBe(true);
+  await expectAccessible(page);
+});

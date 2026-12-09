@@ -625,7 +625,9 @@ export type Database = {
           body: string;
           created_at: string;
           id: string;
+          show_on: string | null;
           sort: number;
+          updated_at: string;
         };
         ComputedFields: never;
         Insert: {
@@ -633,14 +635,18 @@ export type Database = {
           body: string;
           created_at?: string;
           id?: string;
+          show_on?: string | null;
           sort?: number;
+          updated_at?: string;
         };
         Update: {
           active?: boolean;
           body?: string;
           created_at?: string;
           id?: string;
+          show_on?: string | null;
           sort?: number;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -1779,6 +1785,7 @@ export type Database = {
         Returns: boolean;
       };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
+      _question_for: { Args: { p_day: string }; Returns: string };
       _reaction_emoji: { Args: { p_kind: string }; Returns: string };
       _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
       _require_coupon_maker: { Args: { p_phone: string }; Returns: undefined };
@@ -1841,7 +1848,9 @@ export type Database = {
         Returns: Json;
       };
       admin_coupon_stats: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_daily_questions: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_delete_coupon: { Args: { p_id: string }; Returns: Json };
+      admin_delete_question: { Args: { p_id: string }; Returns: Json };
       admin_deliver_coupon: { Args: { p_redemption_id: string }; Returns: Json };
       admin_draw_action: { Args: { p_action: string; p_reward_id: string }; Returns: Json };
       admin_draws: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1877,6 +1886,10 @@ export type Database = {
         Args: { p_permission: string; p_phone: string };
         Returns: undefined;
       };
+      admin_save_question: {
+        Args: { p_active?: boolean; p_body: string; p_id: string; p_show_on?: string };
+        Returns: Json;
+      };
       admin_set_member_roles: {
         Args: { p_advertise: boolean; p_phone: string; p_rewards: boolean };
         Returns: Json;
@@ -1886,6 +1899,7 @@ export type Database = {
         Returns: Json;
       };
       admin_share_stats: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_skip_question: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v2: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v3: { Args: Record<PropertyKey, never>; Returns: Json };

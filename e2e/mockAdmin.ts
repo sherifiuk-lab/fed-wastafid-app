@@ -19,6 +19,7 @@ const OTHER_TOKEN = fakeJwt(NOT_ADMIN.id, NOT_ADMIN.email);
 
 export interface AdminMock {
   calls: { method: string; path: string; query: string; body: unknown }[];
+  questions: { id: string; body: string; active: boolean; show_on: string | null }[];
   members: {
     id: string;
     name: string;
@@ -57,6 +58,10 @@ export function adminState(): AdminMock {
   const iso = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString();
   return {
     calls: [],
+    questions: [
+      { id: 'q-1', body: 'إيه أحلى حاجة حصلتلك النهارده؟', active: true, show_on: null },
+      { id: 'q-2', body: 'مين الشخص اللي نفسك تشكره النهارده؟', active: true, show_on: null },
+    ],
     members: Array.from({ length: 7 }, (_, i) => ({
       id: `m${String(i)}`,
       name: ['منى علي', 'سعيد حسن', 'هالة', 'كريم', 'نور', 'ليلى', 'عمر'][i] ?? 'عضو',
@@ -495,6 +500,34 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           comments: [],
         });
       if (fn === 'admin_hide_post' || fn === 'admin_hide_comment') return json(route, { ok: true });
+      if (
+        fn === 'admin_daily_questions' ||
+        fn === 'admin_save_question' ||
+        fn === 'admin_delete_question' ||
+        fn === 'admin_skip_question'
+      ) {
+        const qs = state.questions;
+        if (fn === 'admin_save_question') {
+          const body = typeof args.p_body === 'string' ? args.p_body : '';
+          const show = typeof args.p_show_on === 'string' ? args.p_show_on : null;
+          const found = qs.find((x) => x.id === args.p_id);
+          if (found) Object.assign(found, { body, active: args.p_active !== false, show_on: show });
+          else qs.push({ id: `q-${String(qs.length + 1)}`, body, active: true, show_on: show });
+        }
+        if (fn === 'admin_delete_question') state.questions = qs.filter((x) => x.id !== args.p_id);
+        if (fn === 'admin_skip_question') {
+          const first = state.questions.shift();
+          if (first) state.questions.push(first);
+        }
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+        const list = state.questions;
+        const shown =
+          list.find((x) => x.active && x.show_on === today) ?? list.find((x) => x.active);
+        return json(route, {
+          today: shown ? { id: shown.id, body: shown.body, answers: 4 } : null,
+          items: list.map((x, i) => ({ ...x, in_days: x.active ? i : null, answers: 0 })),
+        });
+      }
       if (fn === 'admin_fraud_signals')
         return json(route, {
           same_network_signups: [
