@@ -10,6 +10,7 @@ import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { Composer } from '@/features/khawater/Composer';
 import { showAppBadge } from '@/lib/appBadge';
 import { startPush } from '@/features/notifications/push';
 import { WebUpdateBanner } from '@/features/install/WebUpdateBanner';
@@ -38,6 +39,7 @@ const activeTab = 'border-white font-bold';
 const TABS = [
   { to: '/', key: 'home' },
   { to: '/tree', key: 'tree' },
+  { to: '/khawater', key: 'khawater' },
   { to: '/rewards', key: 'rewards' },
 ] as const;
 
@@ -176,6 +178,7 @@ export function AppShell() {
       <ApkPromptSheet />
       <WebUpdateBanner />
       <AdvertiserSheets />
+      <Composer />
       <Toaster />
     </div>
   );

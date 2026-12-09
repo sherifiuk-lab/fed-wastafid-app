@@ -11,6 +11,7 @@ import { AdvertisersSection } from './AdvertisersSection';
 import { BirthdaySection } from './BirthdaySection';
 import { CouponsSection } from './CouponsSection';
 import { FraudSection } from './FraudSection';
+import { KhawaterSection } from './KhawaterSection';
 import { NumbersSection } from './NumbersSection';
 import { NotificationsSection, SettingsSection } from './OtherSections';
 import { OverviewSection } from './OverviewSection';
@@ -26,6 +27,7 @@ const SECTIONS = {
   rewards: RewardsSection,
   coupons: CouponsSection,
   birthday: BirthdaySection,
+  khawater: KhawaterSection,
   fraud: FraudSection,
   notifications: NotificationsSection,
   settings: SettingsSection,

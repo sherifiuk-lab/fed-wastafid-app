@@ -1,0 +1,161 @@
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { adminHideComment, adminHidePost, getAdminPosts } from '@/api/posts';
+import { Button } from '@/components/ui/Button';
+import { cn } from '@/components/ui/cn';
+import { bgCss } from '@/features/khawater/backgrounds';
+import { relativeTime } from '@/features/notifications/relativeTime';
+import { formatCount } from '@/lib/format';
+import { useAdminMutation } from './useAdminMutation';
+
+type Filter = 'reported' | 'recent' | 'hidden';
+
+/** «الخواطر» in the admin: reported posts and comments, hide or bring back. Private posts never show. */
+export function KhawaterSection() {
+  const { t } = useTranslation();
+  const [filter, setFilter] = useState<Filter>('reported');
+  const q = useQuery({
+    queryKey: ['admin', 'posts', filter],
+    queryFn: () => getAdminPosts(filter),
+  });
+  const hidePost = useAdminMutation(
+    ({ id, hide }: { id: string; hide: boolean }) => adminHidePost(id, hide),
+    ({ hide }) => t(hide ? 'admin.khawater.hiddenDone' : 'admin.khawater.shownDone'),
+  );
+  const hideComment = useAdminMutation(
+    ({ id, hide }: { id: string; hide: boolean }) => adminHideComment(id, hide),
+    ({ hide }) => t(hide ? 'admin.khawater.hiddenDone' : 'admin.khawater.shownDone'),
+  );
+  const d = q.data;
+
+  return (
+    <div>
+      <div className="flex gap-2 overflow-x-auto ps-4 pe-4 py-3">
+        {(['reported', 'recent', 'hidden'] as const).map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={filter === f}
+            onClick={() => {
+              setFilter(f);
+            }}
+            className={cn(
+              'h-9 shrink-0 rounded-pill px-3.5 text-sm font-bold',
+              filter === f ? 'bg-ink text-on-ink' : 'bg-chip',
+            )}
+          >
+            {t(`admin.khawater.filters.${f}`)}
+          </button>
+        ))}
+      </div>
+      {!d ? (
+        <p className="py-8 text-center text-sm text-sub">{t('common.loading')}</p>
+      ) : (
+        <>
+          <h3 className="border-y border-line bg-chip ps-4 pe-4 py-2 text-sm font-bold">
+            {t('admin.khawater.posts')} ({formatCount(d.posts.length)})
+          </h3>
+          {d.posts.length === 0 ? (
+            <p className="py-6 text-center text-sm text-sub">{t('admin.khawater.none')}</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {d.posts.map((p) => {
+                const css = bgCss(p.bg);
+                return (
+                  <li key={p.id} className="flex flex-col gap-2 ps-4 pe-4 py-3">
+                    <p className="text-xs text-sub">
+                      <b className="text-ink">{p.author}</b> · <bdi dir="ltr">{p.phone}</bdi> ·{' '}
+                      {relativeTime(p.created_at)} ·{' '}
+                      {t(
+                        `admin.khawater.visibility.${p.visibility}` as 'admin.khawater.visibility.public',
+                        { defaultValue: p.visibility },
+                      )}
+                    </p>
+                    <p
+                      dir="auto"
+                      className={cn(
+                        'rounded-chip p-3 text-sm whitespace-pre-line',
+                        css ? 'font-bold text-white' : 'bg-chip',
+                      )}
+                      style={css ? { background: css } : undefined}
+                    >
+                      {p.body}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      {p.reports > 0 ? (
+                        <span className="rounded-chip bg-live-soft px-2 py-0.5 font-bold text-danger">
+                          {t('admin.khawater.reports', { n: formatCount(p.reports) })}
+                        </span>
+                      ) : null}
+                      {p.reasons.map((r) => (
+                        <span key={r} className="rounded-chip bg-chip px-2 py-0.5">
+                          {t(`khawater.reasons.${r}` as 'khawater.reasons.other', {
+                            defaultValue: r,
+                          })}
+                        </span>
+                      ))}
+                      {p.hidden ? (
+                        <span className="rounded-chip bg-ink px-2 py-0.5 font-bold text-on-ink">
+                          {t('admin.khawater.hidden')}
+                        </span>
+                      ) : null}
+                      <span className="flex-1" />
+                      <Button
+                        variant={p.hidden ? 'secondary' : 'danger'}
+                        disabled={hidePost.isPending}
+                        onClick={() => {
+                          hidePost.mutate({ id: p.id, hide: !p.hidden });
+                        }}
+                      >
+                        {p.hidden ? t('admin.khawater.show') : t('admin.khawater.hide')}
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {filter !== 'recent' ? (
+            <>
+              <h3 className="border-y border-line bg-chip ps-4 pe-4 py-2 text-sm font-bold">
+                {t('admin.khawater.comments')} ({formatCount(d.comments.length)})
+              </h3>
+              {d.comments.length === 0 ? (
+                <p className="py-6 text-center text-sm text-sub">{t('admin.khawater.none')}</p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {d.comments.map((c) => (
+                    <li key={c.id} className="flex items-start gap-3 ps-4 pe-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs text-sub">
+                          <b className="text-ink">{c.author}</b> · <bdi dir="ltr">{c.phone}</bdi> ·{' '}
+                          {relativeTime(c.created_at)}
+                          {c.reports > 0
+                            ? ` · ${t('admin.khawater.reports', { n: formatCount(c.reports) })}`
+                            : ''}
+                        </p>
+                        <p dir="auto" className="mt-1 text-sm whitespace-pre-line">
+                          {c.body}
+                        </p>
+                      </div>
+                      <Button
+                        variant={c.hidden ? 'secondary' : 'danger'}
+                        disabled={hideComment.isPending}
+                        onClick={() => {
+                          hideComment.mutate({ id: c.id, hide: !c.hidden });
+                        }}
+                      >
+                        {c.hidden ? t('admin.khawater.show') : t('admin.khawater.hide')}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}

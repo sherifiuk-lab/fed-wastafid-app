@@ -20,8 +20,17 @@ import { promoOf } from './promo';
 import { PromoCard } from './PromoCard';
 import { relativeTime } from './relativeTime';
 
-type Filter = 'all' | 'unread' | 'follows' | 'draws' | 'points' | 'offers' | 'birthday';
-const FILTERS: Filter[] = ['all', 'unread', 'follows', 'draws', 'points', 'offers', 'birthday'];
+type Filter = 'all' | 'unread' | 'follows' | 'posts' | 'draws' | 'points' | 'offers' | 'birthday';
+const FILTERS: Filter[] = [
+  'all',
+  'unread',
+  'follows',
+  'posts',
+  'draws',
+  'points',
+  'offers',
+  'birthday',
+];
 const GROUPS: DayGroup[] = ['today', 'yesterday', 'week', 'older'];
 
 const routeOf = (n: MemberNotification) => {

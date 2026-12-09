@@ -390,6 +390,33 @@ export type Database = {
           },
         ];
       };
+      comment_likes: {
+        Row: {
+          comment_id: string;
+          created_at: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment_id: string;
+          created_at?: string;
+          phone: string;
+        };
+        Update: {
+          comment_id?: string;
+          created_at?: string;
+          phone?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'comment_likes_comment_id_fkey';
+            columns: ['comment_id'];
+            isOneToOne: false;
+            referencedRelation: 'post_comments';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       community_counters: {
         Row: {
           id: number;
@@ -586,6 +613,31 @@ export type Database = {
           day?: string;
           phone?: string;
           streak?: number;
+        };
+        Relationships: [];
+      };
+      daily_questions: {
+        Row: {
+          active: boolean;
+          body: string;
+          created_at: string;
+          id: string;
+          sort: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          active?: boolean;
+          body: string;
+          created_at?: string;
+          id?: string;
+          sort?: number;
+        };
+        Update: {
+          active?: boolean;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          sort?: number;
         };
         Relationships: [];
       };
@@ -1062,6 +1114,200 @@ export type Database = {
         };
         Relationships: [];
       };
+      post_comments: {
+        Row: {
+          author: string;
+          body: string;
+          created_at: string;
+          hidden_at: string | null;
+          id: string;
+          parent_id: string | null;
+          post_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author: string;
+          body: string;
+          created_at?: string;
+          hidden_at?: string | null;
+          id?: string;
+          parent_id?: string | null;
+          post_id: string;
+        };
+        Update: {
+          author?: string;
+          body?: string;
+          created_at?: string;
+          hidden_at?: string | null;
+          id?: string;
+          parent_id?: string | null;
+          post_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_comments_parent_id_fkey';
+            columns: ['parent_id'];
+            isOneToOne: false;
+            referencedRelation: 'post_comments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'post_comments_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      post_reactions: {
+        Row: {
+          created_at: string;
+          kind: string;
+          phone: string;
+          post_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          kind: string;
+          phone: string;
+          post_id: string;
+        };
+        Update: {
+          created_at?: string;
+          kind?: string;
+          phone?: string;
+          post_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_reactions_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      post_reads: {
+        Row: {
+          created_at: string;
+          phone: string;
+          post_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          phone: string;
+          post_id: string;
+        };
+        Update: {
+          created_at?: string;
+          phone?: string;
+          post_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_reads_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      post_reports: {
+        Row: {
+          comment_id: string | null;
+          created_at: string;
+          id: string;
+          post_id: string | null;
+          reason: string;
+          reporter: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          post_id?: string | null;
+          reason?: string;
+          reporter: string;
+        };
+        Update: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          post_id?: string | null;
+          reason?: string;
+          reporter?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_reports_comment_id_fkey';
+            columns: ['comment_id'];
+            isOneToOne: false;
+            referencedRelation: 'post_comments';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'post_reports_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      posts: {
+        Row: {
+          author: string;
+          bg: string | null;
+          body: string;
+          created_at: string;
+          edited_at: string | null;
+          hidden_at: string | null;
+          id: string;
+          mood: string | null;
+          question_id: string | null;
+          visibility: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author: string;
+          bg?: string | null;
+          body: string;
+          created_at?: string;
+          edited_at?: string | null;
+          hidden_at?: string | null;
+          id?: string;
+          mood?: string | null;
+          question_id?: string | null;
+          visibility?: string;
+        };
+        Update: {
+          author?: string;
+          bg?: string | null;
+          body?: string;
+          created_at?: string;
+          edited_at?: string | null;
+          hidden_at?: string | null;
+          id?: string;
+          mood?: string | null;
+          question_id?: string | null;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'posts_question_id_fkey';
+            columns: ['question_id'];
+            isOneToOne: false;
+            referencedRelation: 'daily_questions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       presence_days: {
         Row: {
           counted: boolean;
@@ -1419,6 +1665,7 @@ export type Database = {
     Functions: {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
       _approve_reward_request: { Args: { p_id: string }; Returns: string };
+      _cairo_day_start: { Args: Record<PropertyKey, never>; Returns: string };
       _cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
       _can_deliver: { Args: { p_owner: string; p_phone: string }; Returns: boolean };
       _category_color: { Args: { p_n: number }; Returns: string };
@@ -1503,6 +1750,28 @@ export type Database = {
       };
       _points_reason: { Args: { p_insert: boolean; p_new_member: boolean }; Returns: string };
       _points_today: { Args: { p_phone: string }; Returns: number };
+      _post_bg: { Args: { p_bg: string; p_body: string }; Returns: string };
+      _post_card: {
+        Args: {
+          p: Omit<
+            Database['public']['Tables']['posts']['Row'],
+            Database['public']['Tables']['posts']['ComputedFields']
+          >;
+          p_me: string;
+        };
+        Returns: Json;
+      };
+      _post_mood: { Args: { p_mood: string }; Returns: string };
+      _post_visible: {
+        Args: {
+          p: Omit<
+            Database['public']['Tables']['posts']['Row'],
+            Database['public']['Tables']['posts']['ComputedFields']
+          >;
+          p_me: string;
+        };
+        Returns: boolean;
+      };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
       _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
       _require_coupon_maker: { Args: { p_phone: string }; Returns: undefined };
@@ -1511,7 +1780,29 @@ export type Database = {
       _run_draw: { Args: { p_round_id: string }; Returns: undefined };
       _session_phone: { Args: Record<PropertyKey, never>; Returns: string };
       _setting_int: { Args: { p_default: number; p_key: string }; Returns: number };
+      _short_name: { Args: { p_phone: string }; Returns: string };
       _upload_ticket_ok: { Args: { p_name: string }; Returns: boolean };
+      _visible_post: {
+        Args: { p_phone: string; p_post: string };
+        Returns: {
+          author: string;
+          bg: string | null;
+          body: string;
+          created_at: string;
+          edited_at: string | null;
+          hidden_at: string | null;
+          id: string;
+          mood: string | null;
+          question_id: string | null;
+          visibility: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'posts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       _wave_delay: { Args: { p_n: number; p_total: number }; Returns: string };
       _wave_members: {
         Args: { p_skip_owner: string };
@@ -1552,11 +1843,14 @@ export type Database = {
         Args: { p_permission: string; p_phone: string };
         Returns: undefined;
       };
+      admin_hide_comment: { Args: { p_comment: string; p_hide: boolean }; Returns: Json };
+      admin_hide_post: { Args: { p_hide: boolean; p_post: string }; Returns: Json };
       admin_list_delegates: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_member_action: {
         Args: { p_action: string; p_days?: number; p_phone: string; p_reason?: string };
         Returns: Json;
       };
+      admin_posts: { Args: { p_filter?: string }; Returns: Json };
       admin_registered: {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
@@ -1681,10 +1975,13 @@ export type Database = {
       claim_pin: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       claim_reward: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       claim_reward__impl: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
+      comment_delete: { Args: { p_comment: string; p_phone: string }; Returns: Json };
+      comment_like: { Args: { p_comment: string; p_on?: boolean; p_phone: string }; Returns: Json };
       community_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       confirm_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       coupons_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       daily_checkin: { Args: { p_phone: string }; Returns: Json };
+      daily_question: { Args: { p_phone: string }; Returns: Json };
       delegate_coupons: { Args: { p_phone: string }; Returns: Json };
       delete_my_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       deliver_coupon: { Args: { p_phone: string; p_redemption_id: string }; Returns: Json };
@@ -1796,6 +2093,54 @@ export type Database = {
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
+      post_comment: {
+        Args: { p_body: string; p_parent?: string; p_phone: string; p_post: string };
+        Returns: Json;
+      };
+      post_create: {
+        Args: {
+          p_bg?: string;
+          p_body: string;
+          p_mood?: string;
+          p_phone: string;
+          p_question?: string;
+          p_visibility?: string;
+        };
+        Returns: Json;
+      };
+      post_delete: { Args: { p_phone: string; p_post: string }; Returns: Json };
+      post_detail: { Args: { p_phone: string; p_post: string }; Returns: Json };
+      post_mark_read: { Args: { p_phone: string; p_post: string }; Returns: Json };
+      post_people: { Args: { p_kind?: string; p_phone: string; p_post: string }; Returns: Json };
+      post_react: {
+        Args: { p_kind: string; p_on?: boolean; p_phone: string; p_post: string };
+        Returns: Json;
+      };
+      post_report: {
+        Args: { p_comment?: string; p_phone: string; p_post?: string; p_reason?: string };
+        Returns: Json;
+      };
+      post_update: {
+        Args: {
+          p_bg?: string;
+          p_body: string;
+          p_mood?: string;
+          p_phone: string;
+          p_post: string;
+          p_visibility: string;
+        };
+        Returns: Json;
+      };
+      posts_feed: {
+        Args: {
+          p_author?: string;
+          p_before?: string;
+          p_limit?: number;
+          p_phone: string;
+          p_scope?: string;
+        };
+        Returns: Json;
+      };
       presence_leaderboard: { Args: { p_phone: string }; Returns: Json };
       presence_leaderboard_v2: { Args: { p_phone: string; p_scope?: string }; Returns: Json };
       presence_ping: {

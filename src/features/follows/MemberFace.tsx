@@ -28,15 +28,18 @@ export function MemberLink({
   id,
   className,
   onClick,
+  label,
   children,
 }: {
   id: string;
   className?: string | undefined;
+  /** For a photo-only link (the name is not inside it). */
+  label?: string | undefined;
   onClick?: (() => void) | undefined;
   children: React.ReactNode;
 }) {
   return (
-    <Link to={`/u/${id}`} className={className} onClick={onClick}>
+    <Link to={`/u/${id}`} className={className} onClick={onClick} aria-label={label}>
       {children}
     </Link>
   );

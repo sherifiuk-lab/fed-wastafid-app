@@ -68,6 +68,7 @@ export async function unregisterPushToken(token: string) {
 
 export const NOTIFICATION_CATEGORIES = [
   'follows',
+  'posts',
   'draws',
   'points',
   'offers',

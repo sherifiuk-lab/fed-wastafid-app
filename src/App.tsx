@@ -37,6 +37,16 @@ const memberRoute = async () => {
   return { element: <MemberPage /> };
 };
 
+const khawaterRoute = async () => {
+  const { KhawaterPage } = await import('@/features/khawater/KhawaterPage');
+  return { element: <KhawaterPage /> };
+};
+
+const postRoute = async () => {
+  const { PostPage } = await import('@/features/khawater/PostPage');
+  return { element: <PostPage /> };
+};
+
 const adminRoute = async () => {
   const { AdminPage } = await import('@/features/admin/AdminPage');
   return { element: <AdminPage /> };
@@ -53,6 +63,8 @@ const router = createHashRouter([
       // Loaded on demand: the wheel, confetti and certificate code stay out of the first load.
       { path: 'points', lazy: pointsRoute },
       { path: 'u/:id', lazy: memberRoute },
+      { path: 'khawater', lazy: khawaterRoute },
+      { path: 'khawater/:id', lazy: postRoute },
       { path: 'admin', lazy: adminRoute },
       { path: 'admin/:section', lazy: adminRoute },
       { path: 'rewards', lazy: rewardsRoute('prizes') },

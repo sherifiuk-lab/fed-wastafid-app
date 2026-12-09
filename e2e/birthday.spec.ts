@@ -312,6 +312,7 @@ test("open a member's page from «شجرتي», see their tree and follow from i
     .click();
   await expect(page).toHaveURL(/#\/u\/p-2$/);
   await expect(page.getByRole('heading', { name: 'كريم سامي', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: '🌳 شجرته' }).click();
   await expect(page.getByRole('heading', { name: 'شجرة كريم سامي' })).toBeVisible();
   await expect(page.getByText('منى علي (إنت)')).toBeVisible();
   // Follow him from the header, and someone in his tree from the list.

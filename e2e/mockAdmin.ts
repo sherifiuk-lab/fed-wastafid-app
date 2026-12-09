@@ -476,6 +476,25 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         return json(route, { ok: true });
       }
       if (fn === 'admin_review_reward_request') return json(route, { ok: true });
+      if (fn === 'admin_posts')
+        return json(route, {
+          posts: [
+            {
+              id: 'post-9',
+              body: 'كلام مش لطيف',
+              bg: null,
+              visibility: 'public',
+              created_at: new Date().toISOString(),
+              hidden: false,
+              author: 'سعيد حسن',
+              phone: '01022222222',
+              reports: 3,
+              reasons: ['abuse'],
+            },
+          ],
+          comments: [],
+        });
+      if (fn === 'admin_hide_post' || fn === 'admin_hide_comment') return json(route, { ok: true });
       if (fn === 'admin_fraud_signals')
         return json(route, {
           same_network_signups: [
