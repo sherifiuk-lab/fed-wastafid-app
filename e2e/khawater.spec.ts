@@ -205,7 +205,7 @@ test('admin: reported posts can be hidden', async ({ page }) => {
     .toBe(true);
 });
 
-test('admin: change «سؤال النهارده», set one for a day, and skip', async ({ page }) => {
+test('admin: change «سؤال النهارده», set one for a day, and skip', async ({ page }, info) => {
   await mockApi(page);
   const state = await mockAdmin(page);
   await adminSignedIn(page);
@@ -229,5 +229,6 @@ test('admin: change «سؤال النهارده», set one for a day, and skip',
   await expect
     .poll(() => state.calls.some((c) => c.path === '/rest/v1/rpc/admin_skip_question'))
     .toBe(true);
+  await snap(page, info, '83-admin-questions', false);
   await expectAccessible(page);
 });
