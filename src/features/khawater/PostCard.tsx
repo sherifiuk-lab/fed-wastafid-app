@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { Post } from '@/api/posts';
 import { cn } from '@/components/ui/cn';
 import { FollowButton } from '@/features/follows/FollowButton';
@@ -12,50 +12,15 @@ import { VIS_ICON } from './options';
 import { PeopleSheet } from './PeopleSheet';
 import { PostBody } from './PostBody';
 import { PostMenu } from './PostMenu';
+import { ReactButton } from './ReactButton';
 import { reactionLine } from './reactionLine';
 import { ReactionFaces } from './ReactionSummary';
 import { usePostActions } from './usePostActions';
 
-function Action({
-  on,
-  label,
-  icon,
-  tone,
-  onClick,
-  pressed,
-}: {
-  on: boolean;
-  label: string;
-  icon: string;
-  tone: 'like' | 'love' | 'read' | 'plain';
-  onClick: () => void;
-  pressed?: boolean;
-}) {
-  const active = {
-    like: 'bg-like-soft text-like',
-    love: 'bg-love-soft text-love',
-    read: 'bg-read-soft text-read',
-    plain: '',
-  }[tone];
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}
-      className={cn(
-        'flex h-10 items-center justify-center gap-1.5 rounded-chip text-[13px] font-extrabold transition-colors',
-        on ? `${active} fw-press` : 'text-sub hover:bg-chip',
-      )}
-    >
-      <span aria-hidden>{icon}</span>
-      {label}
-    </button>
-  );
-}
-
-/** One «خاطرة» in a list: full width, colour card or text, the four buttons, the top comment. */
-export function PostCard({ post, open = true }: { post: Post; open?: boolean }) {
+/** One «خاطرة», laid out like a post on the big social apps: stats line, then three buttons. */
+export function PostCard({ post, inThread = false }: { post: Post; inThread?: boolean }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { react, read } = usePostActions(post);
   const [people, setPeople] = useState<'reactions' | 'reads' | null>(null);
   const a = post.author;
@@ -63,6 +28,10 @@ export function PostCard({ post, open = true }: { post: Post; open?: boolean }) 
   const mood = moodOf(post.mood);
   const line = reactionLine(post, t);
   const href = `/khawater/${post.id}`;
+  const openComments = () => {
+    if (inThread) document.getElementById('comment-box')?.focus();
+    else void navigate(href, { state: { sheet: true } });
+  };
 
   return (
     <article
@@ -71,7 +40,7 @@ export function PostCard({ post, open = true }: { post: Post; open?: boolean }) 
     >
       <header className="flex items-center gap-3 ps-4 pe-2 pt-3">
         {post.mine ? (
-          <MemberFace card={a} size={44} />
+          <MemberFace card={a} size={42} />
         ) : (
           <Link
             to={`/u/${a.id}`}
@@ -83,17 +52,14 @@ export function PostCard({ post, open = true }: { post: Post; open?: boolean }) 
             )}
           >
             <span className={cn('block rounded-full', friends && 'bg-surface p-[2px]')}>
-              <MemberFace card={a} size={friends ? 40 : 44} />
+              <MemberFace card={a} size={friends ? 38 : 42} />
             </span>
           </Link>
         )}
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-1.5 text-[15px] font-extrabold">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-[15px] font-bold">
             {post.mine ? (
-              <span>
-                {a.name}{' '}
-                <span className="text-xs font-semibold text-sub">({t('khawater.you')})</span>
-              </span>
+              <span>{a.name}</span>
             ) : (
               <Link to={`/u/${a.id}`} className="truncate">
                 {a.name}
@@ -110,15 +76,17 @@ export function PostCard({ post, open = true }: { post: Post; open?: boolean }) 
               </span>
             ) : null}
           </p>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-sub">
+          <p className="flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-sub">
             <Link to={href}>
               <time dateTime={post.created_at}>{relativeTime(post.created_at)}</time>
             </Link>
             <span aria-hidden>·</span>
-            <span title={t(`khawater.visibility.${post.visibility}`)}>
+            <span>
               <span aria-hidden>{VIS_ICON[post.visibility]}</span>
-              <span className="sr-only">{t(`khawater.visibility.${post.visibility}`)}</span>
-              {post.visibility === 'private' ? ` ${t('khawater.visibility.private')}` : ''}
+              <span className={post.visibility === 'private' ? '' : 'sr-only'}>
+                {' '}
+                {t(`khawater.visibility.${post.visibility}`)}
+              </span>
             </span>
             {mood ? (
               <span className="rounded-pill bg-gold-soft px-2 font-bold text-gold-ink">
@@ -138,134 +106,92 @@ export function PostCard({ post, open = true }: { post: Post; open?: boolean }) 
         </p>
       ) : null}
 
-      {open ? (
-        <Link to={href} className="block">
+      {inThread ? (
+        <PostBody post={post} full />
+      ) : (
+        <Link to={href} state={{ sheet: true }} className="block">
           <PostBody post={post} inLink />
         </Link>
-      ) : (
-        <PostBody post={post} full />
       )}
 
-      <div className="flex items-center justify-between gap-2 px-4 pt-3 pb-2 text-xs text-sub">
+      {line || post.comments > 0 || post.reads > 0 ? (
+        <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2 text-[14px] text-sub">
+          {line ? (
+            <button
+              type="button"
+              onClick={() => {
+                setPeople('reactions');
+              }}
+              className="flex min-w-0 items-center gap-1.5"
+            >
+              <ReactionFaces counts={post.reaction_counts} />
+              <span className="truncate">{line}</span>
+            </button>
+          ) : (
+            <span />
+          )}
+          <span className="flex shrink-0 items-center gap-1.5">
+            {post.comments > 0 ? (
+              <button type="button" onClick={openComments} className="hover:underline">
+                {t('khawater.commentsShort', { n: formatCount(post.comments) })}
+              </button>
+            ) : null}
+            {post.comments > 0 && post.reads > 0 ? <span aria-hidden>·</span> : null}
+            {post.reads > 0 ? (
+              post.mine ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPeople('reads');
+                  }}
+                  className="hover:underline"
+                >
+                  {t('khawater.readsCount', { n: formatCount(post.reads) })}
+                </button>
+              ) : (
+                <span>{t('khawater.readsCount', { n: formatCount(post.reads) })}</span>
+              )
+            ) : null}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="mx-3 grid grid-cols-3 gap-1 border-t border-line py-1">
+        <ReactButton current={post.my_reaction} onReact={react} />
         <button
           type="button"
-          disabled={!line}
-          onClick={() => {
-            setPeople('reactions');
-          }}
-          className="flex min-w-0 items-center gap-1.5"
+          onClick={openComments}
+          className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold text-sub hover:bg-chip"
         >
-          <ReactionFaces post={post} />
-          {line ? <span className="truncate">{line}</span> : null}
+          <span aria-hidden>💬</span>
+          {t('khawater.comment')}
         </button>
-        <span className="flex shrink-0 items-center gap-2">
-          {post.comments > 0 ? (
-            <Link to={href}>
-              {t('khawater.commentsCount', { count: post.comments, n: formatCount(post.comments) })}
-            </Link>
-          ) : null}
-          {post.reads > 0 ? (
-            post.mine ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setPeople('reads');
-                }}
-              >
-                👁️ {formatCount(post.reads)}
-              </button>
-            ) : (
-              <span>👁️ {formatCount(post.reads)}</span>
-            )
-          ) : null}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-4 gap-1 border-t border-line px-2 py-1.5">
-        <Action
-          on={post.liked}
-          pressed={post.liked}
-          tone="like"
-          icon="👍"
-          label={t('khawater.like')}
-          onClick={() => {
-            react('like');
-          }}
-        />
-        <Action
-          on={post.loved}
-          pressed={post.loved}
-          tone="love"
-          icon="❤️"
-          label={t('khawater.love')}
-          onClick={() => {
-            react('love');
-          }}
-        />
-        {open ? (
-          <Link
-            to={`${href}#comment`}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[13px] font-extrabold text-sub hover:bg-chip"
-          >
-            <span aria-hidden>💬</span>
-            {t('khawater.comment')}
-          </Link>
-        ) : (
-          <Action
-            on={false}
-            tone="plain"
-            icon="💬"
-            label={t('khawater.comment')}
-            onClick={() => {
-              document.getElementById('comment-box')?.focus();
-            }}
-          />
-        )}
         {post.mine ? (
-          <Action
-            on={false}
-            tone="plain"
-            icon="👁️"
-            label={t('khawater.readsShort', { n: formatCount(post.reads) })}
+          <button
+            type="button"
             onClick={() => {
               setPeople('reads');
             }}
-          />
+            className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold text-sub hover:bg-chip"
+          >
+            <span aria-hidden>👁️</span>
+            {t('khawater.readsShort', { n: formatCount(post.reads) })}
+          </button>
         ) : (
-          <Action
-            on={post.read}
-            pressed={post.read}
-            tone="read"
-            icon={post.read ? '✓' : '👁️'}
-            label={t('khawater.read')}
+          <button
+            type="button"
+            aria-pressed={post.read}
             onClick={read}
-          />
+            className={cn(
+              'flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold',
+              post.read ? 'fw-press text-read' : 'text-sub hover:bg-chip',
+            )}
+          >
+            <span aria-hidden>{post.read ? '✓' : '👁️'}</span>
+            {t('khawater.read')}
+          </button>
         )}
       </div>
-
-      {open && post.top_comment ? (
-        <Link to={href} className="flex items-start gap-2 px-4 pb-3">
-          <MemberFace
-            card={{
-              id: post.top_comment.author_id,
-              name: post.top_comment.author,
-              avatar: post.top_comment.avatar,
-            }}
-            size={30}
-          />
-          <span className="min-w-0">
-            <span className="block rounded-[16px] bg-chip px-3 py-1.5 text-[13.5px]">
-              <b className="block text-[12.5px]">{post.top_comment.author}</b>
-              <span className="line-clamp-2 break-words">{post.top_comment.body}</span>
-            </span>
-            {post.comments > 1 ? (
-              <span className="mt-1 block ps-2 text-xs font-bold text-sub">
-                {t('khawater.seeComments', { n: formatCount(post.comments) })}
-              </span>
-            ) : null}
-          </span>
-        </Link>
-      ) : null}
       <PeopleSheet
         post={post}
         kind={people}

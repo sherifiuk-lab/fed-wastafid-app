@@ -7,11 +7,41 @@ import { SelectField } from '@/components/ui/Field';
 import { GOVERNORATES } from '@/lib/governorates';
 import { formatCount } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
+import { FollowLeaders } from '@/features/follows/FollowLeaders';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
-/** «الأبطال»: who earned the most by sharing this month, all Egypt or one governorate. */
+/** «الأبطال»: النقاط | الأكثر متابعة. */
 export function LeadersTab() {
+  const { t } = useTranslation();
+  const [board, setBoard] = useState<'points' | 'follows'>(() =>
+    window.location.hash.includes('board=follows') ? 'follows' : 'points',
+  );
+  return (
+    <div className="flex flex-col">
+      <div role="tablist" aria-label={t('leaders.title')} className="flex gap-2 px-4 pt-4">
+        {(['points', 'follows'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={board === k}
+            onClick={() => {
+              setBoard(k);
+            }}
+            className="h-10 flex-1 rounded-pill bg-chip text-sm font-bold aria-selected:bg-ink aria-selected:text-on-ink"
+          >
+            {t(`leaders.boards.${k}`)}
+          </button>
+        ))}
+      </div>
+      {board === 'points' ? <PointsLeaders /> : <FollowLeaders />}
+    </div>
+  );
+}
+
+/** Who earned the most by sharing this month, all Egypt or one governorate. */
+function PointsLeaders() {
   const { t } = useTranslation();
   const [governorate, setGovernorate] = useState('');
   const q = useQuery({

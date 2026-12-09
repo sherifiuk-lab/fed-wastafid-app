@@ -9,7 +9,9 @@ const cardSchema = z.object({
   governorate: z.string().default(''),
   following: z.boolean(),
   follows_me: z.boolean(),
-  source: z.enum(['tree', 'contact']).optional(),
+  badge: z.string().nullable().default(null),
+  source: z.string().optional(),
+  mutual: z.coerce.number().optional(),
 });
 export type MemberCard = z.infer<typeof cardSchema>;
 
@@ -64,5 +66,78 @@ export type MemberProfile = z.infer<typeof profileSchema>;
 export async function getMemberProfile(phone: string, id: string): Promise<MemberProfile> {
   return profileSchema.parse(
     await call(getSupabase().rpc('member_profile', { p_phone: phone, p_target: id })),
+  );
+}
+
+/** «تابع الكل»: follows up to 50 members; returns how many were followed. */
+export async function followMany(phone: string, ids: string[]): Promise<number> {
+  const r = z
+    .object({ followed: z.coerce.number() })
+    .parse(await call(getSupabase().rpc('follow_many', { p_phone: phone, p_targets: ids })));
+  return r.followed;
+}
+
+const followBackSchema = z.array(cardSchema.extend({ since: z.string() }));
+export type FollowBackCard = z.infer<typeof followBackSchema>[number];
+
+/** Who follows me and I don't follow back yet. */
+export async function getFollowBack(phone: string): Promise<FollowBackCard[]> {
+  return followBackSchema.parse(
+    (await call(getSupabase().rpc('my_followback', { p_phone: phone }))) ?? [],
+  );
+}
+
+const publicCardSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  avatar: z.string().default(''),
+  governorate: z.string().default(''),
+  followers_count: z.coerce.number(),
+  posts_count: z.coerce.number(),
+  badge: z.string().nullable().default(null),
+  tree_count: z.coerce.number().optional(),
+});
+export type PublicCard = z.infer<typeof publicCardSchema>;
+
+/** What a shared profile link shows, before signing in (null: not available). */
+export async function getPublicCard(id: string): Promise<PublicCard | null> {
+  return publicCardSchema
+    .nullable()
+    .parse(await call(getSupabase().rpc('public_member_card', { p_id: id })));
+}
+
+/** My own card for «شارك بروفايلك». */
+export async function getMyShareCard(phone: string): Promise<PublicCard> {
+  return publicCardSchema.parse(await call(getSupabase().rpc('my_share_card', { p_phone: phone })));
+}
+
+const boardSchema = z.object({
+  scope: z.enum(['governorate', 'country']),
+  governorate: z.string(),
+  top: z.array(
+    cardSchema.extend({
+      rank: z.coerce.number(),
+      gained: z.coerce.number(),
+      followers: z.coerce.number(),
+      me: z.boolean(),
+    }),
+  ),
+  me: z.object({
+    rank: z.coerce.number().nullable(),
+    gained: z.coerce.number(),
+    followers: z.coerce.number(),
+    badge: z.string().nullable(),
+    next: z.coerce.number().nullable(),
+  }),
+});
+export type FollowBoard = z.infer<typeof boardSchema>;
+
+/** «الأكثر متابعة»: new followers this month, my governorate or all Egypt. */
+export async function getFollowBoard(
+  phone: string,
+  scope: 'governorate' | 'country',
+): Promise<FollowBoard> {
+  return boardSchema.parse(
+    await call(getSupabase().rpc('follow_leaderboard', { p_phone: phone, p_scope: scope })),
   );
 }

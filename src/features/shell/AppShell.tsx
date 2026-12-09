@@ -5,6 +5,8 @@ import { InstallIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
 import { Toaster } from '@/components/ui/Toaster';
 import { AuthSheet } from '@/features/auth/AuthSheet';
+import { OnboardingFollow } from '@/features/follows/OnboardingFollow';
+import { usePendingFollow } from '@/features/follows/usePendingFollow';
 import { usePoints } from '@/features/account/queries';
 import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
@@ -130,6 +132,7 @@ export function AppShell() {
   useDailyCheckin();
   usePresenceTracker();
   useBirthdayGift();
+  usePendingFollow();
   const phone = account?.phone;
   // Native push: register this device for the signed-in member.
   useEffect(() => {
@@ -170,6 +173,7 @@ export function AppShell() {
       </main>
       <AdLanding />
       <AuthSheet />
+      <OnboardingFollow />
       <AdminLoginSheet />
       <GovernorateGate />
       <PhotoGate />

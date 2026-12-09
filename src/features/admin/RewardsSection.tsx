@@ -225,7 +225,7 @@ function RewardForm({
             setCodesEdited(true);
             set({ codes: e.target.value });
           }}
-          className="w-full rounded-chip border border-line bg-surface p-3 font-mono text-base outline-none focus:border-ink"
+          className="w-full rounded-chip border border-line bg-surface p-3 font-mono text-[16px] outline-none focus:border-ink"
         />
       </label>
       <TextField

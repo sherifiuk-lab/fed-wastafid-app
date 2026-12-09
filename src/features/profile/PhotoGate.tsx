@@ -7,11 +7,9 @@ import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
 import { AvatarEditor } from '@/features/profile/AvatarEditor';
 import { useSession } from '@/state/session';
+import { useSkipped } from './gate';
 
 const LOCK_SECONDS = 120;
-// Skipped once the time is up: not shown again to that member until the app is reopened.
-let skippedPhone: string | null = null;
-
 /**
  * Any signed-in member without a profile photo lands on «شجرتي» with this sheet. The other tabs stay
  * locked (modal sheet) until a photo is added or LOCK_SECONDS pass. Area/city stays optional.
@@ -21,7 +19,7 @@ export function PhotoGate() {
   const navigate = useNavigate();
   const account = useSession((s) => s.account);
   const authOpen = useSession((s) => Boolean(s.auth));
-  const [skippedFor, setSkippedFor] = useState(skippedPhone);
+  const skippedFor = useSkipped((s) => s.phone);
   const hidden = account !== null && skippedFor === account.phone;
 
   const open = Boolean(account && account.governorate && !account.avatar && !authOpen && !hidden);
@@ -32,8 +30,7 @@ export function PhotoGate() {
 
   const skip = () => {
     if (!account) return;
-    skippedPhone = account.phone;
-    setSkippedFor(account.phone);
+    useSkipped.setState({ phone: account.phone });
   };
 
   return (

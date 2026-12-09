@@ -75,7 +75,7 @@ function MessageChoice() {
         onChange={(e) => {
           setAd(e.target.value);
         }}
-        className="h-11 w-full appearance-none rounded-chip border border-line bg-surface ps-3 pe-3 text-base outline-none focus:border-ink"
+        className="h-11 w-full appearance-none rounded-chip border border-line bg-surface ps-3 pe-3 text-[16px] outline-none focus:border-ink"
       >
         {ads.map((ad) => (
           <option key={ad.id} value={ad.id}>

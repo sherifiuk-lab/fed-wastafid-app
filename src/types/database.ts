@@ -394,17 +394,20 @@ export type Database = {
         Row: {
           comment_id: string;
           created_at: string;
+          kind: string;
           phone: string;
         };
         ComputedFields: never;
         Insert: {
           comment_id: string;
           created_at?: string;
+          kind?: string;
           phone: string;
         };
         Update: {
           comment_id?: string;
           created_at?: string;
+          kind?: string;
           phone?: string;
         };
         Relationships: [
@@ -622,7 +625,9 @@ export type Database = {
           body: string;
           created_at: string;
           id: string;
+          show_on: string | null;
           sort: number;
+          updated_at: string;
         };
         ComputedFields: never;
         Insert: {
@@ -630,14 +635,18 @@ export type Database = {
           body: string;
           created_at?: string;
           id?: string;
+          show_on?: string | null;
           sort?: number;
+          updated_at?: string;
         };
         Update: {
           active?: boolean;
           body?: string;
           created_at?: string;
           id?: string;
+          show_on?: string | null;
           sort?: number;
+          updated_at?: string;
         };
         Relationships: [];
       };
@@ -852,6 +861,22 @@ export type Database = {
         Update: {
           followee?: string;
           follower?: string;
+        };
+        Relationships: [];
+      };
+      followback_reminders: {
+        Row: {
+          phone: string;
+          sent_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          phone: string;
+          sent_at?: string;
+        };
+        Update: {
+          phone?: string;
+          sent_at?: string;
         };
         Relationships: [];
       };
@@ -1119,6 +1144,7 @@ export type Database = {
           author: string;
           body: string;
           created_at: string;
+          edited_at: string | null;
           hidden_at: string | null;
           id: string;
           parent_id: string | null;
@@ -1129,6 +1155,7 @@ export type Database = {
           author: string;
           body: string;
           created_at?: string;
+          edited_at?: string | null;
           hidden_at?: string | null;
           id?: string;
           parent_id?: string | null;
@@ -1138,6 +1165,7 @@ export type Database = {
           author?: string;
           body?: string;
           created_at?: string;
+          edited_at?: string | null;
           hidden_at?: string | null;
           id?: string;
           parent_id?: string | null;
@@ -1726,7 +1754,9 @@ export type Database = {
         };
       };
       _erase_member: { Args: { p_phone: string }; Returns: undefined };
+      _follow_badge: { Args: { p_phone: string }; Returns: string };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
+      _make_friends: { Args: { p_a: string; p_b: string }; Returns: undefined };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -1773,6 +1803,8 @@ export type Database = {
         Returns: boolean;
       };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
+      _question_for: { Args: { p_day: string }; Returns: string };
+      _reaction_emoji: { Args: { p_kind: string }; Returns: string };
       _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
       _require_coupon_maker: { Args: { p_phone: string }; Returns: undefined };
       _require_me: { Args: { p_phone: string }; Returns: undefined };
@@ -1834,7 +1866,9 @@ export type Database = {
         Returns: Json;
       };
       admin_coupon_stats: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_daily_questions: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_delete_coupon: { Args: { p_id: string }; Returns: Json };
+      admin_delete_question: { Args: { p_id: string }; Returns: Json };
       admin_deliver_coupon: { Args: { p_redemption_id: string }; Returns: Json };
       admin_draw_action: { Args: { p_action: string; p_reward_id: string }; Returns: Json };
       admin_draws: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1870,6 +1904,10 @@ export type Database = {
         Args: { p_permission: string; p_phone: string };
         Returns: undefined;
       };
+      admin_save_question: {
+        Args: { p_active?: boolean; p_body: string; p_id: string; p_show_on?: string };
+        Returns: Json;
+      };
       admin_set_member_roles: {
         Args: { p_advertise: boolean; p_phone: string; p_rewards: boolean };
         Returns: Json;
@@ -1879,6 +1917,7 @@ export type Database = {
         Returns: Json;
       };
       admin_share_stats: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_skip_question: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v2: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v3: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -1977,6 +2016,14 @@ export type Database = {
       claim_reward__impl: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       comment_delete: { Args: { p_comment: string; p_phone: string }; Returns: Json };
       comment_like: { Args: { p_comment: string; p_on?: boolean; p_phone: string }; Returns: Json };
+      comment_react: {
+        Args: { p_comment: string; p_kind: string; p_on?: boolean; p_phone: string };
+        Returns: Json;
+      };
+      comment_update: {
+        Args: { p_body: string; p_comment: string; p_phone: string };
+        Returns: Json;
+      };
       community_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       confirm_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       coupons_feed: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -2000,6 +2047,8 @@ export type Database = {
         Args: { p_follow: boolean; p_id: string; p_phone: string };
         Returns: Json;
       };
+      follow_leaderboard: { Args: { p_phone: string; p_scope?: string }; Returns: Json };
+      follow_many: { Args: { p_phone: string; p_targets: string[] }; Returns: Json };
       follow_member: { Args: { p_on?: boolean; p_phone: string; p_target: string }; Returns: Json };
       follow_suggestions: { Args: { p_phone: string }; Returns: Json };
       friends_birthdays: { Args: { p_phone: string }; Returns: Json };
@@ -2077,6 +2126,7 @@ export type Database = {
       my_coupons: { Args: { p_phone: string }; Returns: Json };
       my_coupons_v2: { Args: { p_phone: string }; Returns: Json };
       my_draws: { Args: { p_phone: string }; Returns: Json };
+      my_followback: { Args: { p_phone: string }; Returns: Json };
       my_follower_count: { Args: { p_phone: string }; Returns: number };
       my_follows: { Args: { p_phone: string }; Returns: Json };
       my_notification_prefs: { Args: { p_phone: string }; Returns: Json };
@@ -2090,6 +2140,7 @@ export type Database = {
       my_reward_requests: { Args: { p_phone: string }; Returns: Json };
       my_reward_results: { Args: { p_phone: string }; Returns: Json };
       my_roles: { Args: { p_phone: string }; Returns: Json };
+      my_share_card: { Args: { p_phone: string }; Returns: Json };
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
@@ -2148,6 +2199,7 @@ export type Database = {
         Returns: Json;
       };
       prize_contact: { Args: { p_round_id: string }; Returns: Json };
+      public_member_card: { Args: { p_id: string }; Returns: Json };
       push_unread_counts: {
         Args: { p_phones: string[] };
         Returns: {
@@ -2198,6 +2250,7 @@ export type Database = {
       };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
+      send_followback_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       send_presence_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_birthday_prefs: {
         Args: { p_phone: string; p_reminder?: boolean; p_share?: boolean };

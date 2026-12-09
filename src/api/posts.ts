@@ -34,6 +34,8 @@ const postSchema = z.object({
   liked: z.boolean(),
   loved: z.boolean(),
   read: z.boolean(),
+  my_reaction: z.string().nullable().default(null),
+  reaction_counts: z.record(z.string(), z.coerce.number()).default({}),
   reactors: z.array(z.string()).default([]),
   reactors_count: z.coerce.number().default(0),
   top_comment: z
@@ -60,6 +62,9 @@ const commentSchema = z.object({
   can_delete: z.boolean(),
   likes: z.coerce.number(),
   liked: z.boolean(),
+  my_reaction: z.string().nullable().default(null),
+  kinds: z.array(z.string()).default([]),
+  edited: z.boolean().default(false),
 });
 export type PostComment = z.infer<typeof commentSchema>;
 
@@ -146,10 +151,12 @@ export async function deletePost(phone: string, id: string): Promise<void> {
   await rpc('post_delete', { p_phone: phone, p_post: id });
 }
 
+export type ReactionKind = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'pray';
+
 export async function reactToPost(
   phone: string,
   id: string,
-  kind: 'like' | 'love',
+  kind: ReactionKind,
   on: boolean,
 ): Promise<Post> {
   return postSchema.parse(
@@ -185,8 +192,19 @@ export async function deleteComment(phone: string, id: string): Promise<void> {
   await rpc('comment_delete', { p_phone: phone, p_comment: id });
 }
 
-export async function likeComment(phone: string, id: string, on: boolean): Promise<void> {
-  await rpc('comment_like', { p_phone: phone, p_comment: id, p_on: on });
+export async function reactToComment(
+  phone: string,
+  id: string,
+  kind: ReactionKind,
+  on: boolean,
+): Promise<void> {
+  await rpc('comment_react', { p_phone: phone, p_comment: id, p_kind: kind, p_on: on });
+}
+
+export async function updateComment(phone: string, id: string, body: string): Promise<PostDetail> {
+  return detailSchema.parse(
+    await rpc('comment_update', { p_phone: phone, p_comment: id, p_body: body }),
+  );
 }
 
 export async function getPostPeople(
@@ -258,4 +276,50 @@ export async function adminHidePost(id: string, hide: boolean): Promise<void> {
 
 export async function adminHideComment(id: string, hide: boolean): Promise<void> {
   await rpc('admin_hide_comment', { p_comment: id, p_hide: hide });
+}
+
+const questionsSchema = z.object({
+  today: z.object({ id: z.string(), body: z.string(), answers: z.coerce.number() }).nullable(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      body: z.string(),
+      active: z.boolean(),
+      show_on: z.string().nullable(),
+      in_days: z.number().nullable(),
+      answers: z.coerce.number(),
+    }),
+  ),
+});
+export type AdminQuestions = z.infer<typeof questionsSchema>;
+export type AdminQuestion = AdminQuestions['items'][number];
+
+export async function getAdminQuestions(): Promise<AdminQuestions> {
+  return questionsSchema.parse(await rpc('admin_daily_questions', {}));
+}
+
+/** New (no id) or edited question; show_on = one day (YYYY-MM-DD) or null for its turn. */
+export async function saveQuestion(q: {
+  id: string | null;
+  body: string;
+  active: boolean;
+  show_on: string | null;
+}): Promise<AdminQuestions> {
+  return questionsSchema.parse(
+    await rpc('admin_save_question', {
+      // A new question has no id yet: the database takes null.
+      p_id: q.id as string,
+      p_body: q.body,
+      p_active: q.active,
+      ...(q.show_on ? { p_show_on: q.show_on } : {}),
+    }),
+  );
+}
+
+export async function deleteQuestion(id: string): Promise<AdminQuestions> {
+  return questionsSchema.parse(await rpc('admin_delete_question', { p_id: id }));
+}
+
+export async function skipQuestion(): Promise<AdminQuestions> {
+  return questionsSchema.parse(await rpc('admin_skip_question', {}));
 }

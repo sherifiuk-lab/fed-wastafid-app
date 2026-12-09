@@ -37,6 +37,10 @@ const memberRoute = async () => {
   return { element: <MemberPage /> };
 };
 
+const followBackRoute = async () => {
+  const { FollowBackPage } = await import('@/features/follows/FollowBackPage');
+  return { element: <FollowBackPage /> };
+};
 const khawaterRoute = async () => {
   const { KhawaterPage } = await import('@/features/khawater/KhawaterPage');
   return { element: <KhawaterPage /> };
@@ -63,6 +67,7 @@ const router = createHashRouter([
       // Loaded on demand: the wheel, confetti and certificate code stay out of the first load.
       { path: 'points', lazy: pointsRoute },
       { path: 'u/:id', lazy: memberRoute },
+      { path: 'follow-back', lazy: followBackRoute },
       { path: 'khawater', lazy: khawaterRoute },
       { path: 'khawater/:id', lazy: postRoute },
       { path: 'admin', lazy: adminRoute },
