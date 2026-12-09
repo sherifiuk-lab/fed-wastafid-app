@@ -1796,7 +1796,12 @@ export type Database = {
           question_id: string | null;
           visibility: string;
         };
-        SetofOptions: { from: '*'; to: 'posts'; isOneToOne: true; isSetofReturn: false };
+        SetofOptions: {
+          from: '*';
+          to: 'posts';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       _wave_delay: { Args: { p_n: number; p_total: number }; Returns: string };
       _wave_members: {
