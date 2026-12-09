@@ -13,7 +13,58 @@ import { cn } from '@/components/ui/cn';
 import { useSession } from '@/state/session';
 import { FollowBadge, FollowButton } from './FollowButton';
 import { MemberFace, MemberLink } from './MemberFace';
+import { MemberBadge } from './MemberBadge';
+import { rememberFollow } from './onboarding';
+import { ProfileCard as PublicProfile } from './ProfileCard';
 import { useMemberProfile } from './queries';
+import { useQuery } from '@tanstack/react-query';
+import { getPublicCard } from '@/api/follows';
+
+/** A shared profile opened before signing in: the card, then «سجّل وتابع». */
+function VisitorView({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const openAuth = useSession((s) => s.openAuth);
+  const q = useQuery({
+    queryKey: ['public-card', id],
+    queryFn: () => getPublicCard(id),
+    retry: false,
+  });
+  if (q.isPending)
+    return <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>;
+  const card = q.data;
+  if (!card)
+    return <p className="py-10 text-center text-sm text-sub">{t('follows.visitor.unavailable')}</p>;
+  const first = card.name.trim().split(/\s+/)[0] ?? card.name;
+  const join = (mode: 'signup' | 'login') => {
+    rememberFollow(card.id);
+    openAuth({ mode });
+  };
+  return (
+    <div className="flex flex-col border-b border-line">
+      <PublicProfile card={card}>
+        <p className="mt-5 text-sm text-sub">{t('follows.visitor.body', { name: first })}</p>
+        <button
+          type="button"
+          onClick={() => {
+            join('signup');
+          }}
+          className="mt-3 h-12 w-full max-w-xs rounded-pill bg-brand text-base font-extrabold text-white"
+        >
+          {t('follows.visitor.cta', { name: first })}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            join('login');
+          }}
+          className="mt-2 h-10 text-sm font-bold text-brand underline"
+        >
+          {t('follows.visitor.login')}
+        </button>
+      </PublicProfile>
+    </div>
+  );
+}
 
 function TreeRow({ card }: { card: ProfileCard }) {
   const { t } = useTranslation();
@@ -83,7 +134,7 @@ export function MemberPage() {
     window.scrollTo(0, 0);
   }, [id]);
 
-  if (!phone) return <p className="py-10 text-center text-sm text-sub">{t('member.signIn')}</p>;
+  if (!phone) return <VisitorView id={id} />;
   if (p?.me) return <Navigate to="/tree" replace />;
   if (q.isPending)
     return <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>;
@@ -143,6 +194,7 @@ export function MemberPage() {
             {p.name}
             {p.birthday ? <CakeMark /> : null}
           </h2>
+          {p.badge ? <MemberBadge badge={p.badge} full className="mt-1.5" /> : null}
           {p.governorate ? <p className="mt-0.5 text-sm text-sub">{p.governorate}</p> : null}
           {friends ? (
             <p className="mt-2 rounded-pill bg-gold px-3 py-0.5 text-xs font-bold text-gold-ink">

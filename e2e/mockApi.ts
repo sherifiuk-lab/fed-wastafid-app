@@ -172,6 +172,8 @@ export interface MockState {
     following: boolean;
     follows_me: boolean;
     source?: string;
+    /** Follower badge: sprout / gem / fire / crown / star. */
+    badge?: string | null;
   }[];
   bornToday: number | null;
   wish: string;
@@ -221,6 +223,7 @@ export function defaultState(): MockState {
         following: false,
         follows_me: true,
         source: 'tree',
+        badge: 'sprout',
       },
       {
         id: 'p-2',
@@ -239,6 +242,7 @@ export function defaultState(): MockState {
         following: true,
         follows_me: true,
         source: 'tree',
+        badge: 'gem',
       },
     ],
     bornToday: null,
@@ -623,6 +627,59 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           route,
           state.people.filter((p) => !p.following),
         );
+      case 'follow_many': {
+        const ids = (args.p_targets as string[] | undefined) ?? [];
+        let n = 0;
+        for (const p of state.people)
+          if (ids.includes(p.id) && !p.following) {
+            p.following = true;
+            n += 1;
+          }
+        return json(route, { followed: n });
+      }
+      case 'my_followback':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(
+          route,
+          state.people
+            .filter((p) => p.follows_me && !p.following)
+            .map((p) => ({ ...p, since: '2026-12-01T10:00:00Z' })),
+        );
+      case 'public_member_card':
+      case 'my_share_card': {
+        const p =
+          fn === 'my_share_card'
+            ? { id: 'me', name: m.name, avatar: '', governorate: m.governorate, badge: 'sprout' }
+            : state.people.find((x) => x.id === args.p_id);
+        if (!p) return json(route, null);
+        return json(route, {
+          id: p.id,
+          name: p.name,
+          avatar: p.avatar,
+          governorate: p.governorate,
+          badge: p.badge ?? null,
+          followers_count: 12,
+          posts_count: 3,
+          tree_count: 5,
+        });
+      }
+      case 'follow_leaderboard': {
+        const country = args.p_scope === 'country';
+        const top = [
+          { id: 'p-3', rank: 1, gained: 38, followers: 61, badge: 'star' },
+          { id: 'p-1', rank: 2, gained: 21, followers: 33, badge: 'sprout' },
+          { id: 'p-2', rank: 3, gained: 9, followers: 12, badge: null },
+        ].map((r) => {
+          const p = state.people.find((x) => x.id === r.id);
+          return { ...p, ...r, source: undefined, me: false };
+        });
+        return json(route, {
+          scope: country ? 'country' : 'governorate',
+          governorate: m.governorate || 'الجيزة',
+          top,
+          me: { rank: 7, gained: 4, followers: 9, badge: null, next: 1 },
+        });
+      }
       case 'follow_member': {
         const p = state.people.find((x) => x.id === args.p_target);
         if (!p) return pgError(route, 'العضو ده مش متاح');

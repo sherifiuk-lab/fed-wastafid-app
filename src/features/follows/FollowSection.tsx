@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { blockMember, removeFollower, type MemberCard } from '@/api/follows';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
@@ -9,6 +10,8 @@ import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { FollowBadge, FollowButton } from './FollowButton';
 import { MemberFace as Face, MemberLink } from './MemberFace';
+import { MemberBadge } from './MemberBadge';
+import { SuggestionReason } from './OnboardingFollow';
 import { useFollowSuggestions, useMyFollows, useRefreshFollows } from './queries';
 
 type ListKey = 'followers' | 'following' | 'friends';
@@ -32,6 +35,7 @@ function Row({
         <MemberLink id={card.id} className="block">
           <span className="block truncate text-sm font-bold">
             {card.name}
+            <MemberBadge badge={card.badge} className="ms-1" />
             <FollowBadge following={card.following} followsMe={card.follows_me} />
           </span>
           <span className="block truncate text-xs text-sub">{card.governorate}</span>
@@ -135,6 +139,20 @@ export function FollowSection() {
           </button>
         ))}
       </section>
+      <div className="flex gap-2 px-4 pb-1">
+        <Link
+          to="/rewards/leaders?board=follows"
+          className="flex h-10 flex-1 items-center justify-center rounded-pill border border-line text-sm font-bold hover:bg-chip"
+        >
+          {t('follows.board.open')}
+        </Link>
+        <Link
+          to="/follow-back"
+          className="flex h-10 flex-1 items-center justify-center rounded-pill border border-line text-sm font-bold hover:bg-chip"
+        >
+          {t('follows.back.title')}
+        </Link>
+      </div>
 
       {people.length > 0 ? (
         <section className="ps-4 pe-4 py-3">
@@ -149,12 +167,9 @@ export function FollowSection() {
                   <Face card={c} size={56} />
                   <span className="w-full truncate text-sm font-bold">{c.name}</span>
                 </MemberLink>
-                <p className="w-full truncate text-xs text-sub">
-                  {c.follows_me
-                    ? t('follows.followsYou')
-                    : c.source === 'contact'
-                      ? t('follows.fromContacts')
-                      : t('follows.fromTree')}
+                <MemberBadge badge={c.badge} />
+                <p className="line-clamp-2 min-h-8 w-full text-xs text-sub">
+                  <SuggestionReason card={c} />
                 </p>
                 <FollowButton member={c} small />
               </li>

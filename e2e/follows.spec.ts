@@ -1,0 +1,122 @@
+import { expect, test } from '@playwright/test';
+import { expectAccessible, snap } from './helpers';
+import { defaultState, mockApi, signedIn } from './mockApi';
+
+test('after signing up: «تابع ناس تعرفهم» with the inviter and «تابع الكل»', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await page.clock.install();
+  await mockApi(page, state);
+  await page.goto('/?r=gqq2xa&n=سارة&v=2');
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('اسمك').fill('أحمد علي');
+  await sheet.getByLabel('رقم الموبايل').fill('01198765432');
+  await sheet.getByLabel('المحافظة').selectOption('الجيزة');
+  await sheet.getByLabel('اختار كود سري (4 أرقام)').fill('2468');
+  await sheet.getByLabel('اكتب الكود تاني').fill('2468');
+  await sheet.getByRole('button', { name: /اعمل الحساب/ }).click();
+  // The photo gate comes first; the follow sheet waits for it.
+  const gate = page.getByRole('dialog', { name: 'كمّل بياناتك' });
+  await expect(gate).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /أهلاً يا أحمد/ })).toHaveCount(0);
+  await page.clock.runFor(121_000);
+  await gate.getByRole('button', { name: 'كمّل من غير صورة' }).click();
+
+  const follow = page.getByRole('dialog', { name: 'أهلاً يا أحمد! 👋' });
+  await expect(follow).toBeVisible();
+  await expect(follow).toContainText('سارة');
+  await expect(follow).toContainText('انتوا أصحاب دلوقتي ✓');
+  await expect(follow).toContainText('في جهات اتصالك');
+  await snap(page, info, '73-onboarding-follow', false);
+  await expectAccessible(page);
+  await follow.getByRole('button', { name: /تابع الكل \(2\)/ }).click();
+  await expect(follow).toBeHidden();
+  expect(state.calls.find((c) => c.fn === 'follow_many')?.args).toMatchObject({
+    p_targets: ['p-1', 'p-2'],
+  });
+});
+
+test('«شارك بروفايلك» shows my white profile card', async ({ page }, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/tree');
+  await page.getByRole('button', { name: '📤 شارك بروفايلك' }).click();
+  const sheet = page.getByRole('dialog', { name: 'شارك بروفايلك' });
+  await expect(sheet.getByRole('heading', { name: 'منى علي' })).toBeVisible();
+  await expect(sheet).toContainText('أول ١٠ متابعين');
+  await expect(sheet).toContainText('تابعني 👋');
+  await expect(sheet.getByRole('button', { name: /واتساب/ })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: /احفظ صورة/ })).toBeVisible();
+  await snap(page, info, '74-share-profile', false);
+  await expectAccessible(page);
+  const download = page.waitForEvent('download');
+  await sheet.getByRole('button', { name: /احفظ صورة/ }).click();
+  expect((await download).suggestedFilename()).toBe('profile.png');
+});
+
+test('a shared profile opened before signing in: «سجّل وتابع» follows after joining', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await page.goto('/#/u/p-3');
+  // The sign-up sheet opens on first launch; close it to see the profile.
+  await page.getByRole('dialog').getByRole('button', { name: 'اقفل' }).click();
+  await expect(page.getByRole('heading', { name: 'هالة محمود' })).toBeVisible();
+  await expect(page.getByText('٥٠ متابع')).toBeVisible();
+  await snap(page, info, '75-visitor-profile', false);
+  await page.getByRole('button', { name: 'سجّل وتابع هالة' }).click();
+  const sheet = page.getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' });
+  await sheet.getByLabel('اسمك').fill('أحمد علي');
+  await sheet.getByLabel('رقم الموبايل').fill('01198765432');
+  await sheet.getByLabel('المحافظة').selectOption('الجيزة');
+  await sheet.getByLabel('اختار كود سري (4 أرقام)').fill('2468');
+  await sheet.getByLabel('اكتب الكود تاني').fill('2468');
+  await sheet.getByRole('button', { name: /اعمل الحساب/ }).click();
+  await expect
+    .poll(() => state.calls.find((c) => c.fn === 'follow_member')?.args)
+    .toMatchObject({ p_target: 'p-3', p_on: true });
+});
+
+test('«تابعهم برضه» from the reminder, and the «الأكثر متابعة» board', async ({ page }, info) => {
+  const state = defaultState();
+  state.people.push({
+    id: 'p-4',
+    name: 'نادية فؤاد',
+    avatar: '',
+    governorate: 'الجيزة',
+    following: false,
+    follows_me: true,
+  });
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/follow-back');
+  await expect(page.getByText('2 بيتابعوك ولسه مابتتابعهمش')).toBeVisible();
+  await snap(page, info, '76-follow-back');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'تابع الكل برضه (2)' }).click();
+  await expect(page.getByText('كله تمام!')).toBeVisible();
+  expect(state.calls.find((c) => c.fn === 'follow_many')?.args).toMatchObject({
+    p_targets: ['p-1', 'p-4'],
+  });
+
+  await page.goto('/#/tree');
+  await page.getByRole('link', { name: '🏆 الأكثر متابعة' }).click();
+  await expect(page.getByRole('tab', { name: '🏆 الأكثر متابعة' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByText('#7')).toBeVisible();
+  await expect(page.getByText('+38')).toBeVisible();
+  await expect(page.getByText('فاضل 1 متابع للشارة الجاية')).toBeVisible();
+  await snap(page, info, '77-follow-board');
+  await expectAccessible(page);
+  await page.getByRole('tab', { name: 'كل مصر' }).click();
+  await expect
+    .poll(() =>
+      state.calls.some((c) => c.fn === 'follow_leaderboard' && c.args.p_scope === 'country'),
+    )
+    .toBe(true);
+});

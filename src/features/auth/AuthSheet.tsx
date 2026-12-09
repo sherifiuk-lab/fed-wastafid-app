@@ -19,6 +19,7 @@ import { useErrorText } from '@/features/account/useErrorText';
 import { GOVERNORATES } from '@/lib/governorates';
 import { normalizeEgyptianPhone } from '@/lib/phone';
 import { openExternal, whatsAppChatUrl } from '@/lib/whatsapp';
+import { useOnboarding } from '@/features/follows/onboarding';
 import { useSession, type AuthMode, type AuthPrompt } from '@/state/session';
 import {
   loginSchema,
@@ -279,10 +280,16 @@ function AuthDialog({ prompt, onClose }: { prompt: AuthPrompt; onClose: () => vo
   };
 
   const onDone = (account: Account, how: AuthMode) => {
+    // Read before signIn(): signing in clears the referral.
+    const invitedBy = useSession.getState().referral?.invitedBy ?? '';
     queryClient.clear();
     signIn(account);
-    if (how === 'signup') toast(t('auth.welcomeNew'));
-    else if (how === 'secure') toast(t('auth.secured'));
+    if (how === 'signup') {
+      toast(t('auth.welcomeNew'));
+      // «تابع ناس تعرفهم» right after joining; the inviter is already a friend (server side).
+      const inviter = invitedBy.replace(/\s*\(0\d+\)\s*$/, '');
+      useOnboarding.getState().show(inviter && !/^0\d+$/.test(inviter) ? inviter : null);
+    } else if (how === 'secure') toast(t('auth.secured'));
     else toast(t('auth.welcomeBack', { name: account.name }));
   };
 

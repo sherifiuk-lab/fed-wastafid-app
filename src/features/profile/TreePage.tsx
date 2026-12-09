@@ -2,6 +2,7 @@ import { CakeMark } from '@/features/birthday/CakeMark';
 import { FollowBadge, FollowButton } from '@/features/follows/FollowButton';
 import { MaybeMemberLink } from '@/features/follows/MemberFace';
 import { FollowSection } from '@/features/follows/FollowSection';
+import { ShareProfileSheet } from '@/features/follows/ShareProfileSheet';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -59,6 +60,7 @@ export function TreePage() {
   const tree = useTree();
   const link = usePersonalLink();
   const [sheet, setSheet] = useState<AccountAction | null>(null);
+  const [sharing, setSharing] = useState(false);
   const roles = useRoles();
   const [tab, setTab] = useState<'ads' | 'tree'>('ads');
   const myAds = useQuery({
@@ -124,6 +126,15 @@ export function TreePage() {
         {extras.data ? (
           <LinkRow whatsapp={extras.data.contact_whatsapp} links={extras.data.links} />
         ) : null}
+        <button
+          type="button"
+          onClick={() => {
+            setSharing(true);
+          }}
+          className="mt-1 h-10 rounded-pill bg-brand px-5 text-sm font-extrabold text-white shadow-sm hover:opacity-90"
+        >
+          {t('follows.share.button')}
+        </button>
         <span className="rounded-pill bg-gold-soft px-3 py-1 text-sm font-bold text-gold-ink">
           {t(`tree.rank.${rank.key}`)}
         </span>
@@ -257,6 +268,12 @@ export function TreePage() {
         </div>
       )}
 
+      <ShareProfileSheet
+        open={sharing}
+        onClose={() => {
+          setSharing(false);
+        }}
+      />
       <EditProfileSheet open={sheet === 'edit'} onClose={close} />
       <ChangePinSheet open={sheet === 'pin'} onClose={close} />
       <LogoutSheet open={sheet === 'logout'} onClose={close} />
