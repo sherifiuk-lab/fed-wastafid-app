@@ -41,7 +41,7 @@ select throws_like($$select post_detail('01000000002', pg_temp.post('ليّا ب
   'private posts are mine only');
 
 select post_react('01000000002', pg_temp.post('للكل'), 'like');
-select is(post_react('01000000002', pg_temp.post('للكل'), 'love') ->> 'loves', '1', 'like and love are separate');
+select is(post_react('01000000002', pg_temp.post('للكل'), 'love') ->> 'loves', '1', 'the reaction counts');
 select is(post_mark_read('01000000002', pg_temp.post('للكل')) ->> 'reads', '1', '«قرأت» is counted');
 select post_comment('01000000002', pg_temp.post('للكل'), 'ربنا يديمها 🌸');
 

@@ -104,11 +104,18 @@ export interface MockPost {
   mood: string | null;
   visibility: 'public' | 'followers' | 'private';
   minutesAgo: number;
-  likes: string[];
-  loves: string[];
+  /** Who reacted, and how (one reaction per member). */
+  reactions: Record<string, string>;
   reads: string[];
   question?: string;
-  comments: { id: string; parent: string | null; author: string; body: string; likes: string[] }[];
+  comments: {
+    id: string;
+    parent: string | null;
+    author: string;
+    body: string;
+    reactions: Record<string, string>;
+    edited?: boolean;
+  }[];
 }
 
 export interface MockState {
@@ -286,12 +293,18 @@ export function defaultState(): MockState {
         mood: 'calm',
         visibility: 'public',
         minutesAgo: 10,
-        likes: ['p-1', 'p-2'],
-        loves: ['p-1'],
+        reactions: { 'p-1': 'love', 'p-2': 'like' },
         reads: ['p-1', 'p-2'],
         comments: [
-          { id: 'c-1', parent: null, author: 'p-1', body: 'ربنا يديمها عليك 🌸', likes: ['p-3'] },
-          { id: 'c-2', parent: 'c-1', author: 'p-3', body: 'ويديمها عليك 🙏', likes: [] },
+          {
+            id: 'c-1',
+            parent: null,
+            author: 'p-1',
+            body: 'ربنا يديمها عليك 🌸',
+            reactions: { 'p-3': 'love' },
+          },
+          { id: 'c-2', parent: 'c-1', author: 'p-3', body: 'ويديمها عليك 🙏', reactions: {} },
+          { id: 'c-3', parent: 'c-1', author: 'p-2', body: 'آمين يارب', reactions: {} },
         ],
       },
       {
@@ -302,8 +315,7 @@ export function defaultState(): MockState {
         mood: null,
         visibility: 'public',
         minutesAgo: 60,
-        likes: [],
-        loves: ['p-1'],
+        reactions: { 'p-1': 'love' },
         reads: [],
         comments: [],
       },
@@ -315,8 +327,7 @@ export function defaultState(): MockState {
         mood: null,
         visibility: 'private',
         minutesAgo: 60 * 26,
-        likes: [],
-        loves: [],
+        reactions: {},
         reads: [],
         comments: [],
       },
@@ -658,6 +669,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       case 'post_comment':
       case 'comment_delete':
       case 'comment_like':
+      case 'comment_react':
+      case 'comment_update':
       case 'post_people':
       case 'post_report':
       case 'daily_question': {
@@ -686,8 +699,14 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           p.author === me ||
           p.visibility === 'public' ||
           (p.visibility === 'followers' && who(p.author).following);
+        const counts = (rx: Record<string, string>) => {
+          const c: Record<string, number | undefined> = {};
+          for (const k of Object.values(rx)) c[k] = (c[k] ?? 0) + 1;
+          return c;
+        };
         const card = (p: MockPost) => {
-          const reactors = [...new Set([...p.likes, ...p.loves])];
+          const reactors = Object.keys(p.reactions);
+          const c = counts(p.reactions);
           const top = p.comments.find((c) => !c.parent);
           return {
             id: p.id,
@@ -701,13 +720,15 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             hidden: false,
             question: p.question ?? null,
             author: { ...who(p.author), advertiser: p.author === 'p-2' },
-            likes: p.likes.length,
-            loves: p.loves.length,
+            likes: c.like ?? 0,
+            loves: c.love ?? 0,
             reads: p.reads.length,
             comments: p.comments.length,
-            liked: p.likes.includes(me),
-            loved: p.loves.includes(me),
+            liked: p.reactions[me] === 'like',
+            loved: p.reactions[me] === 'love',
             read: p.reads.includes(me),
+            my_reaction: p.reactions[me] ?? null,
+            reaction_counts: c,
             reactors_count: reactors.length,
             reactors: reactors
               .filter((x) => x !== me)
@@ -736,8 +757,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             is_author: c.author === p.author,
             mine: c.author === me,
             can_delete: c.author === me || p.author === me,
-            likes: c.likes.length,
-            liked: c.likes.includes(me),
+            likes: Object.keys(c.reactions).length,
+            liked: c.reactions[me] === 'like',
+            my_reaction: c.reactions[me] ?? null,
+            kinds: Object.keys(counts(c.reactions)),
+            edited: c.edited ?? false,
           })),
         });
         const toggle = (list: string[], on: boolean) =>
@@ -779,8 +803,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             mood: (args.p_mood as string | undefined) ?? null,
             visibility: (args.p_visibility as MockPost['visibility'] | undefined) ?? 'public',
             minutesAgo: 0,
-            likes: [],
-            loves: [],
+            reactions: {},
             reads: [],
             comments: [],
             ...(args.p_question ? { question: 'إيه أحلى حاجة حصلتلك النهارده؟' } : {}),
@@ -799,11 +822,25 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             );
           return json(route, { ok: true });
         }
-        if (fn === 'comment_like') {
+        if (fn === 'comment_like' || fn === 'comment_react') {
           for (const p of state.posts)
             for (const c of p.comments)
-              if (c.id === args.p_comment) c.likes = toggle(c.likes, args.p_on !== false);
+              if (c.id === args.p_comment) {
+                if (args.p_on === false)
+                  c.reactions = Object.fromEntries(
+                    Object.entries(c.reactions).filter(([k]) => k !== me),
+                  );
+                else c.reactions[me] = (args.p_kind as string | undefined) ?? 'like';
+              }
           return json(route, { ok: true });
+        }
+        if (fn === 'comment_update') {
+          const owner = state.posts.find((x) => x.comments.some((c) => c.id === args.p_comment));
+          const c = owner?.comments.find((x) => x.id === args.p_comment && x.author === me);
+          if (!owner || !c) return pgError(route, 'التعليق ده مش موجود');
+          c.body = typeof args.p_body === 'string' ? args.p_body : '';
+          c.edited = true;
+          return json(route, detail(owner));
         }
         const p = find();
         if (!p) return pgError(route, 'الخاطرة دي مش متاحة');
@@ -815,8 +852,9 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           return json(route, card(p));
         }
         if (fn === 'post_react') {
-          if (args.p_kind === 'like') p.likes = toggle(p.likes, args.p_on !== false);
-          else p.loves = toggle(p.loves, args.p_on !== false);
+          if (args.p_on === false)
+            p.reactions = Object.fromEntries(Object.entries(p.reactions).filter(([k]) => k !== me));
+          else p.reactions[me] = typeof args.p_kind === 'string' ? args.p_kind : 'like';
           return json(route, card(p));
         }
         if (fn === 'post_mark_read') {
@@ -830,7 +868,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             parent: parent ? (p.comments.find((c) => c.id === parent)?.parent ?? parent) : null,
             author: me,
             body: String(args.p_body),
-            likes: [],
+            reactions: {},
           });
           return json(route, detail(p));
         }
@@ -841,14 +879,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           }
           return json(
             route,
-            [...new Set([...p.likes, ...p.loves])].map((x) => ({
-              ...who(x),
-              me: x === me,
-              kinds: [
-                ...(p.likes.includes(x) ? ['like'] : []),
-                ...(p.loves.includes(x) ? ['love'] : []),
-              ],
-            })),
+            Object.entries(p.reactions).map(([x, k]) => ({ ...who(x), me: x === me, kinds: [k] })),
           );
         }
         if (fn === 'post_report') return json(route, { ok: true });

@@ -34,6 +34,8 @@ const postSchema = z.object({
   liked: z.boolean(),
   loved: z.boolean(),
   read: z.boolean(),
+  my_reaction: z.string().nullable().default(null),
+  reaction_counts: z.record(z.string(), z.coerce.number()).default({}),
   reactors: z.array(z.string()).default([]),
   reactors_count: z.coerce.number().default(0),
   top_comment: z
@@ -60,6 +62,9 @@ const commentSchema = z.object({
   can_delete: z.boolean(),
   likes: z.coerce.number(),
   liked: z.boolean(),
+  my_reaction: z.string().nullable().default(null),
+  kinds: z.array(z.string()).default([]),
+  edited: z.boolean().default(false),
 });
 export type PostComment = z.infer<typeof commentSchema>;
 
@@ -146,10 +151,12 @@ export async function deletePost(phone: string, id: string): Promise<void> {
   await rpc('post_delete', { p_phone: phone, p_post: id });
 }
 
+export type ReactionKind = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'pray';
+
 export async function reactToPost(
   phone: string,
   id: string,
-  kind: 'like' | 'love',
+  kind: ReactionKind,
   on: boolean,
 ): Promise<Post> {
   return postSchema.parse(
@@ -185,8 +192,19 @@ export async function deleteComment(phone: string, id: string): Promise<void> {
   await rpc('comment_delete', { p_phone: phone, p_comment: id });
 }
 
-export async function likeComment(phone: string, id: string, on: boolean): Promise<void> {
-  await rpc('comment_like', { p_phone: phone, p_comment: id, p_on: on });
+export async function reactToComment(
+  phone: string,
+  id: string,
+  kind: ReactionKind,
+  on: boolean,
+): Promise<void> {
+  await rpc('comment_react', { p_phone: phone, p_comment: id, p_kind: kind, p_on: on });
+}
+
+export async function updateComment(phone: string, id: string, body: string): Promise<PostDetail> {
+  return detailSchema.parse(
+    await rpc('comment_update', { p_phone: phone, p_comment: id, p_body: body }),
+  );
 }
 
 export async function getPostPeople(

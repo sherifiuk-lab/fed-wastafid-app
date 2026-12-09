@@ -1492,7 +1492,7 @@
     "seeComments": "شوف الـ {{n}} تعليقات",
     "like": "لايك",
     "love": "حبيتها",
-    "comment": "علّق",
+    "comment": "تعليق",
     "read": "قرأت",
     "readsShort": "قرأها {{n}}",
     "readers": "مين قرأ",
@@ -1556,8 +1556,50 @@
       "commentDeleted": "اتمسح التعليق ✓",
       "empty": "لسه مفيش تعليقات. أول واحد يعلّق!",
       "likeComment": "إعجاب بتعليق {{name}}",
-      "quick": "ردود سريعة"
+      "quick": "ردود سريعة",
+      "title": "التعليقات",
+      "close": "اقفل التعليقات",
+      "as": "اكتب تعليق باسم {{name}}…",
+      "editing": "بتعدّل تعليقك",
+      "cancelEdit": "إلغاء",
+      "moreReplies": "عرض {{n}} رد تانيين",
+      "options": "خيارات تعليق {{name}}",
+      "copy": "نسخ",
+      "copied": "اتنسخ ✓",
+      "edit": "تعديل",
+      "delete": "مسح",
+      "report": "إبلاغ",
+      "replyTo": "رد على {{name}}",
+      "edited": "اتعدّل",
+      "emoji": "إيموجي",
+      "saved": "اتعدّل ✓"
     },
-    "andOne": "{{names}} وواحد كمان"
+    "andOne": "{{names}} وواحد كمان",
+    "reactions": {
+      "pick": "اختار تفاعل",
+      "like": "أعجبني",
+      "love": "حبيتها",
+      "haha": "ضحكتني",
+      "wow": "واو",
+      "sad": "زعلتني",
+      "pray": "آمين",
+      "likeComment": "أعجبني",
+      "loveComment": "حبيته",
+      "hahaComment": "ضحكني",
+      "wowComment": "واو",
+      "sadComment": "زعلني",
+      "prayComment": "آمين"
+    },
+    "you_others": "إنت و{{n}} غيرك",
+    "name_others": "{{name}} و{{n}} غيرهم",
+    "commentsShort": "{{n}} تعليق",
+    "readsCount": "{{n}} قرأها",
+    "stats": {
+      "title": "التفاعلات",
+      "all": "الكل {{n}}",
+      "reads": "👁️ قرأها {{n}}"
+    },
+    "you_other": "إنت وواحد غيرك",
+    "name_other": "{{name}} وواحد غيره"
   }
 }

@@ -394,17 +394,20 @@ export type Database = {
         Row: {
           comment_id: string;
           created_at: string;
+          kind: string;
           phone: string;
         };
         ComputedFields: never;
         Insert: {
           comment_id: string;
           created_at?: string;
+          kind?: string;
           phone: string;
         };
         Update: {
           comment_id?: string;
           created_at?: string;
+          kind?: string;
           phone?: string;
         };
         Relationships: [
@@ -1119,6 +1122,7 @@ export type Database = {
           author: string;
           body: string;
           created_at: string;
+          edited_at: string | null;
           hidden_at: string | null;
           id: string;
           parent_id: string | null;
@@ -1129,6 +1133,7 @@ export type Database = {
           author: string;
           body: string;
           created_at?: string;
+          edited_at?: string | null;
           hidden_at?: string | null;
           id?: string;
           parent_id?: string | null;
@@ -1138,6 +1143,7 @@ export type Database = {
           author?: string;
           body?: string;
           created_at?: string;
+          edited_at?: string | null;
           hidden_at?: string | null;
           id?: string;
           parent_id?: string | null;
@@ -1773,6 +1779,7 @@ export type Database = {
         Returns: boolean;
       };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
+      _reaction_emoji: { Args: { p_kind: string }; Returns: string };
       _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
       _require_coupon_maker: { Args: { p_phone: string }; Returns: undefined };
       _require_me: { Args: { p_phone: string }; Returns: undefined };
@@ -1977,6 +1984,14 @@ export type Database = {
       claim_reward__impl: { Args: { p_phone: string; p_reward_id: string }; Returns: Json };
       comment_delete: { Args: { p_comment: string; p_phone: string }; Returns: Json };
       comment_like: { Args: { p_comment: string; p_on?: boolean; p_phone: string }; Returns: Json };
+      comment_react: {
+        Args: { p_comment: string; p_kind: string; p_on?: boolean; p_phone: string };
+        Returns: Json;
+      };
+      comment_update: {
+        Args: { p_body: string; p_comment: string; p_phone: string };
+        Returns: Json;
+      };
       community_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       confirm_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       coupons_feed: { Args: Record<PropertyKey, never>; Returns: Json };

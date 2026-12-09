@@ -1,27 +1,38 @@
 import { useTranslation } from 'react-i18next';
-import type { Post } from '@/api/posts';
+import { reactionOf, topKinds } from './reactions';
 
-export function ReactionFaces({ post }: { post: Post }) {
+/** Up to three reaction faces, overlapping, most used first. */
+export function ReactionFaces({
+  counts,
+  size = 20,
+}: {
+  counts: Record<string, number>;
+  size?: number;
+}) {
   const { t } = useTranslation();
-  const icons = [
-    ...(post.likes > 0 ? [{ k: 'like', e: '👍', c: 'bg-like' }] : []),
-    ...(post.loves > 0 ? [{ k: 'love', e: '❤️', c: 'bg-love' }] : []),
-  ];
-  if (!icons.length) return null;
+  const kinds = topKinds(counts);
+  if (!kinds.length) return null;
   return (
     <span
       className="flex ps-1.5"
-      aria-label={t('khawater.reactionsLabel', { likes: post.likes, loves: post.loves })}
+      role="img"
+      aria-label={kinds
+        .map((k) => `${t(`khawater.reactions.${k}`)} ${String(counts[k] ?? 0)}`)
+        .join('، ')}
     >
-      {icons.map((i) => (
-        <span
-          key={i.k}
-          aria-hidden
-          className={`-ms-1.5 grid size-5 place-items-center rounded-full border-2 border-surface text-[10px] ${i.c}`}
-        >
-          {i.e}
-        </span>
-      ))}
+      {kinds.map((k) => {
+        const r = reactionOf(k);
+        return (
+          <span
+            key={k}
+            aria-hidden
+            className="-ms-1.5 grid place-items-center rounded-full border-2 border-surface"
+            style={{ width: size, height: size, fontSize: size * 0.55, background: r?.bg }}
+          >
+            {r?.emoji}
+          </span>
+        );
+      })}
     </span>
   );
 }

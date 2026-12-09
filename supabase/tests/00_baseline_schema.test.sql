@@ -145,7 +145,8 @@ select functions_are('public', array[
   '_post_visible', '_post_bg', '_post_mood', '_post_card', '_cairo_day_start', '_visible_post', '_short_name',
   'posts_feed', 'post_create', 'post_update', 'post_delete', 'post_react', 'post_mark_read', 'post_detail',
   'post_comment', 'comment_delete', 'comment_like', 'post_people', 'post_report', 'daily_question',
-  'admin_posts', 'admin_hide_post', 'admin_hide_comment'
+  'admin_posts', 'admin_hide_post', 'admin_hide_comment',
+  '_reaction_emoji', 'comment_react', 'comment_update'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -178,7 +179,7 @@ select is(
     'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon',
     'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'birthday_stats', 'block_member',
     'change_pin', 'check_phones', 'cheer_birthdays', 'claim_birthday_gift', 'claim_media_upload',
-    'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'community_stats',
+    'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'comment_react', 'comment_update', 'community_stats',
     'confirm_coupon_code', 'coupons_feed', 'daily_checkin', 'daily_question', 'delegate_coupons',
     'delete_my_account', 'deliver_coupon', 'draw_join', 'draw_join_v2', 'draw_participants',
     'draws_overview', 'follow_advertiser', 'follow_member', 'follow_suggestions',

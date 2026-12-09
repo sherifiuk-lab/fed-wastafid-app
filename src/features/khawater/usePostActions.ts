@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { markPostRead, reactToPost, type Post } from '@/api/posts';
+import { markPostRead, reactToPost, type Post, type ReactionKind } from '@/api/posts';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
@@ -26,17 +26,28 @@ export function usePostActions(post: Post) {
     }
   };
 
-  const react = (kind: 'like' | 'love') => {
-    const on = kind === 'like' ? !post.liked : !post.loved;
-    const delta = on ? 1 : -1;
-    const was = post.liked || post.loved;
-    const next: Post =
-      kind === 'like'
-        ? { ...post, liked: on, likes: post.likes + delta }
-        : { ...post, loved: on, loves: post.loves + delta };
-    const now = next.liked || next.loved;
-    next.reactors_count = post.reactors_count + (now === was ? 0 : now ? 1 : -1);
-    void run(next, () => reactToPost(phone, post.id, kind, on));
+  /** A reaction (a new one replaces the old one), or null to take mine back. */
+  const react = (kind: ReactionKind | null) => {
+    const was = post.my_reaction as ReactionKind | null;
+    if (kind === was) kind = null;
+    const counts = { ...post.reaction_counts };
+    if (was) counts[was] = Math.max(0, (counts[was] ?? 1) - 1);
+    if (kind) counts[kind] = (counts[kind] ?? 0) + 1;
+    const next: Post = {
+      ...post,
+      my_reaction: kind,
+      reaction_counts: counts,
+      liked: kind === 'like',
+      loved: kind === 'love',
+      likes: counts.like ?? 0,
+      loves: counts.love ?? 0,
+      reactors_count: post.reactors_count + (was ? 0 : 1) - (kind ? 0 : 1),
+    };
+    void run(next, () =>
+      kind
+        ? reactToPost(phone, post.id, kind, true)
+        : reactToPost(phone, post.id, was ?? 'like', false),
+    );
   };
 
   const read = () => {
