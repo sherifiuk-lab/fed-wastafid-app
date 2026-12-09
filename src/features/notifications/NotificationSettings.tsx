@@ -156,7 +156,7 @@ export function NotificationSettings({
                       onChange={(e) => {
                         void save({ ...prefs, [k]: Number(e.target.value) });
                       }}
-                      className="h-11 rounded-chip border border-line bg-surface px-3 text-base font-bold text-ink tabular-nums"
+                      className="h-11 rounded-chip border border-line bg-surface px-3 text-[16px] font-bold text-ink tabular-nums"
                     >
                       {HOURS.map((m) => (
                         <option key={m} value={m}>

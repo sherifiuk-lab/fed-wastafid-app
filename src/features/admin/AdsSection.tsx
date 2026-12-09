@@ -273,7 +273,7 @@ function AdForm({
           maxLength={2000}
           value={draft.description}
           onChange={(e) => set({ description: e.target.value })}
-          className="w-full rounded-chip border border-line bg-surface p-3 text-base outline-none focus:border-ink"
+          className="w-full rounded-chip border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink"
         />
       </label>
       <TextField

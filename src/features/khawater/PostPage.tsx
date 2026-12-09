@@ -312,7 +312,7 @@ export function PostPage() {
             onChange={(e) => {
               setText(e.target.value);
             }}
-            className="max-h-28 min-h-10 flex-1 resize-none rounded-[20px] bg-chip px-4 py-2.5 text-[15px] outline-none"
+            className="max-h-28 min-h-10 flex-1 resize-none rounded-[20px] bg-chip px-4 py-2.5 text-[16px] outline-none"
           />
           <button
             type="button"

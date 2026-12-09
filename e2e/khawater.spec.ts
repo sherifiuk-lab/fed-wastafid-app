@@ -83,6 +83,11 @@ test('a post with its comments: reply, like a comment, and react', async ({ page
   await expect(page.getByText('الكاتب')).toBeVisible();
   await page.getByRole('button', { name: 'رد' }).first().click();
   await expect(page.getByText('بترد على سعيد حسن')).toBeVisible();
+  // iPhone zooms the page into any field under 16px (the comment bar then looks cut off).
+  const sizes = await page
+    .locator('input:visible, textarea:visible, select:visible')
+    .evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
   await page.getByRole('textbox', { name: 'اكتب تعليق' }).fill('أحلى صباح 😄');
   await page.getByRole('button', { name: 'ابعت' }).click();
   await expect(page.getByText('أحلى صباح 😄')).toBeVisible();

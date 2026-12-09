@@ -88,7 +88,7 @@ export function AddContacts({
               }}
               rows={6}
               placeholder={t('home.tree.add.pastePlaceholder')}
-              className="w-full rounded-chip border border-line bg-surface p-3 text-base outline-none focus:border-ink"
+              className="w-full rounded-chip border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink"
             />
           </label>
           <Button type="submit" variant="primary" size="lg" block disabled={!pasted.trim()}>

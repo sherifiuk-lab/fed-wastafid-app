@@ -36,7 +36,7 @@ function FieldShell({ id, label, hint, error, children }: FieldShellProps) {
 }
 
 const controlClass =
-  'h-11 w-full rounded-chip border border-line bg-surface ps-3 pe-3 text-base text-ink outline-none transition-colors placeholder:text-sub focus:border-ink aria-[invalid=true]:border-danger';
+  'h-11 w-full rounded-chip border border-line bg-surface ps-3 pe-3 text-[16px] text-ink outline-none transition-colors placeholder:text-sub focus:border-ink aria-[invalid=true]:border-danger';
 
 function describedBy(id: string, error?: string, hint?: ReactNode) {
   if (error) return `${id}-error`;
