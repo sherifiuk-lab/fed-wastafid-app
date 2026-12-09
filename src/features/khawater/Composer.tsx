@@ -222,7 +222,10 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
           )}
         />
         {card ? (
-          <span className="absolute bottom-2 end-3 text-xs font-bold text-white/85 tabular-nums">
+          <span
+            dir="ltr"
+            className="absolute bottom-2 end-3 text-xs font-bold text-white/85 tabular-nums"
+          >
             {body.length} / {CARD_LIMIT}
           </span>
         ) : null}
@@ -332,7 +335,7 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
             ? `${MOODS.find((m) => m.key === mood)?.emoji ?? ''} ${t(`khawater.moods.${mood}` as 'khawater.moods.happy')}`
             : t('khawater.composer.mood')}
         </button>
-        <span className="text-xs text-sub tabular-nums">
+        <span dir="ltr" className="text-xs text-sub tabular-nums">
           {body.length} / {MAX}
         </span>
       </div>

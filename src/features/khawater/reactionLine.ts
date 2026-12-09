@@ -13,5 +13,8 @@ export function reactionLine(post: Post, t: TFunction): string | null {
   const rest = total - names.length;
   const joined = names.join(t('khawater.and'));
   if (!names.length) return formatCount(total);
-  return rest > 0 ? t('khawater.andMore', { names: joined, count: formatCount(rest) }) : joined;
+  if (rest <= 0) return joined;
+  return rest === 1
+    ? t('khawater.andOne', { names: joined })
+    : t('khawater.andMore', { names: joined, count: formatCount(rest) });
 }
