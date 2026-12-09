@@ -32,7 +32,9 @@ select tables_are('public', array[
   -- «نقاطي» and member follows
   'points_ledger', 'member_follows', 'member_blocks', 'follow_notices',
   -- notifications v2
-  'member_notification_prefs'
+  'member_notification_prefs',
+  -- «خواطر»
+  'daily_questions', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -139,7 +141,11 @@ select functions_are('public', array[
   'send_birthday_greetings', '_points_reason', '_points_ledger', 'my_points_ledger',
   '_member_card', 'follow_member', 'remove_follower', 'block_member', 'my_follows', 'follow_suggestions',
   'member_profile', 'my_ad_followers',
-  '_notif_category', '_notification_prefs', 'my_notification_prefs', 'set_notification_prefs'
+  '_notif_category', '_notification_prefs', 'my_notification_prefs', 'set_notification_prefs',
+  '_post_visible', '_post_bg', '_post_mood', '_post_card', '_cairo_day_start', '_visible_post', '_short_name',
+  'posts_feed', 'post_create', 'post_update', 'post_delete', 'post_react', 'post_mark_read', 'post_detail',
+  'post_comment', 'comment_delete', 'comment_like', 'post_people', 'post_report', 'daily_question',
+  'admin_posts', 'admin_hide_post', 'admin_hide_comment'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -170,19 +176,28 @@ select is(
     'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
     'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon',
-    'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'birthday_stats', 'block_member', 'change_pin', 'check_phones', 'cheer_birthdays',
-    'claim_birthday_gift', 'claim_media_upload', 'claim_pin', 'claim_reward', 'community_stats', 'confirm_coupon_code',
-    'coupons_feed', 'daily_checkin', 'delegate_coupons', 'delete_my_account', 'deliver_coupon',
-    'draw_join', 'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser', 'follow_member', 'follow_suggestions', 'friends_birthdays', 'get_my_points',
-    'is_admin', 'leaderboard', 'login_account', 'logout_session', 'mark_notifications_read',
-    'member_profile', 'member_submit_reward', 'member_submit_reward_v2', 'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3',
-    'my_advertiser_request', 'my_birthday', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers',
-    'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws', 'my_follower_count', 'my_follows', 'my_notification_prefs', 'my_notifications', 'my_points_ledger', 'my_prize',
-    'my_profile', 'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_stats', 'my_tree',
-    'ping_online', 'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon', 'redeem_coupon_v2',
-    'register_account', 'register_push_token', 'remove_follower', 'request_ad_upload', 'request_advertiser',
-    'set_birthday_prefs', 'set_birthday_prefs_v2', 'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_birthday', 'set_notification_prefs', 'share_item', 'track_open', 'unregister_push_token', 'update_my_profile',
-    'update_my_profile_v2'
+    'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'birthday_stats', 'block_member',
+    'change_pin', 'check_phones', 'cheer_birthdays', 'claim_birthday_gift', 'claim_media_upload',
+    'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'community_stats',
+    'confirm_coupon_code', 'coupons_feed', 'daily_checkin', 'daily_question', 'delegate_coupons',
+    'delete_my_account', 'deliver_coupon', 'draw_join', 'draw_join_v2', 'draw_participants',
+    'draws_overview', 'follow_advertiser', 'follow_member', 'follow_suggestions',
+    'friends_birthdays', 'get_my_points', 'is_admin', 'leaderboard', 'login_account',
+    'logout_session', 'mark_notifications_read', 'member_profile', 'member_submit_reward',
+    'member_submit_reward_v2', 'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3',
+    'my_advertiser_request', 'my_birthday', 'my_claims', 'my_contacts_sent', 'my_coupon_buyers',
+    'my_coupon_offers', 'my_coupon_report', 'my_coupons', 'my_coupons_v2', 'my_draws',
+    'my_follower_count', 'my_follows', 'my_notification_prefs', 'my_notifications',
+    'my_points_ledger', 'my_prize', 'my_profile', 'my_reward_requests', 'my_reward_results',
+    'my_roles', 'my_share_stats', 'my_tree', 'ping_online', 'post_comment', 'post_create',
+    'post_delete', 'post_detail', 'post_mark_read', 'post_people', 'post_react', 'post_report',
+    'post_update', 'posts_feed', 'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping',
+    'prize_contact', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
+    'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
+    'request_ad_upload', 'request_advertiser', 'set_birthday_prefs', 'set_birthday_prefs_v2',
+    'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_birthday',
+    'set_notification_prefs', 'share_item', 'track_open', 'unregister_push_token',
+    'update_my_profile', 'update_my_profile_v2'
   ],
   'anon can execute exactly the public + member RPCs');
 

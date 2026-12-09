@@ -55,6 +55,7 @@ const profileSchema = profileCardSchema.extend({
   birthday: z.boolean().default(false),
   followers_count: z.coerce.number(),
   following_count: z.coerce.number(),
+  posts_count: z.coerce.number().default(0),
   tree: z.array(profileCardSchema),
 });
 export type MemberProfile = z.infer<typeof profileSchema>;

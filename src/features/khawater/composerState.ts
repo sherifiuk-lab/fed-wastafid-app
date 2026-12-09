@@ -1,0 +1,22 @@
+import { create } from 'zustand';
+import type { Post } from '@/api/posts';
+
+export interface ComposerOpen {
+  /** Editing one of my posts. */
+  edit?: Post;
+  /** Answering «سؤال النهارده». */
+  question?: { id: string; body: string };
+  /** Start with a colour card / the mood row open. */
+  start?: 'colour' | 'mood';
+}
+
+/** The «خاطرة جديدة» sheet opens from the feed, the ✎ button, the question card and «تعديل». */
+export const useComposer = create<{
+  open: ComposerOpen | null;
+  show: (o?: ComposerOpen) => void;
+  close: () => void;
+}>()((set) => ({
+  open: null,
+  show: (o = {}) => set({ open: o }),
+  close: () => set({ open: null }),
+}));

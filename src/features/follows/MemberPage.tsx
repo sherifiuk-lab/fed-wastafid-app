@@ -1,11 +1,15 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import type { ProfileCard } from '@/api/follows';
 import { Button } from '@/components/ui/Button';
 import { useErrorText } from '@/features/account/useErrorText';
 import { CakeMark } from '@/features/birthday/CakeMark';
+import { MoreOnScroll } from '@/features/khawater/MoreOnScroll';
+import { PostCard } from '@/features/khawater/PostCard';
+import { useFeed } from '@/features/khawater/queries';
 import { formatCount } from '@/lib/format';
+import { cn } from '@/components/ui/cn';
 import { useSession } from '@/state/session';
 import { FollowBadge, FollowButton } from './FollowButton';
 import { MemberFace, MemberLink } from './MemberFace';
@@ -35,6 +39,35 @@ function TreeRow({ card }: { card: ProfileCard }) {
   );
 }
 
+function MemberPosts({ id, name }: { id: string; name: string }) {
+  const { t } = useTranslation();
+  const feed = useFeed({ author: id });
+  const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
+  if (feed.isPending)
+    return <p className="py-8 text-center text-sm text-sub">{t('common.loading')}</p>;
+  if (items.length === 0)
+    return (
+      <p className="bg-surface px-4 py-8 text-center text-sm text-sub">
+        {name} {t('khawater.empty.author')}
+      </p>
+    );
+  return (
+    <div className="flex flex-col gap-2">
+      {items.map((p) => (
+        <PostCard key={p.id} post={p} />
+      ))}
+      {feed.hasNextPage ? (
+        <MoreOnScroll
+          busy={feed.isFetchingNextPage}
+          more={() => {
+            if (!feed.isFetchingNextPage) void feed.fetchNextPage();
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
 /** «بروفايل العضو»: any registered member, followed or not, and the people in their tree. */
 export function MemberPage() {
   const { t } = useTranslation();
@@ -44,6 +77,7 @@ export function MemberPage() {
   const phone = useSession((s) => s.account?.phone);
   const q = useMemberProfile(id);
   const p = q.data;
+  const [tab, setTab] = useState<'posts' | 'tree'>('posts');
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -72,7 +106,7 @@ export function MemberPage() {
   const iKnow = p.tree.filter((c) => c.following && !c.me).length;
   const stats = [
     { key: 'followers', value: p.followers_count },
-    { key: 'following', value: p.following_count },
+    { key: 'posts', value: p.posts_count },
     { key: 'tree', value: p.tree.length },
   ] as const;
   const joined = p.joined_at
@@ -84,7 +118,7 @@ export function MemberPage() {
     : '';
 
   return (
-    <div className="flex flex-col gap-4 pb-4">
+    <div className="flex flex-col pb-4">
       <section className="relative border-b border-line bg-surface px-4 pt-3 pb-5 text-center">
         <button
           type="button"
@@ -140,8 +174,36 @@ export function MemberPage() {
         ) : null}
       </section>
 
-      <div className="px-4">
-        <section>
+      <div
+        role="tablist"
+        aria-label={p.name}
+        className="flex border-b border-line bg-surface text-sm font-extrabold"
+      >
+        {(['posts', 'tree'] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => {
+              setTab(k);
+            }}
+            className={cn(
+              'h-12 flex-1 border-b-[3px]',
+              tab === k ? 'border-brand text-brand' : 'border-transparent text-sub',
+            )}
+          >
+            {t(`member.tabs.${k}`)}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'posts' ? (
+        <div className="bg-canvas pt-2 pb-2">
+          <MemberPosts id={p.id} name={p.name} />
+        </div>
+      ) : (
+        <section role="tabpanel" className="px-4 pt-3">
           <div className="flex items-baseline justify-between gap-2">
             <h3 className="text-base font-bold">{t('member.treeTitle', { name: p.name })}</h3>
             {iKnow > 0 ? (
@@ -162,7 +224,7 @@ export function MemberPage() {
             </ul>
           )}
         </section>
-      </div>
+      )}
     </div>
   );
 }

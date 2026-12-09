@@ -1,0 +1,211 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { FeedScope } from '@/api/posts';
+import { Button } from '@/components/ui/Button';
+import { cn } from '@/components/ui/cn';
+import { MemberFace } from '@/features/follows/MemberFace';
+import { firstName, formatCount } from '@/lib/format';
+import { useSession } from '@/state/session';
+import { useComposer } from './composerState';
+import { MoreOnScroll } from './MoreOnScroll';
+import { PostCard } from './PostCard';
+import { useDailyQuestion, useFeed, useFeedHead } from './queries';
+
+const SCOPES: FeedScope[] = ['all', 'following', 'mine'];
+
+function Question() {
+  const { t } = useTranslation();
+  const q = useDailyQuestion();
+  const show = useComposer((s) => s.show);
+  const d = q.data;
+  if (!d) return null;
+  return (
+    <section className="relative mt-2 overflow-hidden border-y border-line bg-gradient-to-l from-[#fff3cc] to-[#ffe08a] px-4 py-3.5 text-[#3a2a00]">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute -top-3 end-2 text-[64px] opacity-15"
+      >
+        💡
+      </span>
+      <p className="text-xs font-extrabold text-[#6b4a00]">{t('khawater.question.label')}</p>
+      <h3 className="mt-0.5 text-base font-extrabold">{d.body}</h3>
+      <div className="mt-2 flex items-center justify-between gap-2">
+        <span className="flex items-center gap-2 text-xs font-bold text-[#6b4a00]">
+          {d.faces.length ? (
+            <span className="flex ps-2">
+              {d.faces.map((f) => (
+                <span key={f.id} className="-ms-2 rounded-full border-2 border-[#fff3cc]">
+                  <MemberFace card={f} size={26} />
+                </span>
+              ))}
+            </span>
+          ) : null}
+          {d.answers > 0 ? t('khawater.question.answers', { n: formatCount(d.answers) }) : null}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            show({ question: { id: d.id, body: d.body } });
+          }}
+          className="h-9 shrink-0 rounded-pill bg-[#3a2a00] px-4 text-sm font-extrabold text-white"
+        >
+          {d.answered ? t('khawater.question.answered') : `${t('khawater.question.answer')} ‹`}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** «خواطر»: every member's public posts, newest first, from edge to edge. */
+export function KhawaterPage() {
+  const { t } = useTranslation();
+  const account = useSession((s) => s.account);
+  const openAuth = useSession((s) => s.openAuth);
+  const show = useComposer((s) => s.show);
+  const [scope, setScope] = useState<FeedScope>('all');
+  const feed = useFeed({ scope });
+  const head = useFeedHead(scope === 'all');
+  const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
+  const newest = head.data?.items[0]?.id;
+  const fresh =
+    scope === 'all' && newest && items.length > 0 && !items.some((x) => x.id === newest);
+
+  if (!account)
+    return (
+      <section className="flex flex-col items-center gap-3 ps-4 pe-4 py-10 text-center">
+        <h2 className="text-xl font-bold">{t('khawater.title')}</h2>
+        <Button variant="primary" onClick={() => openAuth()}>
+          {t('app.signIn')}
+        </Button>
+      </section>
+    );
+
+  const today = new Date().toLocaleDateString('ar-EG-u-nu-latn', {
+    timeZone: 'Africa/Cairo',
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  return (
+    <div className="min-h-dvh bg-canvas pb-24">
+      <section className="border-b border-line bg-surface px-4 pt-4 pb-3">
+        <h2 className="text-[22px] font-extrabold">{t('khawater.title')}</h2>
+        <p className="text-sm text-sub">
+          {today}
+          {feed.data
+            ? ` · ${t('khawater.todayCount', { n: formatCount(feed.data.pages[0]?.today ?? 0) })}`
+            : ''}
+        </p>
+        <div className="mt-3 flex items-center gap-3">
+          <MemberFace
+            card={{ id: account.phone, name: account.name, avatar: account.avatar }}
+            size={42}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              show();
+            }}
+            className="h-11 min-w-0 flex-1 truncate rounded-pill bg-chip px-4 text-start text-[15px] text-sub hover:bg-chip-hover"
+          >
+            {t('khawater.placeholder', { name: firstName(account.name) })}
+          </button>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-[13px] font-extrabold">
+          <button
+            type="button"
+            onClick={() => {
+              show({ start: 'colour' });
+            }}
+            className="h-10 rounded-chip bg-[#ede7ff] text-[#5b2fd6]"
+          >
+            {t('khawater.quickColour')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              show({ start: 'mood' });
+            }}
+            className="h-10 rounded-chip bg-gold-soft text-gold-ink"
+          >
+            {t('khawater.quickMood')}
+          </button>
+        </div>
+      </section>
+
+      <Question />
+
+      <div
+        role="toolbar"
+        aria-label={t('khawater.scopesLabel')}
+        className="mt-2 flex gap-2 overflow-x-auto border-y border-line bg-surface px-3 py-2.5 [scrollbar-width:none]"
+      >
+        {SCOPES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={scope === s}
+            onClick={() => {
+              setScope(s);
+            }}
+            className={cn(
+              'h-9 shrink-0 rounded-pill px-3.5 text-sm font-extrabold whitespace-nowrap',
+              scope === s ? 'bg-ink text-on-ink' : 'bg-chip text-ink hover:bg-chip-hover',
+            )}
+          >
+            {t(`khawater.scopes.${s}`)}
+          </button>
+        ))}
+      </div>
+
+      {fresh ? (
+        <div className="sticky top-[calc(env(safe-area-inset-top)+112px)] z-20 flex justify-center">
+          <button
+            type="button"
+            onClick={() => {
+              void feed.refetch();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="fw-pop mt-2 h-9 rounded-pill bg-brand px-4 text-sm font-extrabold text-white shadow-lg"
+          >
+            {t('khawater.newPosts')}
+          </button>
+        </div>
+      ) : null}
+
+      {feed.isPending ? (
+        <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>
+      ) : items.length === 0 ? (
+        <p className="bg-surface px-4 py-10 text-center text-sm text-sub">
+          {t(`khawater.empty.${scope}`)}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2 pt-2">
+          {items.map((p) => (
+            <PostCard key={p.id} post={p} />
+          ))}
+          {feed.hasNextPage ? (
+            <MoreOnScroll
+              busy={feed.isFetchingNextPage}
+              more={() => {
+                if (!feed.isFetchingNextPage) void feed.fetchNextPage();
+              }}
+            />
+          ) : null}
+        </div>
+      )}
+
+      <button
+        type="button"
+        aria-label={t('khawater.write')}
+        onClick={() => {
+          show();
+        }}
+        className="fixed end-4 bottom-[calc(env(safe-area-inset-bottom)+20px)] z-30 grid size-14 place-items-center rounded-[18px] bg-gradient-to-br from-[#00a884] to-[#005c4b] text-2xl text-white shadow-[0_8px_20px_rgb(0_128_105/0.4)]"
+      >
+        <span aria-hidden>✎</span>
+      </button>
+    </div>
+  );
+}

@@ -34,6 +34,13 @@
   --color-ok: var(--fw-ok);
   --color-wa-bright: #25d366;
   --color-danger: var(--fw-danger);
+  --color-canvas: var(--fw-canvas);
+  --color-like: var(--fw-like);
+  --color-like-soft: var(--fw-like-soft);
+  --color-love: var(--fw-love);
+  --color-love-soft: var(--fw-love-soft);
+  --color-read: var(--fw-read);
+  --color-read-soft: var(--fw-read-soft);
   --color-live: #ff0033;
   --color-live-soft: var(--fw-live-soft);
 
@@ -82,6 +89,13 @@
   --fw-ok: #075e54;
   --fw-live-soft: #ffe5e8;
   --fw-danger: #cc0000;
+  --fw-canvas: #eceff1;
+  --fw-like: #1c5fd0;
+  --fw-like-soft: #e7f0ff;
+  --fw-love: #c2255c;
+  --fw-love-soft: #ffe8ef;
+  --fw-read: #00715c;
+  --fw-read-soft: #e0f5ee;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -103,6 +117,13 @@
     --fw-ok: #25d366;
     --fw-live-soft: #3a1414;
     --fw-danger: #ff4e45;
+    --fw-canvas: #000000;
+    --fw-like: #8ab4ff;
+    --fw-like-soft: #16243d;
+    --fw-love: #ff8fb1;
+    --fw-love-soft: #3a1422;
+    --fw-read: #5fd4b0;
+    --fw-read-soft: #0f2e26;
   }
 }
 
@@ -249,4 +270,14 @@
   to {
     width: 100%;
   }
+}
+
+/* «خواطر»: soft light circles over a colour card. */
+.fw-card-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 18%, rgb(255 255 255 / 0.16) 0 70px, transparent 71px),
+    radial-gradient(circle at 92% 88%, rgb(255 255 255 / 0.11) 0 110px, transparent 111px);
 }

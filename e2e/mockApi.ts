@@ -96,10 +96,26 @@ export interface MockNotification {
   read: boolean;
 }
 
+export interface MockPost {
+  id: string;
+  author: string;
+  body: string;
+  bg: string | null;
+  mood: string | null;
+  visibility: 'public' | 'followers' | 'private';
+  minutesAgo: number;
+  likes: string[];
+  loves: string[];
+  reads: string[];
+  question?: string;
+  comments: { id: string; parent: string | null; author: string; body: string; likes: string[] }[];
+}
+
 export interface MockState {
   member: MockMember;
   notifications: MockNotification[];
   notificationPrefs: { muted: string[]; quiet_on: boolean; quiet_from: number; quiet_to: number };
+  posts: MockPost[];
   draws: MockDraw[];
   prize: { code: string; link: string };
   ads: MockAd[];
@@ -261,6 +277,50 @@ export function defaultState(): MockState {
       },
     ],
     notificationPrefs: { muted: [], quiet_on: false, quiet_from: 1380, quiet_to: 480 },
+    posts: [
+      {
+        id: 'post-1',
+        author: 'p-3',
+        body: 'الصبح بدري وكوباية شاي وصوت العصافير 🤍',
+        bg: 'g1',
+        mood: 'calm',
+        visibility: 'public',
+        minutesAgo: 10,
+        likes: ['p-1', 'p-2'],
+        loves: ['p-1'],
+        reads: ['p-1', 'p-2'],
+        comments: [
+          { id: 'c-1', parent: null, author: 'p-1', body: 'ربنا يديمها عليك 🌸', likes: ['p-3'] },
+          { id: 'c-2', parent: 'c-1', author: 'p-3', body: 'ويديمها عليك 🙏', likes: [] },
+        ],
+      },
+      {
+        id: 'post-2',
+        author: 'p-2',
+        body: 'اللي بيصبر على حاجة بيحبها، ربنا بيعوّضه بأحلى منها… وأنا شايف ده بعيني كل يوم 🙏',
+        bg: null,
+        mood: null,
+        visibility: 'public',
+        minutesAgo: 60,
+        likes: [],
+        loves: ['p-1'],
+        reads: [],
+        comments: [],
+      },
+      {
+        id: 'post-3',
+        author: 'me',
+        body: 'حاجات عايزة أعملها الشهر ده: أقرا كتاب وأمشي كل يوم 📝',
+        bg: null,
+        mood: null,
+        visibility: 'private',
+        minutesAgo: 60 * 26,
+        likes: [],
+        loves: [],
+        reads: [],
+        comments: [],
+      },
+    ],
     draws: [
       {
         reward_id: 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -569,6 +629,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, {
           ...card(p),
           joined_at: '2026-11-02T10:00:00Z',
+          posts_count: state.posts.filter((x) => x.author === p.id && x.visibility === 'public')
+            .length,
           birthday: false,
           followers_count: 12,
           following_count: 7,
@@ -585,6 +647,212 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             ...state.people.filter((x) => x.id !== p.id).map(card),
           ],
         });
+      }
+      case 'posts_feed':
+      case 'post_create':
+      case 'post_update':
+      case 'post_delete':
+      case 'post_react':
+      case 'post_mark_read':
+      case 'post_detail':
+      case 'post_comment':
+      case 'comment_delete':
+      case 'comment_like':
+      case 'post_people':
+      case 'post_report':
+      case 'daily_question': {
+        const me = 'me';
+        const who = (id: string) => {
+          if (id === me)
+            return {
+              id: me,
+              name: state.member.name,
+              avatar: state.member.avatar ?? '',
+              governorate: state.member.governorate,
+              following: false,
+              follows_me: false,
+            };
+          const x = state.people.find((p) => p.id === id);
+          return {
+            id,
+            name: x?.name ?? '؟',
+            avatar: x?.avatar ?? '',
+            governorate: x?.governorate ?? '',
+            following: x?.following ?? false,
+            follows_me: x?.follows_me ?? false,
+          };
+        };
+        const visible = (p: MockPost) =>
+          p.author === me ||
+          p.visibility === 'public' ||
+          (p.visibility === 'followers' && who(p.author).following);
+        const card = (p: MockPost) => {
+          const reactors = [...new Set([...p.likes, ...p.loves])];
+          const top = p.comments.find((c) => !c.parent);
+          return {
+            id: p.id,
+            body: p.body,
+            bg: p.bg,
+            mood: p.mood,
+            visibility: p.visibility,
+            created_at: new Date(Date.now() - p.minutesAgo * 60_000).toISOString(),
+            edited: false,
+            mine: p.author === me,
+            hidden: false,
+            question: p.question ?? null,
+            author: { ...who(p.author), advertiser: p.author === 'p-2' },
+            likes: p.likes.length,
+            loves: p.loves.length,
+            reads: p.reads.length,
+            comments: p.comments.length,
+            liked: p.likes.includes(me),
+            loved: p.loves.includes(me),
+            read: p.reads.includes(me),
+            reactors_count: reactors.length,
+            reactors: reactors
+              .filter((x) => x !== me)
+              .slice(0, 2)
+              .map((x) => who(x).name),
+            top_comment: top
+              ? {
+                  id: top.id,
+                  body: top.body,
+                  author: who(top.author).name,
+                  author_id: top.author,
+                  avatar: '',
+                }
+              : null,
+          };
+        };
+        const find = () => state.posts.find((x) => x.id === args.p_post && visible(x));
+        const detail = (p: MockPost) => ({
+          ...card(p),
+          thread: p.comments.map((c) => ({
+            id: c.id,
+            parent_id: c.parent,
+            body: c.body,
+            created_at: new Date().toISOString(),
+            author: who(c.author),
+            is_author: c.author === p.author,
+            mine: c.author === me,
+            can_delete: c.author === me || p.author === me,
+            likes: c.likes.length,
+            liked: c.likes.includes(me),
+          })),
+        });
+        const toggle = (list: string[], on: boolean) =>
+          on ? [...new Set([...list, me])] : list.filter((x) => x !== me);
+        if (fn === 'daily_question')
+          return json(route, {
+            id: 'q-1',
+            body: 'إيه أحلى حاجة حصلتلك النهارده؟',
+            answers: 2,
+            answered: state.posts.some((p) => p.author === me && p.question),
+            faces: [who('p-1'), who('p-2')],
+          });
+        if (fn === 'posts_feed') {
+          const scope = (args.p_scope as string | undefined) ?? 'all';
+          const author = args.p_author as string | undefined;
+          const items = state.posts
+            .filter(visible)
+            .filter((p) =>
+              author
+                ? p.author === author
+                : scope === 'mine'
+                  ? p.author === me
+                  : scope === 'following'
+                    ? who(p.author).following
+                    : p.visibility === 'public',
+            )
+            .sort((a, b) => a.minutesAgo - b.minutesAgo)
+            .map(card);
+          return json(route, { today: 2, items: args.p_before ? [] : items });
+        }
+        if (fn === 'post_create') {
+          const body = typeof args.p_body === 'string' ? args.p_body.trim() : '';
+          if (!body) return pgError(route, 'اكتب حاجة الأول');
+          const p: MockPost = {
+            id: `post-${String(state.posts.length + 1)}-${String(Date.now())}`,
+            author: me,
+            body,
+            bg: (args.p_bg as string | undefined) ?? null,
+            mood: (args.p_mood as string | undefined) ?? null,
+            visibility: (args.p_visibility as MockPost['visibility'] | undefined) ?? 'public',
+            minutesAgo: 0,
+            likes: [],
+            loves: [],
+            reads: [],
+            comments: [],
+            ...(args.p_question ? { question: 'إيه أحلى حاجة حصلتلك النهارده؟' } : {}),
+          };
+          state.posts.unshift(p);
+          return json(route, card(p));
+        }
+        if (fn === 'post_delete') {
+          state.posts = state.posts.filter((x) => !(x.id === args.p_post && x.author === me));
+          return json(route, { ok: true });
+        }
+        if (fn === 'comment_delete') {
+          for (const p of state.posts)
+            p.comments = p.comments.filter(
+              (c) => c.id !== args.p_comment && c.parent !== args.p_comment,
+            );
+          return json(route, { ok: true });
+        }
+        if (fn === 'comment_like') {
+          for (const p of state.posts)
+            for (const c of p.comments)
+              if (c.id === args.p_comment) c.likes = toggle(c.likes, args.p_on !== false);
+          return json(route, { ok: true });
+        }
+        const p = find();
+        if (!p) return pgError(route, 'الخاطرة دي مش متاحة');
+        if (fn === 'post_update') {
+          p.body = String(args.p_body);
+          p.visibility = args.p_visibility as MockPost['visibility'];
+          p.bg = (args.p_bg as string | undefined) ?? null;
+          p.mood = (args.p_mood as string | undefined) ?? null;
+          return json(route, card(p));
+        }
+        if (fn === 'post_react') {
+          if (args.p_kind === 'like') p.likes = toggle(p.likes, args.p_on !== false);
+          else p.loves = toggle(p.loves, args.p_on !== false);
+          return json(route, card(p));
+        }
+        if (fn === 'post_mark_read') {
+          if (p.author !== me) p.reads = toggle(p.reads, true);
+          return json(route, card(p));
+        }
+        if (fn === 'post_comment') {
+          const parent = (args.p_parent as string | undefined) ?? null;
+          p.comments.push({
+            id: `c-${String(Date.now())}`,
+            parent: parent ? (p.comments.find((c) => c.id === parent)?.parent ?? parent) : null,
+            author: me,
+            body: String(args.p_body),
+            likes: [],
+          });
+          return json(route, detail(p));
+        }
+        if (fn === 'post_people') {
+          if (args.p_kind === 'reads') {
+            if (p.author !== me) return pgError(route, 'قايمة اللي قرأوا بيشوفها صاحب الخاطرة بس');
+            return json(route, p.reads.map(who));
+          }
+          return json(
+            route,
+            [...new Set([...p.likes, ...p.loves])].map((x) => ({
+              ...who(x),
+              me: x === me,
+              kinds: [
+                ...(p.likes.includes(x) ? ['like'] : []),
+                ...(p.loves.includes(x) ? ['love'] : []),
+              ],
+            })),
+          );
+        }
+        if (fn === 'post_report') return json(route, { ok: true });
+        return json(route, detail(p));
       }
       case 'remove_follower': {
         const p = state.people.find((x) => x.id === args.p_target);

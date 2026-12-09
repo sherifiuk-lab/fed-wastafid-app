@@ -1,6 +1,7 @@
 /** Look of each notification category (the server decides the category). */
 export const CATEGORY_LOOK: Record<string, { icon: string; bg: string }> = {
   follows: { icon: '👤', bg: '#d9f3ea' },
+  posts: { icon: '💬', bg: '#ede7ff' },
   draws: { icon: '🎁', bg: '#ffe3d6' },
   points: { icon: '⭐', bg: '#fff3cc' },
   offers: { icon: '🏷️', bg: '#dbeafe' },
