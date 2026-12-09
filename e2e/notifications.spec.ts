@@ -70,8 +70,9 @@ test('filters, follow back from a notice, and push settings with quiet hours', a
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/notifications');
-  await expect(page.getByRole('heading', { name: 'النهارده' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'امبارح' })).toBeVisible();
+  // Grouped by Cairo day (near midnight a few-minutes-old notice is already «امبارح»).
+  await expect(page.getByRole('heading', { name: /^(النهارده|امبارح)$/ }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^(امبارح|الأسبوع ده)$/ }).first()).toBeVisible();
   // Only the follow notices.
   await page.getByRole('button', { name: '👥 متابعة' }).click();
   await expect(page.getByText('متابع جديد: سعيد حسن')).toBeVisible();
