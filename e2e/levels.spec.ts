@@ -40,14 +40,14 @@ test('the app sends the time really used, and stops when the screen is left alon
   await expect(page.getByRole('link', { name: /مستوى 2/ })).toBeVisible();
   await page.mouse.click(5, 300);
   await page.clock.runFor(125_000);
-  await expect.poll(() => state.calls.filter((c) => c.fn === 'activity_ping').length).toBe(1);
-  const ping = state.calls.find((c) => c.fn === 'activity_ping');
+  await expect.poll(() => state.calls.filter((c) => c.fn === 'activity_ping_v2').length).toBe(1);
+  const ping = state.calls.find((c) => c.fn === 'activity_ping_v2');
   expect(ping?.args.p_phone).toBe(state.member.phone);
   expect(String(ping?.args.p_device)).toMatch(/^[A-Za-z0-9-]{8,64}$/);
   expect(Number(ping?.args.p_app)).toBeGreaterThanOrEqual(115);
   // Two more minutes with no touch: nothing more counts, so nothing is sent.
   await page.clock.runFor(130_000);
-  expect(state.calls.filter((c) => c.fn === 'activity_ping')).toHaveLength(1);
+  expect(state.calls.filter((c) => c.fn === 'activity_ping_v2')).toHaveLength(1);
 });
 
 test('time on another phone the same week is not counted, and the page says so', async ({

@@ -156,6 +156,9 @@ export interface MockState {
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
+  /** Member ids the one time ping says are online (the green dot). */
+  onlineIds: string[];
+  showOnline: boolean;
   /** «ميلادي»: the member's birthday (null = not set yet) and today's counted seconds. */
   birthday: { day: number; month: number; year: number | null } | null;
   presence: { seconds: number; counted: boolean; streak: number };
@@ -492,6 +495,8 @@ export function defaultState(): MockState {
     myRewards: [],
     uploads: [],
     checkin: { already: true, streak: 3, awarded: 0 },
+    onlineIds: [],
+    showOnline: true,
     coupons: [
       {
         id: 'cp-1',
@@ -1304,9 +1309,33 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             },
           ],
         });
-      case 'activity_ping': {
+      case 'activity_ping':
+      case 'activity_ping_v2': {
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
-        if (state.levelBlocked) return json(route, { ok: false, reason: state.levelBlocked });
+        // v2: «ميلادي» gets the seconds the level accepted (activity_ping_v2 on the server).
+        const presence = (credited: number) => {
+          if (fn !== 'activity_ping_v2') return {};
+          if (!state.birthdayEnabled) return { presence: { ok: false, reason: 'disabled' } };
+          if (!state.birthday) return { presence: { ok: false, reason: 'no_birthday' } };
+          state.presence.seconds += credited;
+          return {
+            presence: {
+              ok: true,
+              seconds: state.presence.seconds,
+              required: 1800,
+              counted: state.presence.counted,
+              newly: false,
+              streak: state.presence.streak,
+              awarded: 0,
+            },
+          };
+        };
+        if (state.levelBlocked)
+          return json(route, {
+            ok: false,
+            reason: state.levelBlocked,
+            ...(fn === 'activity_ping_v2' ? { presence: { ok: false, reason: 'device' } } : {}),
+          });
         state.activity.app += Number(args.p_app ?? 0);
         state.activity.ad += Number(args.p_ad ?? 0);
         return json(route, {
@@ -1318,6 +1347,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           credited: Number(args.p_app ?? 0),
           level_up: false,
           ...levelSummary(state),
+          ...presence(Number(args.p_app ?? 0)),
+          ...(fn === 'activity_ping_v2' ? { online: state.onlineIds } : {}),
         });
       }
       case 'my_level':
@@ -1632,7 +1663,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           contact_whatsapp: '',
           hide_phone: false,
           links: ['https://facebook.com/shop'],
+          show_online: state.showOnline,
         });
+      case 'set_show_online':
+        state.showOnline = Boolean(args.p_on);
+        return json(route, state.showOnline);
       case 'advertiser_submit_coupon':
         return json(route, {
           id: 'cp-new',

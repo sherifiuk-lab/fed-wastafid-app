@@ -51,7 +51,8 @@ select columns_are('public', 'members', array[
   'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason',
   'can_advertise', 'can_create_rewards', 'advertiser_category_id', 'can_create_coupons',
   'contact_whatsapp', 'hide_phone', 'links', 'area',
-  'birth_day', 'birth_month', 'birth_year', 'birthday_set_at', 'share_birthday', 'presence_reminder', 'show_birthday_badge'
+  'birth_day', 'birth_month', 'birth_year', 'birthday_set_at', 'share_birthday', 'presence_reminder', 'show_birthday_badge',
+  'show_online'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
@@ -154,7 +155,7 @@ select functions_are('public', array[
   '_question_for', 'admin_daily_questions', 'admin_save_question', 'admin_delete_question', 'admin_skip_question',
   '_follow_badge', '_make_friends', '_friends_on_join', '_friends_on_referral', 'follow_many', 'public_member_card',
   'my_followback', 'send_followback_reminders', 'follow_leaderboard', 'my_share_card',
-  '_level_card', '_level_for', '_member_level', 'activity_ping', 'my_level',
+  '_level_card', '_level_for', '_member_level', 'activity_ping', 'activity_ping_v2', '_online_member_ids', 'set_show_online', 'my_level',
   'admin_levels', 'admin_save_level', 'admin_delete_level', 'admin_level_settings', 'admin_reset_level_device',
   '_monetize_rules', '_convertible_points', '_cairo_month_start', '_erase_wallet', 'my_wallet', 'wallet_convert',
   'wallet_withdraw', 'admin_monetize', 'admin_monetize_settings', 'admin_decide_payout'
@@ -183,7 +184,7 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
-    '_require_me', '_upload_ticket_ok', 'account_status', 'activity_ping', 'add_members', 'ads_feed', 'ads_feed_v2',
+    '_require_me', '_upload_ticket_ok', 'account_status', 'activity_ping', 'activity_ping_v2', 'add_members', 'ads_feed', 'ads_feed_v2',
     'ads_feed_v3', 'ads_feed_v4', 'advertiser_avatars', 'advertiser_delete_ad',
     'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
@@ -209,7 +210,7 @@ select is(
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
     'request_ad_upload', 'request_advertiser', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_birthday',
-    'set_notification_prefs', 'share_item', 'track_open', 'unregister_push_token',
+    'set_notification_prefs', 'set_show_online', 'share_item', 'track_open', 'unregister_push_token',
     'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
   ],
   'anon can execute exactly the public + member RPCs');

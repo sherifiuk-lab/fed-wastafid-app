@@ -120,3 +120,43 @@ test('«تابعهم برضه» from the reminder, and the «الأكثر متا
     )
     .toBe(true);
 });
+
+test('the green «online» dot on photos and «أونلاين دلوقتي» on the member page', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  state.onlineIds = ['p-3'];
+  await page.clock.install();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/u/p-3');
+  // No dot until the one time ping says who is online.
+  await expect(page.getByText('أونلاين دلوقتي')).toHaveCount(0);
+  // Two minutes of use (a touch now and then) sends the one time ping.
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.click(5, 300);
+    await page.clock.runFor(50_000);
+  }
+  await expect(page.getByText('أونلاين دلوقتي')).toBeVisible();
+  await expect(page.locator('[data-online-dot]').first()).toBeVisible();
+  await snap(page, info, '86-online-dot');
+  await expectAccessible(page);
+});
+
+test('«أظهر إني أونلاين» in «تعديل البروفايل» is saved at once', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/tree');
+  await page.getByRole('button', { name: 'الحساب' }).click();
+  await page.getByRole('menu').getByRole('menuitem', { name: 'تعديل البروفايل' }).click();
+  const sheet = page.getByRole('dialog', { name: 'تعديل البروفايل' });
+  const toggle = sheet.getByRole('switch', { name: /أظهر إني أونلاين/ });
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await expect.poll(() => state.showOnline).toBe(false);
+  expect(state.calls.find((c) => c.fn === 'set_show_online')?.args).toEqual({
+    p_phone: state.member.phone,
+    p_on: false,
+  });
+});
