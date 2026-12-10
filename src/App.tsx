@@ -1,6 +1,6 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { createHashRouter, RouterProvider } from 'react-router';
+import { createHashRouter, Navigate, RouterProvider } from 'react-router';
 import { createQueryClient } from '@/app/queryClient';
 import { promptForAccount } from '@/features/auth/promptForAccount';
 import { trackIncomingOpen } from '@/features/landing/trackIncomingOpen';
@@ -13,7 +13,6 @@ import { TreePage } from '@/features/profile/TreePage';
 import { HomePage } from '@/features/home/HomePage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { useSendState } from '@/features/home/sendState';
-import { PlaceholderPage } from '@/pages/PlaceholderPage';
 import { useTree } from '@/state/tree';
 import { useSession } from '@/state/session';
 
@@ -89,7 +88,8 @@ const router = createHashRouter([
       { path: 'rewards/leaders', lazy: rewardsRoute('leaders') },
       { path: 'advertiser/:id', lazy: advertiserRoute },
       { path: 'notifications', element: <NotificationsPage /> },
-      { path: '*', element: <PlaceholderPage /> },
+      // Any address the app doesn't know (Facebook's «#_=_», an old link) opens the home page.
+      { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ]);
