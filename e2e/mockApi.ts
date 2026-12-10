@@ -156,6 +156,9 @@ export interface MockState {
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
+  /** Member ids the one time ping says are online (the green dot). */
+  onlineIds: string[];
+  showOnline: boolean;
   /** «ميلادي»: the member's birthday (null = not set yet) and today's counted seconds. */
   birthday: { day: number; month: number; year: number | null } | null;
   presence: { seconds: number; counted: boolean; streak: number };
@@ -492,6 +495,8 @@ export function defaultState(): MockState {
     myRewards: [],
     uploads: [],
     checkin: { already: true, streak: 3, awarded: 0 },
+    onlineIds: [],
+    showOnline: true,
     coupons: [
       {
         id: 'cp-1',
@@ -1343,6 +1348,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           level_up: false,
           ...levelSummary(state),
           ...presence(Number(args.p_app ?? 0)),
+          ...(fn === 'activity_ping_v2' ? { online: state.onlineIds } : {}),
         });
       }
       case 'my_level':
@@ -1657,7 +1663,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           contact_whatsapp: '',
           hide_phone: false,
           links: ['https://facebook.com/shop'],
+          show_online: state.showOnline,
         });
+      case 'set_show_online':
+        state.showOnline = Boolean(args.p_on);
+        return json(route, state.showOnline);
       case 'advertiser_submit_coupon':
         return json(route, {
           id: 'cp-new',

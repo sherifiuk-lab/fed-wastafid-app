@@ -1,8 +1,9 @@
 import { Link } from 'react-router';
 import { PersonIcon } from '@/components/icons';
-import { Avatar } from '@/components/ui/Avatar';
+import { Avatar, OnlineDot } from '@/components/ui/Avatar';
+import { useIsOnline } from './online';
 
-/** A member's photo, or a neutral silhouette when they have none. */
+/** A member's photo, or a neutral silhouette when they have none; the green dot while online. */
 export function MemberFace({
   card,
   size = 40,
@@ -10,15 +11,19 @@ export function MemberFace({
   card: { id: string; name: string; avatar: string };
   size?: number;
 }) {
+  const online = useIsOnline(card.id);
   return card.avatar ? (
-    <Avatar name={card.name} seed={card.id} src={card.avatar} size={size} />
+    <Avatar name={card.name} seed={card.id} src={card.avatar} size={size} online={online} />
   ) : (
-    <span
-      aria-hidden
-      className="grid shrink-0 place-items-center rounded-full bg-chip text-sub"
-      style={{ width: size, height: size }}
-    >
-      <PersonIcon size={Math.round(size * 0.55)} />
+    <span className="relative inline-flex shrink-0">
+      <span
+        aria-hidden
+        className="grid shrink-0 place-items-center rounded-full bg-chip text-sub"
+        style={{ width: size, height: size }}
+      >
+        <PersonIcon size={Math.round(size * 0.55)} />
+      </span>
+      {online ? <OnlineDot size={size} /> : null}
     </span>
   );
 }

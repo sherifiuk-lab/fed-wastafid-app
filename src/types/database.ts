@@ -2509,6 +2509,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      set_show_online: { Args: { p_on: boolean; p_phone: string }; Returns: boolean };
       share_item: { Args: { p_id: string; p_kind: string; p_phone: string }; Returns: Json };
       track_open: {
         Args: { p_ad_id: string; p_device: string; p_ref_phone: string };

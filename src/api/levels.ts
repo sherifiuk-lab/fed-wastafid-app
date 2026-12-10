@@ -40,7 +40,11 @@ const levelPingSchema = z.union([
 /** One ping for both counters: the level part, plus «ميلادي»'s part under `presence`. */
 const pingSchema = z.intersection(
   levelPingSchema,
-  z.object({ presence: presencePingSchema.nullable().default(null) }),
+  z.object({
+    presence: presencePingSchema.nullable().default(null),
+    /** Member ids using the app now, as this member may see them (the green dot). */
+    online: z.array(z.string()).default([]),
+  }),
 );
 export type ActivityPing = z.infer<typeof pingSchema>;
 

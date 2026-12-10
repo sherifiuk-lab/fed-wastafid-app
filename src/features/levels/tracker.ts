@@ -6,6 +6,7 @@ import { pingActivity } from '@/api/levels';
 import { toast } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { applyPresencePing, usePresence } from '@/features/birthday/presence';
+import { setOnlineIds } from '@/features/follows/online';
 import { getDeviceId } from '@/lib/device';
 import { storage } from '@/lib/storage';
 import { useSession } from '@/state/session';
@@ -52,6 +53,7 @@ export function useLevelTracker() {
   useEffect(() => {
     useLevelLive.setState({ pending: { app: 0, ad: 0 }, blocked: null, until: null });
     usePresence.setState({ pending: 0 });
+    setOnlineIds([]);
     if (!phone) return;
     let last = Date.now();
     let stopped = false;
@@ -79,6 +81,7 @@ export function useLevelTracker() {
       inFlight = true;
       try {
         const r = await pingActivity(phone, getDeviceId(), send.app, send.ad);
+        setOnlineIds(r.online);
         if (applyPresencePing(r.presence)) {
           const awarded = r.presence?.awarded ?? 0;
           toast(

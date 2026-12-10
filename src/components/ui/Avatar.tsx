@@ -15,9 +15,34 @@ export interface AvatarProps {
   src?: string | null | undefined;
   size?: number;
   className?: string;
+  /** Draws the green «online» dot on the edge of the photo. */
+  online?: boolean | undefined;
 }
 
-export function Avatar({ name, seed, src, size = 40, className }: AvatarProps) {
+export function Avatar({ online, ...props }: AvatarProps) {
+  if (!online) return <Face {...props} />;
+  return (
+    <span className="relative inline-flex shrink-0">
+      <Face {...props} />
+      <OnlineDot size={props.size ?? 40} />
+    </span>
+  );
+}
+
+/** The green dot: about a quarter of the photo, at its bottom corner, ringed by the page colour. */
+export function OnlineDot({ size }: { size: number }) {
+  const dot = Math.max(10, Math.round(size * 0.26));
+  return (
+    <span
+      aria-hidden
+      data-online-dot=""
+      style={{ width: dot, height: dot, borderWidth: Math.max(2, Math.round(dot / 5)) }}
+      className="absolute start-0 bottom-0 rounded-full border-surface bg-ok"
+    />
+  );
+}
+
+function Face({ name, seed, src, size = 40, className }: Omit<AvatarProps, 'online'>) {
   const style = { width: size, height: size, fontSize: Math.round(size * 0.42) };
   if (src) {
     return (

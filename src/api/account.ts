@@ -111,6 +111,8 @@ const profileExtrasSchema = z.object({
   contact_whatsapp: z.string().default(''),
   hide_phone: z.boolean().default(false),
   links: z.array(z.string()).default([]),
+  /** «أظهر إني أونلاين»: others see the green dot (and this member sees theirs). */
+  show_online: z.boolean().default(true),
 });
 export type ProfileExtras = z.infer<typeof profileExtrasSchema>;
 
@@ -122,7 +124,7 @@ export async function getMyProfile(phone: string): Promise<ProfileExtras> {
 /** Name, governorate and the extras in one go. */
 export async function saveMyProfile(
   phone: string,
-  v: { name: string; governorate: string } & ProfileExtras,
+  v: { name: string; governorate: string } & Omit<ProfileExtras, 'show_online'>,
 ) {
   await call(
     getSupabase().rpc('update_my_profile_v2', {
@@ -134,6 +136,11 @@ export async function saveMyProfile(
       p_links: v.links,
     }),
   );
+}
+
+/** «أظهر إني أونلاين» on or off (saved at once). */
+export async function setShowOnline(phone: string, on: boolean): Promise<void> {
+  await call(getSupabase().rpc('set_show_online', { p_phone: phone, p_on: on }));
 }
 
 export async function setMyAvatar(phone: string, dataUrl: string): Promise<void> {

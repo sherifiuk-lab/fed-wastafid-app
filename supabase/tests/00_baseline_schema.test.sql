@@ -154,7 +154,7 @@ select functions_are('public', array[
   '_question_for', 'admin_daily_questions', 'admin_save_question', 'admin_delete_question', 'admin_skip_question',
   '_follow_badge', '_make_friends', '_friends_on_join', '_friends_on_referral', 'follow_many', 'public_member_card',
   'my_followback', 'send_followback_reminders', 'follow_leaderboard', 'my_share_card',
-  '_level_card', '_level_for', '_member_level', 'activity_ping', 'activity_ping_v2', 'my_level',
+  '_level_card', '_level_for', '_member_level', 'activity_ping', 'activity_ping_v2', '_online_member_ids', 'set_show_online', 'my_level',
   'admin_levels', 'admin_save_level', 'admin_delete_level', 'admin_level_settings', 'admin_reset_level_device',
   '_monetize_rules', '_convertible_points', '_cairo_month_start', '_erase_wallet', 'my_wallet', 'wallet_convert',
   'wallet_withdraw', 'admin_monetize', 'admin_monetize_settings', 'admin_decide_payout'
@@ -209,7 +209,7 @@ select is(
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
     'request_ad_upload', 'request_advertiser', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_birthday',
-    'set_notification_prefs', 'share_item', 'track_open', 'unregister_push_token',
+    'set_notification_prefs', 'set_show_online', 'share_item', 'track_open', 'unregister_push_token',
     'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
   ],
   'anon can execute exactly the public + member RPCs');
