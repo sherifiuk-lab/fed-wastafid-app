@@ -37,7 +37,7 @@ export function OnlineDot({ size }: { size: number }) {
       aria-hidden
       data-online-dot=""
       style={{ width: dot, height: dot, borderWidth: Math.max(2, Math.round(dot / 5)) }}
-      className="absolute start-0 bottom-0 rounded-full border-surface bg-ok"
+      className="absolute start-0 bottom-0 rounded-full border-surface bg-wa"
     />
   );
 }

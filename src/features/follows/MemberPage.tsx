@@ -327,7 +327,7 @@ function OnlineNow({ id }: { id: string }) {
   if (!useIsOnline(id)) return null;
   return (
     <p className="mt-2 inline-flex items-center gap-1.5 rounded-pill bg-chip px-3 py-0.5 text-xs font-semibold text-ink">
-      <span aria-hidden className="size-2 rounded-full bg-ok" />
+      <span aria-hidden className="size-2 rounded-full bg-wa" />
       {t('member.onlineNow')}
     </p>
   );
