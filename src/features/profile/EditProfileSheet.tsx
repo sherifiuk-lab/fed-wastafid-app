@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { getMyProfile, saveMyProfile } from '@/api/account';
+import { getMyProfile, saveMyProfile, setShowOnline } from '@/api/account';
 import { Button } from '@/components/ui/Button';
 import { SelectField, TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
@@ -44,6 +44,8 @@ export function EditProfileSheet({ open, onClose }: { open: boolean; onClose: ()
   const setLinks = (links: string[]) => setDraft((d) => ({ ...d, links }));
   const setHide = (hide: boolean) => setDraft((d) => ({ ...d, hide }));
   const [problem, setProblem] = useState<{ whatsapp?: string; link?: string }>({});
+  // «أظهر إني أونلاين» flips at once and is saved on its own (not with the form).
+  const [showOnline, setShowOnlineDraft] = useState<boolean | null>(null);
 
   const submit = form.handleSubmit(async (v) => {
     if (!account) return;
@@ -147,6 +149,33 @@ export function EditProfileSheet({ open, onClose }: { open: boolean; onClose: ()
             <span>{t('profile.hidePhone')}</span>
           </label>
         ) : null}
+        <label className="flex items-start gap-2 rounded-chip bg-chip p-3 text-sm">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={showOnline ?? loaded?.show_online ?? true}
+            disabled={!loaded}
+            onChange={(e) => {
+              if (!account) return;
+              const on = e.target.checked;
+              setShowOnlineDraft(on);
+              setShowOnline(account.phone, on)
+                .then(() => {
+                  toast(t('profile.showOnlineSaved'));
+                  void queryClient.invalidateQueries({ queryKey: ['my-profile', account.phone] });
+                })
+                .catch((err: unknown) => {
+                  setShowOnlineDraft(null);
+                  toastError(errorText(err));
+                });
+            }}
+            className="mt-1 size-5 accent-[var(--color-ink)]"
+          />
+          <span>
+            <span className="block font-semibold">{t('profile.showOnline')}</span>
+            <span className="mt-0.5 block text-xs text-sub">{t('profile.showOnlineHint')}</span>
+          </span>
+        </label>
         <Button type="submit" variant="primary" size="lg" block disabled={isSubmitting}>
           {isSubmitting ? t('common.saving') : t('common.save')}
         </Button>

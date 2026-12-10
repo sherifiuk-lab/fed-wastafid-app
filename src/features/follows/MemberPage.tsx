@@ -15,6 +15,7 @@ import { useSession } from '@/state/session';
 import { FollowBadge, FollowButton } from './FollowButton';
 import { FollowListSheet } from './FollowListSheet';
 import { MemberFace, MemberLink } from './MemberFace';
+import { useIsOnline } from './online';
 import { MemberBadge } from './MemberBadge';
 import { rememberFollow } from './onboarding';
 import { ProfileCard as PublicProfile } from './ProfileCard';
@@ -212,8 +213,9 @@ export function MemberPage() {
           </h2>
           {p.badge ? <MemberBadge badge={p.badge} full className="mt-1.5" /> : null}
           {p.governorate ? <p className="mt-0.5 text-sm text-sub">{p.governorate}</p> : null}
+          <OnlineNow id={p.id} />
           {friends ? (
-            <p className="mt-2 rounded-pill bg-gold px-3 py-0.5 text-xs font-bold text-gold-ink">
+            <p className="mt-2 rounded-pill bg-gold-soft px-3 py-0.5 text-xs font-bold text-gold-ink">
               {t('member.friends')}
             </p>
           ) : p.follows_me ? (
@@ -316,5 +318,17 @@ export function MemberPage() {
         <PhotoViewer src={p.avatar} name={p.name} open={photoOpen} onOpenChange={setPhotoOpen} />
       ) : null}
     </div>
+  );
+}
+
+/** «● أونلاين دلوقتي» under the name while the member uses the app. */
+function OnlineNow({ id }: { id: string }) {
+  const { t } = useTranslation();
+  if (!useIsOnline(id)) return null;
+  return (
+    <p className="mt-2 inline-flex items-center gap-1.5 rounded-pill bg-chip px-3 py-0.5 text-xs font-semibold text-ink">
+      <span aria-hidden className="size-2 rounded-full bg-wa" />
+      {t('member.onlineNow')}
+    </p>
   );
 }

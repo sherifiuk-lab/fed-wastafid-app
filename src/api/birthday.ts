@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
-import { getDeviceId } from '@/lib/device';
 
 // «ميلادي» phase 1: the birthday is written once; presence minutes are counted on the server.
 
@@ -52,7 +51,8 @@ export async function setMyBirthday(
     .parse(await call(getSupabase().rpc('set_my_birthday', args)));
 }
 
-const pingSchema = z.object({
+/** «ميلادي»'s part of the one time ping (activity_ping_v2 → presence). */
+export const presencePingSchema = z.object({
   ok: z.boolean(),
   reason: z.string().optional(),
   seconds: z.coerce.number().optional(),
@@ -62,20 +62,7 @@ const pingSchema = z.object({
   streak: z.coerce.number().optional(),
   awarded: z.coerce.number().optional(),
 });
-export type PresencePing = z.infer<typeof pingSchema>;
-
-/** Sends the seconds the member was really using the app since the last ping. */
-export async function pingPresence(phone: string, seconds: number): Promise<PresencePing> {
-  return pingSchema.parse(
-    await call(
-      getSupabase().rpc('presence_ping', {
-        p_phone: phone,
-        p_seconds: seconds,
-        p_device: getDeviceId(),
-      }),
-    ),
-  );
-}
+export type PresencePing = z.infer<typeof presencePingSchema>;
 
 const dateCountSchema = z.object({
   day: z.coerce.number(),
