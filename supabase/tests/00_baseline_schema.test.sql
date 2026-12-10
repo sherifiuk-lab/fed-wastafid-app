@@ -154,7 +154,7 @@ select functions_are('public', array[
   '_question_for', 'admin_daily_questions', 'admin_save_question', 'admin_delete_question', 'admin_skip_question',
   '_follow_badge', '_make_friends', '_friends_on_join', '_friends_on_referral', 'follow_many', 'public_member_card',
   'my_followback', 'send_followback_reminders', 'follow_leaderboard', 'my_share_card',
-  '_level_card', '_level_for', '_member_level', 'activity_ping', 'my_level',
+  '_level_card', '_level_for', '_member_level', 'activity_ping', 'activity_ping_v2', 'my_level',
   'admin_levels', 'admin_save_level', 'admin_delete_level', 'admin_level_settings', 'admin_reset_level_device',
   '_monetize_rules', '_convertible_points', '_cairo_month_start', '_erase_wallet', 'my_wallet', 'wallet_convert',
   'wallet_withdraw', 'admin_monetize', 'admin_monetize_settings', 'admin_decide_payout'
@@ -183,7 +183,7 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
-    '_require_me', '_upload_ticket_ok', 'account_status', 'activity_ping', 'add_members', 'ads_feed', 'ads_feed_v2',
+    '_require_me', '_upload_ticket_ok', 'account_status', 'activity_ping', 'activity_ping_v2', 'add_members', 'ads_feed', 'ads_feed_v2',
     'ads_feed_v3', 'ads_feed_v4', 'advertiser_avatars', 'advertiser_delete_ad',
     'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
