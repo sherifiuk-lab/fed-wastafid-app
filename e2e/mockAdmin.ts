@@ -20,6 +20,7 @@ const OTHER_TOKEN = fakeJwt(NOT_ADMIN.id, NOT_ADMIN.email);
 export interface AdminMock {
   calls: { method: string; path: string; query: string; body: unknown }[];
   questions: { id: string; body: string; active: boolean; show_on: string | null }[];
+  payouts: Record<string, unknown>[];
   members: {
     id: string;
     name: string;
@@ -67,6 +68,46 @@ export function adminState(): AdminMock {
   const iso = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString();
   return {
     calls: [],
+    payouts: [
+      {
+        id: 'po-1',
+        phone: '01010000003',
+        name: 'كريم',
+        full_name: 'كريم سامي عبد الله حسن',
+        national_id: '29001011234567',
+        amount: 20_000,
+        method: 'vodafone',
+        account: '01012345678',
+        status: 'pending',
+        note: null,
+        at: new Date(now - 3_600_000).toISOString(),
+        joined_days: 12,
+        hours: 140,
+        capped_days: 9,
+        paid_before: 0,
+        same_name: 1,
+        earned: { share: 14_000, link_open: 9_000, presence: 3_000 },
+      },
+      {
+        id: 'po-2',
+        phone: '01010000001',
+        name: 'سعيد حسن',
+        full_name: 'سعيد حسن محمود علي',
+        national_id: '28512011234567',
+        amount: 10_000,
+        method: 'instapay',
+        account: 'saeed@instapay',
+        status: 'paid',
+        note: null,
+        at: new Date(now - 5 * 86_400_000).toISOString(),
+        joined_days: 210,
+        hours: 64,
+        capped_days: 0,
+        paid_before: 1,
+        same_name: 0,
+        earned: { share: 9_000 },
+      },
+    ],
     questions: [
       { id: 'q-1', body: 'إيه أحلى حاجة حصلتلك النهارده؟', active: true, show_on: null },
       { id: 'q-2', body: 'مين الشخص اللي نفسك تشكره النهارده؟', active: true, show_on: null },
@@ -576,6 +617,37 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         fn === 'admin_reset_level_device'
       )
         return json(route, null);
+      if (
+        fn === 'admin_monetize' ||
+        fn === 'admin_monetize_settings' ||
+        fn === 'admin_decide_payout'
+      ) {
+        if (fn === 'admin_decide_payout') {
+          const r = state.payouts.find((x) => x.id === args.p_id);
+          if (r)
+            Object.assign(r, {
+              status: args.p_paid ? 'paid' : 'rejected',
+              note: args.p_note || null,
+            });
+        }
+        return json(route, {
+          rules: {
+            enabled: true,
+            block_points: 10_000,
+            block_piasters: 10_000,
+            min_points: 10_000,
+            min_hours: 50,
+            min_followers: 50,
+            wait_days: 28,
+            month_budget: 500_000,
+          },
+          month_converted: 180_000,
+          month_paid: 60_000,
+          wallets_total: 240_000,
+          members: 14,
+          requests: state.payouts,
+        });
+      }
       if (fn === 'admin_fraud_signals')
         return json(route, {
           same_network_signups: [

@@ -62,7 +62,8 @@ test('time on another phone the same week is not counted, and the page says so',
   await expect(page.getByRole('heading', { name: 'مستوى 2 · نشيط' })).toBeVisible();
   await page.mouse.click(5, 300);
   await page.clock.runFor(125_000);
-  await expect(page.getByRole('alert')).toContainText('بيتحسب على موبايل تاني');
+  // (On iPhone the install tip opens after 2 minutes, so look for the text itself.)
+  await expect(page.getByText(/بيتحسب على موبايل تاني/)).toBeVisible();
 });
 
 test('admin «المستويات»: caps, the ladder, the busiest members and freeing a device', async ({

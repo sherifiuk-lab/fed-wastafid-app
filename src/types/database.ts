@@ -1183,6 +1183,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      payout_requests: {
+        Row: {
+          account: string;
+          amount: number;
+          created_at: string;
+          decided_at: string | null;
+          full_name: string;
+          id: string;
+          method: string;
+          note: string | null;
+          phone: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account: string;
+          amount: number;
+          created_at?: string;
+          decided_at?: string | null;
+          full_name: string;
+          id?: string;
+          method: string;
+          note?: string | null;
+          phone: string;
+          status?: string;
+        };
+        Update: {
+          account?: string;
+          amount?: number;
+          created_at?: string;
+          decided_at?: string | null;
+          full_name?: string;
+          id?: string;
+          method?: string;
+          note?: string | null;
+          phone?: string;
+          status?: string;
+        };
+        Relationships: [];
+      };
       points_ledger: {
         Row: {
           balance: number;
@@ -1758,6 +1798,71 @@ export type Database = {
         };
         Relationships: [];
       };
+      wallet_profiles: {
+        Row: {
+          account: string;
+          created_at: string;
+          full_name: string;
+          method: string;
+          national_id: string;
+          phone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account: string;
+          created_at?: string;
+          full_name: string;
+          method: string;
+          national_id: string;
+          phone: string;
+          updated_at?: string;
+        };
+        Update: {
+          account?: string;
+          created_at?: string;
+          full_name?: string;
+          method?: string;
+          national_id?: string;
+          phone?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      wallet_tx: {
+        Row: {
+          amount: number;
+          available_at: string;
+          created_at: string;
+          id: number;
+          kind: string;
+          payout_id: string | null;
+          phone: string;
+          points: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount: number;
+          available_at?: string;
+          created_at?: string;
+          id?: number;
+          kind: string;
+          payout_id?: string | null;
+          phone: string;
+          points?: number;
+        };
+        Update: {
+          amount?: number;
+          available_at?: string;
+          created_at?: string;
+          id?: number;
+          kind?: string;
+          payout_id?: string | null;
+          phone?: string;
+          points?: number;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -1766,6 +1871,7 @@ export type Database = {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
       _approve_reward_request: { Args: { p_id: string }; Returns: string };
       _cairo_day_start: { Args: Record<PropertyKey, never>; Returns: string };
+      _cairo_month_start: { Args: Record<PropertyKey, never>; Returns: string };
       _cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
       _can_deliver: { Args: { p_owner: string; p_phone: string }; Returns: boolean };
       _category_color: { Args: { p_n: number }; Returns: string };
@@ -1778,6 +1884,7 @@ export type Database = {
         Returns: undefined;
       };
       _clean_links: { Args: { p_links: Json }; Returns: Json };
+      _convertible_points: { Args: { p_phone: string }; Returns: number };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
       _draw_countdown: { Args: Record<PropertyKey, never>; Returns: string };
@@ -1834,6 +1941,7 @@ export type Database = {
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
       _member_level: { Args: { p_phone: string }; Returns: Json };
+      _monetize_rules: { Args: Record<PropertyKey, never>; Returns: Json };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
       _next_birthday: { Args: { p_day: number; p_from: string; p_month: number }; Returns: string };
@@ -1946,6 +2054,10 @@ export type Database = {
       };
       admin_coupon_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_daily_questions: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_decide_payout: {
+        Args: { p_id: string; p_note: string; p_paid: boolean };
+        Returns: Json;
+      };
       admin_delete_coupon: { Args: { p_id: string }; Returns: Json };
       admin_delete_level: { Args: { p_level: number }; Returns: undefined };
       admin_delete_question: { Args: { p_id: string }; Returns: Json };
@@ -1967,6 +2079,20 @@ export type Database = {
       admin_list_delegates: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_member_action: {
         Args: { p_action: string; p_days?: number; p_phone: string; p_reason?: string };
+        Returns: Json;
+      };
+      admin_monetize: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_monetize_settings: {
+        Args: {
+          p_block_piasters: number;
+          p_block_points: number;
+          p_enabled: boolean;
+          p_min_followers: number;
+          p_min_hours: number;
+          p_min_points: number;
+          p_month_budget: number;
+          p_wait_days: number;
+        };
         Returns: Json;
       };
       admin_posts: { Args: { p_filter?: string }; Returns: Json };
@@ -2240,6 +2366,7 @@ export type Database = {
       my_share_card: { Args: { p_phone: string }; Returns: Json };
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
+      my_wallet: { Args: { p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
       post_comment: {
         Args: { p_body: string; p_parent?: string; p_phone: string; p_post: string };
@@ -2391,6 +2518,17 @@ export type Database = {
           p_hide_phone: boolean;
           p_links: Json;
           p_name: string;
+          p_phone: string;
+        };
+        Returns: Json;
+      };
+      wallet_convert: { Args: { p_phone: string }; Returns: Json };
+      wallet_withdraw: {
+        Args: {
+          p_account: string;
+          p_full_name: string;
+          p_method: string;
+          p_national_id: string;
           p_phone: string;
         };
         Returns: Json;

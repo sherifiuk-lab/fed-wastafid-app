@@ -13,6 +13,7 @@ import { CouponsSection } from './CouponsSection';
 import { FraudSection } from './FraudSection';
 import { KhawaterSection } from './KhawaterSection';
 import { LevelsSection } from './LevelsSection';
+import { MonetizeSection } from './MonetizeSection';
 import { NumbersSection } from './NumbersSection';
 import { NotificationsSection, SettingsSection } from './OtherSections';
 import { OverviewSection } from './OverviewSection';
@@ -30,6 +31,7 @@ const SECTIONS = {
   birthday: BirthdaySection,
   khawater: KhawaterSection,
   levels: LevelsSection,
+  monetize: MonetizeSection,
   fraud: FraudSection,
   notifications: NotificationsSection,
   settings: SettingsSection,

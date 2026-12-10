@@ -179,6 +179,14 @@ export interface MockState {
   /** «مستواك»: today's seconds, and why the server refuses this device (if it does). */
   activity: { app: number; ad: number };
   levelBlocked: string | null;
+  /** «تحقيق الربح». */
+  wallet: {
+    enabled: boolean;
+    points: number;
+    converted: { points: number; amount: number; at: string; available_at: string }[];
+    payouts: { status: string; amount: number; method: string; note: string | null; at: string }[];
+    profile: { full_name: string; method: string; account: string; national_id: string } | null;
+  };
   wish: string;
   badge: boolean;
   coupons: Record<string, unknown>[];
@@ -273,6 +281,20 @@ export function defaultState(): MockState {
     bornToday: null,
     activity: { app: 1500, ad: 420 },
     levelBlocked: null,
+    wallet: {
+      enabled: true,
+      points: 23_400,
+      converted: [
+        {
+          points: 10_000,
+          amount: 10_000,
+          at: new Date(Date.now() - 40 * 86_400_000).toISOString(),
+          available_at: new Date(Date.now() - 12 * 86_400_000).toISOString(),
+        },
+      ],
+      payouts: [],
+      profile: null,
+    },
     wish: '',
     badge: false,
     failedLogins: 0,
@@ -1317,6 +1339,78 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           }),
           levels: LEVELS,
         });
+      case 'my_wallet':
+      case 'wallet_convert':
+      case 'wallet_withdraw': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const w = state.wallet;
+        const rules = {
+          enabled: w.enabled,
+          block_points: 10_000,
+          block_piasters: 10_000,
+          min_points: 10_000,
+          min_hours: 50,
+          min_followers: 50,
+          wait_days: 28,
+          month_budget: 500_000,
+        };
+        const sum = (xs: { amount: number }[]) => xs.reduce((a, x) => a + x.amount, 0);
+        const now = Date.now();
+        if (fn === 'wallet_convert') {
+          const blocks = Math.floor(w.points / 10_000);
+          w.points -= blocks * 10_000;
+          w.converted.push({
+            points: blocks * 10_000,
+            amount: blocks * 10_000,
+            at: new Date().toISOString(),
+            available_at: new Date(now + 28 * 86_400_000).toISOString(),
+          });
+        }
+        const paid = sum(w.payouts.filter((x) => x.status === 'paid'));
+        const pending = sum(w.payouts.filter((x) => x.status === 'pending'));
+        const ready = sum(w.converted.filter((x) => Date.parse(x.available_at) <= now));
+        if (fn === 'wallet_withdraw') {
+          const nid = typeof args.p_national_id === 'string' ? args.p_national_id : '';
+          if (!w.profile && !/^[23][0-9]{13}$/.test(nid))
+            return pgError(route, 'الرقم القومي لازم 14 رقم');
+          w.profile ??= {
+            full_name: String(args.p_full_name),
+            method: String(args.p_method),
+            account: String(args.p_account),
+            national_id: `••••${nid.slice(-4)}`,
+          };
+          w.payouts.push({
+            status: 'pending',
+            amount: ready - paid - pending,
+            method: String(args.p_method),
+            note: null,
+            at: new Date().toISOString(),
+          });
+        }
+        const pendingNow = sum(w.payouts.filter((x) => x.status === 'pending'));
+        return json(route, {
+          rules,
+          points: w.points,
+          balance_points: w.points + 500,
+          hours: 62.5,
+          followers: 64,
+          level: { level: 5, name: 'نجم', emoji: '⭐', min_hours: 50, min_followers: 100 },
+          eligible: true,
+          blocks: Math.floor(w.points / 10_000),
+          budget_left: 300_000,
+          balance: sum(w.converted) - paid,
+          available: Math.max(0, ready - paid - pendingNow),
+          pending: pendingNow,
+          locked: w.converted
+            .filter((x) => Date.parse(x.available_at) > now)
+            .map((x) => ({ amount: x.amount, at: x.available_at })),
+          profile: w.profile,
+          history: [
+            ...w.converted.map((x) => ({ kind: 'convert', ...x })),
+            ...w.payouts.map((x) => ({ kind: 'payout', ...x })),
+          ].sort((a, b) => b.at.localeCompare(a.at)),
+        });
+      }
       case 'daily_checkin':
         return json(route, state.checkin);
       case 'my_birthday':

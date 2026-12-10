@@ -3,6 +3,7 @@ import { FollowBadge, FollowButton } from '@/features/follows/FollowButton';
 import { MaybeMemberLink } from '@/features/follows/MemberFace';
 import { FollowSection } from '@/features/follows/FollowSection';
 import { LevelCard } from '@/features/levels/LevelCard';
+import { EarnCard } from '@/features/wallet/EarnCard';
 import { ShareProfileSheet } from '@/features/follows/ShareProfileSheet';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -161,6 +162,7 @@ export function TreePage() {
         </div>
       </section>
       <LevelCard />
+      <EarnCard />
 
       {roles.advertiser ? (
         <div role="tablist" aria-label={t('tree.tabsLabel')} className="flex gap-2 ps-4 pe-4 py-3">
