@@ -1615,6 +1615,16 @@
     "tabs": {
       "posts": "📝 خواطره",
       "tree": "🌳 شجرته"
+    },
+    "lists": {
+      "followers": "متابعين",
+      "following": "بيتابعهم",
+      "title": "شبكة {{name}}",
+      "emptyFollowers": "لسه محدش بيتابع {{name}}.",
+      "emptyFollowing": "{{name}} لسه مش بيتابع حد.",
+      "followAll": "تابع الكل ({{n}})",
+      "followedAll": "تابعت {{n}} ✓",
+      "open": "شوف {{what}}"
     }
   },
   "khawater": {

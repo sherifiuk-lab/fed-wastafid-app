@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useNavigate, useParams } from 'react-router';
-import type { ProfileCard } from '@/api/follows';
+import type { FollowListKind, ProfileCard } from '@/api/follows';
 import { Button } from '@/components/ui/Button';
 import { PhotoViewer } from '@/components/ui/PhotoViewer';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -13,6 +13,7 @@ import { formatCount } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
 import { useSession } from '@/state/session';
 import { FollowBadge, FollowButton } from './FollowButton';
+import { FollowListSheet } from './FollowListSheet';
 import { MemberFace, MemberLink } from './MemberFace';
 import { MemberBadge } from './MemberBadge';
 import { rememberFollow } from './onboarding';
@@ -131,6 +132,7 @@ export function MemberPage() {
   const p = q.data;
   const [tab, setTab] = useState<'posts' | 'tree'>('posts');
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [list, setList] = useState<FollowListKind | null>(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -158,9 +160,10 @@ export function MemberPage() {
   const friends = p.following && p.follows_me;
   const iKnow = p.tree.filter((c) => c.following && !c.me).length;
   const stats = [
-    { key: 'followers', value: p.followers_count },
-    { key: 'posts', value: p.posts_count },
-    { key: 'tree', value: p.tree.length },
+    { key: 'followers', value: p.followers_count, open: () => setList('followers') },
+    { key: 'following', value: p.following_count, open: () => setList('following') },
+    { key: 'posts', value: p.posts_count, open: null },
+    { key: 'tree', value: p.tree.length, open: () => setTab('tree') },
   ] as const;
   const joined = p.joined_at
     ? new Date(p.joined_at).toLocaleDateString('ar-EG', {
@@ -222,8 +225,20 @@ export function MemberPage() {
 
         <dl className="mt-5 flex rounded-sheet border border-line [&>*+*]:border-s [&>*+*]:border-line">
           {stats.map((s) => (
-            <div key={s.key} className="flex flex-1 flex-col-reverse gap-0.5 py-3">
-              <dt className="text-xs text-sub">{t(`member.stats.${s.key}`)}</dt>
+            <div key={s.key} className="relative flex flex-1 flex-col-reverse gap-0.5 py-3">
+              <dt className="text-xs text-sub">
+                {s.open ? (
+                  <button
+                    type="button"
+                    onClick={s.open}
+                    className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                  >
+                    {t(`member.stats.${s.key}`)}
+                  </button>
+                ) : (
+                  t(`member.stats.${s.key}`)
+                )}
+              </dt>
               <dd className="text-2xl font-extrabold tabular-nums text-brand">
                 {formatCount(s.value)}
               </dd>
@@ -290,6 +305,13 @@ export function MemberPage() {
           )}
         </section>
       )}
+      <FollowListSheet
+        member={p}
+        kind={list}
+        onClose={() => {
+          setList(null);
+        }}
+      />
       {p.avatar ? (
         <PhotoViewer src={p.avatar} name={p.name} open={photoOpen} onOpenChange={setPhotoOpen} />
       ) : null}
