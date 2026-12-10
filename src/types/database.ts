@@ -3,6 +3,50 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      activity_days: {
+        Row: {
+          ad_seconds: number;
+          app_seconds: number;
+          day: string;
+          last_ping_at: string | null;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ad_seconds?: number;
+          app_seconds?: number;
+          day: string;
+          last_ping_at?: string | null;
+          phone: string;
+        };
+        Update: {
+          ad_seconds?: number;
+          app_seconds?: number;
+          day?: string;
+          last_ping_at?: string | null;
+          phone?: string;
+        };
+        Relationships: [];
+      };
+      activity_devices: {
+        Row: {
+          bound_at: string;
+          device_id: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bound_at?: string;
+          device_id: string;
+          phone: string;
+        };
+        Update: {
+          bound_at?: string;
+          device_id?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       ad_categories: {
         Row: {
           color: string;
@@ -937,6 +981,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      member_levels: {
+        Row: {
+          emoji: string;
+          level: number;
+          min_followers: number;
+          min_hours: number;
+          name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          emoji?: string;
+          level: number;
+          min_followers?: number;
+          min_hours?: number;
+          name: string;
+          updated_at?: string;
+        };
+        Update: {
+          emoji?: string;
+          level?: number;
+          min_followers?: number;
+          min_hours?: number;
+          name?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       member_notification_prefs: {
         Row: {
           muted: string[];
@@ -1756,9 +1828,12 @@ export type Database = {
       _erase_member: { Args: { p_phone: string }; Returns: undefined };
       _follow_badge: { Args: { p_phone: string }; Returns: string };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
+      _level_card: { Args: { p_level: number }; Returns: Json };
+      _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
       _make_friends: { Args: { p_a: string; p_b: string }; Returns: undefined };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
+      _member_level: { Args: { p_phone: string }; Returns: Json };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
       _next_birthday: { Args: { p_day: number; p_from: string; p_month: number }; Returns: string };
@@ -1845,6 +1920,10 @@ export type Database = {
         }[];
       };
       account_status: { Args: { p_phone: string }; Returns: Json };
+      activity_ping: {
+        Args: { p_ad: number; p_app: number; p_device: string; p_phone: string };
+        Returns: Json;
+      };
       add_members: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
       add_members__impl: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
       admin_adjust_points: {
@@ -1868,6 +1947,7 @@ export type Database = {
       admin_coupon_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_daily_questions: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_delete_coupon: { Args: { p_id: string }; Returns: Json };
+      admin_delete_level: { Args: { p_level: number }; Returns: undefined };
       admin_delete_question: { Args: { p_id: string }; Returns: Json };
       admin_deliver_coupon: { Args: { p_redemption_id: string }; Returns: Json };
       admin_draw_action: { Args: { p_action: string; p_reward_id: string }; Returns: Json };
@@ -1879,6 +1959,11 @@ export type Database = {
       };
       admin_hide_comment: { Args: { p_comment: string; p_hide: boolean }; Returns: Json };
       admin_hide_post: { Args: { p_hide: boolean; p_post: string }; Returns: Json };
+      admin_level_settings: {
+        Args: { p_ad_cap_minutes: number; p_app_cap_minutes: number; p_enabled: boolean };
+        Returns: undefined;
+      };
+      admin_levels: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_delegates: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_member_action: {
         Args: { p_action: string; p_days?: number; p_phone: string; p_reason?: string };
@@ -1891,6 +1976,7 @@ export type Database = {
       };
       admin_request_upload: { Args: { p_ext: string }; Returns: string };
       admin_reset_birthday: { Args: { p_phone: string }; Returns: Json };
+      admin_reset_level_device: { Args: { p_phone: string }; Returns: undefined };
       admin_reset_pin: { Args: { p_phone: string }; Returns: undefined };
       admin_review_advertiser_request: {
         Args: { p_approve: boolean; p_id: string; p_note?: string };
@@ -1902,6 +1988,16 @@ export type Database = {
       };
       admin_revoke_permission: {
         Args: { p_permission: string; p_phone: string };
+        Returns: undefined;
+      };
+      admin_save_level: {
+        Args: {
+          p_emoji: string;
+          p_level: number;
+          p_min_followers: number;
+          p_min_hours: number;
+          p_name: string;
+        };
         Returns: undefined;
       };
       admin_save_question: {
@@ -2129,6 +2225,7 @@ export type Database = {
       my_followback: { Args: { p_phone: string }; Returns: Json };
       my_follower_count: { Args: { p_phone: string }; Returns: number };
       my_follows: { Args: { p_phone: string }; Returns: Json };
+      my_level: { Args: { p_phone: string }; Returns: Json };
       my_notification_prefs: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
       my_points_ledger: {

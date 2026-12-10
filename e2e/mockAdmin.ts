@@ -53,6 +53,15 @@ export interface AdminMock {
   advertisers: Record<string, unknown>[];
 }
 
+const LEVELS = [
+  { level: 1, name: 'مبتدئ', emoji: '🌱', min_hours: 0, min_followers: 0 },
+  { level: 2, name: 'نشيط', emoji: '⚡', min_hours: 5, min_followers: 5 },
+  { level: 3, name: 'متفاعل', emoji: '🔥', min_hours: 15, min_followers: 20 },
+  { level: 4, name: 'مميز', emoji: '💎', min_hours: 30, min_followers: 50 },
+  { level: 5, name: 'نجم', emoji: '⭐', min_hours: 50, min_followers: 100 },
+  { level: 6, name: 'أسطورة', emoji: '👑', min_hours: 100, min_followers: 500 },
+];
+
 export function adminState(): AdminMock {
   const now = Date.now();
   const iso = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString();
@@ -528,6 +537,45 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           items: list.map((x, i) => ({ ...x, in_days: x.active ? i : null, answers: 0 })),
         });
       }
+      if (fn === 'admin_levels')
+        return json(route, {
+          settings: { enabled: true, app_cap_minutes: 240, ad_cap_minutes: 120 },
+          levels: LEVELS,
+          active_today: 37,
+          hours_today: 52.5,
+          ad_hours_today: 11.2,
+          top: [
+            {
+              phone: '01010000003',
+              name: 'كريم',
+              governorate: 'الجيزة',
+              hours: 140,
+              app_hours: 110,
+              ad_hours: 30,
+              capped_days: 9,
+              days: 12,
+              level: LEVELS[3],
+            },
+            {
+              phone: '01010000001',
+              name: 'سعيد حسن',
+              governorate: 'أسوان',
+              hours: 22.5,
+              app_hours: 18,
+              ad_hours: 4.5,
+              capped_days: 0,
+              days: 20,
+              level: LEVELS[1],
+            },
+          ],
+        });
+      if (
+        fn === 'admin_save_level' ||
+        fn === 'admin_delete_level' ||
+        fn === 'admin_level_settings' ||
+        fn === 'admin_reset_level_device'
+      )
+        return json(route, null);
       if (fn === 'admin_fraud_signals')
         return json(route, {
           same_network_signups: [

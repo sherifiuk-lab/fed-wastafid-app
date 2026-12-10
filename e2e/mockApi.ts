@@ -176,6 +176,9 @@ export interface MockState {
     badge?: string | null;
   }[];
   bornToday: number | null;
+  /** «مستواك»: today's seconds, and why the server refuses this device (if it does). */
+  activity: { app: number; ad: number };
+  levelBlocked: string | null;
   wish: string;
   badge: boolean;
   coupons: Record<string, unknown>[];
@@ -198,6 +201,28 @@ export interface MockState {
 
 /** Signed-in test members have a profile photo, so the «كمّل بياناتك» gate stays out of the way. */
 export const PHOTO = 'data:image/jpeg;base64,/9j/4AAQ';
+
+const LEVELS = [
+  { level: 1, name: 'مبتدئ', emoji: '🌱', min_hours: 0, min_followers: 0 },
+  { level: 2, name: 'نشيط', emoji: '⚡', min_hours: 5, min_followers: 5 },
+  { level: 3, name: 'متفاعل', emoji: '🔥', min_hours: 15, min_followers: 20 },
+  { level: 4, name: 'مميز', emoji: '💎', min_hours: 30, min_followers: 50 },
+  { level: 5, name: 'نجم', emoji: '⭐', min_hours: 50, min_followers: 100 },
+  { level: 6, name: 'أسطورة', emoji: '👑', min_hours: 100, min_followers: 500 },
+];
+
+/** Level 2 «نشيط», 11.4 hours in 30 days, 9 followers: on the way to «متفاعل». */
+function levelSummary(state: MockState) {
+  const extra = (state.activity.app + state.activity.ad) / 3600;
+  return {
+    level: LEVELS[1],
+    next: LEVELS[2],
+    hours: Math.round((10.9 + extra) * 10) / 10,
+    app_hours: Math.round((8.7 + state.activity.app / 3600) * 10) / 10,
+    ad_hours: Math.round((2.2 + state.activity.ad / 3600) * 10) / 10,
+    followers: 9,
+  };
+}
 
 export function defaultState(): MockState {
   return {
@@ -246,6 +271,8 @@ export function defaultState(): MockState {
       },
     ],
     bornToday: null,
+    activity: { app: 1500, ad: 420 },
+    levelBlocked: null,
     wish: '',
     badge: false,
     failedLogins: 0,
@@ -1254,6 +1281,41 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
               me: true,
             },
           ],
+        });
+      case 'activity_ping': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        if (state.levelBlocked) return json(route, { ok: false, reason: state.levelBlocked });
+        state.activity.app += Number(args.p_app ?? 0);
+        state.activity.ad += Number(args.p_ad ?? 0);
+        return json(route, {
+          ok: true,
+          app: state.activity.app,
+          ad: state.activity.ad,
+          app_cap: 14400,
+          ad_cap: 7200,
+          credited: Number(args.p_app ?? 0),
+          level_up: false,
+          ...levelSummary(state),
+        });
+      }
+      case 'my_level':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(route, {
+          ...levelSummary(state),
+          enabled: true,
+          today: { app: state.activity.app, ad: state.activity.ad },
+          app_cap: 14400,
+          ad_cap: 7200,
+          device_since: '2026-12-01T10:00:00Z',
+          week: Array.from({ length: 7 }, (_, i) => {
+            const d = new Date(Date.now() - (6 - i) * 86_400_000);
+            return {
+              day: d.toISOString().slice(0, 10),
+              app: i === 6 ? state.activity.app : ([2400, 3600, 1200, 5400, 0, 4200][i] ?? 0),
+              ad: i === 6 ? state.activity.ad : ([600, 900, 300, 1800, 0, 1200][i] ?? 0),
+            };
+          }),
+          levels: LEVELS,
         });
       case 'daily_checkin':
         return json(route, state.checkin);

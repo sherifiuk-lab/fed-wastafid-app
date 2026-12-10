@@ -11,6 +11,7 @@ import { formatCompact } from '@/lib/format';
 import { openExternal, whatsAppShareUrl } from '@/lib/whatsapp';
 import { useSession } from '@/state/session';
 import { AdVideo } from './AdVideo';
+import { useWatchingAd } from '@/features/levels/adWatch';
 import { useCountedView, useOnScreen } from './listPlayer';
 import { buildAdShareText } from './shareText';
 
@@ -54,6 +55,7 @@ export function AdTile({
   const frame = useRef<HTMLDivElement>(null);
   const onScreen = useOnScreen(frame);
   useCountedView(ad.id, countViews && onScreen);
+  useWatchingAd(ad.id, onScreen);
   const kind = adKind({ url: ad.url, mediaType: ad.media_type });
   const thumb = kind === 'image' || kind === 'video' ? null : youTubeThumb(ad.url);
   const share = () => {

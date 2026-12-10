@@ -19,6 +19,7 @@ import {
 import { Avatar } from '@/components/ui/Avatar';
 import { formatCompact } from '@/lib/format';
 import { recordAdView } from '@/api/advertisers';
+import { useWatchingAd } from '@/features/levels/adWatch';
 import { AD_VIDEO_ATTR, useAdSound } from './adSound';
 import { useListPlayer } from './listPlayer';
 
@@ -262,6 +263,9 @@ function Slide({
   useEffect(() => {
     if (video.current) video.current.muted = muted;
   }, [muted]);
+
+  // «مستواك»: seconds with this ad on screen count as ad time.
+  useWatchingAd(ad.id, current && playing && !clone);
 
   // A view = the ad stayed on screen for 2 s; every time it comes back counts again (owner's choice).
   useEffect(() => {
