@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { call } from './call';
+import { presencePingSchema } from './birthday';
 import { getSupabase } from './client';
 
 const levelSchema = z.object({
@@ -20,7 +21,7 @@ const summarySchema = z.object({
   followers: z.coerce.number(),
 });
 
-const pingSchema = z.union([
+const levelPingSchema = z.union([
   summarySchema.extend({
     ok: z.literal(true),
     app: z.coerce.number(),
@@ -36,9 +37,15 @@ const pingSchema = z.union([
     until: z.string().optional(),
   }),
 ]);
+/** One ping for both counters: the level part, plus «ميلادي»'s part under `presence`. */
+const pingSchema = z.intersection(
+  levelPingSchema,
+  z.object({ presence: presencePingSchema.nullable().default(null) }),
+);
 export type ActivityPing = z.infer<typeof pingSchema>;
 
-/** Seconds of real use (and the part of it on ads); the server decides what counts. */
+/** Seconds of real use (and the part of it on ads) for «مستواك» and «ميلادي» at once; the server
+ * decides what counts. */
 export async function pingActivity(
   phone: string,
   device: string,
@@ -47,7 +54,7 @@ export async function pingActivity(
 ): Promise<ActivityPing> {
   return pingSchema.parse(
     await call(
-      getSupabase().rpc('activity_ping', {
+      getSupabase().rpc('activity_ping_v2', {
         p_phone: phone,
         p_device: device,
         p_app: Math.round(app),

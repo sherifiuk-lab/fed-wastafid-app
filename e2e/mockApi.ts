@@ -1304,9 +1304,33 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             },
           ],
         });
-      case 'activity_ping': {
+      case 'activity_ping':
+      case 'activity_ping_v2': {
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
-        if (state.levelBlocked) return json(route, { ok: false, reason: state.levelBlocked });
+        // v2: «ميلادي» gets the seconds the level accepted (activity_ping_v2 on the server).
+        const presence = (credited: number) => {
+          if (fn !== 'activity_ping_v2') return {};
+          if (!state.birthdayEnabled) return { presence: { ok: false, reason: 'disabled' } };
+          if (!state.birthday) return { presence: { ok: false, reason: 'no_birthday' } };
+          state.presence.seconds += credited;
+          return {
+            presence: {
+              ok: true,
+              seconds: state.presence.seconds,
+              required: 1800,
+              counted: state.presence.counted,
+              newly: false,
+              streak: state.presence.streak,
+              awarded: 0,
+            },
+          };
+        };
+        if (state.levelBlocked)
+          return json(route, {
+            ok: false,
+            reason: state.levelBlocked,
+            ...(fn === 'activity_ping_v2' ? { presence: { ok: false, reason: 'device' } } : {}),
+          });
         state.activity.app += Number(args.p_app ?? 0);
         state.activity.ad += Number(args.p_ad ?? 0);
         return json(route, {
@@ -1318,6 +1342,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           credited: Number(args.p_app ?? 0),
           level_up: false,
           ...levelSummary(state),
+          ...presence(Number(args.p_app ?? 0)),
         });
       }
       case 'my_level':

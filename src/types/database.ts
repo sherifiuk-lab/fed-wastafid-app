@@ -2032,6 +2032,10 @@ export type Database = {
         Args: { p_ad: number; p_app: number; p_device: string; p_phone: string };
         Returns: Json;
       };
+      activity_ping_v2: {
+        Args: { p_ad: number; p_app: number; p_device: string; p_phone: string };
+        Returns: Json;
+      };
       add_members: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
       add_members__impl: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
       admin_adjust_points: {

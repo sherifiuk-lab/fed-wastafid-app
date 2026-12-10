@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { pingActivity } from '@/api/levels';
 import { toast } from '@/components/ui/toast';
+import { queryKeys } from '@/features/account/queries';
+import { applyPresencePing, usePresence } from '@/features/birthday/presence';
 import { getDeviceId } from '@/lib/device';
 import { storage } from '@/lib/storage';
 import { useSession } from '@/state/session';
@@ -36,9 +38,11 @@ const PENDING_KEY = 'fw_level_pending';
 let inFlight = false;
 
 /**
- * «مستواك»: counts the seconds the member really uses the app (on screen, a touch in the last
- * 2 minutes) and the part of them with an ad on screen, and sends them every 2 minutes. The
- * server checks them against the clock, the daily caps and the device (HANDOFF §0 rule 2).
+ * The one time counter (refinement item 3): counts the seconds the member really uses the app
+ * (on screen, a touch in the last 2 minutes) and the part of them with an ad on screen, and sends
+ * them every 2 minutes with activity_ping_v2. The server checks them against the clock, the daily
+ * caps and the device (HANDOFF §0 rule 2), counts them for «مستواك» and passes the accepted
+ * seconds on to «ميلادي».
  */
 export function useLevelTracker() {
   const { t } = useTranslation();
@@ -47,6 +51,7 @@ export function useLevelTracker() {
 
   useEffect(() => {
     useLevelLive.setState({ pending: { app: 0, ad: 0 }, blocked: null, until: null });
+    usePresence.setState({ pending: 0 });
     if (!phone) return;
     let last = Date.now();
     let stopped = false;
@@ -61,6 +66,11 @@ export function useLevelTracker() {
     const save = () => {
       void storage.set(PENDING_KEY, { phone, ...useLevelLive.getState().pending });
     };
+    // The «ميلادي» bar shows the same unsent seconds.
+    const setPending = (pending: Pending) => {
+      useLevelLive.setState({ pending });
+      usePresence.setState({ pending: pending.app });
+    };
 
     const flush = async () => {
       const { pending } = useLevelLive.getState();
@@ -69,25 +79,42 @@ export function useLevelTracker() {
       inFlight = true;
       try {
         const r = await pingActivity(phone, getDeviceId(), send.app, send.ad);
+        if (applyPresencePing(r.presence)) {
+          const awarded = r.presence?.awarded ?? 0;
+          toast(
+            awarded
+              ? t('birthday.dayCounted', { points: awarded })
+              : t('birthday.dayCountedNoPoints'),
+          );
+          void queryClient.invalidateQueries({ queryKey: queryKeys.points(phone) });
+        }
         if (!r.ok) {
           useLevelLive.setState({
-            pending: { app: 0, ad: 0 },
             blocked: r.reason === 'disabled' ? null : r.reason,
             until: r.until ?? null,
           });
-          // Switched off or another device: stop until the app is opened again.
+          // Levels switched off while «ميلادي» still counts: keep sending.
+          if (r.reason === 'disabled' && r.presence?.ok) {
+            const { pending } = useLevelLive.getState();
+            setPending({
+              app: Math.max(0, pending.app - send.app),
+              ad: Math.max(0, pending.ad - send.ad),
+            });
+            save();
+            return;
+          }
+          // Another device, or nothing left to count: stop until the app is opened again.
+          setPending({ app: 0, ad: 0 });
           stopped = true;
           save();
           return;
         }
-        useLevelLive.setState((s) => ({
-          pending: {
-            app: Math.max(0, s.pending.app - send.app),
-            ad: Math.max(0, s.pending.ad - send.ad),
-          },
-          blocked: null,
-          until: null,
-        }));
+        const { pending } = useLevelLive.getState();
+        setPending({
+          app: Math.max(0, pending.app - send.app),
+          ad: Math.max(0, pending.ad - send.ad),
+        });
+        useLevelLive.setState({ blocked: null, until: null });
         save();
         queryClient.setQueryData(levelKey(phone), (old: unknown) =>
           old && typeof old === 'object' ? { ...old, ...r, today: { app: r.app, ad: r.ad } } : old,
@@ -105,12 +132,11 @@ export function useLevelTracker() {
 
     void storage.get<{ phone?: string } & Partial<Pending>>(PENDING_KEY).then((saved) => {
       if (saved?.phone !== phone) return;
-      useLevelLive.setState((s) => ({
-        pending: {
-          app: Math.min(MAX_PENDING_S, s.pending.app + (saved.app ?? 0)),
-          ad: Math.min(MAX_PENDING_S, s.pending.ad + (saved.ad ?? 0)),
-        },
-      }));
+      const { pending } = useLevelLive.getState();
+      setPending({
+        app: Math.min(MAX_PENDING_S, pending.app + (saved.app ?? 0)),
+        ad: Math.min(MAX_PENDING_S, pending.ad + (saved.ad ?? 0)),
+      });
     });
 
     const timer = window.setInterval(() => {
@@ -123,7 +149,7 @@ export function useLevelTracker() {
         ad: watchingAd(),
       });
       if (next === before) return;
-      useLevelLive.setState({ pending: next });
+      setPending(next);
       if (next.app % 30 === 0) save();
       if (next.app >= FLUSH_EVERY_S) void flush();
     }, 1000);
