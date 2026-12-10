@@ -2,6 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor, WebView } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Preferences } from '@capacitor/preferences';
+import { create } from 'zustand';
 import { z } from 'zod';
 import { getAppFlavor } from './appFlavor';
 
@@ -24,6 +25,14 @@ const manifestSchema = z.object({
 });
 export type LiveManifest = z.infer<typeof manifestSchema>;
 
+/** What the app shows: a downloaded update ready to switch to now. */
+export const useLiveUpdate = create<{
+  ready: string | null;
+  apply: (() => void) | null;
+}>()(() => ({ ready: null, apply: null }));
+
+export type CheckResult = 'latest' | 'ready' | 'failed' | 'off';
+
 const PENDING = 'fw-live-pending';
 const BAD = 'fw-live-bad';
 /** A switched-to bundle that ran this long is kept. */
@@ -32,6 +41,8 @@ const HEALTHY_AFTER_MS = 15_000;
 const MAX_BOOTS = 3;
 /** Wait after start so the download never slows the first screen. */
 const CHECK_AFTER_MS = 5_000;
+/** Android keeps the app in memory: look again when it comes back, at most this often. */
+const RECHECK_MS = 15 * 60_000;
 
 export function shouldDownload(
   manifest: LiveManifest,
@@ -154,26 +165,59 @@ async function switchTo(version: string): Promise<void> {
   await WebView.persistServerBasePath();
 }
 
-async function checkForUpdate(nativeLevel: number): Promise<void> {
+let checking: Promise<CheckResult> | null = null;
+let lastCheck = 0;
+
+async function checkForUpdate(nativeLevel: number): Promise<CheckResult> {
   const base = (import.meta.env.VITE_PUBLIC_URL ?? '').trim();
-  if (!/^https:\/\//.test(base)) return;
+  if (!/^https:\/\//.test(base)) return 'off';
+  if (useLiveUpdate.getState().ready) return 'ready';
+  lastCheck = Date.now();
   const res = await fetch(new URL('live/manifest.json', base).toString(), { cache: 'no-store' });
   const manifest = manifestSchema.parse(await res.json());
   const bad = await readJson<string[]>(BAD, []);
-  if (!shouldDownload(manifest, __BUNDLE_VERSION__, nativeLevel, bad)) return;
+  if (!shouldDownload(manifest, __BUNDLE_VERSION__, nativeLevel, bad)) return 'latest';
   await cleanUp(manifest.version);
-  if (!(await download(base, manifest))) return;
-  // Switch while the member isn't looking: now if the app is already in the background,
-  // otherwise the next time it goes there.
+  if (!(await download(base, manifest))) return 'failed';
+  // In the background already: switch now. Otherwise offer «حدّث» and switch the next time
+  // the app goes to the background anyway.
   if (document.hidden) {
     await switchTo(manifest.version);
-    return;
+    return 'ready';
   }
+  let done = false;
+  const go = () => {
+    if (done) return;
+    done = true;
+    void switchTo(manifest.version);
+  };
+  useLiveUpdate.setState({ ready: manifest.version, apply: go });
   const listener = await App.addListener('pause', () => {
     void listener.remove();
-    void switchTo(manifest.version);
+    go();
   });
+  return 'ready';
 }
+
+function check(nativeLevel: number): Promise<CheckResult> {
+  checking ??= checkForUpdate(nativeLevel)
+    .catch((): CheckResult => 'failed')
+    .finally(() => {
+      checking = null;
+    });
+  return checking;
+}
+
+/** «دوّر على تحديث» in the menu: looks now and says what it found. */
+export async function checkNow(): Promise<CheckResult> {
+  if (!Capacitor.isNativePlatform()) return 'off';
+  const flavor = await getAppFlavor();
+  if (flavor.nativeLevel === null) return 'off';
+  return check(flavor.nativeLevel);
+}
+
+/** Short version of the screens this app is running (shown in the menu). */
+export const runningVersion = () => __BUNDLE_VERSION__.slice(0, 7);
 
 /** Call once at startup. Does nothing on the web and in test builds. */
 export function startLiveUpdates(): void {
@@ -182,8 +226,13 @@ export function startLiveUpdates(): void {
     const flavor = await getAppFlavor();
     if (flavor.nativeLevel === null) return;
     await watchPendingBundle().catch(() => undefined);
+    const level = flavor.nativeLevel;
     window.setTimeout(() => {
-      void checkForUpdate(flavor.nativeLevel ?? 0).catch(() => undefined);
+      void check(level);
     }, CHECK_AFTER_MS);
+    // Opening the app again usually resumes it without a fresh start: look then too.
+    void App.addListener('resume', () => {
+      if (Date.now() - lastCheck >= RECHECK_MS) void check(level);
+    });
   })();
 }

@@ -17,6 +17,7 @@ import { Composer } from '@/features/khawater/Composer';
 import { showAppBadge } from '@/lib/appBadge';
 import { startPush } from '@/features/notifications/push';
 import { WebUpdateBanner } from '@/features/install/WebUpdateBanner';
+import { LiveUpdateBanner } from '@/features/install/LiveUpdateBanner';
 import { ApkPromptSheet } from '@/features/install/ApkPromptSheet';
 import { AppUpdateSheet } from '@/features/install/AppUpdateSheet';
 import { InstallSheet } from '@/features/install/InstallSheet';
@@ -183,6 +184,7 @@ export function AppShell() {
       <AppUpdateSheet />
       <ApkPromptSheet />
       <WebUpdateBanner />
+      <LiveUpdateBanner />
       <AdvertiserSheets />
       <Composer />
       <Toaster />

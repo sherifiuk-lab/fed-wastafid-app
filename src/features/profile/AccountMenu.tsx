@@ -6,6 +6,8 @@ import { useRoles } from '@/features/advertiser/roles';
 import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
 import { legalUrl } from '@/lib/legal';
 import { refreshSite } from '@/lib/refreshSite';
+import { checkNow, runningVersion } from '@/lib/liveUpdate';
+import { toast, toastError } from '@/components/ui/toast';
 
 export type AccountAction = 'edit' | 'pin' | 'logout' | 'delete';
 
@@ -17,6 +19,12 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
   const { t } = useTranslation();
   const roles = useRoles();
   const openSheet = useAdvertiserSheets((s) => s.open);
+  const lookForUpdate = async () => {
+    const r = await checkNow();
+    if (r === 'latest') toast(t('install.liveUpdate.latest'));
+    else if (r === 'ready') toast(t('install.liveUpdate.downloading'));
+    else if (r === 'failed') toastError(t('install.liveUpdate.failed'));
+  };
   return (
     <Menu.Root dir="rtl" modal={false}>
       <Menu.Trigger
@@ -98,7 +106,16 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
               {t('profile.terms')}
             </a>
           </Menu.Item>
-          {Capacitor.isNativePlatform() ? null : (
+          {Capacitor.isNativePlatform() ? (
+            <Menu.Item className={cn(item, 'text-sm')} onSelect={() => void lookForUpdate()}>
+              <span className="flex flex-col">
+                {t('install.liveUpdate.check')}
+                <span className="text-xs text-sub" dir="auto">
+                  {t('install.liveUpdate.version', { v: runningVersion() })}
+                </span>
+              </span>
+            </Menu.Item>
+          ) : (
             <Menu.Item className={cn(item, 'text-sm')} onSelect={() => void refreshSite()}>
               {t('install.refreshMenu')}
             </Menu.Item>
