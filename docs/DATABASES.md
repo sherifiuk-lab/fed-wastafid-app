@@ -27,7 +27,8 @@
 3. في PowerShell:
    ```powershell
    mkdir $HOME\Documents\fed-backups -Force
-   $env:PGPASSWORD = Read-Host "Database password"
+   $p = Read-Host "Database password" -AsSecureString   # النجوم بدل الحروف، فالباسورد مايبانش على الشاشة
+   $env:PGPASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($p))
    & "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" "<الرابط من غير [YOUR-PASSWORD]>" -Fc -f "$HOME\Documents\fed-backups\fed-prod-$(Get-Date -Format yyyyMMdd).dump"
    ```
 4. اتأكد إن الملف اتعمل وحجمه مش صفر، وارفعه على درايف.
