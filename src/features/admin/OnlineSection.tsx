@@ -105,8 +105,8 @@ export function OnlineSection() {
         <div className="rounded-chip bg-chip p-3">
           <p className="flex items-center gap-2 text-2xl leading-tight font-bold tabular-nums">
             <span aria-hidden className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60 motion-reduce:animate-none" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-ok" />
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-wa opacity-60 motion-reduce:animate-none" />
+              <span className="relative inline-flex size-2.5 rounded-full bg-wa" />
             </span>
             {q.data ? formatCount(members.length) : '…'}
           </p>
@@ -156,7 +156,7 @@ export function OnlineSection() {
                 <Avatar name={m.name} seed={m.phone} src={photos.get(m.id) || null} size={44} />
                 <span
                   aria-hidden
-                  className="absolute bottom-0 start-0 size-3 rounded-full border-2 border-surface bg-ok"
+                  className="absolute bottom-0 start-0 size-3 rounded-full border-2 border-surface bg-wa"
                 />
               </span>
               <div className="min-w-0 flex-1">
