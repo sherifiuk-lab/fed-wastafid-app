@@ -155,7 +155,7 @@ export interface MockState {
   uploads: string[];
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
-  checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
+  checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean; frozen?: boolean };
   /** «ميلادي»: the member's birthday (null = not set yet) and today's counted seconds. */
   birthday: { day: number; month: number; year: number | null } | null;
   presence: { seconds: number; counted: boolean; streak: number };

@@ -21,6 +21,22 @@ test('the first open of the day earns a point, and day 7 a bonus; the streak sho
   await expect(page.getByLabel('سلسلة 7 يوم ورا بعض')).toBeVisible();
 });
 
+test('one streak: a missed day is forgiven once a month, and «ميلادي» shows the same number', async ({
+  page,
+}) => {
+  await open(page, '/', (s) => {
+    s.checkin = { already: false, streak: 12, awarded: 1, frozen: true };
+    s.birthday = { day: 14, month: 11, year: null };
+    s.presence.streak = 3;
+  });
+  await expect(page.getByText(/حماية السلسلة حافظت عليها. سلسلتك/)).toBeVisible();
+  await expect(page.getByLabel('سلسلة 12 يوم ورا بعض')).toBeVisible();
+  await page.getByRole('button', { name: 'ميلادي' }).click();
+  const sheet = page.getByRole('dialog', { name: 'ميلادي' });
+  // The Home streak (12), not «ميلادي»'s old one (3).
+  await expect(sheet).toContainText('سلسلتك 12 يوم (نفس اللي في الرئيسية)');
+});
+
 test('leaders of the month: prize, medals, my place, and by governorate', async ({
   page,
 }, info) => {

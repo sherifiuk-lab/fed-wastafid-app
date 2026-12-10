@@ -13,10 +13,13 @@ const checkinSchema = z.object({
   streak: z.coerce.number(),
   awarded: z.coerce.number(),
   bonus: z.boolean().optional(),
+  /** Yesterday was missed and the month's freeze kept the streak going. */
+  frozen: z.boolean().optional(),
 });
 export type Checkin = z.infer<typeof checkinSchema>;
 
-/** First open of the (Cairo) day earns a point; every 7th day in a row adds a bonus. */
+/** First open of the (Cairo) day earns a point; every 7th day in a row adds a bonus. This is the
+ * member's one days-in-a-row streak (Home 🔥 and «ميلادي»); one missed day a month is forgiven. */
 export async function dailyCheckin(phone: string): Promise<Checkin> {
   return checkinSchema.parse(await call(getSupabase().rpc('daily_checkin', { p_phone: phone })));
 }
