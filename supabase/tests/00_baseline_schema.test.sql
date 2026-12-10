@@ -51,7 +51,8 @@ select columns_are('public', 'members', array[
   'failed_logins', 'locked_until', 'governorate', 'registered_at', 'banned_until', 'ban_reason',
   'can_advertise', 'can_create_rewards', 'advertiser_category_id', 'can_create_coupons',
   'contact_whatsapp', 'hide_phone', 'links', 'area',
-  'birth_day', 'birth_month', 'birth_year', 'birthday_set_at', 'share_birthday', 'presence_reminder', 'show_birthday_badge'
+  'birth_day', 'birth_month', 'birth_year', 'birthday_set_at', 'share_birthday', 'presence_reminder', 'show_birthday_badge',
+  'show_online'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
