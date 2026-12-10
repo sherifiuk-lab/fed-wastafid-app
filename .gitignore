@@ -35,3 +35,4 @@ e2e-artifacts/
 android/app/google-services.json
 ios/App/App/GoogleService-Info.plist
 backups/
+build-sql/

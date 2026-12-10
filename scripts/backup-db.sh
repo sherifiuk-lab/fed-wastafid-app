@@ -6,7 +6,7 @@
 #
 # The connection string holds the database password: pass it from your shell, never commit it.
 # Vault secrets are skipped on purpose: they are encrypted per project and are recreated with
-# supabase/maintenance/prod_setup_secrets.sql (see docs/PRODUCTION_DB.md).
+# supabase/maintenance/setup_vault_secrets.sql (see docs/DATABASES.md).
 set -euo pipefail
 
 DB_URL="${1:?usage: backup-db.sh <connection string> [output dir]}"

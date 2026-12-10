@@ -1,6 +1,6 @@
--- Vault secrets for a newly restored project (docs/PRODUCTION_DB.md, phase 2).
--- Run in the SQL Editor of the NEW project. Safe to run more than once.
--- Replace the two values below in the editor only; never commit real values.
+-- Vault secrets for a NEW project, e.g. the test project (docs/DATABASES.md, step 3.4).
+-- Run in the SQL Editor of that project. Safe to run more than once.
+-- Replace the two values below in the editor only; never commit real values, never reuse production secrets.
 do $$
 declare
   v_project_url text := 'https://<NEW_REF>.supabase.co';

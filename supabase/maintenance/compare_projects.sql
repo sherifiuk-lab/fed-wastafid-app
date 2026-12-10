@@ -1,5 +1,5 @@
--- Compare fed-dev and fed-prod after a restore (docs/PRODUCTION_DB.md). Read-only.
--- Run on both projects; every row should match (vault values are not shown, only names).
+-- Compare the production and test projects (docs/DATABASES.md). Read-only.
+-- Run on both; everything but row_counts and auth_users should match (vault shows names only).
 -- row_counts are Postgres estimates: run `analyze;` on the new project first so they are fresh.
 select 'extensions' as check, string_agg(extname, ', ' order by extname) as value from pg_extension
 union all
