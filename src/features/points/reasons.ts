@@ -14,6 +14,7 @@ export const REASON_COLOR = {
   coupon: '#C2410C',
   reward: '#9254DE',
   admin: '#595959',
+  cashout: '#B8860B',
   other: '#8C8C8C',
 } as const;
 

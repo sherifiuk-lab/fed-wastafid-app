@@ -1,0 +1,146 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { create } from 'zustand';
+import { pingActivity } from '@/api/levels';
+import { toast } from '@/components/ui/toast';
+import { getDeviceId } from '@/lib/device';
+import { storage } from '@/lib/storage';
+import { useSession } from '@/state/session';
+import { watchingAd } from './adWatch';
+import {
+  batch,
+  FLUSH_EVERY_S,
+  MAX_PENDING_S,
+  MIN_BATCH_S,
+  tick,
+  type Pending,
+} from './trackerMath';
+
+interface LevelLive {
+  pending: Pending;
+  /** Why the server does not count this device ('device', 'other_device'), if it said so. */
+  blocked: string | null;
+  until: string | null;
+}
+
+export const useLevelLive = create<LevelLive>()(() => ({
+  pending: { app: 0, ad: 0 },
+  blocked: null,
+  until: null,
+}));
+
+export const levelKey = (phone: string) => ['my-level', phone] as const;
+
+const PENDING_KEY = 'fw_level_pending';
+let inFlight = false;
+
+/**
+ * «مستواك»: counts the seconds the member really uses the app (on screen, a touch in the last
+ * 2 minutes) and the part of them with an ad on screen, and sends them every 2 minutes. The
+ * server checks them against the clock, the daily caps and the device (HANDOFF §0 rule 2).
+ */
+export function useLevelTracker() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const phone = useSession((s) => s.account?.phone);
+
+  useEffect(() => {
+    useLevelLive.setState({ pending: { app: 0, ad: 0 }, blocked: null, until: null });
+    if (!phone) return;
+    let last = Date.now();
+    let stopped = false;
+    const mark = () => {
+      last = Date.now();
+    };
+    const events = ['pointerdown', 'keydown', 'scroll', 'touchstart'] as const;
+    events.forEach((e) => {
+      window.addEventListener(e, mark, { passive: true, capture: true });
+    });
+
+    const save = () => {
+      void storage.set(PENDING_KEY, { phone, ...useLevelLive.getState().pending });
+    };
+
+    const flush = async () => {
+      const { pending } = useLevelLive.getState();
+      if (inFlight || stopped || pending.app < MIN_BATCH_S) return;
+      const { send } = batch(pending);
+      inFlight = true;
+      try {
+        const r = await pingActivity(phone, getDeviceId(), send.app, send.ad);
+        if (!r.ok) {
+          useLevelLive.setState({
+            pending: { app: 0, ad: 0 },
+            blocked: r.reason === 'disabled' ? null : r.reason,
+            until: r.until ?? null,
+          });
+          // Switched off or another device: stop until the app is opened again.
+          stopped = true;
+          save();
+          return;
+        }
+        useLevelLive.setState((s) => ({
+          pending: {
+            app: Math.max(0, s.pending.app - send.app),
+            ad: Math.max(0, s.pending.ad - send.ad),
+          },
+          blocked: null,
+          until: null,
+        }));
+        save();
+        queryClient.setQueryData(levelKey(phone), (old: unknown) =>
+          old && typeof old === 'object' ? { ...old, ...r, today: { app: r.app, ad: r.ad } } : old,
+        );
+        if (r.level_up && r.level) {
+          toast(t('levels.up', { name: r.level.name, emoji: r.level.emoji }));
+          void queryClient.invalidateQueries({ queryKey: levelKey(phone) });
+        }
+      } catch {
+        // Offline or a hiccup: keep the seconds for the next try.
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    void storage.get<{ phone?: string } & Partial<Pending>>(PENDING_KEY).then((saved) => {
+      if (saved?.phone !== phone) return;
+      useLevelLive.setState((s) => ({
+        pending: {
+          app: Math.min(MAX_PENDING_S, s.pending.app + (saved.app ?? 0)),
+          ad: Math.min(MAX_PENDING_S, s.pending.ad + (saved.ad ?? 0)),
+        },
+      }));
+    });
+
+    const timer = window.setInterval(() => {
+      if (stopped) return;
+      const before = useLevelLive.getState().pending;
+      const next = tick(before, {
+        visible: document.visibilityState === 'visible',
+        lastTouchMs: last,
+        nowMs: Date.now(),
+        ad: watchingAd(),
+      });
+      if (next === before) return;
+      useLevelLive.setState({ pending: next });
+      if (next.app % 30 === 0) save();
+      if (next.app >= FLUSH_EVERY_S) void flush();
+    }, 1000);
+
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void flush();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onHide);
+      events.forEach((e) => {
+        window.removeEventListener(e, mark, { capture: true });
+      });
+      save();
+    };
+  }, [phone, queryClient, t]);
+}

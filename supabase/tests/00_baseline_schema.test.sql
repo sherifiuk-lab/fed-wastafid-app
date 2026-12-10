@@ -34,7 +34,11 @@ select tables_are('public', array[
   -- notifications v2
   'member_notification_prefs', 'followback_reminders',
   -- «خواطر»
-  'daily_questions', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports'
+  'daily_questions', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
+  -- «مستواك»
+  'activity_days', 'activity_devices', 'member_levels',
+  -- «تحقيق الربح»
+  'wallet_profiles', 'wallet_tx', 'payout_requests'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -149,7 +153,11 @@ select functions_are('public', array[
   '_reaction_emoji', 'comment_react', 'comment_update',
   '_question_for', 'admin_daily_questions', 'admin_save_question', 'admin_delete_question', 'admin_skip_question',
   '_follow_badge', '_make_friends', '_friends_on_join', '_friends_on_referral', 'follow_many', 'public_member_card',
-  'my_followback', 'send_followback_reminders', 'follow_leaderboard', 'my_share_card'
+  'my_followback', 'send_followback_reminders', 'follow_leaderboard', 'my_share_card',
+  '_level_card', '_level_for', '_member_level', 'activity_ping', 'my_level',
+  'admin_levels', 'admin_save_level', 'admin_delete_level', 'admin_level_settings', 'admin_reset_level_device',
+  '_monetize_rules', '_convertible_points', '_cairo_month_start', '_erase_wallet', 'my_wallet', 'wallet_convert',
+  'wallet_withdraw', 'admin_monetize', 'admin_monetize_settings', 'admin_decide_payout'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -175,7 +183,7 @@ select is(
   (select array_agg(p.proname::text order by p.proname) from pg_proc p
     where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')),
   array[
-    '_require_me', '_upload_ticket_ok', 'account_status', 'add_members', 'ads_feed', 'ads_feed_v2',
+    '_require_me', '_upload_ticket_ok', 'account_status', 'activity_ping', 'add_members', 'ads_feed', 'ads_feed_v2',
     'ads_feed_v3', 'ads_feed_v4', 'advertiser_avatars', 'advertiser_delete_ad',
     'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
@@ -191,10 +199,10 @@ select is(
     'mark_notifications_read', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_report',
-    'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows',
+    'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_level',
     'my_notification_prefs', 'my_notifications', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
-    'my_tree', 'ping_online', 'post_comment', 'post_create', 'post_delete', 'post_detail',
+    'my_tree', 'my_wallet', 'ping_online', 'post_comment', 'post_create', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_update', 'posts_feed',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
@@ -202,7 +210,7 @@ select is(
     'request_ad_upload', 'request_advertiser', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_birthday',
     'set_notification_prefs', 'share_item', 'track_open', 'unregister_push_token',
-    'update_my_profile', 'update_my_profile_v2'
+    'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
   ],
   'anon can execute exactly the public + member RPCs');
 

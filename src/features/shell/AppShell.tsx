@@ -7,6 +7,7 @@ import { Toaster } from '@/components/ui/Toaster';
 import { AuthSheet } from '@/features/auth/AuthSheet';
 import { OnboardingFollow } from '@/features/follows/OnboardingFollow';
 import { usePendingFollow } from '@/features/follows/usePendingFollow';
+import { useLevelTracker } from '@/features/levels/tracker';
 import { usePoints } from '@/features/account/queries';
 import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
@@ -133,6 +134,7 @@ export function AppShell() {
   usePresenceTracker();
   useBirthdayGift();
   usePendingFollow();
+  useLevelTracker();
   const phone = account?.phone;
   // Native push: register this device for the signed-in member.
   useEffect(() => {
