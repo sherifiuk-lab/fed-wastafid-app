@@ -926,3 +926,43 @@ export async function setBirthdayEnabled(on: boolean): Promise<void> {
 export async function resetMemberBirthday(phone: string): Promise<void> {
   await call(getSupabase().rpc('admin_reset_birthday', { p_phone: phone }));
 }
+
+// ---------------------------------------------------------------------------
+// «أونلاين دلوقتي»
+// ---------------------------------------------------------------------------
+
+const onlineSchema = z.object({
+  members: z.array(
+    registeredSchema.shape.rows.element.extend({
+      id: z.string(),
+      has_avatar: z.boolean(),
+      last_seen: z.string(),
+    }),
+  ),
+  /** Devices with the app open that are not members above (people without an account). */
+  visitors: z.coerce.number(),
+  minutes: z.coerce.number(),
+});
+export type OnlineNow = z.infer<typeof onlineSchema>;
+export type OnlineMember = OnlineNow['members'][number];
+
+/** Members who used the app in the last few minutes (from the time counter), newest first. */
+export async function getOnlineMembers(minutes = 5): Promise<OnlineNow> {
+  return onlineSchema.parse(
+    await call(getSupabase().rpc('admin_online_members', { p_minutes: minutes })),
+  );
+}
+
+/** Profile photos by member id (at most 50 per call); members without one are left out. */
+export async function getMemberAvatars(ids: readonly string[]): Promise<Record<string, string>> {
+  return z
+    .record(z.string(), z.string())
+    .parse(await call(getSupabase().rpc('admin_member_avatars', { p_ids: [...ids] })));
+}
+
+/** A notice (and a push on the phone) to one member. */
+export async function notifyMember(phone: string, title: string, body: string): Promise<void> {
+  await call(
+    getSupabase().rpc('admin_notify_member', { p_phone: phone, p_title: title, p_body: body }),
+  );
+}

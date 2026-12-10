@@ -2081,6 +2081,7 @@ export type Database = {
         Args: { p_action: string; p_days?: number; p_phone: string; p_reason?: string };
         Returns: Json;
       };
+      admin_member_avatars: { Args: { p_ids: string[] }; Returns: Json };
       admin_monetize: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_monetize_settings: {
         Args: {
@@ -2095,6 +2096,11 @@ export type Database = {
         };
         Returns: Json;
       };
+      admin_notify_member: {
+        Args: { p_body: string; p_phone: string; p_title: string };
+        Returns: boolean;
+      };
+      admin_online_members: { Args: { p_minutes?: number }; Returns: Json };
       admin_posts: { Args: { p_filter?: string }; Returns: Json };
       admin_registered: {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };

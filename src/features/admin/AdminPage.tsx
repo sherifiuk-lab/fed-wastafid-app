@@ -16,12 +16,14 @@ import { LevelsSection } from './LevelsSection';
 import { MonetizeSection } from './MonetizeSection';
 import { NumbersSection } from './NumbersSection';
 import { NotificationsSection, SettingsSection } from './OtherSections';
+import { OnlineSection } from './OnlineSection';
 import { OverviewSection } from './OverviewSection';
 import { RegisteredSection } from './RegisteredSection';
 import { RewardsSection } from './RewardsSection';
 
 const SECTIONS = {
   overview: OverviewSection,
+  online: OnlineSection,
   registered: RegisteredSection,
   numbers: NumbersSection,
   ads: AdsSection,
