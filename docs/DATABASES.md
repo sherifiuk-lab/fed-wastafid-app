@@ -21,6 +21,17 @@
 النسخة بتتحفظ في فولدر `backups/` (متضاف لـ `.gitignore`). انقله لمكان آمن **بره الريبو**، زي درايف أو هارد خارجي.
 كرّرها **مرة في الأسبوع على الأقل**، وقبل أي migration على الإنتاج. وده طول ما الحساب على الخطة المجانية، لأنها مفيهاش نسخ احتياطية تلقائية.
 
+#### على ويندوز من غير Docker (أسهل)
+1. نزّل **PostgreSQL 17** لويندوز من postgresql.org. وإنت بتسطّبه، تقدر تختار **Command Line Tools** بس.
+2. من Supabase: مشروع fed-prod ← زرار **Connect** ← **Session pooler** ← انسخ الرابط، **ومن غير الباسورد**.
+3. في PowerShell:
+   ```powershell
+   mkdir $HOME\Documents\fed-backups -Force
+   $env:PGPASSWORD = Read-Host "Database password"
+   & "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" "<الرابط من غير [YOUR-PASSWORD]>" -Fc -f "$HOME\Documents\fed-backups\fed-prod-$(Get-Date -Format yyyyMMdd).dump"
+   ```
+4. اتأكد إن الملف اتعمل وحجمه مش صفر، وارفعه على درايف.
+
 ### 2. تغيير اسم الإنتاج
 مشروع `fed-dev` ← Settings ← General ← Project name ← `fed-prod`.
 
