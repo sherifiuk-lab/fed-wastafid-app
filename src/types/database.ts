@@ -1091,6 +1091,7 @@ export type Database = {
           registered_at: string | null;
           share_birthday: boolean;
           show_birthday_badge: boolean;
+          show_online: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1124,6 +1125,7 @@ export type Database = {
           registered_at?: string | null;
           share_birthday?: boolean;
           show_birthday_badge?: boolean;
+          show_online?: boolean;
         };
         Update: {
           advertiser_category_id?: string | null;
@@ -1156,6 +1158,7 @@ export type Database = {
           registered_at?: string | null;
           share_birthday?: boolean;
           show_birthday_badge?: boolean;
+          show_online?: boolean;
         };
         Relationships: [
           {
@@ -1961,6 +1964,7 @@ export type Database = {
         Args: { p_body: string; p_owner: string; p_route: string; p_title: string };
         Returns: undefined;
       };
+      _online_member_ids: { Args: { p_viewer: string }; Returns: Json };
       _points_reason: { Args: { p_insert: boolean; p_new_member: boolean }; Returns: string };
       _points_today: { Args: { p_phone: string }; Returns: number };
       _post_bg: { Args: { p_bg: string; p_body: string }; Returns: string };
