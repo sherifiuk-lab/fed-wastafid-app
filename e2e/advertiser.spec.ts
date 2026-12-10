@@ -152,7 +152,7 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
   await form.getByLabel('دقايق').fill('30');
   await form.getByRole('button', { name: 'ابعت الجايزة' }).click();
   await expect(page.getByText('اتبعتت الجايزة للإدارة ✓')).toBeVisible();
-  expect(state.calls.find((c) => c.fn === 'member_submit_reward')?.args).toMatchObject({
+  expect(state.calls.find((c) => c.fn === 'member_submit_reward_v2')?.args).toMatchObject({
     p_title: 'كارت 100',
     p_countdown: 90,
     p_points: 10,

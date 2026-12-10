@@ -1571,6 +1571,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           me: { rank: 2, score: 30 },
         });
       case 'advertiser_profile':
+      case 'advertiser_profile_v3':
         return json(route, {
           id: String(args.p_id),
           name: 'متجر النور',
@@ -1634,6 +1635,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           links: ['https://facebook.com/shop'],
         });
       case 'advertiser_submit_coupon':
+      case 'advertiser_submit_coupon_v3':
         return json(route, {
           id: 'cp-new',
           status: state.roles.needs_approval ? 'pending' : 'published',
@@ -1745,7 +1747,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         if (b) b.used_at = new Date().toISOString();
         return json(route, { id: args.p_redemption_id, used_at: b?.used_at });
       }
-      case 'member_submit_reward': {
+      case 'member_submit_reward':
+      case 'member_submit_reward_v2': {
         const status = state.roles.needs_approval ? 'pending' : 'approved';
         state.myRewards.unshift({
           id: crypto.randomUUID(),

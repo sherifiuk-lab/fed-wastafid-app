@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { call } from './call';
-import { isMissingRpc } from './errors';
 import { getSupabase } from './client';
 import { getDeviceId } from '@/lib/device';
 
@@ -87,17 +86,7 @@ const profileSchema = z.object({
 export type AdvertiserProfile = z.infer<typeof profileSchema>;
 
 export async function getAdvertiserProfile(id: string): Promise<AdvertiserProfile | null> {
-  // The version with links first; an older database falls back to the plain one.
-  let data: unknown;
-  try {
-    data = await call(getSupabase().rpc('advertiser_profile_v3', { p_id: id }));
-  } catch {
-    try {
-      data = await call(getSupabase().rpc('advertiser_profile_v2', { p_id: id }));
-    } catch {
-      data = await call(getSupabase().rpc('advertiser_profile', { p_id: id }));
-    }
-  }
+  const data = await call(getSupabase().rpc('advertiser_profile_v3', { p_id: id }));
   return data ? profileSchema.parse(data) : null;
 }
 
@@ -144,15 +133,14 @@ export async function redeemCoupon(
   phone: string,
   couponId: string,
 ): Promise<{ code: string; points: number }> {
-  const args = { p_phone: phone, p_coupon_id: couponId };
-  let res: unknown;
-  try {
-    // One device, one purchase per coupon round (the server refuses a second one).
-    res = await call(getSupabase().rpc('redeem_coupon_v2', { ...args, p_device: getDeviceId() }));
-  } catch (e) {
-    if (!isMissingRpc(e)) throw e;
-    res = await call(getSupabase().rpc('redeem_coupon', args));
-  }
+  // One device, one purchase per coupon round (the server refuses a second one).
+  const res = await call(
+    getSupabase().rpc('redeem_coupon_v2', {
+      p_phone: phone,
+      p_coupon_id: couponId,
+      p_device: getDeviceId(),
+    }),
+  );
   return z.object({ code: z.string(), points: z.coerce.number() }).parse(res);
 }
 
@@ -171,13 +159,9 @@ const myCouponSchema = z.object({
 export type MyCoupon = z.infer<typeof myCouponSchema>;
 
 export async function getMyCoupons(phone: string): Promise<MyCoupon[]> {
-  let raw: unknown;
-  try {
-    raw = await call(getSupabase().rpc('my_coupons_v2', { p_phone: phone }));
-  } catch {
-    raw = await call(getSupabase().rpc('my_coupons', { p_phone: phone }));
-  }
-  return z.array(myCouponSchema).parse(raw);
+  return z
+    .array(myCouponSchema)
+    .parse(await call(getSupabase().rpc('my_coupons_v2', { p_phone: phone })));
 }
 
 /** «تمام» (true) or «مش تمام» (false) after the coupon was handed over; once per coupon. */
@@ -211,28 +195,19 @@ export async function submitCoupon(
   phone: string,
   input: CouponInput,
 ): Promise<'pending' | 'published'> {
-  const args = {
-    p_phone: phone,
-    p_title: input.title,
-    p_description: input.description,
-    p_points: input.points,
-    p_quantity: input.quantity,
-    p_expires_at: input.expiresAt,
-  };
-  // The newer versions only when they are needed (the old call keeps working everywhere).
-  const raw = input.governorate
-    ? await call(
-        getSupabase().rpc('advertiser_submit_coupon_v3', {
-          ...args,
-          p_ad_id: input.adId ?? null,
-          p_governorate: input.governorate,
-        } as never),
-      )
-    : input.adId
-      ? await call(
-          getSupabase().rpc('advertiser_submit_coupon_v2', { ...args, p_ad_id: input.adId }),
-        )
-      : await call(getSupabase().rpc('advertiser_submit_coupon', args));
+  // No ad and '' (all of Egypt) behave exactly like the older versions did.
+  const raw = await call(
+    getSupabase().rpc('advertiser_submit_coupon_v3', {
+      p_phone: phone,
+      p_title: input.title,
+      p_description: input.description,
+      p_points: input.points,
+      p_quantity: input.quantity,
+      p_expires_at: input.expiresAt,
+      p_ad_id: input.adId ?? null,
+      p_governorate: input.governorate ?? '',
+    } as never),
+  );
   return z.object({ status: z.enum(['pending', 'published']) }).parse(raw).status;
 }
 
