@@ -54,8 +54,10 @@ select is(admin_member_avatars(array[(select id from members where phone = '0101
           'data:image/png;base64,AAAA', 'photos are asked separately, by id');
 
 select admin_notify_member('01011111111', '  أهلاً بيك  ', 'عرض جديد النهارده');
-select is((select title from user_notifications where phone = '01011111111' and push order by created_at desc limit 1),
-  'أهلاً بيك', 'the notice reaches that member, with a push');
+select ok(exists (select 1 from user_notifications
+                   where phone = '01011111111' and kind = 'system' and push
+                     and title = 'أهلاً بيك' and body = 'عرض جديد النهارده'),
+  'the notice reaches that member (title tidied), with a push');
 
 select * from finish();
 rollback;
