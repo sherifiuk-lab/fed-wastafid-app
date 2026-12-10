@@ -57,7 +57,7 @@ test('the bar shows the minutes the server counted today', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'ميلادي' })).toContainText('كمّل 21 دقيقة كمان');
 });
 
-test('active seconds are sent to the server in a batch', async ({ page }) => {
+test('one ping carries the time for both «مستواك» and «ميلادي»', async ({ page }) => {
   const state = defaultState();
   state.birthday = { day: 14, month: 11, year: null };
   await page.clock.install();
@@ -65,17 +65,20 @@ test('active seconds are sent to the server in a batch', async ({ page }) => {
   await signedIn(page, state);
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'ميلادي' })).toBeVisible();
-  // Five minutes of use with a touch now and then.
-  for (let i = 0; i < 6; i++) {
+  // Two minutes of use with a touch now and then.
+  for (let i = 0; i < 3; i++) {
     await page.mouse.click(5, 5);
-    await page.clock.runFor(55_000);
+    await page.clock.runFor(45_000);
   }
   await expect
-    .poll(() => state.calls.filter((c) => c.fn === 'presence_ping').length)
+    .poll(() => state.calls.filter((c) => c.fn === 'activity_ping_v2').length)
     .toBeGreaterThan(0);
-  const sent = state.calls.find((c) => c.fn === 'presence_ping');
-  expect(Number(sent?.args.p_seconds)).toBeGreaterThanOrEqual(300);
+  const sent = state.calls.find((c) => c.fn === 'activity_ping_v2');
+  expect(Number(sent?.args.p_app)).toBeGreaterThanOrEqual(115);
   expect(typeof sent?.args.p_device).toBe('string');
+  // The old separate ping is gone, and the «ميلادي» bar got the seconds.
+  expect(state.calls.some((c) => c.fn === 'presence_ping')).toBe(false);
+  expect(state.presence.seconds).toBeGreaterThanOrEqual(115);
 });
 
 test('members without a birthday are not tracked', async ({ page }) => {

@@ -26,7 +26,7 @@ import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { PhotoGate } from '@/features/profile/PhotoGate';
 import { BirthdayButton } from '@/features/birthday/BirthdayButton';
 import { useBirthdayGift } from '@/features/birthday/gift';
-import { usePresenceTracker } from '@/features/birthday/presence';
+import { usePresenceSync } from '@/features/birthday/presence';
 import { formatCount } from '@/lib/format';
 import { useLiveUpdates } from '@/features/live/useLiveUpdates';
 import { useDailyCheckin } from '@/features/engagement/streak';
@@ -132,7 +132,7 @@ export function AppShell() {
   const navigate = useNavigate();
   useLiveUpdates();
   useDailyCheckin();
-  usePresenceTracker();
+  usePresenceSync();
   useBirthdayGift();
   usePendingFollow();
   useLevelTracker();
