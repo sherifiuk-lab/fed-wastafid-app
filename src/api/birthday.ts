@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
-import { isMissingRpc } from './errors';
 
 // «ميلادي» phase 1: the birthday is written once; presence minutes are counted on the server.
 
@@ -100,22 +99,15 @@ export async function setBirthdayPrefs(
   phone: string,
   prefs: { share?: boolean; reminder?: boolean; badge?: boolean },
 ): Promise<void> {
-  const args = {
-    p_phone: phone,
-    ...(prefs.share === undefined ? {} : { p_share: prefs.share }),
-    ...(prefs.reminder === undefined ? {} : { p_reminder: prefs.reminder }),
-  };
-  try {
-    await call(
-      getSupabase().rpc('set_birthday_prefs_v2', {
-        ...args,
-        ...(prefs.badge === undefined ? {} : { p_badge: prefs.badge }),
-      }),
-    );
-  } catch (e) {
-    if (!isMissingRpc(e) || prefs.badge !== undefined) throw e;
-    await call(getSupabase().rpc('set_birthday_prefs', args));
-  }
+  // A missing choice stays as it is (the server keeps the current value).
+  await call(
+    getSupabase().rpc('set_birthday_prefs_v2', {
+      p_phone: phone,
+      ...(prefs.share === undefined ? {} : { p_share: prefs.share }),
+      ...(prefs.reminder === undefined ? {} : { p_reminder: prefs.reminder }),
+      ...(prefs.badge === undefined ? {} : { p_badge: prefs.badge }),
+    }),
+  );
 }
 
 /** «كل سنة وإنتو طيبين» to everyone born today: one tap a day, a shared counter, no messages. */
@@ -156,16 +148,9 @@ export type BoardScope = PresenceBoard['scope'];
 
 /** Most committed members this month: my governorate or all of Egypt (v1 on older databases). */
 export async function getPresenceBoard(phone: string, scope: BoardScope): Promise<PresenceBoard> {
-  try {
-    return boardSchema.parse(
-      await call(getSupabase().rpc('presence_leaderboard_v2', { p_phone: phone, p_scope: scope })),
-    );
-  } catch (e) {
-    if (!isMissingRpc(e)) throw e;
-    return boardSchema.parse(
-      await call(getSupabase().rpc('presence_leaderboard', { p_phone: phone })),
-    );
-  }
+  return boardSchema.parse(
+    await call(getSupabase().rpc('presence_leaderboard_v2', { p_phone: phone, p_scope: scope })),
+  );
 }
 
 const friendsSchema = z.array(

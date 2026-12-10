@@ -386,13 +386,13 @@ test('admin tools: points by hand, a message to everyone, coupon buyers, one not
   await page.getByLabel('الرسالة').fill('خصم على كل الكروت');
   await page.getByRole('button', { name: 'ابعت للكل' }).click();
   // Sending to everyone can't be undone: the app asks first.
-  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast')).toHaveLength(0);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast_v2')).toHaveLength(0);
   await page
     .getByRole('dialog', { name: 'تبعت الإشعار لكل الأعضاء؟' })
     .getByRole('button', { name: 'ابعت للكل' })
     .click();
   await expect(page.getByText(/اتبعت لـ/)).toBeVisible();
-  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast')).toHaveLength(1);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast_v2')).toHaveLength(1);
   await page
     .getByRole('button', { name: /^امسح:/ })
     .first()

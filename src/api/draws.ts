@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { call } from './call';
-import { isMissingRpc } from './errors';
 import { getSupabase } from './client';
 import { getDeviceId } from '@/lib/device';
 
@@ -116,15 +115,14 @@ export async function joinDraw(
   phone: string,
   rewardId: string,
 ): Promise<{ points: number; item: DrawItem }> {
-  const args = { p_phone: phone, p_reward_id: rewardId };
-  let res: unknown;
-  try {
-    // One device, one entry per prize (the server refuses a second one with a readable message).
-    res = await call(getSupabase().rpc('draw_join_v2', { ...args, p_device: getDeviceId() }));
-  } catch (e) {
-    if (!isMissingRpc(e)) throw e;
-    res = await call(getSupabase().rpc('draw_join', args));
-  }
+  // One device, one entry per prize (the server refuses a second one with a readable message).
+  const res = await call(
+    getSupabase().rpc('draw_join_v2', {
+      p_phone: phone,
+      p_reward_id: rewardId,
+      p_device: getDeviceId(),
+    }),
+  );
   const raw = z.object({ points: z.coerce.number(), item: z.unknown() }).parse(res);
   return { points: raw.points, item: toItem(raw.item) };
 }
