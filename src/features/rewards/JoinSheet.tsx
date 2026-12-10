@@ -6,9 +6,12 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
 import { AvatarEditor } from '@/features/profile/AvatarEditor';
+import { money } from '@/features/wallet/money';
+import { useWallet } from '@/features/wallet/queries';
 import { useSession } from '@/state/session';
 import { formatCount } from '@/lib/format';
 import { formatCountdownLength } from './format';
+import { pointsValueNote } from './pointsValue';
 import { useJoinDraw } from './useJoinDraw';
 
 /** Confirmation before joining: says how many points will be deducted. */
@@ -50,6 +53,8 @@ function JoinBody({
   // The photo is mandatory before joining any draw: asked once, when it is missing.
   const [gate, setGate] = useState(() => !account?.avatar);
   const [area, setArea] = useState('');
+  const wallet = useWallet();
+  const note = pointsValueNote(wallet.data, item.points, balance, item.deduct);
 
   if (gate && account) {
     const hasPhoto = Boolean(account.avatar);
@@ -102,6 +107,18 @@ function JoinBody({
                 })
               : t('rewards.confirm.noDeduct', { points: formatCount(item.points) })}
           </p>
+          {note ? (
+            <div className="flex items-start gap-2 rounded-2xl bg-gold-soft px-3 py-2.5 text-start text-sm leading-relaxed text-gold-ink">
+              <span aria-hidden>💡</span>
+              <p>
+                {t('rewards.confirm.moneyNote', {
+                  points: formatCount(item.points),
+                  value: money(note.piasters),
+                })}{' '}
+                {t('rewards.confirm.moneyCheer', { left: formatCount(note.left) })}
+              </p>
+            </div>
+          ) : null}
           <p className="text-sm text-sub">
             {t('rewards.confirm.rules', {
               min: formatCount(item.min),
