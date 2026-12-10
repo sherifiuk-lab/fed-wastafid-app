@@ -479,15 +479,14 @@ export async function broadcast(
   advertiserId: string | null = null,
 ): Promise<number> {
   // With an advertiser, the notice carries their name, follow and shortcut buttons.
-  const n = advertiserId
-    ? await call(
-        getSupabase().rpc('admin_broadcast_v2', {
-          p_title: title,
-          p_body: body,
-          p_advertiser_id: advertiserId,
-        }),
-      )
-    : await call(getSupabase().rpc('admin_broadcast', { p_title: title, p_body: body }));
+  // Without one (null) it is a plain notice, exactly like the older version.
+  const n = await call(
+    getSupabase().rpc('admin_broadcast_v2', {
+      p_title: title,
+      p_body: body,
+      ...(advertiserId ? { p_advertiser_id: advertiserId } : {}),
+    }),
+  );
   return n ?? 0;
 }
 

@@ -237,14 +237,7 @@ export async function getMyAdFollowers(phone: string): Promise<AdFollowers> {
 }
 
 export async function getMyAds(phone: string): Promise<MyAd[]> {
-  // The version with the linked prize and coupon; an older database falls back to v2.
-  let data: unknown;
-  try {
-    data = await call(getSupabase().rpc('my_ads_v3', { p_phone: phone }));
-  } catch {
-    data = await call(getSupabase().rpc('my_ads_v2', { p_phone: phone }));
-  }
-  return z.array(myAdSchema).parse(data);
+  return z.array(myAdSchema).parse(await call(getSupabase().rpc('my_ads_v3', { p_phone: phone })));
 }
 
 // ---------------------------------------------------------------------------
@@ -284,9 +277,14 @@ export async function submitMyReward(
     p_link: input.link,
     p_email: input.email,
   };
-  const raw = input.adId
-    ? await call(getSupabase().rpc('member_submit_reward_v2', { ...args, p_ad_id: input.adId }))
-    : await call(getSupabase().rpc('member_submit_reward', args));
+  // No ad (null) behaves exactly like the older version did; the generated types don't know
+  // the argument may be null, hence the cast.
+  const raw = await call(
+    getSupabase().rpc('member_submit_reward_v2', {
+      ...args,
+      p_ad_id: input.adId ?? null,
+    } as never),
+  );
   return z.object({ status: z.enum(['pending', 'approved']) }).parse(raw).status;
 }
 

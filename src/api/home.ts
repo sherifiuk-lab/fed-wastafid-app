@@ -29,11 +29,11 @@ export interface Ad {
   description: string;
   /** The member who published it; null for the admin's own ads. */
   advertiser: Advertiser | null;
-  /** Its category (tabs on the home page); null when none or an older database. */
+  /** Its category (tabs on the home page); null when none. */
   category: AdCategory | null;
   /** Governorate it is shown in; '' = all of Egypt. */
   governorate: string;
-  /** When it was created (ISO); '' from older databases. */
+  /** When it was created (ISO). */
   createdAt: string;
   /** The prize draw / coupon this ad leads to (set by the advertiser or the admin). */
   rewardId: string | null;
@@ -50,35 +50,18 @@ const adRowShape = {
   expires_at: z.string().nullable(),
 };
 
-/** The old feed (ads_feed): every ad carries its advertiser's photo. */
-const feedSchema = z.array(
-  z.object({
-    ...adRowShape,
-    advertiser: z
-      .object({
-        id: z.string().optional(),
-        name: z.string(),
-        avatar: z.string(),
-        governorate: z.string(),
-      })
-      .nullable(),
-  }),
-);
-
-/** The light feed (ads_feed_v2): no photos, they come once per advertiser. */
-const feedV2Schema = z.array(
-  z.object({
-    ...adRowShape,
-    advertiser: z
-      .object({
-        id: z.string(),
-        name: z.string(),
-        governorate: z.string(),
-        has_avatar: z.boolean(),
-      })
-      .nullable(),
-  }),
-);
+/** One ad of the feed: no photos, they come once per advertiser (advertiser_avatars). */
+const feedRowShape = {
+  ...adRowShape,
+  advertiser: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      governorate: z.string(),
+      has_avatar: z.boolean(),
+    })
+    .nullable(),
+};
 
 /** Advertiser photos already fetched in this session (id → data URL, '' for none). */
 const avatarCache = new Map<string, string>();
@@ -98,11 +81,12 @@ async function loadAvatars(ids: readonly string[]): Promise<void> {
   }
 }
 
-/** The feed with categories (ads_feed_v3): like v2, plus category, governorate, creation time. */
-const feedV4Schema = z.object({
+/** The feed (ads_feed_v4): ads with category, governorate, creation time, linked prize and
+ * coupon. The older ads_feed … ads_feed_v3 stay in the database for old app versions only. */
+const feedSchema = z.object({
   ads: z.array(
     z.object({
-      ...feedV2Schema.element.shape,
+      ...feedRowShape,
       created_at: z.string(),
       category_id: z.string().nullable(),
       governorate: z.string(),
@@ -113,71 +97,14 @@ const feedV4Schema = z.object({
   categories: z.array(z.object({ id: z.string(), name: z.string(), color: z.string() })),
 });
 
-const feedV3Schema = z.object({
-  ads: z.array(
-    z.object({
-      ...feedV2Schema.element.shape,
-      created_at: z.string(),
-      category_id: z.string().nullable(),
-      governorate: z.string(),
-    }),
-  ),
-  categories: z.array(z.object({ id: z.string(), name: z.string(), color: z.string() })),
-});
-
-type FeedRow = Omit<z.infer<typeof feedSchema>[number], 'advertiser'> & {
-  advertiser: Advertiser | null;
-  category?: AdCategory | null;
-  governorate?: string;
-  created_at?: string;
-  reward_id?: string | null;
-  coupon_id?: string | null;
-};
-
-type LightRow = z.infer<typeof feedV2Schema>[number] & {
-  category?: AdCategory | null;
-  governorate?: string;
-  created_at?: string;
-  reward_id?: string | null;
-  coupon_id?: string | null;
-};
-
-/** The feed with categories, or the light feed on databases without it; null when the server
- * has neither yet. */
-async function getLightFeed(): Promise<LightRow[] | null> {
-  try {
-    const v4 = feedV4Schema.parse(await call(getSupabase().rpc('ads_feed_v4')));
-    const byId = new Map(v4.categories.map((c) => [c.id, c]));
-    return v4.ads.map(({ category_id, ...r }) => ({
-      ...r,
-      category: category_id ? (byId.get(category_id) ?? null) : null,
-    }));
-  } catch {
-    try {
-      const v3 = feedV3Schema.parse(await call(getSupabase().rpc('ads_feed_v3')));
-      const byId = new Map(v3.categories.map((c) => [c.id, c]));
-      return v3.ads.map(({ category_id, ...r }) => ({
-        ...r,
-        category: category_id ? (byId.get(category_id) ?? null) : null,
-      }));
-    } catch {
-      /* try the older feeds */
-    }
-    try {
-      return feedV2Schema.parse(await call(getSupabase().rpc('ads_feed_v2')));
-    } catch {
-      return null;
-    }
-  }
-}
-
-/** The light feed plus the photos; null when the server doesn't have it yet. */
-async function getFeedV2(): Promise<FeedRow[] | null> {
-  const rows = await getLightFeed();
-  if (!rows) return null;
-  await loadAvatars(rows.flatMap((r) => (r.advertiser?.has_avatar ? [r.advertiser.id] : [])));
-  return rows.map((r) => ({
+/** Live ads in the admin's order, each with its advertiser (published and not expired only). */
+export async function getAds(): Promise<Ad[]> {
+  const feed = feedSchema.parse(await call(getSupabase().rpc('ads_feed_v4')));
+  const categories = new Map(feed.categories.map((c) => [c.id, c]));
+  await loadAvatars(feed.ads.flatMap((r) => (r.advertiser?.has_avatar ? [r.advertiser.id] : [])));
+  const rows = feed.ads.map(({ category_id, ...r }) => ({
     ...r,
+    category: category_id ? (categories.get(category_id) ?? null) : null,
     advertiser: r.advertiser
       ? {
           id: r.advertiser.id,
@@ -187,13 +114,6 @@ async function getFeedV2(): Promise<FeedRow[] | null> {
         }
       : null,
   }));
-}
-
-/** Live ads in the admin's order, each with its advertiser (published and not expired only). */
-export async function getAds(): Promise<Ad[]> {
-  // The light feed first; databases without it yet (or a hiccup) fall back to the old one.
-  const rows: FeedRow[] =
-    (await getFeedV2()) ?? feedSchema.parse(await call(getSupabase().rpc('ads_feed')));
   const now = Date.now();
   const ads = rows
     .filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now)
@@ -205,11 +125,11 @@ export async function getAds(): Promise<Ad[]> {
       title: r.title,
       description: r.description,
       advertiser: r.advertiser,
-      category: r.category ?? null,
-      governorate: r.governorate ?? '',
-      createdAt: r.created_at ?? '',
-      rewardId: r.reward_id ?? null,
-      couponId: r.coupon_id ?? null,
+      category: r.category,
+      governorate: r.governorate,
+      createdAt: r.created_at,
+      rewardId: r.reward_id,
+      couponId: r.coupon_id,
     }));
   // Share links saved before they could be followed (the endpoint caches the answer).
   return Promise.all(
