@@ -156,12 +156,12 @@ export interface MockState {
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
-  /** Member ids the one time ping says are online (the green dot). */
-  onlineIds: string[];
-  showOnline: boolean;
   /** «ميلادي»: the member's birthday (null = not set yet) and today's counted seconds. */
   birthday: { day: number; month: number; year: number | null } | null;
   presence: { seconds: number; counted: boolean; streak: number };
+  /** Member ids the one time ping says are online (the green dot). */
+  onlineIds: string[];
+  showOnline: boolean;
   birthdayPrefs: { share: boolean; reminder: boolean };
   /** settings.birthday_enabled. */
   birthdayEnabled: boolean;
