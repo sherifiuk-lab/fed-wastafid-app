@@ -141,3 +141,29 @@ export async function getFollowBoard(
     await call(getSupabase().rpc('follow_leaderboard', { p_phone: phone, p_scope: scope })),
   );
 }
+
+const followListSchema = z.object({
+  items: z.array(profileCardSchema),
+  more: z.boolean(),
+});
+export type FollowList = z.infer<typeof followListSchema>;
+export type FollowListKind = 'followers' | 'following';
+
+/** A member's «متابعين» or «بيتابعهم», 50 at a time (no phone numbers). */
+export async function getMemberFollowList(
+  phone: string,
+  id: string,
+  kind: FollowListKind,
+  offset = 0,
+): Promise<FollowList> {
+  return followListSchema.parse(
+    await call(
+      getSupabase().rpc('member_follow_list', {
+        p_phone: phone,
+        p_target: id,
+        p_kind: kind,
+        p_offset: offset,
+      }),
+    ),
+  );
+}
