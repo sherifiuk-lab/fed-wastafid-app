@@ -35,8 +35,8 @@ npm run dev
 - `supabase/migrations/20261130000000_baseline.sql` is the final production schema from
   HANDOFF §6 (legacy updates 1–8) in a single, idempotent migration. RPC names, arguments,
   return shapes and error messages are unchanged so old cached clients keep working.
-- Development happens on the **fed-dev** Supabase project only. The production project is
-  never touched from this repo.
+- Production is the Supabase project `slwjmnnbummyzrogsskq`; new work is tried on the separate
+  test project first (see `docs/DATABASES.md`). Only the owner runs SQL on production.
 - Never commit or paste a `service_role` key or database password. The app only uses the
   public anon key; security lives in RLS and `security definer` RPCs.
 
