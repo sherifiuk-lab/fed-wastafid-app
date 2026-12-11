@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
+import type { MyLevel } from '@/api/levels';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
@@ -7,6 +8,7 @@ import { toast } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { applyPresencePing, usePresence } from '@/features/birthday/presence';
 import { setOnlineIds } from '@/features/follows/online';
+import { walletKey } from '@/features/wallet/queries';
 import { getDeviceId } from '@/lib/device';
 import { storage } from '@/lib/storage';
 import { useSession } from '@/state/session';
@@ -14,6 +16,7 @@ import { watchingAd } from './adWatch';
 import {
   batch,
   FLUSH_EVERY_S,
+  liveSeconds,
   MAX_PENDING_S,
   MIN_BATCH_S,
   tick,
@@ -25,15 +28,33 @@ interface LevelLive {
   /** Why the server does not count this device ('device', 'other_device'), if it said so. */
   blocked: string | null;
   until: string | null;
+  /** True while this second is being counted (on screen, touched lately): the clocks tick. */
+  counting: boolean;
 }
 
 export const useLevelLive = create<LevelLive>()(() => ({
   pending: { app: 0, ad: 0 },
   blocked: null,
   until: null,
+  counting: false,
 }));
 
 export const levelKey = (phone: string) => ['my-level', phone] as const;
+
+/**
+ * Seconds counted on this device and not sent yet, as the level will take them (`level` counts
+ * an ad second twice). Read from memory only: no request, so a clock can tick every second.
+ */
+export function useLiveSeconds(): { app: number; ad: number; level: number; counting: boolean } {
+  const queryClient = useQueryClient();
+  const phone = useSession((s) => s.account?.phone);
+  const pending = useLevelLive((s) => s.pending);
+  const counting = useLevelLive((s) => s.counting);
+  const d = queryClient.getQueryData<MyLevel>(levelKey(phone ?? ''));
+  if (d && !d.enabled) return { app: 0, ad: 0, level: 0, counting: false };
+  const x = liveSeconds(pending, d?.today, d ? { app: d.app_cap, ad: d.ad_cap } : undefined);
+  return { ...x, level: x.app + x.ad, counting: counting && x.app > 0 };
+}
 
 const PENDING_KEY = 'fw_level_pending';
 let inFlight = false;
@@ -51,7 +72,12 @@ export function useLevelTracker() {
   const phone = useSession((s) => s.account?.phone);
 
   useEffect(() => {
-    useLevelLive.setState({ pending: { app: 0, ad: 0 }, blocked: null, until: null });
+    useLevelLive.setState({
+      pending: { app: 0, ad: 0 },
+      blocked: null,
+      until: null,
+      counting: false,
+    });
     usePresence.setState({ pending: 0 });
     setOnlineIds([]);
     if (!phone) return;
@@ -122,6 +148,13 @@ export function useLevelTracker() {
         queryClient.setQueryData(levelKey(phone), (old: unknown) =>
           old && typeof old === 'object' ? { ...old, ...r, today: { app: r.app, ad: r.ad } } : old,
         );
+        // «تحقيق الربح» shows the same 30 days: keep its clock in step without refetching.
+        if (r.seconds !== undefined) {
+          const seconds = r.seconds;
+          queryClient.setQueryData(walletKey(phone), (old: unknown) =>
+            old && typeof old === 'object' ? { ...old, seconds } : old,
+          );
+        }
         if (r.level_up && r.level) {
           toast(t('levels.up', { name: r.level.name, emoji: r.level.emoji }));
           void queryClient.invalidateQueries({ queryKey: levelKey(phone) });
@@ -143,14 +176,17 @@ export function useLevelTracker() {
     });
 
     const timer = window.setInterval(() => {
-      if (stopped) return;
-      const before = useLevelLive.getState().pending;
-      const next = tick(before, {
-        visible: document.visibilityState === 'visible',
-        lastTouchMs: last,
-        nowMs: Date.now(),
-        ad: watchingAd(),
-      });
+      const live = useLevelLive.getState();
+      const before = live.pending;
+      const next = stopped
+        ? before
+        : tick(before, {
+            visible: document.visibilityState === 'visible',
+            lastTouchMs: last,
+            nowMs: Date.now(),
+            ad: watchingAd(),
+          });
+      if (live.counting !== (next !== before)) useLevelLive.setState({ counting: next !== before });
       if (next === before) return;
       setPending(next);
       if (next.app % 30 === 0) save();

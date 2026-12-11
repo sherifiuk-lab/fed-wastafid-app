@@ -8,7 +8,8 @@ import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { queryKeys } from '@/features/account/queries';
-import { Meter } from '@/features/levels/LevelBits';
+import { Clock, Meter } from '@/features/levels/LevelBits';
+import { useLiveSeconds } from '@/features/levels/tracker';
 import { formatCount } from '@/lib/format';
 import { legalUrl } from '@/lib/legal';
 import { useSession } from '@/state/session';
@@ -24,6 +25,7 @@ export function WalletPage() {
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone);
   const q = useWallet();
+  const extra = useLiveSeconds();
   const [confirm, setConfirm] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -33,6 +35,8 @@ export function WalletPage() {
   const w = q.data;
   if (!w) return <p className="py-10 text-center text-sm text-sub">{errorText(q.error)}</p>;
   const r = w.rules;
+  // The 30 days in seconds plus what this device counted since: ticks without asking the server.
+  const seconds = (w.seconds ?? w.hours * 3600) + extra.level;
   const convertPts = w.blocks * r.block_points;
   const convertMoney = w.blocks * r.block_piasters;
   const canConvert = r.enabled && w.eligible && w.blocks > 0;
@@ -123,9 +127,14 @@ export function WalletPage() {
           />
           <Meter
             label={t('wallet.req.hoursLong')}
-            value={w.hours}
+            value={seconds / 3600}
             goal={r.min_hours}
-            text={t('wallet.of', { v: formatCount(w.hours), goal: formatCount(r.min_hours) })}
+            text={
+              <>
+                <Clock seconds={seconds} ticking={extra.counting} />{' '}
+                {t('wallet.ofGoalHours', { goal: formatCount(r.min_hours) })}
+              </>
+            }
           />
           <Meter
             label={t('wallet.req.followers')}

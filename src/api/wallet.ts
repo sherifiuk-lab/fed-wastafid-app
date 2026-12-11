@@ -38,6 +38,8 @@ const walletSchema = z.object({
   points: z.coerce.number(),
   balance_points: z.coerce.number(),
   hours: z.coerce.number(),
+  /** The same 30 days in whole seconds (newer servers). */
+  seconds: z.coerce.number().optional(),
   followers: z.coerce.number(),
   eligible: z.boolean(),
   blocks: z.coerce.number(),

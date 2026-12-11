@@ -29,6 +29,20 @@ test('«مستواك»: the card on «شجرتي» and the level page', async ({
   await expect(page.getByText('دقيقة الإعلان بتتحسب مرتين في ساعات المستوى.')).toBeVisible();
 });
 
+test('counted time shows hours:minutes:seconds and ticks on screen while used', async ({
+  page,
+}) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/level');
+  const total = page.locator('dd bdi').first();
+  await expect(total).toHaveText(/^\d+:\d\d:\d\d$/);
+  const before = await total.textContent();
+  await page.keyboard.press('Shift');
+  await expect(total).not.toHaveText(before ?? '', { timeout: 5000 });
+});
+
 test('the app sends the time really used, and stops when the screen is left alone', async ({
   page,
 }) => {

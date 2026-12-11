@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batch, hm, IDLE_LIMIT_MS, MAX_BATCH_S, pct, tick } from './trackerMath';
+import { batch, clock, IDLE_LIMIT_MS, liveSeconds, MAX_BATCH_S, pct, tick } from './trackerMath';
 
 describe('level tracker', () => {
   const now = 1_000_000;
@@ -25,9 +25,28 @@ describe('level tracker', () => {
     expect(rest).toEqual({ app: 40, ad: 40 });
   });
   it('formats hours and progress', () => {
-    expect(hm(3 * 3600 + 20 * 60 + 59)).toEqual({ h: 3, m: 20 });
+    expect(clock(3 * 3600 + 20 * 60 + 9)).toBe('3:20:09');
+    expect(clock(59.9)).toBe('0:00:59');
+    expect(clock(125 * 3600)).toBe('125:00:00');
+    expect(clock(-5)).toBe('0:00:00');
     expect(pct(25, 50)).toBe(50);
     expect(pct(80, 50)).toBe(100);
     expect(pct(3, 0)).toBe(100);
+  });
+  it('shows unsent seconds only up to the daily caps', () => {
+    const pending = { app: 100, ad: 40 };
+    expect(liveSeconds(pending)).toEqual({ app: 100, ad: 40 });
+    expect(liveSeconds(pending, { app: 950, ad: 0 }, { app: 1000, ad: 500 })).toEqual({
+      app: 50,
+      ad: 40,
+    });
+    expect(liveSeconds(pending, { app: 0, ad: 490 }, { app: 1000, ad: 500 })).toEqual({
+      app: 100,
+      ad: 10,
+    });
+    expect(liveSeconds(pending, { app: 1000, ad: 0 }, { app: 1000, ad: 500 })).toEqual({
+      app: 0,
+      ad: 0,
+    });
   });
 });
