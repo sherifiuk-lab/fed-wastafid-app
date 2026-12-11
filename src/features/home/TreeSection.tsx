@@ -25,6 +25,29 @@ import { useSendState } from './sendState';
 import { useChosenAd, useSendToContact } from './useWhatsAppSend';
 
 const PAGE = 100;
+
+function Stat({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="flex flex-1 flex-col items-center gap-0.5 py-3">
+      <span className="text-xl font-bold tabular-nums">{formatCount(value)}</span>
+      <span className="text-xs text-sub">{label}</span>
+    </div>
+  );
+}
+
+/** «وصلوا للشجرة / فتحوا رابطك / سجّلوا منك» (moved here from above the ads, 2026-12-11). */
+function TreeStats() {
+  const { t } = useTranslation();
+  const s = useShareStats().data;
+  const localSent = useTree((x) => x.contacts.filter((c) => c.adminSentAt).length);
+  return (
+    <div className="mb-3 flex divide-x divide-line rounded-chip border border-line">
+      <Stat value={Math.max(s?.sentToAdmin ?? 0, localSent)} label={t('home.statSent')} />
+      <Stat value={s?.opensTotal ?? 0} label={t('home.statOpens')} />
+      <Stat value={s?.signups ?? 0} label={t('home.statSignups')} />
+    </div>
+  );
+}
 const FILTERS: TreeFilter[] = ['all', 'new', 'sent'];
 
 function useSendToAdmin() {
@@ -279,6 +302,8 @@ export function TreeSection() {
             ? t('home.tree.pointsHint', { count: counts.new, points: pendingPoints })
             : t('home.tree.allSentHint')}
       </p>
+
+      <TreeStats />
 
       <AddContacts deviceList={deviceList} setDeviceList={setDeviceList} />
 
