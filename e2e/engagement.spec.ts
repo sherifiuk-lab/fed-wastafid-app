@@ -116,7 +116,7 @@ test('member rewards: points always deducted, a minimum, codes per winner, conta
   await form.getByLabel('بريدك للتواصل (اختياري)').fill('shop@example.com');
   await form.getByRole('button', { name: 'ابعت الجايزة' }).click();
   await expect(page.getByText('اتبعتت الجايزة للإدارة ✓')).toBeVisible();
-  const args = state.calls.find((c) => c.fn === 'member_submit_reward')?.args;
+  const args = state.calls.find((c) => c.fn === 'member_submit_reward_v2')?.args;
   expect(args).toMatchObject({
     p_deduct: true,
     p_points: 8,
