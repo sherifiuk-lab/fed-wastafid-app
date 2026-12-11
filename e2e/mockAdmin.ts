@@ -9,15 +9,44 @@ const CORS = {
 };
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const fakeJwt = (sub: string, email: string) =>
-  `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, email, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
+const fakeJwt = (sub: string, email: string, aal: 'aal1' | 'aal2' = 'aal1') =>
+  `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, email, aal, role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
 
 export const ADMIN = { email: 'admin@fed.test', password: 'secret123', id: 'adm-1' };
 export const NOT_ADMIN = { email: 'other@fed.test', password: 'secret123', id: 'usr-2' };
+// After the password (aal1) and after the authenticator code (aal2).
 const ADMIN_TOKEN = fakeJwt(ADMIN.id, ADMIN.email);
+const ADMIN_TOKEN_2 = fakeJwt(ADMIN.id, ADMIN.email, 'aal2');
 const OTHER_TOKEN = fakeJwt(NOT_ADMIN.id, NOT_ADMIN.email);
+const OTHER_TOKEN_2 = fakeJwt(NOT_ADMIN.id, NOT_ADMIN.email, 'aal2');
+/** The code the mocked authenticator app shows. */
+export const MFA_CODE = '123456';
+const TOKENS: Partial<Record<string, { user: typeof ADMIN; aal2: boolean }>> = {
+  [ADMIN_TOKEN]: { user: ADMIN, aal2: false },
+  [ADMIN_TOKEN_2]: { user: ADMIN, aal2: true },
+  [OTHER_TOKEN]: { user: NOT_ADMIN, aal2: false },
+  [OTHER_TOKEN_2]: { user: NOT_ADMIN, aal2: true },
+};
+interface MockFactor {
+  id: string;
+  factor_type: 'totp';
+  friendly_name: string;
+  status: 'verified' | 'unverified';
+  created_at: string;
+  updated_at: string;
+}
+const verifiedFactor = (id: string): MockFactor => ({
+  id,
+  factor_type: 'totp',
+  friendly_name: 'rontab-admin',
+  status: 'verified',
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+});
 
 export interface AdminMock {
+  /** Authenticator apps per auth user id (the admin starts without one). */
+  factors: Partial<Record<string, MockFactor[]>>;
   calls: { method: string; path: string; query: string; body: unknown }[];
   questions: { id: string; body: string; active: boolean; show_on: string | null }[];
   payouts: Record<string, unknown>[];
@@ -67,6 +96,7 @@ export function adminState(): AdminMock {
   const now = Date.now();
   const iso = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString();
   return {
+    factors: { [NOT_ADMIN.id]: [verifiedFactor('f-usr-2')] },
     calls: [],
     payouts: [
       {
@@ -357,7 +387,8 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
     const url = new URL(req.url());
     const headers: Record<string, string | undefined> = await req.allHeaders();
     const auth = headers.authorization ?? '';
-    const isAdmin = auth === `Bearer ${ADMIN_TOKEN}`;
+    const isAdmin = auth === `Bearer ${ADMIN_TOKEN}` || auth === `Bearer ${ADMIN_TOKEN_2}`;
+    const me = TOKENS[auth.replace(/^Bearer /, '')];
     let body: unknown = null;
     try {
       body = req.postDataJSON();
@@ -368,6 +399,68 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
       state.calls.push({ method: req.method(), path: url.pathname, query: url.search, body });
 
     // --- Auth ---
+    const userJson = (who: typeof ADMIN) => ({
+      id: who.id,
+      aud: 'authenticated',
+      role: 'authenticated',
+      email: who.email,
+      app_metadata: {},
+      user_metadata: {},
+      factors: state.factors[who.id] ?? [],
+      created_at: new Date().toISOString(),
+    });
+    // Authenticator app (TOTP): add, challenge, verify, remove.
+    if (url.pathname === '/auth/v1/factors' && req.method() === 'POST' && me) {
+      record();
+      const factor: MockFactor = {
+        ...verifiedFactor(`f-${me.user.id}`),
+        status: 'unverified',
+      };
+      state.factors[me.user.id] = [...(state.factors[me.user.id] ?? []), factor];
+      return json(route, {
+        id: factor.id,
+        type: 'totp',
+        friendly_name: factor.friendly_name,
+        totp: {
+          qr_code:
+            '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><rect width="180" height="180" fill="black"/></svg>',
+          secret: 'JBSWY3DPEHPK3PXP',
+          uri: 'otpauth://totp/rontab:admin?secret=JBSWY3DPEHPK3PXP',
+        },
+      });
+    }
+    const factorPath = /^\/auth\/v1\/factors\/([^/]+)(?:\/(challenge|verify))?$/.exec(url.pathname);
+    if (factorPath && me) {
+      record();
+      const [, id, action] = factorPath;
+      const mine = state.factors[me.user.id] ?? [];
+      if (!action && req.method() === 'DELETE') {
+        state.factors[me.user.id] = mine.filter((f) => f.id !== id);
+        return json(route, { id });
+      }
+      if (action === 'challenge')
+        return json(route, {
+          id: `ch-${id}`,
+          type: 'totp',
+          expires_at: Math.floor(Date.now() / 1000) + 300,
+        });
+      if (action === 'verify') {
+        if ((body as { code?: string }).code !== MFA_CODE)
+          return json(
+            route,
+            { code: 'mfa_verification_failed', message: 'Invalid TOTP code entered' },
+            422,
+          );
+        state.factors[me.user.id] = mine.map((f) => (f.id === id ? verifiedFactor(f.id) : f));
+        return json(route, {
+          access_token: me.user === ADMIN ? ADMIN_TOKEN_2 : OTHER_TOKEN_2,
+          token_type: 'bearer',
+          expires_in: 3600,
+          refresh_token: 'refresh',
+          user: userJson(me.user),
+        });
+      }
+    }
     if (url.pathname === '/auth/v1/token') {
       const { email, password } = body as { email: string; password: string };
       const who = [ADMIN, NOT_ADMIN].find((u) => u.email === email && u.password === password);
@@ -383,25 +476,11 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         expires_in: 3600,
         expires_at: Math.floor(Date.now() / 1000) + 3600,
         refresh_token: 'refresh',
-        user: {
-          id: who.id,
-          aud: 'authenticated',
-          role: 'authenticated',
-          email: who.email,
-          app_metadata: {},
-          user_metadata: {},
-          created_at: new Date().toISOString(),
-        },
+        user: userJson(who),
       });
     }
     if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204, headers: CORS });
-    if (url.pathname === '/auth/v1/user')
-      return json(route, {
-        id: ADMIN.id,
-        email: ADMIN.email,
-        aud: 'authenticated',
-        role: 'authenticated',
-      });
+    if (url.pathname === '/auth/v1/user') return json(route, userJson(me?.user ?? ADMIN));
 
     // --- RPCs ---
     const fn = url.pathname.startsWith('/rest/v1/rpc/')
@@ -747,7 +826,7 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
 /** Opens the app with a valid admin session already stored. */
 export async function adminSignedIn(page: Page) {
   await page.addInitScript(
-    ({ token, email, id }) => {
+    ({ token, email, id, factor }) => {
       localStorage.setItem(
         'fw-admin-auth',
         JSON.stringify({
@@ -763,6 +842,7 @@ export async function adminSignedIn(page: Page) {
             email,
             app_metadata: {},
             user_metadata: {},
+            factors: [factor],
             created_at: new Date().toISOString(),
           },
         }),
@@ -772,6 +852,6 @@ export async function adminSignedIn(page: Page) {
         JSON.stringify({ value: 'accepted', at: Date.now() }),
       );
     },
-    { token: ADMIN_TOKEN, email: ADMIN.email, id: ADMIN.id },
+    { token: ADMIN_TOKEN_2, email: ADMIN.email, id: ADMIN.id, factor: verifiedFactor('f-adm-1') },
   );
 }
