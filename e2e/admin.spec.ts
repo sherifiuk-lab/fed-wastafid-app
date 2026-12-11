@@ -47,6 +47,48 @@ test('?admin=1 signs in with email and password; non-admins are refused', async 
   await expectAccessible(page);
 });
 
+test('online now: members with photo, name and governorate; filter; a notice to one member', async ({
+  page,
+}, info) => {
+  const state = await openAdmin(page, '/#/admin/online');
+  await expect(page.getByRole('link', { name: '🟢 أونلاين' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(page.getByText('عضو مسجّل أونلاين')).toBeVisible();
+  const list = page.getByRole('list');
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await expect(list.getByRole('listitem').first()).toContainText('منى علي');
+  await expect(list.getByRole('listitem').first()).toContainText('الجيزة');
+  await expect(list.getByRole('listitem').first()).toContainText('دلوقتي');
+  // The photo comes once, separately from the list.
+  await expect(list.getByRole('listitem').first().locator('img')).toHaveCount(1);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_member_avatars')).toHaveLength(1);
+  // Filter by governorate.
+  await page.getByRole('button', { name: 'القاهرة (1)' }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(list.getByRole('listitem').first()).toContainText('سعيد حسن');
+  await page.getByRole('button', { name: 'كل المحافظات (2)' }).click();
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '49-admin-online');
+  await expectAccessible(page);
+  // A notice to one member from the ⋮ menu.
+  await page.getByRole('button', { name: 'إجراءات منى علي' }).click();
+  await page.getByRole('button', { name: 'ابعتله إشعار' }).click();
+  const sheet = page.getByRole('dialog', { name: 'إشعار لـ منى علي' });
+  await sheet.getByLabel('العنوان').fill('عرض النهارده');
+  await sheet.getByLabel('الرسالة').fill('خصم على كل الكروت');
+  await sheet.getByRole('button', { name: 'ابعت' }).click();
+  await expect(page.getByText('اتبعت لـ منى علي ✓')).toBeVisible();
+  const sent = calls(state, 'POST', '/rest/v1/rpc/admin_notify_member');
+  expect(sent).toHaveLength(1);
+  expect(sent[0]?.body).toMatchObject({
+    p_phone: '01010000000',
+    p_title: 'عرض النهارده',
+    p_body: 'خصم على كل الكروت',
+  });
+});
+
 test('registered: search, then ban with days and reason from the ⋮ menu', async ({
   page,
 }, info) => {

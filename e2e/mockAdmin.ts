@@ -447,6 +447,25 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         });
       }
       if (fn === 'admin_reset_birthday') return json(route, { ok: true });
+      if (fn === 'admin_online_members') {
+        const ago = (s: number) => new Date(Date.now() - s * 1000).toISOString();
+        return json(route, {
+          members: state.registered.map((r, i) => ({
+            ...r,
+            id: `00000000-0000-4000-8000-00000000000${String(i)}`,
+            has_avatar: i === 0,
+            last_seen: ago(i === 0 ? 20 : 180),
+          })),
+          visitors: 3,
+          minutes: 5,
+        });
+      }
+      if (fn === 'admin_member_avatars')
+        return json(route, {
+          '00000000-0000-4000-8000-000000000000':
+            'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2210%22 height=%2210%22><rect width=%2210%22 height=%2210%22 fill=%22%2380cbc4%22/></svg>',
+        });
+      if (fn === 'admin_notify_member') return json(route, true);
       if (fn === 'admin_registered') {
         const q = typeof args.p_search === 'string' ? args.p_search : '';
         const rows = state.registered.filter(

@@ -84,7 +84,7 @@ select functions_are('public', array[
   'draw_join', 'my_draws', 'my_prize',
   -- admin
   'admin_share_stats', 'admin_registered', 'admin_member_action', 'admin_draws',
-  'admin_draw_action', 'admin_reset_pin',
+  'admin_draw_action', 'admin_reset_pin', 'admin_online_members', 'admin_member_avatars', 'admin_notify_member',
   -- internal
   '_session_phone', '_new_session', '_require_me', '_account_payload', '_setting_int', '_ip_hash',
   '_points_today', '_ensure_round', '_run_draw', '_draw_item', '_rewards_sync_round',
