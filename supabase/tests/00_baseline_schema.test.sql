@@ -38,7 +38,9 @@ select tables_are('public', array[
   -- «مستواك»
   'activity_days', 'activity_devices', 'member_levels',
   -- «تحقيق الربح»
-  'wallet_profiles', 'wallet_tx', 'payout_requests'
+  'wallet_profiles', 'wallet_tx', 'payout_requests',
+  -- wrong PINs per network
+  'login_failures'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
