@@ -18,6 +18,10 @@ const summarySchema = z.object({
   hours: z.coerce.number(),
   app_hours: z.coerce.number(),
   ad_hours: z.coerce.number(),
+  /** The same time in whole seconds (newer servers), for a clock that ticks on screen. */
+  seconds: z.coerce.number().optional(),
+  app_seconds: z.coerce.number().optional(),
+  ad_seconds: z.coerce.number().optional(),
   followers: z.coerce.number(),
 });
 
