@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
 import {
   ADMIN,
+  MFA_CODE,
   NOT_ADMIN,
   adminSignedIn,
   adminState,
@@ -21,25 +22,45 @@ async function openAdmin(page: Page, path = '/#/admin'): Promise<AdminMock> {
 const calls = (s: AdminMock, method: string, path: string) =>
   s.calls.filter((c) => c.method === method && c.path === path);
 
-test('?admin=1 signs in with email and password; non-admins are refused', async ({
+test('?admin=1 signs in with email, password and an authenticator code; non-admins are refused', async ({
   page,
 }, info) => {
   await mockApi(page);
-  await mockAdmin(page);
+  const state = await mockAdmin(page);
   await page.goto('/?admin=1');
   const sheet = page.getByRole('dialog', { name: 'دخول الإدارة' });
   await sheet.getByLabel('الإيميل').fill(ADMIN.email);
   await sheet.getByLabel('الباسورد').fill('wrong');
   await sheet.getByRole('button', { name: 'دخول' }).click();
   await expect(sheet.getByRole('alert')).toHaveText('الإيميل أو الباسورد غلط');
+
+  // Another account that already has an authenticator app: code, then refused.
   await sheet.getByLabel('الإيميل').fill(NOT_ADMIN.email);
   await sheet.getByLabel('الباسورد').fill(NOT_ADMIN.password);
   await sheet.getByRole('button', { name: 'دخول' }).click();
+  await expect(
+    sheet.getByText('افتح تطبيق المصادقة واكتب الكود اللي فيه (6 أرقام).'),
+  ).toBeVisible();
+  await sheet.getByLabel('كود التحقق').fill(MFA_CODE);
+  await sheet.getByRole('button', { name: 'تأكيد' }).click();
   await expect(sheet.getByRole('alert')).toHaveText('الحساب ده ماعندوش صلاحية الإدارة');
+
+  // The admin, first time: a QR code to add the app, a wrong code, then the right one.
   await sheet.getByLabel('الإيميل').fill(ADMIN.email);
   await sheet.getByLabel('الباسورد').fill(ADMIN.password);
   await sheet.getByRole('button', { name: 'دخول' }).click();
+  await expect(sheet.getByRole('img', { name: 'كود QR لتطبيق المصادقة' })).toBeVisible();
+  await expect(sheet.getByText('JBSWY3DPEHPK3PXP')).toBeVisible();
+  await snap(page, info, '39-admin-mfa-enroll');
+  await sheet.getByLabel('كود التحقق').fill('000000');
+  await sheet.getByRole('button', { name: 'تأكيد' }).click();
+  await expect(sheet.getByRole('alert')).toHaveText(
+    'الكود غلط أو خلص وقته، اكتب الكود الجديد اللي في التطبيق',
+  );
+  await sheet.getByLabel('كود التحقق').fill(MFA_CODE);
+  await sheet.getByRole('button', { name: 'تأكيد' }).click();
   await expect(page).toHaveURL(/#\/admin$/);
+  expect(state.factors[ADMIN.id]?.map((f) => f.status)).toEqual(['verified']);
   await expect(page.getByRole('link', { name: 'الإدارة' })).toBeVisible();
   await expect(page.getByText('مسجلين بكود')).toBeVisible();
   await expectNoHorizontalScroll(page);
