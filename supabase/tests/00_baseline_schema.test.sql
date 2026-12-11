@@ -40,7 +40,9 @@ select tables_are('public', array[
   -- «تحقيق الربح»
   'wallet_profiles', 'wallet_tx', 'payout_requests',
   -- wrong PINs per network
-  'login_failures'
+  'login_failures',
+  -- per-network limits on the public counters
+  'rate_hits'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -160,7 +162,9 @@ select functions_are('public', array[
   '_level_card', '_level_for', '_member_level', 'activity_ping', 'activity_ping_v2', '_online_member_ids', 'set_show_online', 'my_level', 'home_faces',
   'admin_levels', 'admin_save_level', 'admin_delete_level', 'admin_level_settings', 'admin_reset_level_device',
   '_monetize_rules', '_convertible_points', '_cairo_month_start', '_erase_wallet', 'my_wallet', 'wallet_convert',
-  'wallet_withdraw', 'admin_monetize', 'admin_monetize_settings', 'admin_decide_payout'
+  'wallet_withdraw', 'admin_monetize', 'admin_monetize_settings', 'admin_decide_payout',
+  -- per-network limits on the public counters
+  '_rate_ok'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
