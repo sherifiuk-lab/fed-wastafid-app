@@ -5,10 +5,10 @@ import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
-import { imageFileToAvatarDataUrl } from '@/lib/image';
+import { imageFileToAvatarPair } from '@/lib/image';
 import { useSession } from '@/state/session';
 
-/** Profile photo: resized on the device to a 128px JPEG and saved with set_my_avatar. */
+/** Profile photo: resized on the device to a 128px thumbnail and a 512px copy, saved together. */
 export function AvatarEditor({ inSheet = false }: { inSheet?: boolean }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
@@ -19,10 +19,10 @@ export function AvatarEditor({ inSheet = false }: { inSheet?: boolean }) {
 
   if (!account) return null;
 
-  const save = async (dataUrl: string) => {
+  const save = async (dataUrl: string, bigDataUrl = '') => {
     setBusy(true);
     try {
-      await setMyAvatar(account.phone, dataUrl);
+      await setMyAvatar(account.phone, dataUrl, bigDataUrl);
       update({ avatar: dataUrl });
       toast(t('profile.photoSaved'));
     } catch (e) {
@@ -35,7 +35,8 @@ export function AvatarEditor({ inSheet = false }: { inSheet?: boolean }) {
   const onFile = async (file: File | undefined) => {
     if (!file) return;
     try {
-      await save(await imageFileToAvatarDataUrl(file));
+      const { small, big } = await imageFileToAvatarPair(file);
+      await save(small, big);
     } catch (e) {
       const tooLarge = e instanceof Error && e.message === 'image-too-large';
       toastError(t(tooLarge ? 'errors.imageTooLarge' : 'errors.imageUnreadable'));

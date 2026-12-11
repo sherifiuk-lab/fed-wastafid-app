@@ -143,8 +143,15 @@ export async function setShowOnline(phone: string, on: boolean): Promise<void> {
   await call(getSupabase().rpc('set_show_online', { p_phone: phone, p_on: on }));
 }
 
-export async function setMyAvatar(phone: string, dataUrl: string): Promise<void> {
-  await call(getSupabase().rpc('set_my_avatar', { p_phone: phone, p_avatar: dataUrl }));
+/** Saves the list thumbnail and its big copy together ('' and '' removes the photo). */
+export async function setMyAvatar(phone: string, dataUrl: string, bigDataUrl = ''): Promise<void> {
+  await call(
+    getSupabase().rpc('set_my_avatar_v2', {
+      p_phone: phone,
+      p_avatar: dataUrl,
+      p_avatar_hd: bigDataUrl,
+    }),
+  );
 }
 
 export async function setMyArea(phone: string, area: string): Promise<void> {

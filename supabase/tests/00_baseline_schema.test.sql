@@ -197,7 +197,7 @@ select is(
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
     'get_my_points', 'is_admin', 'leaderboard', 'login_account', 'logout_session',
-    'mark_notifications_read', 'member_follow_list', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
+    'mark_notifications_read', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_report',
     'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_level',
@@ -209,7 +209,7 @@ select is(
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
     'request_ad_upload', 'request_advertiser', 'set_birthday_prefs', 'set_birthday_prefs_v2',
-    'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_birthday',
+    'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_birthday',
     'set_notification_prefs', 'set_show_online', 'share_item', 'track_open', 'unregister_push_token',
     'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
   ],

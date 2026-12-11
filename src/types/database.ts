@@ -2299,6 +2299,7 @@ export type Database = {
         Args: { p_kind: string; p_offset?: number; p_phone: string; p_target: string };
         Returns: Json;
       };
+      member_photo: { Args: { p_id: string }; Returns: string };
       member_profile: { Args: { p_phone: string; p_target: string }; Returns: Json };
       member_submit_reward: {
         Args: {
@@ -2505,6 +2506,10 @@ export type Database = {
       set_birthday_wish: { Args: { p_phone: string; p_wish: string }; Returns: Json };
       set_my_area: { Args: { p_area: string; p_phone: string }; Returns: undefined };
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
+      set_my_avatar_v2: {
+        Args: { p_avatar: string; p_avatar_hd: string; p_phone: string };
+        Returns: Json;
+      };
       set_my_birthday: {
         Args: { p_day: number; p_month: number; p_phone: string; p_year?: number };
         Returns: Json;

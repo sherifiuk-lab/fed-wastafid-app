@@ -643,6 +643,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         };
         return json(route, { ok: true });
       case 'set_my_avatar':
+      case 'set_my_avatar_v2':
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
         state.member = { ...state.member, avatar: String(args.p_avatar) };
         return json(route, { ok: true });
@@ -699,6 +700,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             .filter((p) => p.follows_me && !p.following)
             .map((p) => ({ ...p, since: '2026-12-01T10:00:00Z' })),
         );
+      case 'member_photo':
+        return json(route, state.people.find((x) => x.id === args.p_id)?.avatar ?? '');
       case 'public_member_card':
       case 'my_share_card': {
         const p =
