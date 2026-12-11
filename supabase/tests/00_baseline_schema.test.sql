@@ -52,7 +52,7 @@ select columns_are('public', 'members', array[
   'can_advertise', 'can_create_rewards', 'advertiser_category_id', 'can_create_coupons',
   'contact_whatsapp', 'hide_phone', 'links', 'area',
   'birth_day', 'birth_month', 'birth_year', 'birthday_set_at', 'share_birthday', 'presence_reminder', 'show_birthday_badge',
-  'show_online'
+  'show_online', 'avatar_hd'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
@@ -145,7 +145,7 @@ select functions_are('public', array[
   'presence_leaderboard_v2', 'cheer_birthdays', 'set_birthday_prefs_v2', 'set_birthday_wish',
   'send_birthday_greetings', '_points_reason', '_points_ledger', 'my_points_ledger',
   '_member_card', 'follow_member', 'remove_follower', 'block_member', 'my_follows', 'follow_suggestions',
-  'member_follow_list', 'member_profile', 'my_ad_followers',
+  'member_follow_list', 'member_profile', 'my_ad_followers', 'member_photo', 'set_my_avatar_v2',
   '_notif_category', '_notification_prefs', 'my_notification_prefs', 'set_notification_prefs',
   '_post_visible', '_post_bg', '_post_mood', '_post_card', '_cairo_day_start', '_visible_post', '_short_name',
   'posts_feed', 'post_create', 'post_update', 'post_delete', 'post_react', 'post_mark_read', 'post_detail',
