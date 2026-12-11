@@ -5,7 +5,7 @@ import type { Ad } from '@/api/home';
 import { Button } from '@/components/ui/Button';
 import { promptForAccount } from '@/features/auth/promptForAccount';
 import { useAds } from '@/features/home/queries';
-import { LinkCard } from '@/features/home/AdCarousel';
+import { LinkCard } from '@/features/home/AdSlideParts';
 import { adKind, adTarget, linkKind, socialEmbed, youTubeEmbedSrc } from '@/lib/ads';
 import { useSession } from '@/state/session';
 
