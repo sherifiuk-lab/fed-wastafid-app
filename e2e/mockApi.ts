@@ -158,6 +158,14 @@ export interface MockState {
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean; frozen?: boolean };
   /** Member ids the one time ping says are online (the green dot). */
   onlineIds: string[];
+  /** home_faces: the strip above the ads. */
+  homeFaces: {
+    kind: 'online' | 'admin' | 'author' | 'comment' | 'react';
+    id: string;
+    name: string;
+    avatar: string;
+    post: string | null;
+  }[];
   showOnline: boolean;
   /** «ميلادي»: the member's birthday (null = not set yet) and today's counted seconds. */
   birthday: { day: number; month: number; year: number | null } | null;
@@ -496,6 +504,7 @@ export function defaultState(): MockState {
     uploads: [],
     checkin: { already: true, streak: 3, awarded: 0 },
     onlineIds: [],
+    homeFaces: [],
     showOnline: true,
     coupons: [
       {
@@ -1045,6 +1054,9 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           items: all.filter((x) => x.id < before).slice(0, 30),
         });
       }
+      case 'home_faces':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        return json(route, state.homeFaces);
       case 'my_share_stats':
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
         return json(route, {

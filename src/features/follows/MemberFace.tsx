@@ -7,11 +7,14 @@ import { useIsOnline } from './online';
 export function MemberFace({
   card,
   size = 40,
+  online: known = false,
 }: {
   card: { id: string; name: string; avatar: string };
   size?: number;
+  /** Already known to be online (the server said so), before the next ping. */
+  online?: boolean;
 }) {
-  const online = useIsOnline(card.id);
+  const online = useIsOnline(card.id) || known;
   return card.avatar ? (
     <Avatar name={card.name} seed={card.id} src={card.avatar} size={size} online={online} />
   ) : (
