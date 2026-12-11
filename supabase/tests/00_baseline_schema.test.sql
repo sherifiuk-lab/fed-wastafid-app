@@ -34,7 +34,7 @@ select tables_are('public', array[
   -- notifications v2
   'member_notification_prefs', 'followback_reminders',
   -- «خواطر»
-  'daily_questions', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
+  'daily_questions', 'daily_question_notices', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
   -- «مستواك»
   'activity_days', 'activity_devices', 'member_levels',
   -- «تحقيق الربح»
@@ -156,7 +156,7 @@ select functions_are('public', array[
   '_reaction_emoji', 'comment_react', 'comment_update',
   '_question_for', 'admin_daily_questions', 'admin_save_question', 'admin_delete_question', 'admin_skip_question',
   '_follow_badge', '_make_friends', '_friends_on_join', '_friends_on_referral', 'follow_many', 'public_member_card',
-  'my_followback', 'send_followback_reminders', 'follow_leaderboard', 'my_share_card',
+  'my_followback', 'send_followback_reminders', 'send_daily_question_notice', 'follow_leaderboard', 'my_share_card',
   '_level_card', '_level_for', '_member_level', 'activity_ping', 'activity_ping_v2', '_online_member_ids', 'set_show_online', 'my_level', 'home_faces',
   'admin_levels', 'admin_save_level', 'admin_delete_level', 'admin_level_settings', 'admin_reset_level_device',
   '_monetize_rules', '_convertible_points', '_cairo_month_start', '_erase_wallet', 'my_wallet', 'wallet_convert',
