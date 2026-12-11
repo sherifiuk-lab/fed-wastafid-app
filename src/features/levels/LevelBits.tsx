@@ -46,7 +46,7 @@ export function Meter({
     <div>
       <div className="flex items-baseline justify-between gap-2 text-sm">
         <span className="font-bold">{label}</span>
-        <span className="text-xs text-sub tabular-nums">{text}</span>
+        <span className="shrink-0 whitespace-nowrap text-xs text-sub tabular-nums">{text}</span>
       </div>
       <div
         role="progressbar"
