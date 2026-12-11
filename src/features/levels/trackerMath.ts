@@ -32,14 +32,34 @@ export function batch(p: Pending): { send: Pending; rest: Pending } {
   return { send: { app, ad }, rest: { app: p.app - app, ad: Math.max(0, p.ad - ad) } };
 }
 
-/** «3 س 20 د» style split. */
-export function hm(seconds: number): { h: number; m: number } {
-  const total = Math.floor(Math.max(0, seconds) / 60);
-  return { h: Math.floor(total / 60), m: total % 60 };
-}
-
 /** 0..100 toward a goal. */
 export function pct(value: number, goal: number): number {
   if (goal <= 0) return 100;
   return Math.min(100, Math.round((Math.max(0, value) / goal) * 100));
+}
+
+/** «1:05:09»: hours, minutes and seconds, for a time that ticks on screen. */
+export function clock(seconds: number): string {
+  const total = Math.floor(Math.max(0, seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `${String(h)}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * The unsent seconds this device counted that the server will still accept today (it stops at
+ * the daily caps), so the time on screen grows every second without asking the server and
+ * does not jump back after the next ping. `today` and `caps` are left out when unknown.
+ */
+export function liveSeconds(
+  pending: Pending,
+  today?: Pending,
+  caps?: Pending,
+): { app: number; ad: number } {
+  const room = (used: number | undefined, cap: number | undefined) =>
+    used === undefined || cap === undefined ? Infinity : Math.max(0, cap - used);
+  const app = Math.min(Math.floor(pending.app), room(today?.app, caps?.app));
+  const ad = Math.min(Math.floor(pending.ad), room(today?.ad, caps?.ad), app);
+  return { app, ad };
 }

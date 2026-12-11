@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router';
 import { cn } from '@/components/ui/cn';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
-import { Duration, Meter } from './LevelBits';
+import { Clock, Meter } from './LevelBits';
 import { useMyLevel } from './queries';
-import { useLevelLive } from './tracker';
+import { useLevelLive, useLiveSeconds } from './tracker';
 
 const DAY = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'short' });
@@ -17,15 +17,21 @@ export function LevelPage() {
   const phone = useSession((s) => s.account?.phone);
   const q = useMyLevel();
   const live = useLevelLive();
+  const extra = useLiveSeconds();
   if (!phone) return <p className="py-10 text-center text-sm text-sub">{t('member.signIn')}</p>;
   const d = q.data;
   if (q.isPending)
     return <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>;
   if (!d) return <p className="py-10 text-center text-sm text-sub">{t('levels.unavailable')}</p>;
 
-  // What the server has plus what this device counted since the last ping.
-  const todayApp = d.today.app + live.pending.app;
-  const todayAd = d.today.ad + live.pending.ad;
+  // What the server has plus what this device counted since the last ping (up to the caps).
+  const todayApp = d.today.app + extra.app;
+  const todayAd = d.today.ad + extra.ad;
+  const tickApp = extra.counting && todayApp < d.app_cap;
+  const tickAd = tickApp && extra.ad > 0 && todayAd < d.ad_cap;
+  // The 30 days in seconds (older servers only send hours, rounded to 6 minutes).
+  const totalS = (d.seconds ?? d.hours * 3600) + extra.level;
+  const adS = (d.ad_seconds ?? d.ad_hours * 3600) + extra.ad;
   const next = d.next;
   const max = Math.max(60, ...d.week.map((w) => w.app));
 
@@ -70,13 +76,13 @@ export function LevelPage() {
         <p className="mt-1 text-sm opacity-90">{t('levels.window')}</p>
         <dl className="mt-5 grid grid-cols-3 overflow-hidden rounded-sheet bg-white/10 text-center">
           {[
-            { k: 'hours' as const, v: formatCount(d.hours) },
-            { k: 'adHours' as const, v: formatCount(d.ad_hours) },
+            { k: 'hours' as const, v: <Clock seconds={totalS} ticking={tickApp} /> },
+            { k: 'adHours' as const, v: <Clock seconds={adS} ticking={tickAd} /> },
             { k: 'followers' as const, v: formatCount(d.followers) },
           ].map((s) => (
             <div key={s.k} className="flex flex-col-reverse gap-0.5 py-3">
               <dt className="text-[11px] opacity-90">{t(`levels.stats.${s.k}`)}</dt>
-              <dd className="text-xl font-extrabold tabular-nums">{s.v}</dd>
+              <dd className="text-lg font-extrabold tabular-nums">{s.v}</dd>
             </div>
           ))}
         </dl>
@@ -91,12 +97,14 @@ export function LevelPage() {
             <div className="mt-3 flex flex-col gap-3">
               <Meter
                 label={t('levels.meter.hours')}
-                value={d.hours}
+                value={totalS / 3600}
                 goal={next.min_hours}
-                text={t('levels.ofHours', {
-                  v: formatCount(d.hours),
-                  goal: formatCount(next.min_hours),
-                })}
+                text={
+                  <>
+                    <Clock seconds={totalS} ticking={tickApp} />{' '}
+                    {t('levels.ofGoalHours', { goal: formatCount(next.min_hours) })}
+                  </>
+                }
               />
               <Meter
                 label={t('levels.meter.followers')}
@@ -124,7 +132,7 @@ export function LevelPage() {
             goal={d.app_cap}
             text={
               <>
-                <Duration seconds={todayApp} /> / <Duration seconds={d.app_cap} />
+                <Clock seconds={todayApp} ticking={tickApp} /> / <Clock seconds={d.app_cap} />
               </>
             }
           />
@@ -135,7 +143,7 @@ export function LevelPage() {
             tone="gold"
             text={
               <>
-                <Duration seconds={todayAd} /> / <Duration seconds={d.ad_cap} />
+                <Clock seconds={todayAd} ticking={tickAd} /> / <Clock seconds={d.ad_cap} />
               </>
             }
           />

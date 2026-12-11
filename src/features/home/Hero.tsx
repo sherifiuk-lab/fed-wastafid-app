@@ -4,19 +4,10 @@ import { Button } from '@/components/ui/Button';
 import { usePoints } from '@/features/account/queries';
 import { firstName, formatCompact, formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
-import { useTree } from '@/state/tree';
 import { useStreak } from '@/features/engagement/streak';
+import { FacesStrip } from './FacesStrip';
 import { useCommunityStats, useRewardSummaries, useShareStats } from './queries';
 import { nextRewardProgress } from './rewardProgress';
-
-function Stat({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="flex flex-1 flex-col items-center gap-0.5 py-3">
-      <span className="text-xl font-bold tabular-nums">{formatCount(value)}</span>
-      <span className="text-xs text-sub">{label}</span>
-    </div>
-  );
-}
 
 /** Balance block (HANDOFF §3.2.1), flat on the page, no card. */
 export function Hero() {
@@ -30,7 +21,6 @@ export function Hero() {
   const community = useCommunityStats().data;
   const online = community?.online;
   const streak = useStreak((s) => s.days);
-  const localSent = useTree((s) => s.contacts.filter((c) => c.adminSentAt).length);
 
   if (!account) {
     return (
@@ -117,11 +107,7 @@ export function Hero() {
         </div>
       </div>
 
-      <div className="mt-2 flex divide-x divide-line">
-        <Stat value={Math.max(s?.sentToAdmin ?? 0, localSent)} label={t('home.statSent')} />
-        <Stat value={s?.opensTotal ?? 0} label={t('home.statOpens')} />
-        <Stat value={s?.signups ?? 0} label={t('home.statSignups')} />
-      </div>
+      <FacesStrip />
     </section>
   );
 }
