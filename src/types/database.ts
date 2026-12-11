@@ -943,6 +943,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      login_failures: {
+        Row: {
+          at: string;
+          id: number;
+          ip_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          id?: never;
+          ip_hash: string;
+        };
+        Update: {
+          at?: string;
+          id?: never;
+          ip_hash?: string;
+        };
+        Relationships: [];
+      };
       member_blocks: {
         Row: {
           blocked: string;
