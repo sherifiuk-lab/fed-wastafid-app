@@ -663,6 +663,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      daily_question_notices: {
+        Row: {
+          created_at: string;
+          day: string;
+          question_id: string | null;
+          sent: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          question_id?: string | null;
+          sent?: number;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          question_id?: string | null;
+          sent?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'daily_question_notices_question_id_fkey';
+            columns: ['question_id'];
+            isOneToOne: false;
+            referencedRelation: 'daily_questions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       daily_questions: {
         Row: {
           active: boolean;
@@ -940,6 +970,25 @@ export type Database = {
           advertiser_phone?: string;
           created_at?: string;
           follower_phone?: string;
+        };
+        Relationships: [];
+      };
+      login_failures: {
+        Row: {
+          at: string;
+          id: number;
+          ip_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          id?: never;
+          ip_hash: string;
+        };
+        Update: {
+          at?: string;
+          id?: never;
+          ip_hash?: string;
         };
         Relationships: [];
       };
@@ -2293,6 +2342,7 @@ export type Database = {
       friends_birthdays: { Args: { p_phone: string }; Returns: Json };
       get_my_points: { Args: { p_phone: string }; Returns: number };
       get_my_points__impl: { Args: { p_phone: string }; Returns: number };
+      home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
@@ -2496,6 +2546,7 @@ export type Database = {
       };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
+      send_daily_question_notice: { Args: { p_force?: boolean }; Returns: number };
       send_followback_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       send_presence_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_birthday_prefs: {
