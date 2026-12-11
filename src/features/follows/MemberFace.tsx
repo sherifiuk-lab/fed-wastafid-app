@@ -15,7 +15,7 @@ export function MemberFace({
   return card.avatar ? (
     <Avatar name={card.name} seed={card.id} src={card.avatar} size={size} online={online} />
   ) : (
-    <span className="relative inline-flex shrink-0">
+    <span className="relative inline-flex shrink-0 align-top">
       <span
         aria-hidden
         className="grid shrink-0 place-items-center rounded-full bg-chip text-sub"

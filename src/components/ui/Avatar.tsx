@@ -22,7 +22,7 @@ export interface AvatarProps {
 export function Avatar({ online, ...props }: AvatarProps) {
   if (!online) return <Face {...props} />;
   return (
-    <span className="relative inline-flex shrink-0">
+    <span className="relative inline-flex shrink-0 align-top">
       <Face {...props} />
       <OnlineDot size={props.size ?? 40} />
     </span>
