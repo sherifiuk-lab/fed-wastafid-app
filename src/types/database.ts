@@ -1553,6 +1553,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      rate_hits: {
+        Row: {
+          hits: number;
+          ip_hash: string;
+          kind: string;
+          minute: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          hits?: number;
+          ip_hash: string;
+          kind: string;
+          minute: string;
+        };
+        Update: {
+          hits?: number;
+          ip_hash?: string;
+          kind?: string;
+          minute?: string;
+        };
+        Relationships: [];
+      };
       referral_signups: {
         Row: {
           awarded: number;
@@ -2040,6 +2062,7 @@ export type Database = {
       };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
       _question_for: { Args: { p_day: string }; Returns: string };
+      _rate_ok: { Args: { p_cap: number; p_kind: string }; Returns: boolean };
       _reaction_emoji: { Args: { p_kind: string }; Returns: string };
       _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
       _require_coupon_maker: { Args: { p_phone: string }; Returns: undefined };
