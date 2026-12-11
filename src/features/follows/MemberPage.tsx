@@ -19,7 +19,7 @@ import { useIsOnline } from './online';
 import { MemberBadge } from './MemberBadge';
 import { rememberFollow } from './onboarding';
 import { ProfileCard as PublicProfile } from './ProfileCard';
-import { useMemberProfile } from './queries';
+import { useMemberPhoto, useMemberProfile } from './queries';
 import { useQuery } from '@tanstack/react-query';
 import { getPublicCard } from '@/api/follows';
 
@@ -32,9 +32,10 @@ function VisitorView({ id }: { id: string }) {
     queryFn: () => getPublicCard(id),
     retry: false,
   });
+  const photo = useMemberPhoto(id, q.data?.avatar ?? '');
   if (q.isPending)
     return <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>;
-  const card = q.data;
+  const card = q.data ? { ...q.data, avatar: photo } : q.data;
   if (!card)
     return <p className="py-10 text-center text-sm text-sub">{t('follows.visitor.unavailable')}</p>;
   const first = card.name.trim().split(/\s+/)[0] ?? card.name;
@@ -134,6 +135,7 @@ export function MemberPage() {
   const [tab, setTab] = useState<'posts' | 'tree'>('posts');
   const [photoOpen, setPhotoOpen] = useState(false);
   const [list, setList] = useState<FollowListKind | null>(null);
+  const photo = useMemberPhoto(id, p?.avatar ?? '');
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -200,7 +202,7 @@ export function MemberPage() {
                   onClick={() => setPhotoOpen(true)}
                   className="block rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
-                  <MemberFace card={p} size={96} />
+                  <MemberFace card={{ ...p, avatar: photo }} size={96} />
                 </button>
               ) : (
                 <MemberFace card={p} size={96} />
@@ -315,7 +317,7 @@ export function MemberPage() {
         }}
       />
       {p.avatar ? (
-        <PhotoViewer src={p.avatar} name={p.name} open={photoOpen} onOpenChange={setPhotoOpen} />
+        <PhotoViewer src={photo} name={p.name} open={photoOpen} onOpenChange={setPhotoOpen} />
       ) : null}
     </div>
   );

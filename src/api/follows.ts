@@ -100,6 +100,14 @@ const publicCardSchema = z.object({
 export type PublicCard = z.infer<typeof publicCardSchema>;
 
 /** What a shared profile link shows, before signing in (null: not available). */
+/** A member's sharpest photo (the big copy, or the thumbnail for older photos), or ''. */
+export async function getMemberPhoto(id: string): Promise<string> {
+  return z
+    .string()
+    .catch('')
+    .parse(await call(getSupabase().rpc('member_photo', { p_id: id })));
+}
+
 export async function getPublicCard(id: string): Promise<PublicCard | null> {
   return publicCardSchema
     .nullable()

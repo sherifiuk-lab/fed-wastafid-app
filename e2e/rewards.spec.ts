@@ -224,7 +224,7 @@ test('after adding the photo the join confirmation follows and the area is saved
   await expect(gate.getByRole('button', { name: 'كمّل' })).toBeEnabled();
   await gate.getByRole('button', { name: 'كمّل' }).click();
   await expect(gate).toContainText('هيتخصم');
-  expect(state.calls.find((c) => c.fn === 'set_my_avatar')).toBeTruthy();
+  expect(state.calls.find((c) => c.fn === 'set_my_avatar_v2')).toBeTruthy();
   expect(state.calls.find((c) => c.fn === 'set_my_area')?.args).toMatchObject({
     p_area: 'أبو تيج',
   });

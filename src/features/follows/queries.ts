@@ -1,6 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
-import { getFollowSuggestions, getMemberProfile, getMyFollows } from '@/api/follows';
+import {
+  getFollowSuggestions,
+  getMemberPhoto,
+  getMemberProfile,
+  getMyFollows,
+} from '@/api/follows';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
 
@@ -19,6 +24,21 @@ export function useMemberProfile(id: string) {
     staleTime: 30_000,
     retry: false,
   });
+}
+
+/**
+ * A member's sharp photo for their page and the full-screen viewer; the list thumbnail until it
+ * arrives. Fetched only there, so lists stay light. Keyed by the thumbnail, so a new photo refetches.
+ */
+export function useMemberPhoto(id: string, thumbnail: string): string {
+  const q = useQuery({
+    queryKey: ['member-photo', id, thumbnail.length, thumbnail.slice(-32)] as const,
+    queryFn: () => getMemberPhoto(id),
+    enabled: Boolean(id && thumbnail),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  return (thumbnail && q.data) || thumbnail;
 }
 
 export function useMyFollows() {
