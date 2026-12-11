@@ -50,10 +50,12 @@ test('home shows balance, nearest reward, today and the three numbers', async ({
   await openHome(page);
   await expect(page.getByText('باقي 3 على «باقة عروض VIP شهرية»')).toBeVisible();
   await expect(page.getByText('نقاط النشر النهارده 3/20')).toBeVisible();
-  const hero = page.locator('section').first();
-  await expect(hero.getByText('وصلوا للشجرة').locator('..')).toContainText('5');
-  await expect(hero.getByText('فتحوا رابطك').locator('..')).toContainText('9');
-  await expect(hero.getByText('سجّلوا منك').locator('..')).toContainText('2');
+  // The three numbers live in «شجرتك» now; the strip of faces took their place above the ads.
+  const treeBox = page.locator('#tree-section');
+  await expect(treeBox.getByText('وصلوا للشجرة').locator('..')).toContainText('5');
+  await expect(treeBox.getByText('فتحوا رابطك').locator('..')).toContainText('9');
+  await expect(treeBox.getByText('سجّلوا منك').locator('..')).toContainText('2');
+  await expect(page.locator('section').first().getByText('وصلوا للشجرة')).toHaveCount(0);
   await expect(page.getByRole('img', { name: 'خصم 30% على الشحن' })).toBeVisible();
   // Opens moved to the advertiser's own page: no counter on home.
   await expect(page.getByLabel(/عدد مرات فتح رابطك للإعلان ده/)).toHaveCount(0);
@@ -202,4 +204,40 @@ test('«أونلاين» comes from the server count and the device pings once o
   const state = await openHome(page);
   await expect(page.getByText(/\u20667\u2069 أونلاين/)).toBeVisible();
   expect(state.calls.filter((c) => c.fn === 'ping_online').length).toBeGreaterThanOrEqual(1);
+});
+
+test('faces above the ads: online first, then «خواطر»; a person opens their page, a خاطرة opens it', async ({
+  page,
+}, info) => {
+  const state = await mockApi(page);
+  state.homeFaces = [
+    { kind: 'online', id: 'm-online-1', name: 'أحمد', avatar: '', post: null },
+    { kind: 'admin', id: 'm-admin', name: 'شريف', avatar: '', post: 'p-admin' },
+    { kind: 'author', id: 'm-author', name: 'كريم', avatar: '', post: 'p-author' },
+    { kind: 'comment', id: 'm-comment', name: 'هبة', avatar: '', post: null },
+    { kind: 'react', id: 'm-react', name: 'يوسف', avatar: '', post: null },
+  ];
+  await signedIn(page, state, { tree });
+  await page.goto('/');
+  const strip = page.getByRole('list', { name: 'ناس على فيد واستفيد دلوقتي' });
+  await expect(strip.getByRole('link')).toHaveCount(5);
+  await expect(strip.getByRole('link', { name: 'أحمد، أونلاين دلوقتي' })).toHaveAttribute(
+    'href',
+    '#/u/m-online-1',
+  );
+  await expect(strip.getByRole('link', { name: 'خاطرة الإدارة' })).toHaveAttribute(
+    'href',
+    '#/khawater/p-admin',
+  );
+  await expect(strip.getByRole('link', { name: 'خاطرة كريم' })).toHaveAttribute(
+    'href',
+    '#/khawater/p-author',
+  );
+  await expect(strip.getByRole('link', { name: 'هبة، علّق على خاطرة' })).toHaveAttribute(
+    'href',
+    '#/u/m-comment',
+  );
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page);
+  await snap(page, info, 'home-faces');
 });

@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { getAdViews } from '@/api/advertisers';
-import { getAds, getCommunityStats, getRewardSummaries, getShareStats } from '@/api/home';
+import {
+  getAds,
+  getCommunityStats,
+  getHomeFaces,
+  getRewardSummaries,
+  getShareStats,
+} from '@/api/home';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
 
@@ -40,6 +46,18 @@ export function useCommunityStats() {
     staleTime: 30_000,
     // Realtime keeps it live; this is only a fallback if the live connection drops.
     refetchInterval: 60_000,
+  });
+}
+
+/** Faces above the ads: one light call every few minutes, no realtime (see home_faces). */
+export function useHomeFaces() {
+  const phone = useSession((s) => s.account?.phone);
+  return useQuery({
+    queryKey: queryKeys.homeFaces(phone ?? ''),
+    queryFn: () => getHomeFaces(phone ?? ''),
+    enabled: Boolean(phone),
+    staleTime: 3 * 60_000,
+    refetchInterval: 3 * 60_000,
   });
 }
 

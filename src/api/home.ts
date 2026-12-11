@@ -288,3 +288,20 @@ export async function pingOnline(device: string): Promise<void> {
 export async function getCommunityStats(): Promise<CommunityStats> {
   return communityStatsSchema.parse(await call(getSupabase().rpc('community_stats')));
 }
+
+const homeFaceSchema = z.object({
+  /** online = using the app now; admin/author wrote a «خاطرة» (post); comment/react took part. */
+  kind: z.enum(['online', 'admin', 'author', 'comment', 'react']),
+  id: z.string(),
+  name: z.string(),
+  avatar: z.string().default(''),
+  post: z.string().nullable().default(null),
+});
+export type HomeFace = z.infer<typeof homeFaceSchema>;
+
+/** The faces strip above the ads: who is online, topped up from «خواطر» (home_faces). */
+export async function getHomeFaces(phone: string): Promise<HomeFace[]> {
+  return z
+    .array(homeFaceSchema)
+    .parse((await call(getSupabase().rpc('home_faces', { p_phone: phone }))) ?? []);
+}
