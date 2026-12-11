@@ -663,6 +663,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      daily_question_notices: {
+        Row: {
+          created_at: string;
+          day: string;
+          question_id: string | null;
+          sent: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          day: string;
+          question_id?: string | null;
+          sent?: number;
+        };
+        Update: {
+          created_at?: string;
+          day?: string;
+          question_id?: string | null;
+          sent?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'daily_question_notices_question_id_fkey';
+            columns: ['question_id'];
+            isOneToOne: false;
+            referencedRelation: 'daily_questions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       daily_questions: {
         Row: {
           active: boolean;
@@ -2492,6 +2522,7 @@ export type Database = {
       };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
+      send_daily_question_notice: { Args: { p_force?: boolean }; Returns: number };
       send_followback_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       send_presence_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_birthday_prefs: {

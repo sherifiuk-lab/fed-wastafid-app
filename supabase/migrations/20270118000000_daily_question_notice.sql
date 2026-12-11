@@ -1,5 +1,5 @@
 -- =====================================================================
--- Migration 48: tell every member about «سؤال النهارده».
+-- Migration 50: tell every member about «سؤال النهارده».
 --   daily_question_notices: one row per Cairo day, so each day's question is announced once
 --   only (an edit, «اللي بعده» or a second cron run sends nothing new).
 --   send_daily_question_notice(): from 10:00 Cairo time, one INSERT … SELECT for all members
