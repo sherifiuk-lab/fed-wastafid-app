@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { formatCount } from '@/lib/format';
+import { useLiveSeconds } from '@/features/levels/tracker';
 import { pct } from '@/features/levels/trackerMath';
 import { money } from './money';
 import { useWallet } from './queries';
@@ -9,12 +10,16 @@ import { useWallet } from './queries';
 export function EarnCard() {
   const { t } = useTranslation();
   const q = useWallet();
+  const extra = useLiveSeconds();
   const w = q.data;
   if (!w) return null;
   const r = w.rules;
   const parts = [
     { k: 'points' as const, p: pct(w.points, r.min_points) },
-    { k: 'hours' as const, p: pct(w.hours, r.min_hours) },
+    {
+      k: 'hours' as const,
+      p: pct((w.seconds ?? w.hours * 3600) + extra.level, r.min_hours * 3600),
+    },
     { k: 'followers' as const, p: pct(w.followers, r.min_followers) },
   ];
   return (

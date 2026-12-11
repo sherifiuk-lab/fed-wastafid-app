@@ -1,18 +1,29 @@
-import { useTranslation } from 'react-i18next';
 import { cn } from '@/components/ui/cn';
-import { formatCount } from '@/lib/format';
-import { hm, pct } from './trackerMath';
+import { clock, pct } from './trackerMath';
 
-/** «3 س 20 د». */
-export function Duration({ seconds }: { seconds: number }) {
-  const { t } = useTranslation();
-  const { h, m } = hm(seconds);
+/**
+ * «1:05:09» that moves every second while the time is being counted, with a small pulsing dot.
+ * The seconds come from this device's own counter, so ticking costs no request.
+ */
+export function Clock({
+  seconds,
+  ticking = false,
+  className,
+}: {
+  seconds: number;
+  ticking?: boolean;
+  className?: string;
+}) {
   return (
-    <>
-      {h > 0
-        ? t('levels.hm', { h: formatCount(h), m: formatCount(m) })
-        : t('levels.m', { m: formatCount(m) })}
-    </>
+    <bdi dir="ltr" className={cn('inline-flex items-center gap-1 tabular-nums', className)}>
+      {ticking ? (
+        <span aria-hidden className="relative inline-flex size-1.5">
+          <span className="absolute inset-0 animate-ping rounded-full bg-wa-bright opacity-70" />
+          <span className="relative size-1.5 rounded-full bg-wa-bright" />
+        </span>
+      ) : null}
+      {clock(seconds)}
+    </bdi>
   );
 }
 
@@ -35,7 +46,7 @@ export function Meter({
     <div>
       <div className="flex items-baseline justify-between gap-2 text-sm">
         <span className="font-bold">{label}</span>
-        <span className="text-xs text-sub tabular-nums">{text}</span>
+        <span className="shrink-0 whitespace-nowrap text-xs text-sub tabular-nums">{text}</span>
       </div>
       <div
         role="progressbar"

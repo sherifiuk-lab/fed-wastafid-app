@@ -13,6 +13,8 @@ import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { isValidBirthday, monthName, MONTHS } from './date';
 import { useStreak } from '@/features/engagement/streak';
+import { Clock } from '@/features/levels/LevelBits';
+import { useLevelLive } from '@/features/levels/tracker';
 import { selectSeconds, usePresence } from './presence';
 import { percent, wholeMinutes } from './presenceMath';
 import { birthdayKeys, useBirthdayStats, useMyBirthday } from './queries';
@@ -195,6 +197,7 @@ function Overview({ data }: { data: MyBirthday }) {
   // The one streak (daily check-in), the same number as on Home.
   const streak = useStreak((s) => s.days) ?? 0;
   const blocked = usePresence((s) => s.blocked);
+  const counting = useLevelLive((s) => s.counting);
   const stats = useBirthdayStats(true);
 
   const minutes = wholeMinutes(seconds);
@@ -219,10 +222,8 @@ function Overview({ data }: { data: MyBirthday }) {
         <div className="flex items-baseline justify-between text-sm font-bold">
           <h3>{t('birthday.todayTitle')}</h3>
           <span className="tabular-nums">
-            {t('birthday.minutesOf', {
-              minutes: formatCount(Math.min(minutes, needMinutes)),
-              total: formatCount(needMinutes),
-            })}
+            <Clock seconds={Math.min(seconds, required)} ticking={counting && !done && !blocked} />{' '}
+            {t('birthday.ofGoalMinutes', { total: formatCount(needMinutes) })}
           </span>
         </div>
         <div
