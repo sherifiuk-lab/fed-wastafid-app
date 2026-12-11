@@ -1,5 +1,5 @@
 -- Wrong PINs are limited per network (IP), and check_phones answers only signed-in members
--- (20270116000000_login_ip_limit). Run with: supabase test db
+-- (20270118000000_login_ip_limit). Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
