@@ -22,9 +22,59 @@ export async function isAdmin(): Promise<boolean> {
   return (await call(getSupabase().rpc('is_admin'))) === true;
 }
 
-export async function adminSignIn(email: string, password: string): Promise<void> {
+/**
+ * What the admin must do after the password: nothing (already two-step), type the code from
+ * their authenticator app, or first add the app by scanning a QR code (first time only).
+ */
+export type AdminMfaStep =
+  | { kind: 'done' }
+  | { kind: 'verify'; factorId: string }
+  | { kind: 'enroll'; factorId: string; qr: string; secret: string };
+
+/** Step 1 of the admin sign-in: email and password. The second step is always required. */
+export async function adminSignIn(email: string, password: string): Promise<AdminMfaStep> {
   const { error } = await getSupabase().auth.signInWithPassword({ email, password });
   if (error) throw new ApiError(error.message);
+  try {
+    return await adminMfaStep();
+  } catch (e) {
+    await getSupabase().auth.signOut();
+    throw e;
+  }
+}
+
+/** Decides the second step for the signed-in account (see AdminMfaStep). */
+export async function adminMfaStep(): Promise<AdminMfaStep> {
+  const mfa = getSupabase().auth.mfa;
+  const aal = await mfa.getAuthenticatorAssuranceLevel();
+  if (aal.error) throw toApiError(aal.error);
+  if (aal.data.currentLevel === 'aal2') return { kind: 'done' };
+
+  const factors = await mfa.listFactors();
+  if (factors.error) throw toApiError(factors.error);
+  const verified = factors.data.totp[0];
+  if (verified) return { kind: 'verify', factorId: verified.id };
+
+  // A QR code shown before but never confirmed: drop it, so a fresh one can be made.
+  for (const old of factors.data.all) {
+    if (old.factor_type === 'totp' && old.status === 'unverified') {
+      await mfa.unenroll({ factorId: old.id });
+    }
+  }
+  const enrolled = await mfa.enroll({ factorType: 'totp', friendlyName: 'rontab-admin' });
+  if (enrolled.error) throw toApiError(enrolled.error);
+  return {
+    kind: 'enroll',
+    factorId: enrolled.data.id,
+    qr: enrolled.data.totp.qr_code,
+    secret: enrolled.data.totp.secret,
+  };
+}
+
+/** Step 2: the 6-digit code from the authenticator app. Then the admins table is checked. */
+export async function adminVerifyCode(factorId: string, code: string): Promise<void> {
+  const { error } = await getSupabase().auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) throw new ApiError('bad-code');
   if (!(await isAdmin())) {
     await getSupabase().auth.signOut();
     throw new ApiError('not-admin');
@@ -35,10 +85,13 @@ export async function adminSignOut(): Promise<void> {
   await getSupabase().auth.signOut();
 }
 
+/** The admin's email when the stored session passed both steps and is an admin, else null. */
 export async function currentAdminEmail(): Promise<string | null> {
   const { data } = await getSupabase().auth.getSession();
   if (!data.session) return null;
   try {
+    const aal = await getSupabase().auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal.data?.currentLevel !== 'aal2') return null;
     return (await isAdmin()) ? (data.session.user.email ?? '') : null;
   } catch {
     return null;
