@@ -14,6 +14,7 @@ export const queryKeys = {
   shareStats: (phone: string) => ['share-stats', phone] as const,
   adViews: ['ad-views'] as const,
   communityStats: ['communityStats'] as const,
+  homeFaces: (phone: string) => ['home-faces', phone] as const,
   roles: (phone: string) => ['roles', phone] as const,
 };
 

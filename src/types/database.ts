@@ -2309,6 +2309,7 @@ export type Database = {
       friends_birthdays: { Args: { p_phone: string }; Returns: Json };
       get_my_points: { Args: { p_phone: string }; Returns: number };
       get_my_points__impl: { Args: { p_phone: string }; Returns: number };
+      home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
