@@ -1064,6 +1064,7 @@ export type Database = {
           advertiser_category_id: string | null;
           area: string;
           avatar: string;
+          avatar_hd: string;
           ban_reason: string;
           banned_until: string | null;
           birth_day: number | null;
@@ -1098,6 +1099,7 @@ export type Database = {
           advertiser_category_id?: string | null;
           area?: string;
           avatar?: string;
+          avatar_hd?: string;
           ban_reason?: string;
           banned_until?: string | null;
           birth_day?: number | null;
@@ -1131,6 +1133,7 @@ export type Database = {
           advertiser_category_id?: string | null;
           area?: string;
           avatar?: string;
+          avatar_hd?: string;
           ban_reason?: string;
           banned_until?: string | null;
           birth_day?: number | null;
