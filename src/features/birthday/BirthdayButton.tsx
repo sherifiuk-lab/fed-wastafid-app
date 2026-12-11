@@ -12,6 +12,7 @@ import { useErrorText } from '@/features/account/useErrorText';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { isValidBirthday, monthName, MONTHS } from './date';
+import { useStreak } from '@/features/engagement/streak';
 import { selectSeconds, usePresence } from './presence';
 import { percent, wholeMinutes } from './presenceMath';
 import { birthdayKeys, useBirthdayStats, useMyBirthday } from './queries';
@@ -191,7 +192,8 @@ function Overview({ data }: { data: MyBirthday }) {
   const seconds = usePresence(selectSeconds);
   const required = usePresence((s) => s.required);
   const counted = usePresence((s) => s.counted);
-  const streak = usePresence((s) => s.streak);
+  // The one streak (daily check-in), the same number as on Home.
+  const streak = useStreak((s) => s.days) ?? 0;
   const blocked = usePresence((s) => s.blocked);
   const stats = useBirthdayStats(true);
 

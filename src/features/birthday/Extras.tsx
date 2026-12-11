@@ -8,6 +8,7 @@ import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { shareOrDownload } from '@/features/rewards/certificate';
 import { formatCount } from '@/lib/format';
+import { useStreak } from '@/features/engagement/streak';
 import { useSession } from '@/state/session';
 import { renderBirthdayCard } from './card';
 import { birthdayKeys } from './queries';
@@ -17,6 +18,8 @@ export function BirthdayHero({ data }: { data: MyBirthday }) {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
   const [busy, setBusy] = useState(false);
+  // The one streak (daily check-in), the same number as on Home.
+  const streak = useStreak((s) => s.days);
   if (data.days_left === null || data.days_left > 7 || !account) return null;
   if (data.days_left > 0)
     return (
@@ -34,7 +37,7 @@ export function BirthdayHero({ data }: { data: MyBirthday }) {
         name: account.name,
         avatar: typeof account.avatar === 'string' ? account.avatar : '',
         totalDays: data.total_days,
-        streak: data.streak,
+        streak: streak ?? data.streak,
       });
       if ((await shareOrDownload(blob, 'birthday-card.png')) === 'downloaded')
         toast(t('birthday.cardSaved'));

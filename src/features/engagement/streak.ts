@@ -7,7 +7,8 @@ import { toast } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
 
-/** Days in a row the member opened the app (null until today's check-in answered). */
+/** The one days-in-a-row streak: days the member opened the app (null until today's check-in
+ * answered). «ميلادي» shows the same number. */
 export const useStreak = create<{ days: number | null }>()(() => ({ days: null }));
 
 const asked = new Set<string>();
@@ -25,6 +26,7 @@ export function useDailyCheckin() {
     void dailyCheckin(phone)
       .then((r) => {
         useStreak.setState({ days: r.streak });
+        if (r.frozen) toast(t('streak.frozen', { days: r.streak }));
         if (r.awarded > 0) {
           toast(
             r.bonus

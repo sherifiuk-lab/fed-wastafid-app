@@ -155,7 +155,7 @@ export interface MockState {
   uploads: string[];
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
-  checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean };
+  checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean; frozen?: boolean };
   /** Member ids the one time ping says are online (the green dot). */
   onlineIds: string[];
   showOnline: boolean;

@@ -1,4 +1,4 @@
--- «ميلادي» more: streak freeze, monthly challenge, cheers, wish, cake badge, morning greeting.
+-- «ميلادي» more: monthly challenge, cheers, wish, cake badge, morning greeting.
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -26,12 +26,13 @@ select pg_temp.hdr(pg_temp.t('a'));
 select set_my_birthday('01000000001',
   extract(day from public._cairo_today())::int, extract(month from public._cairo_today())::int);
 
--- Counted two days ago, missed yesterday: today keeps the streak going (the freeze).
+-- Counted two days ago, missed yesterday: the freeze now belongs to the one streak (the daily
+-- check-in, see 44_one_streak), so «ميلادي»'s own record of days in a row starts again.
 insert into presence_days (phone, day, seconds, counted, streak)
 values ('01000000001', public._cairo_today() - 2, 1800, true, 4),
        ('01000000001', public._cairo_today(), 1790, false, 0);
 create temp table ping as select presence_ping('01000000001', 300, 'device-aaaaaaaa') as j;
-select is((select j ->> 'streak' from ping), '5', 'one missed day does not break the streak');
+select is((select j ->> 'streak' from ping), '1', '«ميلادي» no longer uses the freeze');
 select is((select j ->> 'challenge' from ping), 'true', 'reaching the month target pays the challenge');
 
 -- Cheers -------------------------------------------------------------------------
