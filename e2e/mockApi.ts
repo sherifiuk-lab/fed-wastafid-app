@@ -1216,11 +1216,12 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, state.notificationPrefs);
       case 'mark_notifications_read': {
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
-        const before = state.notifications.filter((n) => !n.read).length;
-        state.notifications.forEach((n) => {
+        const ids = args.p_ids as string[] | undefined;
+        const marked = state.notifications.filter((n) => !n.read && (!ids || ids.includes(n.id)));
+        marked.forEach((n) => {
           n.read = true;
         });
-        return json(route, before);
+        return json(route, marked.length);
       }
       case 'track_open':
         return json(route, { counted: true, awarded: 1 });

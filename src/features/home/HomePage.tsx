@@ -18,6 +18,7 @@ import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
 import { adsForGovernorate, adTabs, inTab, orderForTab } from './adOrder';
 import { AdTabs } from './AdTabs';
 import { BirthdayInvite } from '@/features/birthday/BirthdayInvite';
+import { HomeNoticeCard } from '@/features/notifications/HomeNoticeCard';
 import { PhotoRefreshCard } from '@/features/profile/PhotoRefreshCard';
 import { useSendState } from './sendState';
 import { TreeSection } from './TreeSection';
@@ -126,6 +127,7 @@ export function HomePage() {
   return (
     <div className="divide-y divide-line pb-24">
       <Hero />
+      <HomeNoticeCard />
       <PhotoRefreshCard />
       <BirthdayInvite />
       <section

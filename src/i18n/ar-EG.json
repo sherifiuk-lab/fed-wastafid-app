@@ -168,6 +168,25 @@
     "showOnlineSaved": "اتحفظ ✓"
   },
   "home": {
+    "notice": {
+      "label": "إعلان من الإدارة",
+      "buttons": {
+        "contacts": "ضيف من جهات الاتصال",
+        "share": "شارك رابطك",
+        "coupons": "الكوبونات",
+        "draw": "السحب",
+        "prizes": "الجوايز",
+        "leaders": "الأوائل",
+        "points": "نقاطي",
+        "level": "مستوايا",
+        "wallet": "محفظتي",
+        "khawater": "الخواطر",
+        "tree": "شجرتي",
+        "follow_back": "رد المتابعة",
+        "advertiser": "صفحة المعلن",
+        "link": "افتح الرابط"
+      }
+    },
     "hello": "أهلاً {{name}}، رصيدك",
     "helloGuest": "رصيدك",
     "rewardsButton": "🎁 الجوايز",
@@ -738,6 +757,16 @@
       "deleted": "اتمسح ✓",
       "broadcastConfirmTitle": "تبعت الإشعار لكل الأعضاء؟",
       "broadcastConfirmBody": "«{{title}}» هيوصل لكل الأعضاء المسجلين، ومينفعش ترجعه بعد ما يتبعت.",
+      "broadcastConfirmBodyHome": "«{{title}}» هيوصل لكل الأعضاء المسجلين، وهيظهر كمان كارت في الرئيسية لحد ما كل عضو يقفله. مينفعش ترجعه بعد ما يتبعت.",
+      "broadcastOnHome": "اعرضه كمان في الصفحة الرئيسية (مرة واحدة)",
+      "broadcastOnHomeHint": "بيظهر كارت فوق في الرئيسية لكل عضو لحد ما يقفله أو يدوس على الزر، وبعدها مش بيرجع تاني.",
+      "button": "زر على الكارت (اختياري)",
+      "buttonNone": "من غير زر",
+      "buttonUrl": "الرابط",
+      "buttonLabel": "الكلام اللي على الزر (اختياري)",
+      "buttonLabelHint": "لو سبته فاضي هيتكتب اسم الزر.",
+      "buttonNeedsAdvertiser": "اختار المعلن من فوق الأول",
+      "buttonBadLink": "اكتب رابط صحيح يبدأ بـ https://",
       "deleteTitle": "تمسح «{{title}}»؟"
     },
     "settings": {
