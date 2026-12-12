@@ -121,7 +121,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   build: {
-    target: 'es2022',
+    target: ['es2020', 'chrome80', 'safari14'],
     rolldownOptions: {
       output: {
         // Long-lived vendor chunks: app updates don't re-download the libraries.
