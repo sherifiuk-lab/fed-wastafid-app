@@ -2,7 +2,9 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
+import cascadeLayers from '@csstools/postcss-cascade-layers';
 import tailwindcss from '@tailwindcss/vite';
+import type { Plugin as PostcssPlugin } from 'postcss';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -61,6 +63,32 @@ function liveManifest(): Plugin {
   };
 }
 
+/**
+ * Older Android WebView (the Facebook and WhatsApp in-app browsers, not updated like Chrome)
+ * misreads parts of Tailwind 4's CSS. Rewrite the built CSS so it still looks right there; on
+ * current browsers it renders the same:
+ * - `@layer` (WebView < 99 drops every rule inside it: a page with no styles at all) becomes
+ *   plain rules with the same priority.
+ * - Gradients `… in oklab` (WebView < 111 drops the whole background: white text on the
+ *   level card, points and wallet headers became invisible) interpolate in sRGB instead.
+ * - `dvh` (WebView < 108) gets a `vh` value just before it.
+ */
+const oldWebViewFixes: PostcssPlugin = {
+  postcssPlugin: 'fw-old-webview',
+  Declaration(decl) {
+    if (decl.prop === '--tw-gradient-position' && /\bin oklab\b/.test(decl.value)) {
+      decl.value = decl.value.replace(/\s*\bin oklab\b/, '').trim() || 'to bottom';
+    }
+    if (/\d(dvh)\b/.test(decl.value) && !decl.prop.startsWith('--')) {
+      const fallback = decl.value.replace(/(\d)dvh\b/g, '$1vh');
+      const prev = decl.prev();
+      if (!(prev?.type === 'decl' && prev.prop === decl.prop && prev.value === fallback)) {
+        decl.cloneBefore({ value: fallback });
+      }
+    }
+  },
+};
+
 // `base` is relative so the same build works on GitHub Pages (sub-path) and inside Capacitor.
 export default defineConfig({
   base: './',
@@ -117,6 +145,10 @@ export default defineConfig({
       },
     }),
   ],
+  css: {
+    // Runs on Tailwind's output before the file gets its hashed name.
+    postcss: { plugins: [cascadeLayers(), oldWebViewFixes] },
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
