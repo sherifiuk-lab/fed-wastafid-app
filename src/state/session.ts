@@ -83,6 +83,29 @@ export function readLegacyUser(): { account: Account | null; phone: string | nul
   };
 }
 
+/**
+ * A saved session from an older app version or the old address can miss fields (only the
+ * phone and token are checked on the way in). Fill them so no page crashes on them.
+ */
+export function normalizeAccount(raw: unknown): Account | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const a = raw as Record<string, unknown>;
+  const phone = str(a.phone);
+  const token = str(a.token);
+  if (!phone || !token) return null;
+  const points = Number(a.points);
+  return {
+    token,
+    phone,
+    name: str(a.name),
+    points: Number.isFinite(points) ? points : 0,
+    invitedBy: str(a.invitedBy) || null,
+    avatar: str(a.avatar),
+    governorate: str(a.governorate),
+    registeredAt: str(a.registeredAt) || null,
+  };
+}
+
 const emptyLaunch = parseLaunchParams('');
 let authSeq = 0;
 
@@ -96,7 +119,7 @@ export const useSession = create<SessionState>()((set, get) => ({
 
   hydrate: async (search) => {
     const launch = parseLaunchParams(search);
-    let account = await storage.get<Account>(SESSION_KEY);
+    let account = normalizeAccount(await storage.get<unknown>(SESSION_KEY));
     let legacyPhone: string | null = null;
     if (!account) {
       const legacy = readLegacyUser();
