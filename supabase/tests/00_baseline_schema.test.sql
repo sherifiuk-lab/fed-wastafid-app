@@ -42,7 +42,9 @@ select tables_are('public', array[
   -- wrong PINs per network
   'login_failures',
   -- per-network limits on the public counters
-  'rate_hits'
+  'rate_hits',
+  -- last month's stars per governorate
+  'follow_stars'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -56,7 +58,7 @@ select columns_are('public', 'members', array[
   'can_advertise', 'can_create_rewards', 'advertiser_category_id', 'can_create_coupons',
   'contact_whatsapp', 'hide_phone', 'links', 'area',
   'birth_day', 'birth_month', 'birth_year', 'birthday_set_at', 'share_birthday', 'presence_reminder', 'show_birthday_badge',
-  'show_online', 'avatar_hd'
+  'show_online', 'avatar_hd', 'inviter_phone'
 ], 'members columns');
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
@@ -164,7 +166,9 @@ select functions_are('public', array[
   '_monetize_rules', '_convertible_points', '_cairo_month_start', '_erase_wallet', 'my_wallet', 'wallet_convert',
   'wallet_withdraw', 'admin_monetize', 'admin_monetize_settings', 'admin_decide_payout',
   -- per-network limits on the public counters
-  '_rate_ok'
+  '_rate_ok',
+  -- faster follow suggestions
+  '_last_month_start', '_refresh_follow_stars'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
