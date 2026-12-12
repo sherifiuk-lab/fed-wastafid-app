@@ -16,11 +16,11 @@ export function formatCompact(value: number): string {
 }
 
 /** First name for friendly copy. */
-export function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] ?? '';
+export function firstName(name: string | null | undefined): string {
+  return (name ?? '').trim().split(/\s+/)[0] ?? '';
 }
 
 /** First letter for avatar placeholders. */
-export function initial(name: string, fallback = 'ف'): string {
-  return name.trim().charAt(0) || fallback;
+export function initial(name: string | null | undefined, fallback = 'ف'): string {
+  return (name ?? '').trim().charAt(0) || fallback;
 }

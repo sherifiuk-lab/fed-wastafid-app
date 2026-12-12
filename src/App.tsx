@@ -9,6 +9,7 @@ import { startOnlinePing } from '@/features/home/online';
 import { recordVisit } from '@/api/advertisers';
 import { useAdmin } from '@/state/admin';
 import { AppShell } from '@/features/shell/AppShell';
+import { RouteError } from '@/features/shell/RouteError';
 import { TreePage } from '@/features/profile/TreePage';
 import { HomePage } from '@/features/home/HomePage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
@@ -68,28 +69,36 @@ const adminRoute = async () => {
 const router = createHashRouter([
   {
     element: <AppShell />,
+    // Last resort: the header or tabs themselves crashed.
+    errorElement: <RouteError full />,
     children: [
-      { index: true, element: <HomePage /> },
-      { path: 'tree', element: <TreePage /> },
-      // Loaded on demand: the wheel, confetti and certificate code stay out of the first load.
-      { path: 'points', lazy: pointsRoute },
-      { path: 'u/:id', lazy: memberRoute },
-      { path: 'follow-back', lazy: followBackRoute },
-      { path: 'level', lazy: levelRoute },
-      { path: 'wallet', lazy: walletRoute },
-      { path: 'khawater', lazy: khawaterRoute },
-      { path: 'khawater/:id', lazy: postRoute },
-      { path: 'admin', lazy: adminRoute },
-      { path: 'admin/:section', lazy: adminRoute },
-      { path: 'rewards', lazy: rewardsRoute('prizes') },
-      { path: 'rewards/draw', lazy: rewardsRoute('draw') },
-      { path: 'rewards/draw/:rewardId', lazy: rewardsRoute('draw') },
-      { path: 'rewards/coupons', lazy: rewardsRoute('coupons') },
-      { path: 'rewards/leaders', lazy: rewardsRoute('leaders') },
-      { path: 'advertiser/:id', lazy: advertiserRoute },
-      { path: 'notifications', element: <NotificationsPage /> },
-      // Any address the app doesn't know (Facebook's «#_=_», an old link) opens the home page.
-      { path: '*', element: <Navigate to="/" replace /> },
+      {
+        // A page that crashes shows «حاول تاني» under the header and tabs, not a white screen.
+        errorElement: <RouteError />,
+        children: [
+          { index: true, element: <HomePage /> },
+          { path: 'tree', element: <TreePage /> },
+          // Loaded on demand: the wheel, confetti and certificate code stay out of the first load.
+          { path: 'points', lazy: pointsRoute },
+          { path: 'u/:id', lazy: memberRoute },
+          { path: 'follow-back', lazy: followBackRoute },
+          { path: 'level', lazy: levelRoute },
+          { path: 'wallet', lazy: walletRoute },
+          { path: 'khawater', lazy: khawaterRoute },
+          { path: 'khawater/:id', lazy: postRoute },
+          { path: 'admin', lazy: adminRoute },
+          { path: 'admin/:section', lazy: adminRoute },
+          { path: 'rewards', lazy: rewardsRoute('prizes') },
+          { path: 'rewards/draw', lazy: rewardsRoute('draw') },
+          { path: 'rewards/draw/:rewardId', lazy: rewardsRoute('draw') },
+          { path: 'rewards/coupons', lazy: rewardsRoute('coupons') },
+          { path: 'rewards/leaders', lazy: rewardsRoute('leaders') },
+          { path: 'advertiser/:id', lazy: advertiserRoute },
+          { path: 'notifications', element: <NotificationsPage /> },
+          // Any address the app doesn't know (Facebook's «#_=_», an old link) opens the home page.
+          { path: '*', element: <Navigate to="/" replace /> },
+        ],
+      },
     ],
   },
 ]);
