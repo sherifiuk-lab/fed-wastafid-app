@@ -12,7 +12,8 @@ import { useSession } from '@/state/session';
 import { money } from './money';
 import { walletKey } from './queries';
 
-/** «اسحب فلوسك»: Vodafone Cash or InstaPay; the full name and national ID only the first time. */
+/** «اسحب فلوسك»: Vodafone Cash or InstaPay; the first time the full name and a confirmation
+ * that the wallet is in the member's name (no national ID). */
 export function WithdrawSheet({
   wallet,
   open,
@@ -30,7 +31,7 @@ export function WithdrawSheet({
   const [method, setMethod] = useState<'vodafone' | 'instapay'>(p?.method ?? 'vodafone');
   const [account, setAccount] = useState(p?.account ?? phone);
   const [fullName, setFullName] = useState('');
-  const [nationalId, setNationalId] = useState('');
+  const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -38,7 +39,7 @@ export function WithdrawSheet({
     setBusy(true);
     setError(null);
     try {
-      const w = await withdraw(phone, { method, account, fullName, nationalId });
+      const w = await withdraw(phone, { method, account, fullName, confirm });
       queryClient.setQueryData(walletKey(phone), w);
       toast(t('wallet.withdraw.sent'));
       onClose();
@@ -96,7 +97,7 @@ export function WithdrawSheet({
         />
         {p ? (
           <p className="rounded-chip bg-chip p-3 text-sm">
-            {t('wallet.withdraw.to', { name: p.full_name, id: p.national_id })}
+            {t('wallet.withdraw.to', { name: p.full_name })}
           </p>
         ) : (
           <>
@@ -111,16 +112,17 @@ export function WithdrawSheet({
                 setFullName(e.target.value);
               }}
             />
-            <TextField
-              label={t('wallet.withdraw.nationalId')}
-              dir="ltr"
-              inputMode="numeric"
-              maxLength={14}
-              value={nationalId}
-              onChange={(e) => {
-                setNationalId(e.target.value.replace(/\D/g, ''));
-              }}
-            />
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={confirm}
+                onChange={(e) => {
+                  setConfirm(e.target.checked);
+                }}
+                className="mt-1 size-5 shrink-0 accent-[var(--color-ink)]"
+              />
+              <span>{t('wallet.withdraw.confirm')}</span>
+            </label>
           </>
         )}
         {error ? (
@@ -128,7 +130,7 @@ export function WithdrawSheet({
             {error}
           </p>
         ) : null}
-        <Button variant="primary" disabled={busy} onClick={() => void submit()}>
+        <Button variant="primary" disabled={busy || (!p && !confirm)} onClick={() => void submit()}>
           {t('wallet.withdraw.submit', { v: money(wallet.available) })}
         </Button>
         <p className="text-center text-xs text-sub">{t('wallet.withdraw.review')}</p>

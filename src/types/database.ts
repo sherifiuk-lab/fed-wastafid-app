@@ -1987,29 +1987,32 @@ export type Database = {
       wallet_profiles: {
         Row: {
           account: string;
+          confirmed_at: string | null;
           created_at: string;
           full_name: string;
           method: string;
-          national_id: string;
+          national_id: string | null;
           phone: string;
           updated_at: string;
         };
         ComputedFields: never;
         Insert: {
           account: string;
+          confirmed_at?: string | null;
           created_at?: string;
           full_name: string;
           method: string;
-          national_id: string;
+          national_id?: string | null;
           phone: string;
           updated_at?: string;
         };
         Update: {
           account?: string;
+          confirmed_at?: string | null;
           created_at?: string;
           full_name?: string;
           method?: string;
-          national_id?: string;
+          national_id?: string | null;
           phone?: string;
           updated_at?: string;
         };
@@ -2766,6 +2769,7 @@ export type Database = {
       wallet_withdraw: {
         Args: {
           p_account: string;
+          p_confirm?: boolean;
           p_full_name: string;
           p_method: string;
           p_national_id: string;

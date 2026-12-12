@@ -53,7 +53,7 @@ const walletSchema = z.object({
       full_name: z.string(),
       method: z.enum(['vodafone', 'instapay']),
       account: z.string(),
-      national_id: z.string(),
+      national_id: z.string().nullable().default(null),
     })
     .nullable()
     .default(null),
@@ -73,7 +73,8 @@ export interface WithdrawInput {
   method: 'vodafone' | 'instapay';
   account: string;
   fullName: string;
-  nationalId: string;
+  /** «أقر إن رقم المحفظة ده مسجّل باسمي»: needed the first time instead of the national ID. */
+  confirm: boolean;
 }
 
 export async function withdraw(phone: string, w: WithdrawInput): Promise<Wallet> {
@@ -84,7 +85,8 @@ export async function withdraw(phone: string, w: WithdrawInput): Promise<Wallet>
         p_method: w.method,
         p_account: w.account,
         p_full_name: w.fullName,
-        p_national_id: w.nationalId,
+        p_national_id: '',
+        p_confirm: w.confirm,
       }),
     ),
   );
@@ -96,6 +98,10 @@ const requestSchema = z.object({
   name: z.string(),
   full_name: z.string(),
   national_id: z.string().nullable().default(null),
+  /** The member confirmed the wallet is in their name (instead of a national ID). */
+  confirmed: z.boolean().default(false),
+  /** The account of the member's last paid request, to notice a changed payout number. */
+  prev_account: z.string().nullable().default(null),
   amount: z.coerce.number(),
   method: z.enum(['vodafone', 'instapay']),
   account: z.string(),
