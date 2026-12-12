@@ -16,6 +16,8 @@ import { registerServiceWorker } from './pwa';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
+// The old-browser notice in index.html checks this: the app's code loaded and ran.
+(window as Window & { __fwStarted?: boolean }).__fwStarted = true;
 
 listenForClientErrors();
 listenForInstall();
