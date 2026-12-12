@@ -296,10 +296,12 @@ const homeFaceSchema = z.object({
   name: z.string(),
   avatar: z.string().default(''),
   post: z.string().nullable().default(null),
+  /** A «خاطرة» face whose author is also online now (the green dot on the ring). */
+  online: z.boolean().default(false),
 });
 export type HomeFace = z.infer<typeof homeFaceSchema>;
 
-/** The faces strip above the ads: who is online, topped up from «خواطر» (home_faces). */
+/** The faces strip above the ads: who is online, then up to 50 from «خواطر» (home_faces). */
 export async function getHomeFaces(phone: string): Promise<HomeFace[]> {
   return z
     .array(homeFaceSchema)

@@ -1,10 +1,10 @@
--- Faces strip above the ads (home_faces): online members first; with fewer than 3, «خواطر»
--- fill it, the admin's first. Only what the viewer may see. Run with: supabase test db
+-- Faces strip above the ads (home_faces): online members first, then «خواطر» (the admin's
+-- first), always both. Only what the viewer may see. Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(10);
+select plan(11);
 
 create function pg_temp.hdr(p_token text) returns void language sql as $$
   select set_config('request.headers',
@@ -51,18 +51,20 @@ select is(pg_temp.kinds(home_faces('01000000001')), 'admin,author,comment,react'
 select is((home_faces('01000000001') -> 0 ->> 'post'),
   (select id::text from posts where author = '01000000002'), 'a خاطرة item opens that post');
 
--- One online member: shown first, and not repeated further on.
+-- An online author shows once, with their خاطرة and the online flag.
 insert into activity_days (phone, day, app_seconds, last_ping_at) values
   ('01000000003', _cairo_today(), 600, now() - interval '1 minute');
-select is(pg_temp.kinds(home_faces('01000000001')), 'online,admin,comment,react',
-  'online first, the rest from خواطر, no one twice');
+select is(pg_temp.kinds(home_faces('01000000001')), 'admin,author,comment,react',
+  'an online author keeps their خاطرة, no one twice');
+select is((home_faces('01000000001') -> 1 ->> 'online')::boolean, true, 'and has the green dot');
 
 -- Three online: only them (and never me).
 insert into activity_days (phone, day, app_seconds, last_ping_at) values
   ('01000000001', _cairo_today(), 600, now()),
   ('01000000004', _cairo_today(), 600, now() - interval '1 minute'),
   ('01000000006', _cairo_today(), 600, now() - interval '2 minutes');
-select is(pg_temp.kinds(home_faces('01000000001')), 'online,online,online', 'three online fill it');
+select is(pg_temp.kinds(home_faces('01000000001')), 'online,online,admin,author,react',
+  'three online: خواطر still show next to them');
 select ok(not (home_faces('01000000001') @> jsonb_build_array(jsonb_build_object('id', pg_temp.id('01000000001')))),
   'never myself');
 
