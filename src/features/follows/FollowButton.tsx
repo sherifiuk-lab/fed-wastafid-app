@@ -1,10 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { followMember } from '@/api/follows';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
-import { useRefreshFollows } from './queries';
+import { patchFollowing, useRefreshFollows } from './queries';
 
 export interface FollowTarget {
   id: string;
@@ -28,6 +29,7 @@ export function FollowButton({
   const errorText = useErrorText();
   const phone = useSession((s) => s.account?.phone);
   const refresh = useRefreshFollows();
+  const queryClient = useQueryClient();
   // The state I chose (and the server confirmed). It stays until the list I came from
   // says the same, so a list that isn't refreshed (notifications, reactions) can't flip it back.
   const [pending, setPending] = useState<boolean | null>(null);
@@ -47,11 +49,15 @@ export function FollowButton({
     setPending(next);
     setBump((n) => n + 1);
     setBusy(true);
+    // Only this member's rows change, right away; nothing reloads.
+    patchFollowing(queryClient, [member.id], next);
     try {
       const card = await followMember(phone, member.id, next);
       setPending(card.following);
+      if (card.following !== next) patchFollowing(queryClient, [member.id], card.following);
       void refresh();
     } catch (e) {
+      patchFollowing(queryClient, [member.id], !next);
       setPending(null);
       toastError(errorText(e));
     } finally {

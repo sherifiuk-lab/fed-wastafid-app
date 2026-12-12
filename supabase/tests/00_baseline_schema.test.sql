@@ -171,6 +171,8 @@ select functions_are('public', array[
   '_rate_ok',
   -- faster follow suggestions
   '_last_month_start', '_refresh_follow_stars',
+  -- admin notice also on Home
+  'admin_broadcast_v3',
   -- crash reports from the app
   'log_client_error'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');

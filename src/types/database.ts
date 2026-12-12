@@ -2211,6 +2211,18 @@ export type Database = {
         Args: { p_advertiser_id?: string; p_body: string; p_title: string };
         Returns: number;
       };
+      admin_broadcast_v3: {
+        Args: {
+          p_advertiser_id?: string;
+          p_body: string;
+          p_button?: string;
+          p_button_label?: string;
+          p_button_url?: string;
+          p_on_home?: boolean;
+          p_title: string;
+        };
+        Returns: number;
+      };
       admin_coupon_new_round: {
         Args: { p_expires_at: string; p_id: string; p_quantity: number };
         Returns: Json;

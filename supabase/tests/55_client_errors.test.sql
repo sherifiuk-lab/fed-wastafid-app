@@ -1,4 +1,4 @@
--- Client error log (20270125000000_client_errors). Run with: supabase test db
+-- Client error log (20270126000000_client_errors). Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
