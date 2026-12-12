@@ -36,6 +36,105 @@
   </head>
   <body>
     <div id="root"></div>
+    <!--
+      Old browser notice. Plain ES5 on purpose: it must run where the app itself cannot.
+      Shown when the browser drops the app's styles (no CSS cascade layers: Chrome/WebView < 99,
+      iOS Safari < 15.4, Samsung Internet < 18) or when the app's code never started.
+    -->
+    <script>
+      (function () {
+        var KEY = 'fw_old_browser_ok';
+        function layersWork() {
+          try {
+            var s = document.createElement('style');
+            s.textContent = '@layer fwt{#fw-layer-test{width:7px}}';
+            var d = document.createElement('div');
+            d.id = 'fw-layer-test';
+            d.style.position = 'absolute';
+            document.head.appendChild(s);
+            document.body.appendChild(d);
+            var ok = d.offsetWidth === 7;
+            document.head.removeChild(s);
+            document.body.removeChild(d);
+            return ok;
+          } catch (e) {
+            return true;
+          }
+        }
+        function storeLink() {
+          var ua = navigator.userAgent || '';
+          if (/iPhone|iPad|iPod/.test(ua)) return '';
+          if (/SamsungBrowser/.test(ua))
+            return 'https://play.google.com/store/apps/details?id=com.sec.android.app.sbrowser';
+          // Inside the app or another app's browser: the page runs on Android System WebView.
+          if (window.Capacitor || /; wv\)/.test(ua))
+            return 'https://play.google.com/store/apps/details?id=com.google.android.webview';
+          if (/Android/.test(ua))
+            return 'https://play.google.com/store/apps/details?id=com.android.chrome';
+          return '';
+        }
+        function show(canContinue) {
+          // canContinue: the app runs but looks broken. Otherwise the app's code never started.
+          if (document.getElementById('fw-old-browser')) return;
+          var ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '');
+          var link = storeLink();
+          var box = document.createElement('div');
+          box.id = 'fw-old-browser';
+          box.setAttribute('role', 'alertdialog');
+          box.style.cssText =
+            'position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;pointer-events:auto;background:#fff;color:#111;' +
+            'display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;' +
+            'text-align:center;font:16px/1.7 -apple-system,Tahoma,Arial,sans-serif;direction:rtl;overflow:auto';
+          var btn =
+            'display:block;width:100%;max-width:320px;margin:8px auto 0;padding:12px;border:0;' +
+            'border-radius:999px;font:bold 16px Tahoma,Arial,sans-serif;text-decoration:none;';
+          var html =
+            '<div style="font-size:48px">⚠️</div>' +
+            '<h2 style="margin:8px 0;font-size:22px">متصفحك قديم</h2>' +
+            '<p style="margin:0 0 12px;max-width:360px">' +
+            (canContinue ? '' : 'فيد واستفيد مقدرش يفتح على المتصفح ده. ') +
+            (ios
+              ? 'غالبًا نسخة iOS على موبايلك قديمة. حدّث الموبايل من الإعدادات ← عام ← تحديث البرنامج، أو افتح الموقع من متصفح Chrome.'
+              : 'غالبًا المتصفح اللي على موبايلك قديم. حدّثه من Google Play وارجع افتح rontab.com تاني.') +
+            (canContinue ? '' : ' ولو النت ضعيف، اتأكد منه ودوس «حاول تاني».') +
+            '</p>';
+          if (link)
+            html +=
+              '<a id="fw-ob-update" href="' + link + '" style="' + btn + 'background:#008069;color:#fff">حدّث المتصفح</a>';
+          html +=
+            '<button id="fw-ob-retry" type="button" style="' + btn + 'background:#eee;color:#111">حاول تاني</button>';
+          if (canContinue)
+            html +=
+              '<button id="fw-ob-continue" type="button" style="' + btn + 'background:transparent;color:#008069;text-decoration:underline">كمّل كده</button>';
+          box.innerHTML = html;
+          document.body.appendChild(box);
+          document.getElementById('fw-ob-retry').onclick = function () {
+            window.location.reload();
+          };
+          var c = document.getElementById('fw-ob-continue');
+          if (c)
+            c.onclick = function () {
+              try {
+                sessionStorage.setItem(KEY, '1');
+              } catch (e) {}
+              box.parentNode.removeChild(box);
+            };
+        }
+        var skipped = false;
+        try {
+          skipped = sessionStorage.getItem(KEY) === '1';
+        } catch (e) {}
+        // Automated browsers (e2e) stay out of the way.
+        if (navigator.webdriver) return;
+        if (!skipped && !layersWork()) show(true);
+        // The app's code sets this when it starts; after the page has loaded it should be there.
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            if (!window.__fwStarted) show(false);
+          }, 1500);
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
