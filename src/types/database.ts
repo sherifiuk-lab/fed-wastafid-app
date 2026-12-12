@@ -434,6 +434,40 @@ export type Database = {
           },
         ];
       };
+      client_errors: {
+        Row: {
+          at: string;
+          id: number;
+          member_id: string | null;
+          message: string;
+          page: string;
+          platform: string;
+          stack: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          id?: never;
+          member_id?: string | null;
+          message?: string;
+          page?: string;
+          platform?: string;
+          stack?: string;
+          version?: string;
+        };
+        Update: {
+          at?: string;
+          id?: never;
+          member_id?: string | null;
+          message?: string;
+          page?: string;
+          platform?: string;
+          stack?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
       comment_likes: {
         Row: {
           comment_id: string;
@@ -2426,6 +2460,16 @@ export type Database = {
       home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
+      log_client_error: {
+        Args: {
+          p_message: string;
+          p_page: string;
+          p_platform: string;
+          p_stack: string;
+          p_version: string;
+        };
+        Returns: undefined;
+      };
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       logout_session: { Args: Record<PropertyKey, never>; Returns: undefined };
       mark_notifications_read: { Args: { p_ids?: string[]; p_phone: string }; Returns: number };
