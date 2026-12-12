@@ -307,6 +307,37 @@ export type Database = {
           },
         ];
       };
+      app_versions: {
+        Row: {
+          app: string;
+          device: string;
+          first_at: string;
+          last_at: string;
+          member_id: string | null;
+          platform: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          app?: string;
+          device: string;
+          first_at?: string;
+          last_at?: string;
+          member_id?: string | null;
+          platform?: string;
+          version?: string;
+        };
+        Update: {
+          app?: string;
+          device?: string;
+          first_at?: string;
+          last_at?: string;
+          member_id?: string | null;
+          platform?: string;
+          version?: string;
+        };
+        Relationships: [];
+      };
       birthday_cheers: {
         Row: {
           created_at: string;
@@ -2460,6 +2491,10 @@ export type Database = {
       home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
+      log_app_open: {
+        Args: { p_app: string; p_device: string; p_platform: string; p_version: string };
+        Returns: undefined;
+      };
       log_client_error: {
         Args: {
           p_message: string;
