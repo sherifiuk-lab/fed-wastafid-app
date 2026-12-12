@@ -449,13 +449,37 @@ test('admin tools: points by hand, a message to everyone, coupon buyers, one not
   await page.getByLabel('الرسالة').fill('خصم على كل الكروت');
   await page.getByRole('button', { name: 'ابعت للكل' }).click();
   // Sending to everyone can't be undone: the app asks first.
-  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast_v2')).toHaveLength(0);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast_v3')).toHaveLength(0);
   await page
     .getByRole('dialog', { name: 'تبعت الإشعار لكل الأعضاء؟' })
     .getByRole('button', { name: 'ابعت للكل' })
     .click();
   await expect(page.getByText(/اتبعت لـ/)).toBeVisible();
-  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast_v2')).toHaveLength(1);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast_v3')).toHaveLength(1);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_broadcast_v3')[0]?.body).toEqual({
+    p_title: 'عرض النهارده',
+    p_body: 'خصم على كل الكروت',
+  });
+
+  // Also on Home, with a button to the coupons.
+  await page.getByLabel('العنوان').fill('كوبونات جديدة');
+  await page.getByRole('checkbox', { name: /اعرضه كمان في الصفحة الرئيسية/ }).check();
+  await page.getByLabel('زر على الكارت (اختياري)').selectOption('coupons');
+  await page.getByLabel('الكلام اللي على الزر (اختياري)').fill('شوف الكوبونات');
+  await page.getByRole('button', { name: 'ابعت للكل' }).click();
+  await page
+    .getByRole('dialog', { name: 'تبعت الإشعار لكل الأعضاء؟' })
+    .getByRole('button', { name: 'ابعت للكل' })
+    .click();
+  await expect
+    .poll(() => calls(state, 'POST', '/rest/v1/rpc/admin_broadcast_v3').at(-1)?.body)
+    .toEqual({
+      p_title: 'كوبونات جديدة',
+      p_body: '',
+      p_on_home: true,
+      p_button: 'coupons',
+      p_button_label: 'شوف الكوبونات',
+    });
   await page
     .getByRole('button', { name: /^امسح:/ })
     .first()

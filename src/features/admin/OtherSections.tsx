@@ -19,6 +19,7 @@ import { formatDateTime } from '@/features/rewards/format';
 import { formatCount } from '@/lib/format';
 import { digitsOnly } from '@/lib/phone';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
+import { HOME_BUTTONS } from '@/features/notifications/homeButtons';
 import { useAdminMutation } from './useAdminMutation';
 
 /** A message from the admin to every registered member (pushed in waves). */
@@ -28,11 +29,23 @@ function BroadcastForm() {
   const [body, setBody] = useState('');
   const [error, setError] = useState<string | undefined>();
   const [advertiserId, setAdvertiserId] = useState('');
+  const [onHome, setOnHome] = useState(false);
+  const [button, setButton] = useState('');
+  const [buttonLabel, setButtonLabel] = useState('');
+  const [buttonUrl, setButtonUrl] = useState('');
+  const [buttonError, setButtonError] = useState<string | undefined>();
   const advertisers = useQuery({
     queryKey: ['admin', 'advertiser-choices'],
     queryFn: listAdvertisersAdmin,
   });
-  const send = useAdminMutation(() => broadcast(title.trim(), body.trim(), advertiserId || null));
+  const send = useAdminMutation(() =>
+    broadcast(
+      title.trim(),
+      body.trim(),
+      advertiserId || null,
+      onHome ? { button, label: buttonLabel.trim(), url: buttonUrl.trim() } : null,
+    ),
+  );
   const [confirming, setConfirming] = useState(false);
   return (
     <form
@@ -42,6 +55,14 @@ function BroadcastForm() {
         e.preventDefault();
         if (!title.trim()) {
           setError(t('admin.notifications.broadcastNoTitle'));
+          return;
+        }
+        if (onHome && button === 'advertiser' && !advertiserId) {
+          setButtonError(t('admin.notifications.buttonNeedsAdvertiser'));
+          return;
+        }
+        if (onHome && button === 'link' && !/^https:\/\/\S+$/i.test(buttonUrl.trim())) {
+          setButtonError(t('admin.notifications.buttonBadLink'));
           return;
         }
         setConfirming(true);
@@ -83,13 +104,73 @@ function BroadcastForm() {
           onChange={(e) => setAdvertiserId(e.target.value)}
         />
       ) : null}
+      <label className="flex min-h-tap cursor-pointer items-start gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={onHome}
+          onChange={(e) => setOnHome(e.target.checked)}
+          className="mt-0.5 size-5 shrink-0 accent-ink"
+        />
+        <span>
+          <span className="font-semibold">{t('admin.notifications.broadcastOnHome')}</span>
+          <span className="block text-xs text-sub">
+            {t('admin.notifications.broadcastOnHomeHint')}
+          </span>
+        </span>
+      </label>
+      {onHome ? (
+        <div className="flex flex-col gap-2 rounded-chip bg-line/30 p-2">
+          <SelectField
+            label={t('admin.notifications.button')}
+            placeholder={t('admin.notifications.buttonNone')}
+            options={HOME_BUTTONS.map((b) => ({
+              value: b.key,
+              label: `${b.icon} ${t(`home.notice.buttons.${b.key}`)}`,
+            }))}
+            value={button}
+            error={buttonError}
+            onChange={(e) => {
+              setButton(e.target.value);
+              setButtonError(undefined);
+            }}
+          />
+          {button === 'link' ? (
+            <TextField
+              label={t('admin.notifications.buttonUrl')}
+              dir="ltr"
+              inputMode="url"
+              placeholder="https://"
+              maxLength={500}
+              value={buttonUrl}
+              onChange={(e) => {
+                setButtonUrl(e.target.value);
+                setButtonError(undefined);
+              }}
+            />
+          ) : null}
+          {button ? (
+            <TextField
+              label={t('admin.notifications.buttonLabel')}
+              hint={t('admin.notifications.buttonLabelHint')}
+              maxLength={30}
+              value={buttonLabel}
+              onChange={(e) => setButtonLabel(e.target.value)}
+            />
+          ) : null}
+        </div>
+      ) : null}
       <Button type="submit" variant="primary" className="self-start" disabled={send.isPending}>
         {t('admin.notifications.broadcastSend')}
       </Button>
       <ConfirmSheet
         open={confirming}
         title={t('admin.notifications.broadcastConfirmTitle')}
-        body={t('admin.notifications.broadcastConfirmBody', { title: title.trim() })}
+        body={t(
+          onHome
+            ? 'admin.notifications.broadcastConfirmBodyHome'
+            : 'admin.notifications.broadcastConfirmBody',
+          { title: title.trim() },
+        )}
         confirmLabel={t('admin.notifications.broadcastSend')}
         busy={send.isPending}
         onClose={() => setConfirming(false)}
@@ -100,6 +181,10 @@ function BroadcastForm() {
               setTitle('');
               setBody('');
               setAdvertiserId('');
+              setOnHome(false);
+              setButton('');
+              setButtonLabel('');
+              setButtonUrl('');
               setConfirming(false);
             },
           });

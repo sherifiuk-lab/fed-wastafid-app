@@ -530,14 +530,25 @@ export async function broadcast(
   title: string,
   body: string,
   advertiserId: string | null = null,
+  onHome: { button?: string; label?: string; url?: string } | null = null,
 ): Promise<number> {
   // With an advertiser, the notice carries their name, follow and shortcut buttons.
   // Without one (null) it is a plain notice, exactly like the older version.
+  // onHome: members also see it once as a card on Home (with an optional button), until they
+  // close it or tap the button.
   const n = await call(
-    getSupabase().rpc('admin_broadcast_v2', {
+    getSupabase().rpc('admin_broadcast_v3', {
       p_title: title,
       p_body: body,
       ...(advertiserId ? { p_advertiser_id: advertiserId } : {}),
+      ...(onHome
+        ? {
+            p_on_home: true,
+            ...(onHome.button ? { p_button: onHome.button } : {}),
+            ...(onHome.label ? { p_button_label: onHome.label } : {}),
+            ...(onHome.url ? { p_button_url: onHome.url } : {}),
+          }
+        : {}),
     }),
   );
   return n ?? 0;
