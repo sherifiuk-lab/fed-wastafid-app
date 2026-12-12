@@ -43,7 +43,9 @@ function BroadcastForm() {
       title.trim(),
       body.trim(),
       advertiserId || null,
-      onHome ? { button, label: buttonLabel.trim(), url: buttonUrl.trim() } : null,
+      onHome
+        ? { button, label: button === 'app' ? '' : buttonLabel.trim(), url: buttonUrl.trim() }
+        : null,
     ),
   );
   const [confirming, setConfirming] = useState(false);
@@ -148,7 +150,9 @@ function BroadcastForm() {
               }}
             />
           ) : null}
-          {button ? (
+          {button === 'app' ? (
+            <p className="text-xs text-sub">{t('admin.notifications.buttonAppHint')}</p>
+          ) : button ? (
             <TextField
               label={t('admin.notifications.buttonLabel')}
               hint={t('admin.notifications.buttonLabelHint')}

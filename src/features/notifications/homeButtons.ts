@@ -17,6 +17,8 @@ export const HOME_BUTTONS = [
   { key: 'follow_back', icon: '🤝', to: '/follow-back' },
   { key: 'advertiser', icon: '🏪' },
   { key: 'link', icon: '🌐' },
+  // Website: «حمّل التطبيق»; already in the app: «حدّث التطبيق» (HomeNoticeCard picks).
+  { key: 'app', icon: '📲' },
 ] as const;
 
 export type HomeButtonKey = (typeof HOME_BUTTONS)[number]['key'];

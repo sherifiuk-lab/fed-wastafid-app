@@ -9,6 +9,8 @@ import {
 } from '@/api/notifications';
 import { Button } from '@/components/ui/Button';
 import { ShareProfileSheet } from '@/features/follows/ShareProfileSheet';
+import { useInstall } from '@/features/install/installState';
+import { updateApp } from '@/features/install/updateApp';
 import { useSendState } from '@/features/home/sendState';
 import { openExternal } from '@/lib/whatsapp';
 import { useSession } from '@/state/session';
@@ -64,6 +66,8 @@ export function HomeNoticeCard() {
   const notice = useHomeNotice();
   const [sharing, setSharing] = useState(false);
   const [hidden, setHidden] = useState<string | null>(null);
+  // Website (not added to the home screen): can still install → «حمّل»; otherwise «حدّث».
+  const canInstall = useInstall((s) => s.available);
 
   const done = (id: string) => {
     setHidden(id);
@@ -92,7 +96,16 @@ export function HomeNoticeCard() {
     else if (button.action === 'share') setSharing(true);
     else if (button.action === 'advertiser' && button.id) void navigate(`/advertiser/${button.id}`);
     else if (button.action === 'link' && button.url) openExternal(button.url);
+    else if (button.action === 'app') {
+      if (canInstall) void useInstall.getState().install();
+      else void updateApp();
+    }
   };
+  // «app» has two wordings, so the admin's own label is not used for it.
+  const label =
+    button?.action === 'app'
+      ? t(canInstall ? 'home.notice.appDownload' : 'home.notice.appUpdate')
+      : (button?.label ?? (def ? `${def.icon} ${t(`home.notice.buttons.${def.key}`)}` : ''));
 
   return (
     <section
@@ -103,7 +116,7 @@ export function HomeNoticeCard() {
       {notice.body ? <p className="text-xs whitespace-pre-line text-sub">{notice.body}</p> : null}
       {button && def ? (
         <Button variant="primary" className="self-start" onClick={run}>
-          {button.label ?? `${def.icon} ${t(`home.notice.buttons.${def.key}`)}`}
+          {label}
         </Button>
       ) : null}
       <button
