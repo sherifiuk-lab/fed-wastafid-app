@@ -12,8 +12,8 @@ import { getAppFlavor } from './appFlavor';
  *
  * On start the app reads https://rontab.com/live/manifest.json (written by vite.config.ts).
  * If that build is newer and needs the same native plugins (`nativeLevel`), it downloads every
- * file, checks its sha-256, and switches to it the next time the app goes to the background,
- * using Capacitor's own WebView base path (kept across restarts; a newly installed APK always
+ * file, checks its sha-256, and switches to it when the member comes back after a few minutes
+ * away (or taps «حدّث»), using Capacitor's own WebView base path (kept across restarts; a newly installed APK always
  * starts from its built-in files). A bundle that keeps crashing in its first seconds is
  * rolled back to the built-in files and never tried again.
  */
@@ -43,6 +43,31 @@ const MAX_BOOTS = 3;
 const CHECK_AFTER_MS = 5_000;
 /** Android keeps the app in memory: look again when it comes back, at most this often. */
 const RECHECK_MS = 15 * 60_000;
+/**
+ * Switching reloads the screens. The photo picker, WhatsApp and the share sheet also send the
+ * app to the background for a moment (all on «شجرتي»): switching then threw members out of
+ * the page they were on. Now only a real absence of this long switches.
+ */
+export const AWAY_MS = 3 * 60_000;
+/** The page the member was on when the app switched, to open it again after the reload. */
+const RETURN = 'fw-live-return';
+const RETURN_FOR_MS = 30 * 60_000;
+
+/** Back in the app: switch only after a real absence, not a quick trip to a picker. */
+export function awayLongEnough(pausedAt: number | null, now: number): boolean {
+  return pausedAt !== null && now - pausedAt >= AWAY_MS;
+}
+
+/** The route to open again after a switch, or null (too old, not an app route, or home). */
+export function returnRoute(
+  saved: { hash?: unknown; at?: unknown } | null,
+  now: number,
+): string | null {
+  if (!saved || typeof saved.hash !== 'string' || typeof saved.at !== 'number') return null;
+  if (now - saved.at > RETURN_FOR_MS) return null;
+  if (!/^#\/[\w\-/]+$/.test(saved.hash)) return null;
+  return saved.hash;
+}
 
 export function shouldDownload(
   manifest: LiveManifest,
@@ -93,6 +118,17 @@ async function rollBack(): Promise<void> {
   await WebView.setServerAssetPath({ path: 'public' });
   // Persists "public", which is not a folder on disk, so the next start uses the built-in files.
   await WebView.persistServerBasePath();
+}
+
+/** After a switch: back to the page the member was on, not the home page. */
+async function reopenPage(): Promise<void> {
+  const saved = await readJson<{ hash?: unknown; at?: unknown } | null>(RETURN, null);
+  if (!saved) return;
+  await Preferences.remove({ key: RETURN });
+  const route = returnRoute(saved, Date.now());
+  if (route && (window.location.hash === '' || window.location.hash === '#/')) {
+    window.location.hash = route;
+  }
 }
 
 /** Called in every start: was this bundle just switched to, and does it run? */
@@ -161,6 +197,7 @@ async function cleanUp(keep: string): Promise<void> {
 async function switchTo(version: string): Promise<void> {
   const { uri } = await Filesystem.getUri({ path: bundleDir(version), directory: Directory.Data });
   await writeJson(PENDING, { version, boots: 0 });
+  await writeJson(RETURN, { hash: window.location.hash.split('?')[0], at: Date.now() });
   await WebView.setServerBasePath({ path: decodeURIComponent(uri.replace(/^file:\/\//, '')) });
   await WebView.persistServerBasePath();
 }
@@ -192,8 +229,14 @@ async function checkForUpdate(nativeLevel: number): Promise<CheckResult> {
     void switchTo(manifest.version);
   };
   useLiveUpdate.setState({ ready: manifest.version, apply: go });
-  const listener = await App.addListener('pause', () => {
-    void listener.remove();
+  let pausedAt: number | null = null;
+  const onPause = await App.addListener('pause', () => {
+    pausedAt = Date.now();
+  });
+  const onResume = await App.addListener('resume', () => {
+    if (!awayLongEnough(pausedAt, Date.now())) return;
+    void onPause.remove();
+    void onResume.remove();
     go();
   });
   return 'ready';
@@ -226,6 +269,7 @@ export function startLiveUpdates(): void {
     const flavor = await getAppFlavor();
     if (flavor.nativeLevel === null) return;
     await watchPendingBundle().catch(() => undefined);
+    await reopenPage().catch(() => undefined);
     const level = flavor.nativeLevel;
     window.setTimeout(() => {
       void check(level);
