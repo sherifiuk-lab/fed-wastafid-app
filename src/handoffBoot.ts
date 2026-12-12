@@ -3,4 +3,8 @@
 // before that (members coming from the old address keep their session).
 import { importHandoff } from './lib/handoff';
 
-importHandoff();
+try {
+  importHandoff();
+} catch {
+  // Never let the session carry-over stop the app from starting.
+}

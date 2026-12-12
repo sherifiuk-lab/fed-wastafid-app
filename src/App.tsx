@@ -122,6 +122,11 @@ export function App() {
         }
         if (admin || window.location.hash.startsWith('#/admin')) return;
         await promptForAccount();
+      })
+      .catch((error: unknown) => {
+        // The app draws nothing until the session is read: never leave it blank.
+        console.error('Start-up failed', error);
+        if (!useSession.getState().ready) useSession.setState({ ready: true });
       });
     void useSendState.getState().loadChoice();
   }, []);
