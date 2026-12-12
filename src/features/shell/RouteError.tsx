@@ -18,7 +18,7 @@ export function RouteError({ full = false }: { full?: boolean }) {
 
   useEffect(() => {
     console.error('Page crashed', error);
-    reportClientError(error);
+    const reported = reportClientError(error);
     // Old code files after an update: one automatic reload fetches the new version.
     if (!chunk) return;
     try {
@@ -28,7 +28,10 @@ export function RouteError({ full = false }: { full?: boolean }) {
     } catch {
       return;
     }
-    window.location.reload();
+    // After the report is out: reloading first cancelled it.
+    void reported.then(() => {
+      window.location.reload();
+    });
   }, [error, chunk]);
 
   return (
