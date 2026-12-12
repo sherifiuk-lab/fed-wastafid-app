@@ -154,6 +154,14 @@ export async function setMyAvatar(phone: string, dataUrl: string, bigDataUrl = '
   );
 }
 
+/** True when my photo predates the sharp copy (only a blurry 128px thumbnail is kept). */
+export async function getMyPhotoIsOld(phone: string): Promise<boolean> {
+  return z
+    .boolean()
+    .catch(false)
+    .parse(await call(getSupabase().rpc('my_photo_is_old', { p_phone: phone })));
+}
+
 export async function setMyArea(phone: string, area: string): Promise<void> {
   await call(getSupabase().rpc('set_my_area', { p_phone: phone, p_area: area }));
 }

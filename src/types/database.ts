@@ -1222,6 +1222,25 @@ export type Database = {
           },
         ];
       };
+      one_time_notices: {
+        Row: {
+          created_at: string;
+          key: string;
+          sent: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          key: string;
+          sent?: number;
+        };
+        Update: {
+          created_at?: string;
+          key?: string;
+          sent?: number;
+        };
+        Relationships: [];
+      };
       online_devices: {
         Row: {
           device_id: string;
@@ -2449,6 +2468,7 @@ export type Database = {
       my_level: { Args: { p_phone: string }; Returns: Json };
       my_notification_prefs: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
+      my_photo_is_old: { Args: { p_phone: string }; Returns: boolean };
       my_points_ledger: {
         Args: { p_before?: number; p_limit?: number; p_phone: string };
         Returns: Json;
@@ -2571,6 +2591,7 @@ export type Database = {
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
       send_daily_question_notice: { Args: { p_force?: boolean }; Returns: number };
       send_followback_reminders: { Args: Record<PropertyKey, never>; Returns: number };
+      send_photo_refresh_notice: { Args: { p_force?: boolean }; Returns: number };
       send_presence_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_birthday_prefs: {
         Args: { p_phone: string; p_reminder?: boolean; p_share?: boolean };
