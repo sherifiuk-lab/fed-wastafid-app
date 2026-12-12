@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { followMany, getMemberFollowList, type FollowListKind } from '@/api/follows';
@@ -11,7 +11,8 @@ import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { FollowBadge, FollowButton } from './FollowButton';
 import { MemberFace, MemberLink } from './MemberFace';
-import { useRefreshFollows } from './queries';
+import { useActionableFirst } from './actionableFirst';
+import { patchFollowing, useRefreshFollows } from './queries';
 
 interface Owner {
   id: string;
@@ -87,6 +88,7 @@ function List({
   const errorText = useErrorText();
   const phone = useSession((s) => s.account?.phone ?? '');
   const refresh = useRefreshFollows();
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const q = useInfiniteQuery({
     queryKey: ['member-profile', phone, member.id, 'list', kind],
@@ -97,14 +99,19 @@ function List({
     staleTime: 30_000,
     retry: false,
   });
-  const people = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const people = useActionableFirst(
+    q.data?.pages.flatMap((p) => p.items) ?? [],
+    `${member.id}:${kind}`,
+  );
   const notYet = people.filter((p) => !p.me && !p.following).map((p) => p.id);
 
   const followAll = async () => {
     if (busy || notYet.length === 0) return;
     setBusy(true);
     try {
-      const n = await followMany(phone, notYet.slice(0, 50));
+      const ids = notYet.slice(0, 50);
+      const n = await followMany(phone, ids);
+      patchFollowing(queryClient, ids, true);
       toast(t('member.lists.followedAll', { n: formatCount(n) }));
       await refresh();
     } catch (e) {
