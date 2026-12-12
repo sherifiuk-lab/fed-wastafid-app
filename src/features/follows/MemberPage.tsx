@@ -13,6 +13,7 @@ import { formatCount } from '@/lib/format';
 import { cn } from '@/components/ui/cn';
 import { useSession } from '@/state/session';
 import { FollowBadge, FollowButton } from './FollowButton';
+import { useActionableFirst } from './actionableFirst';
 import { FollowListSheet } from './FollowListSheet';
 import { MemberFace, MemberLink } from './MemberFace';
 import { useIsOnline } from './online';
@@ -136,6 +137,7 @@ export function MemberPage() {
   const [photoOpen, setPhotoOpen] = useState(false);
   const [list, setList] = useState<FollowListKind | null>(null);
   const photo = useMemberPhoto(id, p?.avatar ?? '');
+  const tree = useActionableFirst(p?.tree ?? [], id);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -302,7 +304,7 @@ export function MemberPage() {
             </p>
           ) : (
             <ul className="mt-1 divide-y divide-line">
-              {p.tree.map((c) => (
+              {tree.map((c) => (
                 <TreeRow key={c.id} card={c} />
               ))}
             </ul>

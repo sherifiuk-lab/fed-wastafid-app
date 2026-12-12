@@ -1,10 +1,17 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type InfiniteData,
+  type QueryClient,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useCallback } from 'react';
 import {
   getFollowSuggestions,
   getMemberPhoto,
   getMemberProfile,
   getMyFollows,
+  type FollowList,
+  type MemberProfile,
 } from '@/api/follows';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
@@ -63,6 +70,35 @@ export function useFollowSuggestions() {
   });
 }
 
+/**
+ * Sets «following» on every cached copy of this member on the profile pages: the page itself
+ * (and its followers count), its «شجرة» and its followers / following lists. Rows stay where
+ * they are, so tapping «تابع» changes only that button, with no reload.
+ */
+export function patchFollowing(queryClient: QueryClient, ids: string[], following: boolean) {
+  const set = new Set(ids);
+  function card<T extends { id: string; following: boolean }>(c: T): T {
+    return set.has(c.id) && c.following !== following ? { ...c, following } : c;
+  }
+  queryClient.setQueriesData<MemberProfile | InfiniteData<FollowList>>(
+    { queryKey: ['member-profile'] },
+    (old): MemberProfile | InfiniteData<FollowList> | undefined => {
+      if (!old) return old;
+      if ('pages' in old)
+        return { ...old, pages: old.pages.map((pg) => ({ ...pg, items: pg.items.map(card) })) };
+      const turned = set.has(old.id) && old.following !== following;
+      const profile: MemberProfile = old;
+      return {
+        ...card(profile),
+        followers_count: turned
+          ? Math.max(0, profile.followers_count + (following ? 1 : -1))
+          : profile.followers_count,
+        tree: profile.tree.map(card),
+      };
+    },
+  );
+}
+
 /** After any follow change: counts, lists, suggestions, the tree and the boards. */
 export function useRefreshFollows() {
   const queryClient = useQueryClient();
@@ -74,7 +110,9 @@ export function useRefreshFollows() {
         queryClient.invalidateQueries({ queryKey: followKeys.suggestions(phone) }),
         queryClient.invalidateQueries({ queryKey: queryKeys.tree(phone) }),
         queryClient.invalidateQueries({ queryKey: ['birthday-board'] }),
-        queryClient.invalidateQueries({ queryKey: ['member-profile'] }),
+        // Profile pages and their lists are patched in place (patchFollowing); refetching the
+        // open one would reload it and move rows, so they only refetch on the next visit.
+        queryClient.invalidateQueries({ queryKey: ['member-profile'], refetchType: 'none' }),
         // Other lists that carry a follow button / «أصحاب» badge.
         queryClient.invalidateQueries({ queryKey: ['notifications', phone] }),
         queryClient.invalidateQueries({ queryKey: ['posts', 'people'] }),

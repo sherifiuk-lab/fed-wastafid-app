@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(7);
+select plan(8);
 
 create function pg_temp.hdr(p_token text) returns void language sql as $$
   select set_config('request.headers',
@@ -27,8 +27,10 @@ insert into member_follows (follower, followee)
 select '01090000' || lpad(g::text, 3, '0'), '01000000001' from generate_series(1, 60) g;
 insert into member_follows (follower, followee)
 select '01000000001', '01090000' || lpad(g::text, 3, '0') from generate_series(1, 3) g;
--- «كريم» already follows member 60: he shows first.
+-- «كريم» already follows member 60: he goes to the end.
+-- Member 1 follows «كريم» and he hasn't followed back: member 1 shows first.
 insert into member_follows (follower, followee) values ('01000000003', '01090000060');
+insert into member_follows (follower, followee) values ('01090000001', '01000000003');
 
 select pg_temp.hdr(pg_temp.t('c'));
 select is(jsonb_array_length(member_follow_list('01000000003', pg_temp.id('01000000001'), 'followers') -> 'items'),
@@ -38,7 +40,9 @@ select is(member_follow_list('01000000003', pg_temp.id('01000000001'), 'follower
 select is(jsonb_array_length(member_follow_list('01000000003', pg_temp.id('01000000001'), 'followers', 50) -> 'items'),
   10, 'the next page has the rest');
 select is(member_follow_list('01000000003', pg_temp.id('01000000001'), 'followers') -> 'items' -> 0 ->> 'name',
-  'عضو 60', 'people I already follow come first');
+  'عضو 1', 'people who follow me and I did not follow back come first');
+select is(member_follow_list('01000000003', pg_temp.id('01000000001'), 'followers', 50) -> 'items' -> 9 ->> 'name',
+  'عضو 60', 'people I already follow go last');
 select is(jsonb_array_length(member_follow_list('01000000003', pg_temp.id('01000000001'), 'following') -> 'items'),
   3, 'who he follows');
 select ok(not (member_follow_list('01000000003', pg_temp.id('01000000001'), 'following') -> 'items' -> 0 ? 'phone'),
