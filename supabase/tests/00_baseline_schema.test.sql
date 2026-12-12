@@ -34,7 +34,7 @@ select tables_are('public', array[
   -- notifications v2
   'member_notification_prefs', 'followback_reminders',
   -- «خواطر»
-  'daily_questions', 'daily_question_notices', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
+  'daily_questions', 'daily_question_notices', 'one_time_notices', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
   -- «مستواك»
   'activity_days', 'activity_devices', 'member_levels',
   -- «تحقيق الربح»
@@ -158,7 +158,7 @@ select functions_are('public', array[
   '_reaction_emoji', 'comment_react', 'comment_update',
   '_question_for', 'admin_daily_questions', 'admin_save_question', 'admin_delete_question', 'admin_skip_question',
   '_follow_badge', '_make_friends', '_friends_on_join', '_friends_on_referral', 'follow_many', 'public_member_card',
-  'my_followback', 'send_followback_reminders', 'send_daily_question_notice', 'follow_leaderboard', 'my_share_card',
+  'my_followback', 'send_followback_reminders', 'send_daily_question_notice', 'my_photo_is_old', 'send_photo_refresh_notice', 'follow_leaderboard', 'my_share_card',
   '_level_card', '_level_for', '_member_level', 'activity_ping', 'activity_ping_v2', '_online_member_ids', 'set_show_online', 'my_level', 'home_faces',
   'admin_levels', 'admin_save_level', 'admin_delete_level', 'admin_level_settings', 'admin_reset_level_device',
   '_monetize_rules', '_convertible_points', '_cairo_month_start', '_erase_wallet', 'my_wallet', 'wallet_convert',
@@ -203,7 +203,7 @@ select is(
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
     'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'login_account', 'logout_session',
-    'mark_notifications_read', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
+    'mark_notifications_read', 'member_follow_list', 'member_photo', 'member_profile', 'my_photo_is_old', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_report',
     'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_level',

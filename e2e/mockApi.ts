@@ -158,6 +158,8 @@ export interface MockState {
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean; frozen?: boolean };
   /** Member ids the one time ping says are online (the green dot). */
   onlineIds: string[];
+  /** «حدّث صورتك»: my photo predates the sharp copy. */
+  photoIsOld?: boolean;
   /** home_faces: the strip above the ads. */
   homeFaces: {
     kind: 'online' | 'admin' | 'author' | 'comment' | 'react';
@@ -709,6 +711,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             .filter((p) => p.follows_me && !p.following)
             .map((p) => ({ ...p, since: '2026-12-01T10:00:00Z' })),
         );
+      case 'my_photo_is_old':
+        return json(route, Boolean(state.photoIsOld));
       case 'member_photo':
         return json(route, state.people.find((x) => x.id === args.p_id)?.avatar ?? '');
       case 'public_member_card':
