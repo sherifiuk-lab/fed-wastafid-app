@@ -38,23 +38,20 @@
     <div id="root"></div>
     <!--
       Old browser notice. Plain ES5 on purpose: it must run where the app itself cannot.
-      Shown when the browser drops the app's styles (no CSS cascade layers: Chrome/WebView < 99,
-      iOS Safari < 15.4, Samsung Internet < 18) or when the app's code never started.
+      Shown when the app's styles do not apply in this browser (too old for them) or when the
+      app's code never started.
     -->
     <script>
       (function () {
         var KEY = 'fw_old_browser_ok';
-        function layersWork() {
+        // True when the app's stylesheet really applies here (checked once it has loaded).
+        function stylesWork() {
           try {
-            var s = document.createElement('style');
-            s.textContent = '@layer fwt{#fw-layer-test{width:7px}}';
+            if (window.CSS && CSS.supports && !CSS.supports('selector(:where(a))')) return false;
             var d = document.createElement('div');
-            d.id = 'fw-layer-test';
-            d.style.position = 'absolute';
-            document.head.appendChild(s);
+            d.className = 'hidden';
             document.body.appendChild(d);
-            var ok = d.offsetWidth === 7;
-            document.head.removeChild(s);
+            var ok = window.getComputedStyle(d).display === 'none';
             document.body.removeChild(d);
             return ok;
           } catch (e) {
@@ -67,7 +64,12 @@
           if (/SamsungBrowser/.test(ua))
             return 'https://play.google.com/store/apps/details?id=com.sec.android.app.sbrowser';
           // Inside the app or another app's browser: the page runs on Android System WebView.
-          if (window.Capacitor || /; wv\)/.test(ua))
+          if (
+            /; wv\)/.test(ua) ||
+            (window.Capacitor &&
+              window.Capacitor.isNativePlatform &&
+              window.Capacitor.isNativePlatform())
+          )
             return 'https://play.google.com/store/apps/details?id=com.google.android.webview';
           if (/Android/.test(ua))
             return 'https://play.google.com/store/apps/details?id=com.android.chrome';
@@ -82,11 +84,11 @@
           box.id = 'fw-old-browser';
           box.setAttribute('role', 'alertdialog');
           box.style.cssText =
-            'position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483647;pointer-events:auto;background:#fff;color:#111;' +
+            'position:fixed;top:0;right:0;bottom:0;left:0;box-sizing:border-box;z-index:2147483647;pointer-events:auto;background:#fff;color:#111;' +
             'display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;' +
             'text-align:center;font:16px/1.7 -apple-system,Tahoma,Arial,sans-serif;direction:rtl;overflow:auto';
           var btn =
-            'display:block;width:100%;max-width:320px;margin:8px auto 0;padding:12px;border:0;' +
+            'display:block;box-sizing:border-box;width:100%;max-width:320px;margin:8px auto 0;padding:12px;border:0;' +
             'border-radius:999px;font:bold 16px Tahoma,Arial,sans-serif;text-decoration:none;';
           var html =
             '<div style="font-size:48px">⚠️</div>' +
@@ -100,14 +102,26 @@
             '</p>';
           if (link)
             html +=
-              '<a id="fw-ob-update" href="' + link + '" style="' + btn + 'background:#008069;color:#fff">حدّث المتصفح</a>';
+              '<a id="fw-ob-update" href="' +
+              link +
+              '" style="' +
+              btn +
+              'background:#008069;color:#fff">حدّث المتصفح</a>';
           html +=
-            '<button id="fw-ob-retry" type="button" style="' + btn + 'background:#eee;color:#111">حاول تاني</button>';
+            '<button id="fw-ob-retry" type="button" style="' +
+            btn +
+            'background:#eee;color:#111">حاول تاني</button>';
           if (canContinue)
             html +=
-              '<button id="fw-ob-continue" type="button" style="' + btn + 'background:transparent;color:#008069;text-decoration:underline">كمّل كده</button>';
+              '<button id="fw-ob-continue" type="button" style="' +
+              btn +
+              'background:transparent;color:#008069;text-decoration:underline">كمّل كده</button>';
           box.innerHTML = html;
+          // The broken page under it can be wider than the screen: hide it while the notice is up.
+          var root = document.getElementById('root');
+          if (root) root.style.display = 'none';
           document.body.appendChild(box);
+          window.scrollTo(0, 0);
           document.getElementById('fw-ob-retry').onclick = function () {
             window.location.reload();
           };
@@ -118,6 +132,7 @@
                 sessionStorage.setItem(KEY, '1');
               } catch (e) {}
               box.parentNode.removeChild(box);
+              if (root) root.style.display = '';
             };
         }
         var skipped = false;
@@ -126,11 +141,11 @@
         } catch (e) {}
         // Automated browsers (e2e) stay out of the way.
         if (navigator.webdriver) return;
-        if (!skipped && !layersWork()) show(true);
-        // The app's code sets this when it starts; after the page has loaded it should be there.
+        // After the page has loaded: the stylesheet is in, and the app's code has set the flag.
         window.addEventListener('load', function () {
           setTimeout(function () {
             if (!window.__fwStarted) show(false);
+            else if (!skipped && !stylesWork()) show(true);
           }, 1500);
         });
       })();

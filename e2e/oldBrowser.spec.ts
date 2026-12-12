@@ -17,19 +17,15 @@ test('a current browser never sees the old-browser notice', async ({ page }) => 
   await expect(page.locator('#fw-old-browser')).toHaveCount(0);
 });
 
-test('a browser without CSS layers is told to update, and can carry on', async ({ page }) => {
+test('a browser where the styles do not apply is told to update, and can carry on', async ({
+  page,
+}) => {
   await asPerson(page);
   await mockApi(page);
-  // Pretend the engine ignores @layer: the test box keeps no width.
-  await page.addInitScript(() => {
-    const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
-    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-      get(this: HTMLElement) {
-        if (this.id === 'fw-layer-test') return 0;
-        return desc?.get?.call(this) as number;
-      },
-    });
-  });
+  // Pretend the engine drops the app's stylesheet (what one without CSS layers did).
+  await page.route(/\/assets\/.*\.css$/, (route) =>
+    route.fulfill({ status: 200, contentType: 'text/css', body: '' }),
+  );
   await page.goto('/');
   const notice = page.locator('#fw-old-browser');
   await expect(notice).toBeVisible();
@@ -50,7 +46,9 @@ test('a browser without CSS layers is told to update, and can carry on', async (
   await expect(notice).toHaveCount(0);
 });
 
-test('when the app code cannot run, the page says so instead of staying blank', async ({ page }) => {
+test('when the app code cannot run, the page says so instead of staying blank', async ({
+  page,
+}) => {
   await asPerson(page);
   await mockApi(page);
   await page.route(/\/assets\/index-[^/]*\.js$/, (route) => route.abort());
