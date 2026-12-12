@@ -1,4 +1,4 @@
--- Faster follow suggestions (20270122000000_faster_follow_suggestions): inviter_phone,
+-- Faster follow suggestions (20270123000000_faster_follow_suggestions): inviter_phone,
 -- last month's ⭐ kept in follow_stars, same suggestions as before. Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
