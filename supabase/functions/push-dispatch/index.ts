@@ -12,6 +12,11 @@ import {
   type ServiceAccount,
 } from '../_shared/fcm.ts';
 
+// Ids/phones per request: keeps each URL a few KB.
+const CHUNK = 100;
+const chunks = <T>(xs: readonly T[], n: number): T[][] =>
+  Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, (i + 1) * n));
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -48,24 +53,35 @@ Deno.serve(async (req) => {
   if (pendingError) return json({ error: pendingError.message }, 500);
   if (!pending?.length) return json({ sent: 0 });
 
-  const { data: claimed, error: claimError } = await supabase
-    .from('user_notifications')
-    .update({ pushed_at: new Date().toISOString() })
-    .in(
-      'id',
-      pending.map((p) => p.id),
-    )
-    .is('pushed_at', null)
-    .select('id, phone, kind, title, body, data');
-  if (claimError) return json({ error: claimError.message }, 500);
-  if (!claimed?.length) return json({ sent: 0 });
+  // Claim and look up in chunks: 1000 ids in one URL is ~38 KB, over the gateway's header
+  // limit ("Request headers too large"), which stopped every push from 11 Dec 21:28 UTC.
+  const claimed: (PendingNotification & { id: string; phone: string })[] = [];
+  for (const ids of chunks(
+    pending.map((p) => p.id as string),
+    CHUNK,
+  )) {
+    const { data, error: claimError } = await supabase
+      .from('user_notifications')
+      .update({ pushed_at: new Date().toISOString() })
+      .in('id', ids)
+      .is('pushed_at', null)
+      .select('id, phone, kind, title, body, data');
+    // Still send what earlier chunks claimed; the rest stays pending for the next run.
+    if (claimError) {
+      console.error('claim failed', claimError.message);
+      break;
+    }
+    claimed.push(...((data ?? []) as (PendingNotification & { id: string; phone: string })[]));
+  }
+  if (!claimed.length) return json({ sent: 0 });
 
-  const phones = [...new Set(claimed.map((n) => n.phone as string))];
-  const { data: tokens } = await supabase
-    .from('push_tokens')
-    .select('token, phone')
-    .in('phone', phones);
-  if (!tokens?.length) return json({ sent: 0, withoutDevice: claimed.length });
+  const phones = [...new Set(claimed.map((n) => n.phone))];
+  const tokens: { token: string; phone: string }[] = [];
+  for (const part of chunks(phones, CHUNK)) {
+    const { data } = await supabase.from('push_tokens').select('token, phone').in('phone', part);
+    tokens.push(...((data ?? []) as { token: string; phone: string }[]));
+  }
+  if (!tokens.length) return json({ sent: 0, withoutDevice: claimed.length });
 
   // The number on the app icon: each member's unread notifications.
   const { data: unreadRows } = await supabase.rpc('push_unread_counts', { p_phones: phones });
@@ -81,8 +97,8 @@ Deno.serve(async (req) => {
   let failed = 0;
   const dead: string[] = [];
   // A new ad goes to every member at once: send 20 at a time instead of one by one.
-  const jobs = (claimed as (PendingNotification & { phone: string })[]).flatMap((n) =>
-    tokens.filter((x) => x.phone === n.phone).map((t) => ({ n, token: t.token as string })),
+  const jobs = claimed.flatMap((n) =>
+    tokens.filter((x) => x.phone === n.phone).map((t) => ({ n, token: t.token })),
   );
   for (let i = 0; i < jobs.length; i += 20) {
     await Promise.all(
@@ -101,6 +117,7 @@ Deno.serve(async (req) => {
       }),
     );
   }
-  if (dead.length) await supabase.from('push_tokens').delete().in('token', dead);
+  for (const part of chunks(dead, CHUNK))
+    await supabase.from('push_tokens').delete().in('token', part);
   return json({ sent, failed, removedTokens: dead.length });
 });
