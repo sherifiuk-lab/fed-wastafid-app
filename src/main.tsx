@@ -9,6 +9,7 @@ import { unmuteAdsOnFirstInteraction } from './features/home/adSound';
 import { Intro } from './features/intro/Intro';
 import { listenForAppLinks } from './lib/native/appLinks';
 import { listenForClientErrors } from './lib/errorLog';
+import { reportAppOpen } from './lib/appOpen';
 import { setupNativeChrome } from './lib/native/chrome';
 import { startLiveUpdates } from './lib/liveUpdate';
 import { registerServiceWorker } from './pwa';
@@ -23,6 +24,8 @@ listenForAppLinks();
 registerServiceWorker();
 // Android/iOS app: newer screens from the site without a new APK.
 startLiveUpdates();
+// Which version this device runs (once a day), to see how fast a release reaches phones.
+reportAppOpen();
 void setupNativeChrome();
 
 createRoot(root).render(

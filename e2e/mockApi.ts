@@ -1289,6 +1289,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, null);
       case 'record_visit':
       case 'record_ad_view':
+      case 'log_app_open':
         return json(route, null);
       case 'my_roles':
         return authed
