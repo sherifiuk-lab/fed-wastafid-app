@@ -49,35 +49,46 @@ export function toReport(error: unknown, hash: string): ClientErrorReport | null
   return { message, stack: stack.split('\n').slice(0, 12).join('\n'), page };
 }
 
-/** Sends a short crash report (no phone, name or token: the server keeps only the member id). */
-export function reportClientError(error: unknown): void {
+/**
+ * Sends a short crash report (no phone, name or token: the server keeps only the member id).
+ * Resolves once it is sent, or after `waitMs`: a reload right after it (an old page file after
+ * an update) used to cancel the request, so only the CORS preflight ever reached the server.
+ */
+export function reportClientError(error: unknown, waitMs = 2_000): Promise<void> {
+  let report: ClientErrorReport | null;
   try {
-    const report = toReport(error, window.location.hash);
-    if (!report) return;
-    void getSupabase()
-      .rpc('log_client_error', {
+    report = toReport(error, window.location.hash);
+  } catch {
+    report = null;
+  }
+  if (!report) return Promise.resolve();
+  const sending = Promise.resolve()
+    .then(() =>
+      getSupabase().rpc('log_client_error', {
         p_message: report.message,
         p_stack: report.stack,
         p_page: report.page,
         p_version: __BUNDLE_VERSION__.slice(0, 7),
         p_platform: Capacitor.getPlatform(),
-      })
-      .then(
-        () => undefined,
-        () => undefined,
-      );
-  } catch {
-    // Reporting must never break the app.
-  }
+      }),
+    )
+    .then(
+      () => undefined,
+      () => undefined,
+    );
+  const timeout = new Promise<void>((resolve) => {
+    window.setTimeout(resolve, waitMs);
+  });
+  return Promise.race([sending, timeout]);
 }
 
 /** Script errors and unhandled promise failures anywhere in the app. */
 export function listenForClientErrors(): void {
   window.addEventListener('error', (e) => {
-    reportClientError(e.error ?? e.message);
+    void reportClientError(e.error ?? e.message);
   });
   window.addEventListener('unhandledrejection', (e) => {
-    reportClientError(e.reason);
+    void reportClientError(e.reason);
   });
 }
 
