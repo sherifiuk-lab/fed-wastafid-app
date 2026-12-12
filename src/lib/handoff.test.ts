@@ -43,4 +43,18 @@ describe('session handoff to the new domain', () => {
     expect(importHandoff(at('#/rewards'))).toBe(false);
     expect(window.location.hash).toBe('#/rewards');
   });
+
+  it('never throws when the browser blocks storage (the app must still start)', () => {
+    const blocked = {
+      getItem() {
+        throw new DOMException('denied', 'SecurityError');
+      },
+      setItem() {
+        throw new DOMException('denied', 'SecurityError');
+      },
+    } as unknown as Storage;
+    const loc = at(HANDOFF_PREFIX + encode({ 'CapacitorStorage.fw_session_v1': session }));
+    expect(importHandoff(loc, blocked)).toBe(false);
+    expect(window.location.hash).toBe('');
+  });
 });

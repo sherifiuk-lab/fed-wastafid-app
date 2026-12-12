@@ -44,23 +44,27 @@ function valid(key: HandoffKey, value: unknown): value is string {
 }
 
 /** Run once at startup, before the app reads storage. Returns true when something was imported. */
-export function importHandoff(
-  loc: Location = window.location,
-  store: Storage = localStorage,
-): boolean {
+export function importHandoff(loc: Location = window.location, store?: Storage): boolean {
   if (!loc.hash.startsWith(HANDOFF_PREFIX)) return false;
   const data = decode(loc.hash.slice(HANDOFF_PREFIX.length));
   // Always drop the fragment from the address bar and history.
   window.history.replaceState(null, '', loc.pathname + loc.search);
   if (!data) return false;
   let imported = false;
-  for (const key of KEYS) {
-    const value = data[key];
-    // Never overwrite something this domain already has.
-    if (valid(key, value) && store.getItem(key) === null) {
-      store.setItem(key, value);
-      imported = true;
+  // Read only here: touching `localStorage` throws where the browser blocks storage (some
+  // in-app browsers, cookies off), and this runs before the app has drawn anything.
+  try {
+    const target = store ?? localStorage;
+    for (const key of KEYS) {
+      const value = data[key];
+      // Never overwrite something this domain already has.
+      if (valid(key, value) && target.getItem(key) === null) {
+        target.setItem(key, value);
+        imported = true;
+      }
     }
+  } catch {
+    // Storage blocked: the member signs in again instead of seeing a white screen.
   }
   return imported;
 }
