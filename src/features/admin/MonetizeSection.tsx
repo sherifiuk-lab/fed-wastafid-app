@@ -41,6 +41,9 @@ function Signals({ r }: { r: PayoutRequest }) {
     r.joined_days < 30 && t('admin.monetize.flags.new', { n: formatCount(r.joined_days) }),
     r.capped_days >= 5 && t('admin.monetize.flags.capped', { n: formatCount(r.capped_days) }),
     r.same_name > 0 && t('admin.monetize.flags.shared', { n: formatCount(r.same_name) }),
+    r.prev_account !== null &&
+      r.prev_account !== r.account &&
+      t('admin.monetize.flags.changed', { prev: r.prev_account }),
   ].filter(Boolean);
   const earned = Object.entries(r.earned)
     .sort((a, b) => b[1] - a[1])
@@ -257,10 +260,14 @@ export function MonetizeSection() {
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 rounded-chip bg-chip p-3 text-sm">
               <dt className="text-sub">{t('admin.monetize.to')}</dt>
               <dd className="font-bold">{open.full_name}</dd>
-              <dt className="text-sub">{t('admin.monetize.nationalId')}</dt>
-              <dd dir="ltr" className="text-end font-bold tabular-nums">
-                {open.national_id}
-              </dd>
+              {open.national_id ? (
+                <>
+                  <dt className="text-sub">{t('admin.monetize.nationalId')}</dt>
+                  <dd dir="ltr" className="text-end font-bold tabular-nums">
+                    {open.national_id}
+                  </dd>
+                </>
+              ) : null}
               <dt className="text-sub">{t(`wallet.methods.${open.method}`)}</dt>
               <dd dir="ltr" className="text-end font-bold tabular-nums">
                 {open.account}
@@ -270,6 +277,9 @@ export function MonetizeSection() {
                 {open.name} <bdi dir="ltr">{open.phone}</bdi>
               </dd>
             </dl>
+            <p className="rounded-chip bg-gold-soft p-3 text-xs font-bold text-gold-ink">
+              {t('admin.monetize.checkName')}
+            </p>
             <Signals r={open} />
             <Button
               variant="primary"

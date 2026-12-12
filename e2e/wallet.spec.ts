@@ -29,7 +29,7 @@ test('«تحقيق الربح»: qualify, turn points into money, see it locked 
   await expect(page.getByText('حوّلت 20,000 نقطة')).toBeVisible();
 });
 
-test('withdraw: Vodafone Cash, the full name and national ID the first time, then waiting', async ({
+test('withdraw: Vodafone Cash, the full name and a confirmation the first time, then waiting', async ({
   page,
 }, info) => {
   const state = defaultState();
@@ -45,19 +45,19 @@ test('withdraw: Vodafone Cash, the full name and national ID the first time, the
   );
   await sheet.getByLabel('رقم فودافون كاش').fill('01012345678');
   await sheet.getByLabel('الاسم الرباعي').fill('منى علي محمد حسن');
-  await sheet.getByLabel('الرقم القومي (14 رقم)').fill('123');
+  await expect(sheet.getByLabel(/الرقم القومي/)).toHaveCount(0);
   await snap(page, info, '80-withdraw', false);
   await expectAccessible(page);
-  await sheet.getByRole('button', { name: 'اطلب سحب 100 ج' }).click();
-  await expect(sheet.getByRole('alert')).toHaveText('الرقم القومي لازم 14 رقم');
-  await sheet.getByLabel('الرقم القومي (14 رقم)').fill('29001011234567');
-  await sheet.getByRole('button', { name: 'اطلب سحب 100 ج' }).click();
+  const submit = sheet.getByRole('button', { name: 'اطلب سحب 100 ج' });
+  await expect(submit).toBeDisabled();
+  await sheet.getByLabel(/أقر إن رقم المحفظة ده مسجّل باسمي/).check();
+  await submit.click();
   await expect(sheet).toBeHidden();
   expect(state.calls.findLast((c) => c.fn === 'wallet_withdraw')?.args).toMatchObject({
     p_method: 'vodafone',
     p_account: '01012345678',
     p_full_name: 'منى علي محمد حسن',
-    p_national_id: '29001011234567',
+    p_confirm: true,
   });
   await expect(page.getByRole('button', { name: '⏳ طلبك بيتراجع' })).toBeDisabled();
 });
@@ -80,13 +80,15 @@ test('admin «تحقيق الربح»: the month, the rules, and paying a reques
   await page.goto('/#/admin/monetize');
   await expect(page.getByRole('heading', { name: 'طلبات السحب (1 مستني)' })).toBeVisible();
   await expect(page.getByText('وصل للحد اليومي 9 يوم')).toBeVisible();
-  await expect(page.getByText(/نفس الرقم القومي أو حساب الدفع/)).toBeVisible();
+  await expect(page.getByText(/نفس حساب الدفع/)).toBeVisible();
+  await expect(page.getByText(/رقم الدفع اتغيّر عن آخر مرة اتصرفله/).first()).toBeVisible();
   await snap(page, info, '85-admin-monetize');
   await expectAccessible(page);
 
   await page.getByRole('button', { name: /كريم سامي عبد الله حسن/ }).click();
   const sheet = page.getByRole('dialog', { name: 'تحويل 200 ج' });
-  await expect(sheet).toContainText('29001011234567');
+  await expect(sheet).toContainText('اتأكد إن الاسم اللي بيظهر');
+  await expect(sheet).not.toContainText('الرقم القومي');
   await expect(sheet).toContainText('01012345678');
   await sheet.getByRole('button', { name: '✅ اتحوّلت' }).click();
   await expect

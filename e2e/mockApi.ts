@@ -200,7 +200,12 @@ export interface MockState {
     points: number;
     converted: { points: number; amount: number; at: string; available_at: string }[];
     payouts: { status: string; amount: number; method: string; note: string | null; at: string }[];
-    profile: { full_name: string; method: string; account: string; national_id: string } | null;
+    profile: {
+      full_name: string;
+      method: string;
+      account: string;
+      national_id: string | null;
+    } | null;
   };
   wish: string;
   badge: boolean;
@@ -1428,14 +1433,13 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         const pending = sum(w.payouts.filter((x) => x.status === 'pending'));
         const ready = sum(w.converted.filter((x) => Date.parse(x.available_at) <= now));
         if (fn === 'wallet_withdraw') {
-          const nid = typeof args.p_national_id === 'string' ? args.p_national_id : '';
-          if (!w.profile && !/^[23][0-9]{13}$/.test(nid))
-            return pgError(route, 'الرقم القومي لازم 14 رقم');
+          if (!w.profile && args.p_confirm !== true)
+            return pgError(route, 'علّم على الإقرار إن المحفظة باسمك');
           w.profile ??= {
             full_name: String(args.p_full_name),
             method: String(args.p_method),
             account: String(args.p_account),
-            national_id: `••••${nid.slice(-4)}`,
+            national_id: null,
           };
           w.payouts.push({
             status: 'pending',
