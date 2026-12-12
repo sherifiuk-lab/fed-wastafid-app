@@ -129,6 +129,8 @@ export interface MockState {
   rewards: { id: string; title: string; points: number }[];
   /** Numbers the admin already has. */
   adminPhones: Set<string>;
+  /** Crash reports the app sent (log_client_error). */
+  clientErrors: string[];
   /** Points the daily cap still leaves for new numbers (unset = no cap). */
   contactRoom?: number;
   stats: {
@@ -247,6 +249,7 @@ function levelSummary(state: MockState) {
 
 export function defaultState(): MockState {
   return {
+    clientErrors: [],
     member: {
       name: 'منى علي',
       phone: '01012345678',
@@ -1279,6 +1282,9 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, found);
       }
       case 'ping_online':
+        return json(route, null);
+      case 'log_client_error':
+        state.clientErrors.push(String(args.p_message));
         return json(route, null);
       case 'record_visit':
       case 'record_ad_view':

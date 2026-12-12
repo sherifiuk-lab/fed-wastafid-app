@@ -37,4 +37,7 @@ test('a page that crashes shows «حاول تاني» under the tabs, not a whit
   await expect(page.getByRole('button', { name: 'حاول تاني' })).toBeVisible();
   // The tabs are still there to leave the page.
   await expect(page.getByRole('link', { name: /شجرتي/ }).first()).toBeVisible();
+  // And we hear about it.
+  await expect.poll(() => state.clientErrors.length).toBe(1);
+  expect(state.clientErrors[0]).toMatch(/dynamically imported module|Failed to fetch/i);
 });

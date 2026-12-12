@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { isChunkLoadError } from '@/lib/chunkError';
+import { reportClientError } from '@/lib/errorLog';
 
 const RELOAD_KEY = 'fw_chunk_reload_at';
 
@@ -17,6 +18,7 @@ export function RouteError({ full = false }: { full?: boolean }) {
 
   useEffect(() => {
     console.error('Page crashed', error);
+    reportClientError(error);
     // Old code files after an update: one automatic reload fetches the new version.
     if (!chunk) return;
     try {

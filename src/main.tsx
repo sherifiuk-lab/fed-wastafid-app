@@ -8,6 +8,7 @@ import { listenForInstall } from './features/install/installState';
 import { unmuteAdsOnFirstInteraction } from './features/home/adSound';
 import { Intro } from './features/intro/Intro';
 import { listenForAppLinks } from './lib/native/appLinks';
+import { listenForClientErrors } from './lib/errorLog';
 import { setupNativeChrome } from './lib/native/chrome';
 import { startLiveUpdates } from './lib/liveUpdate';
 import { registerServiceWorker } from './pwa';
@@ -15,6 +16,7 @@ import { registerServiceWorker } from './pwa';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
+listenForClientErrors();
 listenForInstall();
 unmuteAdsOnFirstInteraction();
 listenForAppLinks();
