@@ -938,6 +938,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      follow_stars: {
+        Row: {
+          followers: number;
+          governorate: string;
+          month: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          followers: number;
+          governorate: string;
+          month: string;
+          phone: string;
+        };
+        Update: {
+          followers?: number;
+          governorate?: string;
+          month?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       followback_reminders: {
         Row: {
           phone: string;
@@ -1130,6 +1152,7 @@ export type Database = {
           hide_phone: boolean;
           id: string;
           invited_by: string | null;
+          inviter_phone: string | null;
           is_new: boolean;
           links: NonNullable<Json>;
           locked_until: string | null;
@@ -1165,6 +1188,7 @@ export type Database = {
           hide_phone?: boolean;
           id?: string;
           invited_by?: string | null;
+          inviter_phone?: never;
           is_new?: boolean;
           links?: NonNullable<Json>;
           locked_until?: string | null;
@@ -1199,6 +1223,7 @@ export type Database = {
           hide_phone?: boolean;
           id?: string;
           invited_by?: string | null;
+          inviter_phone?: never;
           is_new?: boolean;
           links?: NonNullable<Json>;
           locked_until?: string | null;
@@ -2031,6 +2056,7 @@ export type Database = {
       _erase_member: { Args: { p_phone: string }; Returns: undefined };
       _follow_badge: { Args: { p_phone: string }; Returns: string };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
+      _last_month_start: { Args: Record<PropertyKey, never>; Returns: string };
       _level_card: { Args: { p_level: number }; Returns: Json };
       _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
       _make_friends: { Args: { p_a: string; p_b: string }; Returns: undefined };
@@ -2086,6 +2112,7 @@ export type Database = {
       _question_for: { Args: { p_day: string }; Returns: string };
       _rate_ok: { Args: { p_cap: number; p_kind: string }; Returns: boolean };
       _reaction_emoji: { Args: { p_kind: string }; Returns: string };
+      _refresh_follow_stars: { Args: Record<PropertyKey, never>; Returns: undefined };
       _require_advertiser: { Args: { p_phone: string }; Returns: undefined };
       _require_coupon_maker: { Args: { p_phone: string }; Returns: undefined };
       _require_me: { Args: { p_phone: string }; Returns: undefined };
