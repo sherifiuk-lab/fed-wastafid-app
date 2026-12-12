@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(14);
 
 create function pg_temp.hdr(p_token text) returns void language sql as $$
   select set_config('request.headers',
@@ -46,6 +46,11 @@ select is(pg_temp.sources('01011110002') ->> 'منير داعي', 'inviter', 'th
 select is(pg_temp.sources('01011110002') ->> 'كمال جهة', 'contact', 'my contacts are suggested');
 
 -- Last month's ⭐ ----------------------------------------------------------------------
+select _refresh_follow_stars();
+select is((select count(*)::int from follow_stars where month = _last_month_start()), 1,
+  'a month without new follows still counts as refreshed');
+select is(_follow_badge('01011110001'), null::text, 'and gives nobody a ⭐');
+delete from follow_stars where true;
 update members set governorate = 'أسوان' where phone in ('01011110001', '01011110002', '01011110003');
 insert into members (name, phone, pin_hash)
 select 'متابع ' || g, '0102222000' || g, 'x' from generate_series(0, 5) g;

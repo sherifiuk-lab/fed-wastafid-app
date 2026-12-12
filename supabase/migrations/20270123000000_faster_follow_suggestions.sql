@@ -6,7 +6,9 @@
 --      computed once an hour instead of for every member card. Last month does not change
 --      during this month, so the badge is the same; if the stars are from an older month
 --      (the first minutes of a new month), _follow_badge computes them live as before.
--- Undo: re-create follow_suggestions and _follow_badge as in 20270107000000_follow_growth.sql
+--   3. _member_card and _follow_badge in PL/pgSQL: same output, but their plans are kept
+--      (an SQL function is planned again on every call: ~1 ms per card, 30 cards a list).
+-- Undo: re-create follow_suggestions, _follow_badge and _member_card as in 20270107000000_follow_growth.sql
 --       (bodies as on 12 Dec 2026), select cron.unschedule('fw-follow-stars'),
 --       drop function public._refresh_follow_stars, drop table public.follow_stars,
 --       alter table public.members drop column inviter_phone.
@@ -58,48 +60,79 @@ begin
      and f.created_at < (v_month + interval '1 month')::timestamp at time zone 'Africa/Cairo'
    group by x.governorate, f.followee
    order by x.governorate, count(*) desc, f.followee;
+  -- A month with no new follows still counts as refreshed (an empty governorate never matches).
+  if not found then
+    insert into public.follow_stars (governorate, phone, followers, month) values ('', '', 0, v_month);
+  end if;
 end;
 $function$;
 revoke all on function public._refresh_follow_stars() from public, anon, authenticated;
 revoke all on function public._last_month_start() from public, anon, authenticated;
 
+-- PL/pgSQL (not SQL) so the plans are kept between calls: an SQL function called from
+-- another function's query is planned again on every call, about 1 ms per member card.
 create or replace function public._follow_badge(p_phone text)
  returns text
- language sql
+ language plpgsql
  stable security definer
  set search_path to 'public'
 as $function$
-  with me as (
-    select m.phone, m.governorate,
-           (select count(*) from public.member_follows f where f.followee = m.phone) as n
-      from public.members m where m.phone = p_phone
-  ), fresh as (
-    select exists (select 1 from public.follow_stars s where s.month = public._last_month_start()) as ok
-  ), star as (
-    -- Live fallback (stars not refreshed yet this month): same rule as before.
-    select f.followee, count(*) as c
-      from public.member_follows f
-      join public.members x on x.phone = f.followee
-      join me on coalesce(me.governorate, '') <> '' and x.governorate = me.governorate
-     where f.created_at >= (date_trunc('month', now() at time zone 'Africa/Cairo') - interval '1 month') at time zone 'Africa/Cairo'
-       and f.created_at < date_trunc('month', now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo'
-     group by f.followee
-     order by count(*) desc, f.followee
-     limit 1
-  )
-  select case
-    when (select ok from fresh)
-         and exists (select 1 from public.follow_stars s, me
-                      where s.phone = p_phone and s.governorate = me.governorate and s.followers >= 5)
-      then 'star'
-    when not (select ok from fresh)
-         and exists (select 1 from star where star.followee = p_phone and star.c >= 5)
-      then 'star'
-    when (select n from me) >= 500 then 'crown'
-    when (select n from me) >= 100 then 'fire'
-    when (select n from me) >= 50 then 'gem'
-    when (select n from me) >= 10 then 'sprout'
+declare
+  v_gov  text;
+  v_n    bigint;
+  v_star boolean;
+begin
+  select m.governorate, (select count(*) from public.member_follows f where f.followee = m.phone)
+    into v_gov, v_n
+    from public.members m where m.phone = p_phone;
+  if exists (select 1 from public.follow_stars s where s.month = public._last_month_start()) then
+    v_star := exists (select 1 from public.follow_stars s
+                       where s.phone = p_phone and s.governorate = v_gov and s.followers >= 5);
+  else
+    -- Live fallback (stars not refreshed yet this month): last month's most new followers
+    -- in my governorate (at least 5), as before.
+    v_star := coalesce(v_gov, '') <> '' and exists (
+      select 1 from (
+        select f.followee, count(*) as c
+          from public.member_follows f
+          join public.members x on x.phone = f.followee
+         where x.governorate = v_gov
+           and f.created_at >= (date_trunc('month', now() at time zone 'Africa/Cairo') - interval '1 month') at time zone 'Africa/Cairo'
+           and f.created_at < date_trunc('month', now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo'
+         group by f.followee
+         order by count(*) desc, f.followee
+         limit 1) top
+      where top.followee = p_phone and top.c >= 5);
+  end if;
+  return case
+    when v_star then 'star'
+    when v_n >= 500 then 'crown'
+    when v_n >= 100 then 'fire'
+    when v_n >= 50 then 'gem'
+    when v_n >= 10 then 'sprout'
   end;
+end;
+$function$;
+
+-- Same card as before, in PL/pgSQL for the same reason (it is used by every member list).
+create or replace function public._member_card(p_me text, p_phone text)
+ returns jsonb
+ language plpgsql
+ stable security definer
+ set search_path to 'public'
+as $function$
+begin
+  return (
+    select jsonb_build_object(
+      'id', m.id,
+      'name', array_to_string((regexp_split_to_array(trim(m.name), '\s+'))[1:2], ' '),
+      'avatar', coalesce(m.avatar, ''),
+      'governorate', coalesce(m.governorate, ''),
+      'following', exists (select 1 from public.member_follows f where f.follower = p_me and f.followee = m.phone),
+      'follows_me', exists (select 1 from public.member_follows f where f.follower = m.phone and f.followee = p_me),
+      'badge', public._follow_badge(m.phone))
+    from public.members m where m.phone = p_phone);
+end;
 $function$;
 
 select public._refresh_follow_stars();
@@ -114,7 +147,7 @@ begin
   end if;
 end $$;
 
--- 3. follow_suggestions: same results, using inviter_phone ---------------------------------
+-- 4. follow_suggestions: same results, using inviter_phone ---------------------------------
 create or replace function public.follow_suggestions(p_phone text)
  returns jsonb
  language plpgsql
