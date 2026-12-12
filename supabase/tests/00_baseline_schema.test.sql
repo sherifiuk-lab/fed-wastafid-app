@@ -46,7 +46,9 @@ select tables_are('public', array[
   -- last month's stars per governorate
   'follow_stars',
   -- crash reports from the app
-  'client_errors'
+  'client_errors',
+  -- which version each device runs
+  'app_versions'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -174,7 +176,9 @@ select functions_are('public', array[
   -- admin notice also on Home
   'admin_broadcast_v3',
   -- crash reports from the app
-  'log_client_error'
+  'log_client_error',
+  -- which version each device runs
+  'log_app_open'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -212,7 +216,7 @@ select is(
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
-    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'log_client_error', 'login_account', 'logout_session',
+    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
     'mark_notifications_read', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_report',
