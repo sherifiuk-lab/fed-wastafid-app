@@ -147,6 +147,7 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
       }
       void queryClient.invalidateQueries({ queryKey: postKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['member-profile'] });
+      void queryClient.invalidateQueries({ queryKey: ['home-faces'] });
       done();
     } catch (e) {
       toastError(errorText(e));

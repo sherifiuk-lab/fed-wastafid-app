@@ -6,7 +6,8 @@ import { MemberFace } from '@/features/follows/MemberFace';
 import { useHomeFaces } from './queries';
 
 const SIZE = 44;
-const MAX = 12;
+/** 12 online + 50 from «خواطر» (the server caps both). */
+const MAX = 62;
 
 /** Small corner mark: ✍ wrote a «خاطرة», 💬 commented, ❤️ reacted (online has the green dot). */
 const MARK: Partial<Record<HomeFace['kind'], { text: string; className: string }>> = {
@@ -60,7 +61,7 @@ function Face({ face }: { face: HomeFace }) {
               <MemberFace
                 card={face}
                 size={isPost ? SIZE - 8 : SIZE}
-                online={face.kind === 'online'}
+                online={face.kind === 'online' || face.online}
               />
             )}
           </span>
@@ -84,7 +85,7 @@ function Face({ face }: { face: HomeFace }) {
 
 /**
  * Above the ads, where the personal stats were (they moved into «شجرتك»): who is online now,
- * topped up from «خواطر» when fewer than 3 are. Tap a member for their page, a خاطرة to open it.
+ * then up to 50 from «خواطر», side by side. Tap a member for their page, a خاطرة to open it.
  */
 export function FacesStrip() {
   const { t } = useTranslation();
