@@ -2179,6 +2179,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      _poster_url_ok: {
+        Args: { p_ad_id: string; p_phone: string; p_url: string };
+        Returns: boolean;
+      };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
       _question_for: { Args: { p_day: string }; Returns: string };
       _rate_ok: { Args: { p_cap: number; p_kind: string }; Returns: boolean };
