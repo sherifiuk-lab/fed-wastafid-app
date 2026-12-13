@@ -256,6 +256,8 @@ export function AdCarousel({
     const d = Math.abs(i - safeIndex);
     return Math.min(d, count - d) <= 1;
   };
+  // The ad the strip moves to next: its video fetches its first bytes ahead of time.
+  const upNext = count > 1 ? (safeIndex + 1) % count : -1;
 
   return (
     <section aria-roledescription="carousel" aria-label={t('home.ads.label')} className="pb-2">
@@ -289,6 +291,7 @@ export function AdCarousel({
             count={count}
             current={!s.clone && s.real === safeIndex}
             near={!s.clone && seen && isNear(s.real)}
+            upNext={!s.clone && active && s.real === upNext}
             clone={s.clone}
             running={running && !engaged}
             playing={active}
