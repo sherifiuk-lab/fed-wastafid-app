@@ -44,6 +44,9 @@ import { MyAdLinkPicker } from './AdLinkPicker';
 import { MyAdsList } from './MyAdsList';
 import { CategoryPicker, GovernoratePicker } from './pickers';
 import { AdvertiserRequestForm } from './requestSheet';
+import { CompressCanceled } from '@/features/admin/compressVideo';
+import { useVideoShrink } from '@/features/admin/useVideoShrink';
+import { VideoShrinkProgress } from '@/features/admin/VideoShrink';
 
 const myAdsKey = (phone: string) => ['my-ads', phone] as const;
 const myRewardsKey = (phone: string) => ['my-rewards', phone] as const;
@@ -83,6 +86,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
   const [expires, setExpires] = useState(toLocalInput(editing?.expires_at ?? weeksFromNow(1)));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'upload' | 'save' | null>(null);
+  const shrink = useVideoShrink();
   const [preview, setPreview] = useState<AdPreview | null>(null);
   const objectUrl = useRef<string | null>(null);
   const dropObjectUrl = () => {
@@ -161,7 +165,12 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         posterUrl = '';
       } else if (file) {
         setBusy('upload');
-        const prepared = await prepareAdUpload(file);
+        let prepared;
+        try {
+          prepared = await prepareAdUpload(file, shrink.begin());
+        } finally {
+          shrink.end();
+        }
         if (prepared.mediaType === 'video') {
           await checkVideo(prepared.blob);
           risky = RISKY_VIDEO_EXT.has(prepared.extension);
@@ -195,6 +204,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         toast(r.status === 'pending' ? t('advertiser.sentForReview') : t('advertiser.published'));
       onDone();
     } catch (e) {
+      if (e instanceof CompressCanceled) return;
       setError(e instanceof UploadProblem ? t(`admin.ads.errors.${e.kind}`) : errorText(e));
     } finally {
       setBusy(null);
@@ -314,6 +324,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
           dropObjectUrl();
         }}
       />
+      <VideoShrinkProgress progress={shrink.progress} onCancel={shrink.cancel} />
       <Button type="submit" variant="primary" size="lg" block disabled={busy !== null}>
         {busy === 'upload'
           ? t('admin.ads.uploading')

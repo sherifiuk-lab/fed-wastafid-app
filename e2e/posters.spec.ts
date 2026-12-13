@@ -55,7 +55,8 @@ test('publishing a video uploads a poster taken from it and saves it with the ad
   await expect(page.getByText('اتبعت للإدارة ✓ هيوصلك إشعار لما يتنشر')).toBeVisible();
 
   const tickets = state.calls.filter((c) => c.fn === 'request_ad_upload').map((c) => c.args.p_ext);
-  expect(tickets).toEqual(['webm', 'jpg']);
+  // The WebM is made lighter in the browser first, so the video goes up as MP4.
+  expect(tickets).toEqual(['mp4', 'jpg']);
   expect(state.uploads).toHaveLength(2);
   const saved = state.calls.find((c) => c.fn === 'advertiser_save_ad_v3')?.args;
   expect(saved?.p_media_type).toBe('video');

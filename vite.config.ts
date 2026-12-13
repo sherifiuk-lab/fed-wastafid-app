@@ -112,6 +112,8 @@ export default defineConfig({
         globIgnores: [
           // The admin screen (≈110 KB) is for the owner's phone only; it loads when opened.
           '**/AdminPage-*.js',
+          // Video shrinking (≈780 KB): only for advertisers uploading a video.
+          '**/mediabunny-*.js',
           // Static legal pages are served by the site, never by the app shell.
           'privacy/**',
           'terms/**',
@@ -147,6 +149,9 @@ export default defineConfig({
             },
             { name: 'capacitor', test: /[\\/]node_modules[\\/]@capacitor[\\/]/ },
             { name: 'radix', test: /[\\/]node_modules[\\/]@radix-ui[\\/]/ },
+            // Video shrinking before upload (features/admin/compressVideo.ts): loaded only when
+            // an advertiser uploads a video, and kept out of the precache below.
+            { name: 'mediabunny', test: /[\\/]node_modules[\\/]mediabunny[\\/]/ },
             {
               name: 'libs',
               test: /[\\/]node_modules[\\/](i18next|react-i18next|zod|react-hook-form|@hookform|@tanstack|zustand)[\\/]/,

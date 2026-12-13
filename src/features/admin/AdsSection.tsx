@@ -39,6 +39,9 @@ import {
 } from './lib';
 import { checkVideo, prepareAdUpload, RISKY_VIDEO_EXT, uploadPoster, UploadProblem } from './media';
 import { useAdminMutation } from './useAdminMutation';
+import { CompressCanceled } from './compressVideo';
+import { useVideoShrink } from './useVideoShrink';
+import { VideoShrinkProgress } from './VideoShrink';
 import { CategoryPicker, GovernoratePicker } from '@/features/advertiser/pickers';
 import { categoryForSave, NO_CATEGORY } from '@/features/advertiser/category';
 import type { CategoryChoice } from '@/api/advertisers';
@@ -101,6 +104,7 @@ function AdForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'upload' | 'save' | null>(null);
+  const shrink = useVideoShrink();
   const set = (patch: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setError(null);
@@ -138,7 +142,12 @@ function AdForm({
           return null;
         }
         setBusy('upload');
-        const prepared = await prepareAdUpload(draft.file);
+        let prepared;
+        try {
+          prepared = await prepareAdUpload(draft.file, shrink.begin());
+        } finally {
+          shrink.end();
+        }
         let risky = false;
         if (prepared.mediaType === 'video') {
           await checkVideo(prepared.blob);
@@ -198,6 +207,7 @@ function AdForm({
       }
       onDone();
     } catch (e) {
+      if (e instanceof CompressCanceled) return;
       setError(e instanceof UploadProblem ? t(`admin.ads.errors.${e.kind}`) : errorText(e));
     } finally {
       setBusy(null);
@@ -312,6 +322,7 @@ function AdForm({
         ))}
         <Button onClick={() => set({ expires: '' })}>{t('admin.ads.noExpiry')}</Button>
       </div>
+      <VideoShrinkProgress progress={shrink.progress} onCancel={shrink.cancel} />
       <Button type="submit" variant="primary" size="lg" block disabled={busy !== null}>
         {busy === 'upload'
           ? t('admin.ads.uploading')

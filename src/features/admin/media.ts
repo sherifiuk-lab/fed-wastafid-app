@@ -1,5 +1,10 @@
+import { compressVideo, type CompressOptions } from './compressVideo';
+
 const MAX_SIDE = 1600;
-const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+/** A video this big is refused before anything else (a long 4K clip). */
+export const MAX_SOURCE_VIDEO_BYTES = 500 * 1024 * 1024;
+/** A video the browser couldn't make lighter goes up as it is only up to this size. */
+export const MAX_UNSHRUNK_VIDEO_BYTES = 15 * 1024 * 1024;
 
 export interface PreparedUpload {
   blob: Blob;
@@ -7,10 +12,13 @@ export interface PreparedUpload {
   mediaType: 'image' | 'video';
 }
 
-export class UploadProblem extends Error {
-  readonly kind: 'badFile' | 'tooBig' | 'badVideo' | 'portraitVideo';
+export type UploadProblemKind =
+  'badFile' | 'tooBig' | 'tooBigUnshrunk' | 'badVideo' | 'portraitVideo';
 
-  constructor(kind: 'badFile' | 'tooBig' | 'badVideo' | 'portraitVideo') {
+export class UploadProblem extends Error {
+  readonly kind: UploadProblemKind;
+
+  constructor(kind: UploadProblemKind) {
     super(kind);
     this.kind = kind;
   }
@@ -26,12 +34,27 @@ const VIDEO_EXT: Record<string, string> = {
   '3gp': 'video/3gpp',
 };
 
-/** Large photos are scaled to 1600 px JPEG before upload; videos go as they are (≤ 50 MB). */
-export async function prepareAdUpload(file: File): Promise<PreparedUpload> {
+/**
+ * Large photos are scaled to 1600 px JPEG before upload. Videos are made lighter in the browser
+ * (720p H.264, ~1.2 Mbps, index at the start: compressVideo.ts); where the browser can't, the
+ * original goes up as it is, up to 15 MB. `shrink` reports progress and can cancel (then
+ * CompressCanceled is thrown).
+ */
+export async function prepareAdUpload(
+  file: File,
+  shrink: CompressOptions = {},
+): Promise<PreparedUpload> {
   const ext = (file.name.split('.').pop() ?? '').toLowerCase();
   const isVideo = file.type.startsWith('video/') || ext in VIDEO_EXT;
   if (isVideo) {
-    if (file.size > MAX_VIDEO_BYTES) throw new UploadProblem('tooBig');
+    if (file.size > MAX_SOURCE_VIDEO_BYTES) throw new UploadProblem('tooBig');
+    const lighter = await compressVideo(file, shrink);
+    if (lighter && lighter.plan !== 'keep') {
+      return { blob: lighter.blob, extension: 'mp4', mediaType: 'video' };
+    }
+    if (!lighter && file.size > MAX_UNSHRUNK_VIDEO_BYTES) {
+      throw new UploadProblem('tooBigUnshrunk');
+    }
     const type = file.type.startsWith('video/') ? file.type : (VIDEO_EXT[ext] ?? 'video/mp4');
     return { blob: new Blob([file], { type }), extension: ext || 'mp4', mediaType: 'video' };
   }
