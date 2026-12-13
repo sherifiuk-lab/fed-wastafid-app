@@ -67,7 +67,9 @@ select columns_are('public', 'members', array[
 select col_default_is('public', 'members', 'points', '1', 'new members start with 1 point');
 select columns_are('public', 'ads', array[
   'id', 'url', 'link', 'media_type', 'title', 'description', 'status', 'expires_at', 'sort_order', 'created_at',
-  'owner_phone', 'review_note', 'category_id', 'governorate'
+  'owner_phone', 'review_note', 'category_id', 'governorate',
+  -- still picture of a video ad
+  'poster_url'
 ], 'ads columns');
 select columns_are('public', 'rewards', array[
   'id', 'title', 'description', 'points', 'sort_order', 'created_at',
@@ -178,7 +180,9 @@ select functions_are('public', array[
   -- crash reports from the app
   'log_client_error',
   -- which version each device runs
-  'log_app_open'
+  'log_app_open',
+  -- poster pictures for video ads
+  '_poster_url_ok', 'advertiser_save_ad_v3'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -208,7 +212,8 @@ select is(
     'ads_feed_v3', 'ads_feed_v4', 'advertiser_avatars', 'advertiser_delete_ad',
     'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
-    'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_submit_coupon',
+    'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_save_ad_v3',
+    'advertiser_submit_coupon',
     'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'birthday_stats', 'block_member',
     'change_pin', 'check_phones', 'cheer_birthdays', 'claim_birthday_gift', 'claim_media_upload',
     'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'comment_react',

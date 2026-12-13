@@ -44,6 +44,8 @@ create temp table saved as select advertiser_save_ad_v3('01000000571', null,
 select is((select poster_url from ads where id = (select (j ->> 'id')::uuid from saved)),
   'https://media.rontab.com/' || (select path from pic), 'the advertiser saves the poster with the video');
 
+-- Member ads wait for the admin by default (_needs_approval): publish it to see it in the feed.
+update ads set status = 'published' where id = (select (j ->> 'id')::uuid from saved);
 select ok((select (ads_feed_v4() -> 'ads') @> jsonb_build_array(jsonb_build_object(
     'id', (select j ->> 'id' from saved),
     'poster_url', 'https://media.rontab.com/' || (select path from pic)))),
