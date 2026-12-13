@@ -12,11 +12,14 @@ import { useListPlayer } from './listPlayer';
 export function AdVideo({
   id,
   url,
+  poster = '',
   title,
   onScreen,
 }: {
   id: string;
   url: string;
+  /** Still picture until the first frame ('' = none). */
+  poster?: string;
   title: string;
   onScreen: boolean;
 }) {
@@ -89,6 +92,7 @@ export function AdVideo({
       <video
         ref={video}
         src={url}
+        poster={poster || undefined}
         {...{ [AD_VIDEO_ATTR]: '' }}
         muted
         playsInline

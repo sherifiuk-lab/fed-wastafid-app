@@ -1,23 +1,48 @@
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { getAdViews } from '@/api/advertisers';
 import {
+  adExtrasKey,
+  getAdExtras,
   getAds,
   getCommunityStats,
   getHomeFaces,
   getRewardSummaries,
   getShareStats,
+  withAdExtras,
 } from '@/api/home';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
 
+/**
+ * The ads, shown as soon as the feed arrives. Advertiser photos and followed share links are
+ * a second, later query (no waterfall before the first video can start downloading).
+ */
 export function useAds() {
-  return useQuery({
+  const feed = useQuery({
     queryKey: queryKeys.ads,
     queryFn: getAds,
     staleTime: 60_000,
     // Realtime tells the page the moment an ad changes; this is only the safety net.
     refetchInterval: 300_000,
   });
+  const key = feed.data ? adExtrasKey(feed.data) : '';
+  const extras = useQuery({
+    queryKey: [...queryKeys.ads, 'extras', key],
+    queryFn: () => getAdExtras(feed.data ?? []),
+    enabled: key !== '',
+    staleTime: Infinity,
+  });
+  const data = useMemo(
+    () => (feed.data ? withAdExtras(feed.data, extras.data) : undefined),
+    [feed.data, extras.data],
+  );
+  return {
+    data,
+    isPending: feed.isPending,
+    isSuccess: feed.isSuccess,
+    dataUpdatedAt: feed.dataUpdatedAt,
+  };
 }
 
 export function useRewardSummaries() {

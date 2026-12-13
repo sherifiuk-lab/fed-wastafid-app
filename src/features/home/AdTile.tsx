@@ -19,6 +19,8 @@ export interface AdTileData {
   id: string;
   url: string;
   media_type: string;
+  /** Still picture of a video ('' or missing = none). */
+  poster_url?: string | undefined;
   title: string;
   description: string;
   link: string;
@@ -73,7 +75,13 @@ export function AdTile({
     <article className="flex h-full w-full flex-col overflow-hidden rounded-xl bg-surface ring-1 ring-line">
       <div ref={frame}>
         {kind === 'video' ? (
-          <AdVideo id={ad.id} url={ad.url} title={ad.title} onScreen={onScreen} />
+          <AdVideo
+            id={ad.id}
+            url={ad.url}
+            poster={ad.poster_url ?? ''}
+            title={ad.title}
+            onScreen={onScreen}
+          />
         ) : kind === 'image' ? (
           <img
             src={ad.url}

@@ -37,8 +37,11 @@ import {
   toLocalInput,
   weeksFromNow,
 } from './lib';
-import { checkVideo, prepareAdUpload, RISKY_VIDEO_EXT, UploadProblem } from './media';
+import { checkVideo, prepareAdUpload, RISKY_VIDEO_EXT, uploadPoster, UploadProblem } from './media';
 import { useAdminMutation } from './useAdminMutation';
+import { CompressCanceled } from './compressVideo';
+import { useVideoShrink } from './useVideoShrink';
+import { VideoShrinkProgress } from './VideoShrink';
 import { CategoryPicker, GovernoratePicker } from '@/features/advertiser/pickers';
 import { categoryForSave, NO_CATEGORY } from '@/features/advertiser/category';
 import type { CategoryChoice } from '@/api/advertisers';
@@ -101,6 +104,7 @@ function AdForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'upload' | 'save' | null>(null);
+  const shrink = useVideoShrink();
   const set = (patch: Partial<Draft>) => {
     setDraft((d) => ({ ...d, ...patch }));
     setError(null);
@@ -129,6 +133,7 @@ function AdForm({
     const media = async (): Promise<{
       url: string;
       mediaType: AdRow['media_type'];
+      posterUrl: string;
       risky: boolean;
     } | null> => {
       if (draft.source === 'file') {
@@ -137,14 +142,21 @@ function AdForm({
           return null;
         }
         setBusy('upload');
-        const prepared = await prepareAdUpload(draft.file);
+        let prepared;
+        try {
+          prepared = await prepareAdUpload(draft.file, shrink.begin());
+        } finally {
+          shrink.end();
+        }
         let risky = false;
         if (prepared.mediaType === 'video') {
           await checkVideo(prepared.blob);
           risky = RISKY_VIDEO_EXT.has(prepared.extension);
         }
         const url = await uploadAdFile(prepared.blob, prepared.extension);
-        return { url, mediaType: prepared.mediaType, risky };
+        const posterUrl =
+          prepared.mediaType === 'video' ? await uploadPoster(prepared.blob, uploadAdFile) : '';
+        return { url, mediaType: prepared.mediaType, posterUrl, risky };
       }
       let url = normalizeAdUrl(draft.url);
       if (!url) {
@@ -162,6 +174,7 @@ function AdForm({
       return {
         url,
         mediaType: kind === 'video' ? 'video' : kind === 'image' ? 'image' : '',
+        posterUrl: '',
         risky: false,
       };
     };
@@ -175,19 +188,26 @@ function AdForm({
         const m = draft.replace ? await media() : null;
         if (draft.replace && !m) return;
         setBusy('save');
-        await updateAd(editing.id, m ? { ...meta, url: m.url, media_type: m.mediaType } : meta);
+        await updateAd(
+          editing.id,
+          m ? { ...meta, url: m.url, media_type: m.mediaType, poster_url: m.posterUrl } : meta,
+        );
         if (m?.risky) toastError(t('admin.ads.riskyVideo'));
         else toast(t('admin.ads.saved'));
       } else {
         const m = await media();
         if (!m) return;
         setBusy('save');
-        await createAd({ url: m.url, media_type: m.mediaType, ...meta }, nextSort);
+        await createAd(
+          { url: m.url, media_type: m.mediaType, poster_url: m.posterUrl, ...meta },
+          nextSort,
+        );
         if (m.risky) toastError(t('admin.ads.riskyVideo'));
         else toast(t('admin.ads.saved'));
       }
       onDone();
     } catch (e) {
+      if (e instanceof CompressCanceled) return;
       setError(e instanceof UploadProblem ? t(`admin.ads.errors.${e.kind}`) : errorText(e));
     } finally {
       setBusy(null);
@@ -302,6 +322,7 @@ function AdForm({
         ))}
         <Button onClick={() => set({ expires: '' })}>{t('admin.ads.noExpiry')}</Button>
       </div>
+      <VideoShrinkProgress progress={shrink.progress} onCancel={shrink.cancel} />
       <Button type="submit" variant="primary" size="lg" block disabled={busy !== null}>
         {busy === 'upload'
           ? t('admin.ads.uploading')

@@ -100,7 +100,7 @@ test('a video format the phone cannot play says so', async ({ page }) => {
   await expect(page.getByText('الفيديو ده مش بيشتغل على الموبايل ده')).toBeVisible();
 });
 
-test('only the video on screen is downloaded; the next one waits for its turn', async ({
+test('the video on screen downloads, the next one only fetches its start, the rest wait', async ({
   page,
 }) => {
   const state = defaultState();
@@ -113,7 +113,7 @@ test('only the video on screen is downloaded; the next one waits for its turn', 
     description: '',
     expires_at: null,
   });
-  state.ads = [ad(1), ad(2)];
+  state.ads = [ad(1), ad(2), ad(3)];
   await mockApi(page, state);
   const fetched: string[] = [];
   await page.route(/clip-\d\.webm/, (route) => {
@@ -123,9 +123,16 @@ test('only the video on screen is downloaded; the next one waits for its turn', 
   await signedIn(page, state);
   await page.goto('/');
   await expect.poll(() => fetched.includes('/clip-1.webm'), { timeout: 10_000 }).toBe(true);
-  // The second video isn't touched while the first one is the ad on screen.
+  const preloadOf = (n: number) =>
+    page
+      .locator(`article:not([data-clone]) video[aria-label="فيديو ${String(n)}"]`)
+      .getAttribute('preload');
+  expect(await preloadOf(1)).toBe('auto');
+  expect(await preloadOf(2)).toBe('metadata');
+  expect(await preloadOf(3)).toBe('none');
+  // The third video isn't touched while the first one is the ad on screen.
   await page.waitForTimeout(1500);
-  expect(fetched.filter((p) => p === '/clip-2.webm')).toHaveLength(0);
-  await page.getByRole('button', { name: 'روح للإعلان 2' }).click();
-  await expect.poll(() => fetched.includes('/clip-2.webm'), { timeout: 10_000 }).toBe(true);
+  expect(fetched.filter((p) => p === '/clip-3.webm')).toHaveLength(0);
+  await page.getByRole('button', { name: 'روح للإعلان 3' }).click();
+  await expect.poll(() => fetched.includes('/clip-3.webm'), { timeout: 10_000 }).toBe(true);
 });

@@ -67,6 +67,7 @@ describe('resolveAdLink', () => {
     );
     expect(fetchMock).toHaveBeenCalledWith(
       'https://rontab.com/api/link/resolve?url=https%3A%2F%2Fvm.tiktok.com%2FZMabc%2F',
+      { signal: expect.any(AbortSignal) as unknown },
     );
   });
 
@@ -79,5 +80,25 @@ describe('resolveAdLink', () => {
     );
     expect(fetchMock).not.toHaveBeenCalled();
     await expect(resolveAdLink('https://fb.watch/abc/')).resolves.toBe('https://fb.watch/abc/');
+  });
+
+  it('gives up after the timeout and keeps the share link', async () => {
+    vi.stubEnv('VITE_MEDIA_UPLOAD_URL', 'https://rontab.com/api/media/upload');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: { signal: AbortSignal }) =>
+          new Promise((_resolve, reject) => {
+            init.signal.addEventListener('abort', () => {
+              reject(new DOMException('timed out', 'TimeoutError'));
+            });
+          }),
+      ),
+    );
+    const started = Date.now();
+    await expect(resolveAdLink('https://vm.tiktok.com/ZMslow/', 50)).resolves.toBe(
+      'https://vm.tiktok.com/ZMslow/',
+    );
+    expect(Date.now() - started).toBeLessThan(2000);
   });
 });

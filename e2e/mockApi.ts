@@ -1724,7 +1724,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       case 'request_ad_upload':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
       case 'advertiser_save_ad':
-      case 'advertiser_save_ad_v2': {
+      case 'advertiser_save_ad_v2':
+      case 'advertiser_save_ad_v3': {
         const id = (args.p_id as string | null) ?? crypto.randomUUID();
         const status = state.roles.needs_approval ? 'pending' : 'published';
         state.myAds = [
@@ -1741,7 +1742,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             created_at: new Date().toISOString(),
             views: 0,
             opens: 0,
-            ...(fn === 'advertiser_save_ad_v2'
+            ...(fn === 'advertiser_save_ad_v3' ? { poster_url: String(args.p_poster_url) } : {}),
+            ...(fn !== 'advertiser_save_ad'
               ? {
                   category_id: (args.p_category_id as string | null) ?? null,
                   governorate: String(args.p_governorate),

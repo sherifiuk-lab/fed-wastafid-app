@@ -11,6 +11,7 @@ const ad = (id: string, extra: Partial<Ad> = {}): Ad => ({
   url: `https://x.test/${id}.jpg`,
   link: '',
   mediaType: 'image',
+  poster: '',
   title: id,
   description: '',
   advertiser: null,

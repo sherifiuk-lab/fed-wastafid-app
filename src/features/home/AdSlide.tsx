@@ -11,6 +11,7 @@ import { recordAdView } from '@/api/advertisers';
 import { useWatchingAd } from '@/features/levels/adWatch';
 import { AD_VIDEO_ATTR, useAdSound } from './adSound';
 import { IMAGE_MS, LINK_MS } from './adTiming';
+import { videoPreload } from './videoPreload';
 import { AdvertiserLine, Description, LinkCard, Poster } from './AdSlideParts';
 
 /** An ad counts as viewed after this long on screen. */
@@ -24,6 +25,8 @@ export interface SlideProps {
   current: boolean;
   /** Current or next to it: its player may load. Others show a still picture. */
   near: boolean;
+  /** The ad that comes next while the strip is on screen: its video loads its first bytes. */
+  upNext?: boolean;
   /** The copy at either end of the strip that makes it endless (hidden from screen readers). */
   clone?: boolean;
   /** Auto-advance timer running (more than one ad, nothing holding the strip). */
@@ -48,6 +51,7 @@ export function Slide({
   count,
   current,
   near,
+  upNext = false,
   clone = false,
   running,
   playing,
@@ -303,19 +307,27 @@ export function Slide({
         img
       );
   } else if (kind === 'video' && clone) {
-    // Seen only for a moment while the strip wraps around: a dark frame, nothing downloaded.
-    media = <div className="size-full bg-black" />;
+    // Seen only for a moment while the strip wraps around: the poster (or a dark frame), and
+    // never the video itself.
+    media = ad.poster ? (
+      <img src={ad.poster} alt="" className="size-full bg-black object-contain" />
+    ) : (
+      <div className="size-full bg-black" />
+    );
   } else if (kind === 'video') {
     media = (
       <>
         <video
           ref={video}
           src={ad.url}
+          // Shown until the first frame arrives (older ads have none: black, as before).
+          poster={ad.poster || undefined}
           {...{ [AD_VIDEO_ATTR]: '' }}
           muted
           playsInline
-          // Downloaded only once it is the ad on screen (strip visible, app in front).
-          preload={current && playing ? 'auto' : 'none'}
+          // Downloaded once it is the ad on screen (strip visible, app in front); the next ad
+          // only fetches its header and first frame, so it starts without a black pause.
+          preload={videoPreload({ current, playing, upNext })}
           loop={count === 1}
           aria-label={title}
           className="size-full object-contain"

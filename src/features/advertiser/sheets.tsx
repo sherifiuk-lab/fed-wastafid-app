@@ -18,6 +18,7 @@ import { fromLocalInput, normalizeAdUrl, toLocalInput, weeksFromNow } from '@/fe
 import {
   prepareAdUpload,
   RISKY_VIDEO_EXT,
+  uploadPoster,
   UploadProblem,
   checkVideo,
   isPortrait,
@@ -43,6 +44,9 @@ import { MyAdLinkPicker } from './AdLinkPicker';
 import { MyAdsList } from './MyAdsList';
 import { CategoryPicker, GovernoratePicker } from './pickers';
 import { AdvertiserRequestForm } from './requestSheet';
+import { CompressCanceled } from '@/features/admin/compressVideo';
+import { useVideoShrink } from '@/features/admin/useVideoShrink';
+import { VideoShrinkProgress } from '@/features/admin/VideoShrink';
 
 const myAdsKey = (phone: string) => ['my-ads', phone] as const;
 const myRewardsKey = (phone: string) => ['my-rewards', phone] as const;
@@ -82,6 +86,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
   const [expires, setExpires] = useState(toLocalInput(editing?.expires_at ?? weeksFromNow(1)));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'upload' | 'save' | null>(null);
+  const shrink = useVideoShrink();
   const [preview, setPreview] = useState<AdPreview | null>(null);
   const objectUrl = useRef<string | null>(null);
   const dropObjectUrl = () => {
@@ -145,6 +150,8 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
     try {
       let url = editing?.url ?? '';
       let mediaType: '' | 'image' | 'video' = (editing?.media_type ?? '') as '' | 'image' | 'video';
+      // Editing without a new file keeps the current poster.
+      let posterUrl = editing?.poster_url ?? '';
       let risky = false;
       if (source === 'youtube') {
         const typed = normalizeAdUrl(youtube);
@@ -155,15 +162,25 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         setBusy('save');
         url = await resolveAdLink(typed);
         mediaType = '';
+        posterUrl = '';
       } else if (file) {
         setBusy('upload');
-        const prepared = await prepareAdUpload(file);
+        let prepared;
+        try {
+          prepared = await prepareAdUpload(file, shrink.begin());
+        } finally {
+          shrink.end();
+        }
         if (prepared.mediaType === 'video') {
           await checkVideo(prepared.blob);
           risky = RISKY_VIDEO_EXT.has(prepared.extension);
         }
         url = await uploadMemberAdFile(phone, prepared.blob, prepared.extension);
         mediaType = prepared.mediaType;
+        posterUrl =
+          prepared.mediaType === 'video'
+            ? await uploadPoster(prepared.blob, (pic, ext) => uploadMemberAdFile(phone, pic, ext))
+            : '';
       } else if (!editing) {
         setError(t('admin.ads.errors.noMedia'));
         return;
@@ -172,6 +189,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
       const r = await saveMyAd(phone, editing?.id ?? null, {
         url,
         mediaType,
+        posterUrl,
         title: title.trim(),
         description: description.trim(),
         link: target,
@@ -186,6 +204,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         toast(r.status === 'pending' ? t('advertiser.sentForReview') : t('advertiser.published'));
       onDone();
     } catch (e) {
+      if (e instanceof CompressCanceled) return;
       setError(e instanceof UploadProblem ? t(`admin.ads.errors.${e.kind}`) : errorText(e));
     } finally {
       setBusy(null);
@@ -305,6 +324,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
           dropObjectUrl();
         }}
       />
+      <VideoShrinkProgress progress={shrink.progress} onCancel={shrink.cancel} />
       <Button type="submit" variant="primary" size="lg" block disabled={busy !== null}>
         {busy === 'upload'
           ? t('admin.ads.uploading')

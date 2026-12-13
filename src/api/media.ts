@@ -33,16 +33,39 @@ export async function putMediaFile(path: string, file: Blob): Promise<string> {
  * real address with the endpoint next to the upload one (functions/api/link/resolve.ts).
  * Gives back the address unchanged when it doesn't need it or the site doesn't answer.
  */
-export async function resolveAdLink(url: string): Promise<string> {
+export async function resolveAdLink(url: string, timeoutMs = RESOLVE_TIMEOUT_MS): Promise<string> {
   const upload = mediaUploadUrl();
   if (!upload || !needsResolve(url)) return url;
+  const { signal, done } = timeoutSignal(timeoutMs);
   try {
     const endpoint = new URL('/api/link/resolve', upload);
     endpoint.searchParams.set('url', url);
-    const res = await fetch(endpoint.toString());
+    const res = await fetch(endpoint.toString(), { signal });
     const body = (await res.json().catch(() => null)) as { url?: unknown } | null;
     return res.ok && typeof body?.url === 'string' && /^https:\/\//.test(body.url) ? body.url : url;
   } catch {
     return url;
+  } finally {
+    done();
   }
+}
+
+/** A slow resolve (Facebook without a cached answer) must not hold the ads back. */
+export const RESOLVE_TIMEOUT_MS = 2500;
+
+/** AbortSignal.timeout() where the browser has it (Chrome 103+, Safari 16+), a timer otherwise. */
+function timeoutSignal(ms: number): { signal: AbortSignal; done: () => void } {
+  if (typeof AbortSignal.timeout === 'function') {
+    return { signal: AbortSignal.timeout(ms), done: () => undefined };
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => {
+    ctrl.abort();
+  }, ms);
+  return {
+    signal: ctrl.signal,
+    done: () => {
+      clearTimeout(timer);
+    },
+  };
 }

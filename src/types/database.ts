@@ -210,6 +210,7 @@ export type Database = {
           link: string;
           media_type: string;
           owner_phone: string | null;
+          poster_url: string;
           review_note: string;
           sort_order: number;
           status: string;
@@ -227,6 +228,7 @@ export type Database = {
           link?: string;
           media_type?: string;
           owner_phone?: string | null;
+          poster_url?: string;
           review_note?: string;
           sort_order?: number;
           status?: string;
@@ -243,6 +245,7 @@ export type Database = {
           link?: string;
           media_type?: string;
           owner_phone?: string | null;
+          poster_url?: string;
           review_note?: string;
           sort_order?: number;
           status?: string;
@@ -2176,6 +2179,10 @@ export type Database = {
         };
         Returns: boolean;
       };
+      _poster_url_ok: {
+        Args: { p_ad_id: string; p_phone: string; p_url: string };
+        Returns: boolean;
+      };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
       _question_for: { Args: { p_day: string }; Returns: string };
       _rate_ok: { Args: { p_cap: number; p_kind: string }; Returns: boolean };
@@ -2397,6 +2404,23 @@ export type Database = {
           p_media_type: string;
           p_new_category: string;
           p_phone: string;
+          p_title: string;
+          p_url: string;
+        };
+        Returns: Json;
+      };
+      advertiser_save_ad_v3: {
+        Args: {
+          p_category_id: string;
+          p_description: string;
+          p_expires_at: string;
+          p_governorate: string;
+          p_id: string;
+          p_link: string;
+          p_media_type: string;
+          p_new_category: string;
+          p_phone: string;
+          p_poster_url: string;
           p_title: string;
           p_url: string;
         };
