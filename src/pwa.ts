@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { safeToApply } from '@/lib/autoApply';
 import { useWebUpdate, watchForUpdates } from '@/lib/webUpdate';
+import { whenSettled } from '@/lib/whenSettled';
 
 /**
  * Service worker for the installed web app (offline app shell). The native app ships its
@@ -21,31 +22,42 @@ export function registerServiceWorker(): void {
   window.addEventListener('keydown', touch, { once: true, capture: true });
   let hiddenAt: number | null = null;
   let waiting = false;
-  void import('virtual:pwa-register').then(({ registerSW }) => {
-    const apply = () => {
-      void update(true);
-    };
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        hiddenAt = Date.now();
-        return;
-      }
-      if (waiting && safeToApply({ now: Date.now(), openedAt, touched, hiddenAt })) apply();
-      hiddenAt = null;
-    });
-    const update = registerSW({
-      immediate: true,
-      onNeedRefresh() {
-        waiting = true;
-        if (safeToApply({ now: Date.now(), openedAt, touched, hiddenAt: null })) {
-          apply();
+  const startServiceWorker = () =>
+    import('virtual:pwa-register').then(({ registerSW }) => {
+      const apply = () => {
+        void update(true);
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          hiddenAt = Date.now();
           return;
         }
-        useWebUpdate.getState().set(apply);
-      },
-      onRegisteredSW(_url, registration) {
-        if (registration) watchForUpdates(registration);
-      },
+        if (waiting && safeToApply({ now: Date.now(), openedAt, touched, hiddenAt })) apply();
+        hiddenAt = null;
+      });
+      const update = registerSW({
+        immediate: true,
+        onNeedRefresh() {
+          waiting = true;
+          if (safeToApply({ now: Date.now(), openedAt, touched, hiddenAt: null })) {
+            apply();
+            return;
+          }
+          useWebUpdate.getState().set(apply);
+        },
+        onRegisteredSW(_url, registration) {
+          if (registration) watchForUpdates(registration);
+        },
+      });
     });
-  });
+  // A returning visitor already has the app shell: check for a new version right away, so
+  // the update can still switch in the first seconds (autoApply.ts). A first visit installs
+  // the whole shell; waiting for the page to settle leaves the network to the first ad video.
+  if (navigator.serviceWorker.controller) {
+    void startServiceWorker();
+  } else {
+    whenSettled(() => {
+      void startServiceWorker();
+    });
+  }
 }

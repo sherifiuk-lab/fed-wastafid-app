@@ -76,7 +76,10 @@ export default defineConfig({
       injectRegister: false,
       // A new version waits for «حدّث دلوقتي» (src/features/install/WebUpdateBanner.tsx).
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'favicon-32.png', 'apple-touch-icon.png', 'og-image-v3.jpg'],
+      // Precached for offline use. Link-preview pictures and the 512 px store icons are only
+      // read by other apps, so they stay out (the browser fetches the manifest icons itself).
+      includeAssets: ['favicon.svg', 'favicon-32.png', 'icon-192.png'],
+      includeManifestIcons: false,
       manifest: {
         id: './',
         name: 'فيد واستفيد - مجتمع العروض والمكافآت',
@@ -103,7 +106,17 @@ export default defineConfig({
       },
       workbox: {
         // App shell only. Supabase (another origin) is never cached: points and draws are live.
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        // The first visit downloads all of this in the background, next to the first ad
+        // video, so only what the member screens need offline is listed.
+        globPatterns: ['**/*.{js,css,html,svg,webmanifest}'],
+        globIgnores: [
+          // The admin screen (≈110 KB) is for the owner's phone only; it loads when opened.
+          '**/AdminPage-*.js',
+          // Static legal pages are served by the site, never by the app shell.
+          'privacy/**',
+          'terms/**',
+          'delete-account/**',
+        ],
         navigateFallback: 'index.html',
         // Cloudflare Functions and App Links files are never the app shell.
         navigateFallbackDenylist: [
