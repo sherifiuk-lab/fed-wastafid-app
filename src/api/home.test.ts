@@ -15,6 +15,7 @@ const ad = (over: Partial<FeedAd> = {}): FeedAd => ({
   createdAt: '2026-12-01T00:00:00Z',
   rewardId: null,
   couponId: null,
+  poster: '',
   ...over,
 });
 

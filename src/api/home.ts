@@ -25,6 +25,8 @@ export interface Ad {
   url: string;
   link: string;
   mediaType: '' | 'image' | 'video';
+  /** Still picture of a video ad, shown until its first frame ('' = none, e.g. older ads). */
+  poster: string;
   title: string;
   description: string;
   /** The member who published it; null for the admin's own ads. */
@@ -92,6 +94,8 @@ const feedSchema = z.object({
       governorate: z.string(),
       reward_id: z.string().nullable(),
       coupon_id: z.string().nullable(),
+      // Older databases (before the posters migration) don't send it.
+      poster_url: z.string().default(''),
     }),
   ),
   categories: z.array(z.object({ id: z.string(), name: z.string(), color: z.string() })),
@@ -121,6 +125,7 @@ export async function getAds(): Promise<FeedAd[]> {
         url: r.url,
         link: r.link,
         mediaType: r.media_type === 'image' || r.media_type === 'video' ? r.media_type : '',
+        poster: r.media_type === 'video' ? r.poster_url : '',
         title: r.title,
         description: r.description,
         advertiser: r.advertiser

@@ -102,7 +102,7 @@ test('an advertiser publishes an ad with a required end date, and it waits for r
     p_ext: expect.stringMatching(/^(jpg|png)$/) as unknown as string,
   });
   expect(state.uploads).toHaveLength(1);
-  const saved = state.calls.find((c) => c.fn === 'advertiser_save_ad_v2')?.args;
+  const saved = state.calls.find((c) => c.fn === 'advertiser_save_ad_v3')?.args;
   expect(saved).toMatchObject({
     p_title: 'خصم الشتا',
     p_media_type: 'image',

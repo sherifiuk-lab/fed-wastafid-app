@@ -210,6 +210,7 @@ export type Database = {
           link: string;
           media_type: string;
           owner_phone: string | null;
+          poster_url: string;
           review_note: string;
           sort_order: number;
           status: string;
@@ -227,6 +228,7 @@ export type Database = {
           link?: string;
           media_type?: string;
           owner_phone?: string | null;
+          poster_url?: string;
           review_note?: string;
           sort_order?: number;
           status?: string;
@@ -243,6 +245,7 @@ export type Database = {
           link?: string;
           media_type?: string;
           owner_phone?: string | null;
+          poster_url?: string;
           review_note?: string;
           sort_order?: number;
           status?: string;
@@ -2397,6 +2400,23 @@ export type Database = {
           p_media_type: string;
           p_new_category: string;
           p_phone: string;
+          p_title: string;
+          p_url: string;
+        };
+        Returns: Json;
+      };
+      advertiser_save_ad_v3: {
+        Args: {
+          p_category_id: string;
+          p_description: string;
+          p_expires_at: string;
+          p_governorate: string;
+          p_id: string;
+          p_link: string;
+          p_media_type: string;
+          p_new_category: string;
+          p_phone: string;
+          p_poster_url: string;
           p_title: string;
           p_url: string;
         };

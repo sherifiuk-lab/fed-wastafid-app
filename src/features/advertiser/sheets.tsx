@@ -18,6 +18,7 @@ import { fromLocalInput, normalizeAdUrl, toLocalInput, weeksFromNow } from '@/fe
 import {
   prepareAdUpload,
   RISKY_VIDEO_EXT,
+  uploadPoster,
   UploadProblem,
   checkVideo,
   isPortrait,
@@ -145,6 +146,8 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
     try {
       let url = editing?.url ?? '';
       let mediaType: '' | 'image' | 'video' = (editing?.media_type ?? '') as '' | 'image' | 'video';
+      // Editing without a new file keeps the current poster.
+      let posterUrl = editing?.poster_url ?? '';
       let risky = false;
       if (source === 'youtube') {
         const typed = normalizeAdUrl(youtube);
@@ -155,6 +158,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         setBusy('save');
         url = await resolveAdLink(typed);
         mediaType = '';
+        posterUrl = '';
       } else if (file) {
         setBusy('upload');
         const prepared = await prepareAdUpload(file);
@@ -164,6 +168,10 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
         }
         url = await uploadMemberAdFile(phone, prepared.blob, prepared.extension);
         mediaType = prepared.mediaType;
+        posterUrl =
+          prepared.mediaType === 'video'
+            ? await uploadPoster(prepared.blob, (pic, ext) => uploadMemberAdFile(phone, pic, ext))
+            : '';
       } else if (!editing) {
         setError(t('admin.ads.errors.noMedia'));
         return;
@@ -172,6 +180,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
       const r = await saveMyAd(phone, editing?.id ?? null, {
         url,
         mediaType,
+        posterUrl,
         title: title.trim(),
         description: description.trim(),
         link: target,

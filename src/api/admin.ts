@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Database } from '@/types/database';
 import { call } from './call';
 import { getSupabase } from './client';
-import { ApiError, toApiError } from './errors';
+import { ApiError, isMissingRpc, toApiError } from './errors';
 import { mediaUploadUrl, putMediaFile } from './media';
 
 type Tables = Database['public']['Tables'];
@@ -357,18 +357,40 @@ export type AdInput = Pick<
   | 'expires_at'
   | 'category_id'
   | 'governorate'
->;
+> &
+  Partial<Pick<AdRow, 'poster_url'>>;
+
+/**
+ * Runs a write with the poster, and again without it when the database doesn't have the
+ * column yet (posters migration not applied): the ad is saved either way.
+ */
+async function withoutPosterIfMissing<T extends { poster_url?: string }>(
+  row: T,
+  write: (row: T) => Promise<void>,
+): Promise<void> {
+  try {
+    await write(row);
+  } catch (e) {
+    if (!('poster_url' in row) || !isMissingRpc(e)) throw e;
+    const rest = { ...row };
+    delete rest.poster_url;
+    await write(rest);
+  }
+}
 
 export async function createAd(input: AdInput, sortOrder: number): Promise<void> {
-  await call(
-    getSupabase()
-      .from('ads')
-      .insert({ ...input, sort_order: sortOrder, status: 'published' }),
+  await withoutPosterIfMissing(
+    { ...input, sort_order: sortOrder, status: 'published' },
+    async (row) => {
+      await call(getSupabase().from('ads').insert(row));
+    },
   );
 }
 
 export async function updateAd(id: string, patch: Partial<AdRow>): Promise<void> {
-  await call(getSupabase().from('ads').update(patch).eq('id', id));
+  await withoutPosterIfMissing(patch, async (row) => {
+    await call(getSupabase().from('ads').update(row).eq('id', id));
+  });
 }
 
 const BUCKET_MARK = '/storage/v1/object/public/ads/';

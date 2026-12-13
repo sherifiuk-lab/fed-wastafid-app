@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
-import { ApiError } from './errors';
+import { ApiError, isMissingRpc } from './errors';
 import { mediaUploadUrl, putMediaFile } from './media';
 
 // ---------------------------------------------------------------------------
@@ -138,6 +138,8 @@ export async function uploadMemberAdFile(
 export interface MemberAdInput {
   url: string;
   mediaType: '' | 'image' | 'video';
+  /** Still picture shown before the video starts ('' = none). */
+  posterUrl: string;
   title: string;
   description: string;
   link: string;
@@ -155,27 +157,33 @@ export async function saveMyAd(
   id: string | null,
   input: MemberAdInput,
 ): Promise<{ id: string; status: ReviewStatus }> {
-  const r = z
-    .object({ id: z.string(), status: z.enum(['pending', 'published', 'rejected']) })
-    .parse(
-      await call(
-        getSupabase().rpc('advertiser_save_ad_v2', {
-          p_phone: phone,
-          // Supabase types the optional uuid as string; null means "new ad".
-          p_id: id as unknown as string,
-          p_url: input.url,
-          p_media_type: input.mediaType,
-          p_title: input.title,
-          p_description: input.description,
-          p_link: input.link,
-          p_expires_at: input.expiresAt,
-          p_category_id: input.category.id as unknown as string,
-          p_new_category: input.category.newName,
-          p_governorate: input.governorate,
-        }),
-      ),
+  const args = {
+    p_phone: phone,
+    // Supabase types the optional uuid as string; null means "new ad".
+    p_id: id as unknown as string,
+    p_url: input.url,
+    p_media_type: input.mediaType,
+    p_title: input.title,
+    p_description: input.description,
+    p_link: input.link,
+    p_expires_at: input.expiresAt,
+    p_category_id: input.category.id as unknown as string,
+    p_new_category: input.category.newName,
+    p_governorate: input.governorate,
+  };
+  let raw: unknown;
+  try {
+    raw = await call(
+      getSupabase().rpc('advertiser_save_ad_v3', { ...args, p_poster_url: input.posterUrl }),
     );
-  return r;
+  } catch (e) {
+    // Database without the posters migration yet: save the ad without its poster.
+    if (!isMissingRpc(e)) throw e;
+    raw = await call(getSupabase().rpc('advertiser_save_ad_v2', args));
+  }
+  return z
+    .object({ id: z.string(), status: z.enum(['pending', 'published', 'rejected']) })
+    .parse(raw);
 }
 
 export async function deleteMyAd(phone: string, id: string): Promise<void> {
@@ -187,6 +195,8 @@ const myAdSchema = z.object({
   url: z.string(),
   link: z.string(),
   media_type: z.string(),
+  // Older databases (before the posters migration) don't send it.
+  poster_url: z.string().default(''),
   title: z.string(),
   description: z.string(),
   expires_at: z.string().nullable(),

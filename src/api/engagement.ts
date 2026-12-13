@@ -68,6 +68,8 @@ const profileSchema = z.object({
       title: z.string(),
       description: z.string(),
       link: z.string(),
+      // Older databases (before the posters migration) don't send it.
+      poster_url: z.string().default(''),
       views: z.coerce.number(),
       reward_id: z.string().nullish(),
       coupon_id: z.string().nullish(),

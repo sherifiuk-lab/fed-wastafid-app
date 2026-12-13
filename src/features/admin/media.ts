@@ -125,3 +125,102 @@ export async function checkVideo(blob: Blob): Promise<void> {
   if (!probe.ok) throw new UploadProblem('badVideo');
   if (isPortrait(probe.width, probe.height)) throw new UploadProblem('portraitVideo');
 }
+
+/** Posters are at most this wide (a phone screen's width of a 16:9 frame). */
+export const POSTER_MAX_WIDTH = 640;
+
+/** Poster size for a video of width×height: at most 640 px wide, same shape, even numbers. */
+export function posterSize(
+  width: number,
+  height: number,
+): { width: number; height: number } | null {
+  if (!(width > 0 && height > 0)) return null;
+  const scale = Math.min(1, POSTER_MAX_WIDTH / width);
+  const even = (n: number) => Math.max(2, Math.round((n * scale) / 2) * 2);
+  return { width: even(width), height: even(height) };
+}
+
+/** Where the poster is taken: 1 s in (first frames are often black), or a quarter of a short clip. */
+export function posterTime(duration: number): number {
+  return Number.isFinite(duration) && duration > 0 ? Math.min(1, duration / 4) : 0;
+}
+
+/**
+ * Takes one frame of the video as a JPEG (the ad's poster, shown before the first frame
+ * arrives on members' phones). Uses the browser's own <video> and <canvas>, so it works
+ * wherever the video plays, the Android app's WebView included. Null when it can't.
+ */
+export function capturePoster(blob: Blob, timeoutMs = 8000): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(blob);
+    const v = document.createElement('video');
+    let settled = false;
+    const done = (result: Blob | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      v.removeAttribute('src');
+      v.load();
+      URL.revokeObjectURL(url);
+      resolve(result);
+    };
+    const timer = window.setTimeout(() => {
+      done(null);
+    }, timeoutMs);
+    const draw = () => {
+      const size = posterSize(v.videoWidth, v.videoHeight);
+      const canvas = document.createElement('canvas');
+      const ctx = size ? canvas.getContext('2d') : null;
+      if (!size || !ctx) {
+        done(null);
+        return;
+      }
+      canvas.width = size.width;
+      canvas.height = size.height;
+      try {
+        ctx.drawImage(v, 0, 0, size.width, size.height);
+        canvas.toBlob(done, 'image/jpeg', 0.75);
+      } catch {
+        done(null);
+      }
+    };
+    v.muted = true;
+    v.playsInline = true;
+    v.preload = 'auto';
+    v.addEventListener('error', () => {
+      done(null);
+    });
+    v.addEventListener(
+      'loadeddata',
+      () => {
+        const at = posterTime(v.duration);
+        if (at === 0) {
+          draw();
+          return;
+        }
+        v.addEventListener('seeked', draw, { once: true });
+        v.currentTime = at;
+      },
+      { once: true },
+    );
+    v.src = url;
+  });
+}
+
+/**
+ * Captures and uploads the poster of a video that is about to be published. A poster is a
+ * nicety: any failure gives '' (no poster) and the ad is saved anyway.
+ */
+export async function uploadPoster(
+  video: Blob,
+  upload: (file: Blob, extension: string) => Promise<string>,
+  capture: (video: Blob) => Promise<Blob | null> = capturePoster,
+): Promise<string> {
+  const picture = await capture(video).catch(() => null);
+  if (!picture) return '';
+  try {
+    return await upload(picture, 'jpg');
+  } catch {
+    return '';
+  }
+}

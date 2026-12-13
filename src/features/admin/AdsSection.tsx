@@ -37,7 +37,7 @@ import {
   toLocalInput,
   weeksFromNow,
 } from './lib';
-import { checkVideo, prepareAdUpload, RISKY_VIDEO_EXT, UploadProblem } from './media';
+import { checkVideo, prepareAdUpload, RISKY_VIDEO_EXT, uploadPoster, UploadProblem } from './media';
 import { useAdminMutation } from './useAdminMutation';
 import { CategoryPicker, GovernoratePicker } from '@/features/advertiser/pickers';
 import { categoryForSave, NO_CATEGORY } from '@/features/advertiser/category';
@@ -129,6 +129,7 @@ function AdForm({
     const media = async (): Promise<{
       url: string;
       mediaType: AdRow['media_type'];
+      posterUrl: string;
       risky: boolean;
     } | null> => {
       if (draft.source === 'file') {
@@ -144,7 +145,9 @@ function AdForm({
           risky = RISKY_VIDEO_EXT.has(prepared.extension);
         }
         const url = await uploadAdFile(prepared.blob, prepared.extension);
-        return { url, mediaType: prepared.mediaType, risky };
+        const posterUrl =
+          prepared.mediaType === 'video' ? await uploadPoster(prepared.blob, uploadAdFile) : '';
+        return { url, mediaType: prepared.mediaType, posterUrl, risky };
       }
       let url = normalizeAdUrl(draft.url);
       if (!url) {
@@ -162,6 +165,7 @@ function AdForm({
       return {
         url,
         mediaType: kind === 'video' ? 'video' : kind === 'image' ? 'image' : '',
+        posterUrl: '',
         risky: false,
       };
     };
@@ -175,14 +179,20 @@ function AdForm({
         const m = draft.replace ? await media() : null;
         if (draft.replace && !m) return;
         setBusy('save');
-        await updateAd(editing.id, m ? { ...meta, url: m.url, media_type: m.mediaType } : meta);
+        await updateAd(
+          editing.id,
+          m ? { ...meta, url: m.url, media_type: m.mediaType, poster_url: m.posterUrl } : meta,
+        );
         if (m?.risky) toastError(t('admin.ads.riskyVideo'));
         else toast(t('admin.ads.saved'));
       } else {
         const m = await media();
         if (!m) return;
         setBusy('save');
-        await createAd({ url: m.url, media_type: m.mediaType, ...meta }, nextSort);
+        await createAd(
+          { url: m.url, media_type: m.mediaType, poster_url: m.posterUrl, ...meta },
+          nextSort,
+        );
         if (m.risky) toastError(t('admin.ads.riskyVideo'));
         else toast(t('admin.ads.saved'));
       }

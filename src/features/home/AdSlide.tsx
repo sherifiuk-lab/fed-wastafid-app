@@ -307,14 +307,21 @@ export function Slide({
         img
       );
   } else if (kind === 'video' && clone) {
-    // Seen only for a moment while the strip wraps around: a dark frame, nothing downloaded.
-    media = <div className="size-full bg-black" />;
+    // Seen only for a moment while the strip wraps around: the poster (or a dark frame), and
+    // never the video itself.
+    media = ad.poster ? (
+      <img src={ad.poster} alt="" className="size-full bg-black object-contain" />
+    ) : (
+      <div className="size-full bg-black" />
+    );
   } else if (kind === 'video') {
     media = (
       <>
         <video
           ref={video}
           src={ad.url}
+          // Shown until the first frame arrives (older ads have none: black, as before).
+          poster={ad.poster || undefined}
           {...{ [AD_VIDEO_ATTR]: '' }}
           muted
           playsInline

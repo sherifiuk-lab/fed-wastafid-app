@@ -15,6 +15,7 @@ const ad = {
   createdAt: '',
   rewardId: null,
   couponId: null,
+  poster: '',
 };
 
 describe('buildShareText', () => {
