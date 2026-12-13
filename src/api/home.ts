@@ -97,46 +97,100 @@ const feedSchema = z.object({
   categories: z.array(z.object({ id: z.string(), name: z.string(), color: z.string() })),
 });
 
-/** Live ads in the admin's order, each with its advertiser (published and not expired only). */
-export async function getAds(): Promise<Ad[]> {
+/** An ad as the feed sends it, plus what getAdExtras() fills in later. */
+export interface FeedAd extends Ad {
+  /** The advertiser has a photo that isn't loaded yet (see getAdExtras). */
+  avatarPending: boolean;
+}
+
+/**
+ * Live ads in the admin's order, each with its advertiser (published and not expired only).
+ * Returns right after the feed: photos and share-link resolving come from getAdExtras(), so
+ * a slow photo call or a slow Facebook link never holds the ads (and their videos) back.
+ */
+export async function getAds(): Promise<FeedAd[]> {
   const feed = feedSchema.parse(await call(getSupabase().rpc('ads_feed_v4')));
   const categories = new Map(feed.categories.map((c) => [c.id, c]));
-  await loadAvatars(feed.ads.flatMap((r) => (r.advertiser?.has_avatar ? [r.advertiser.id] : [])));
-  const rows = feed.ads.map(({ category_id, ...r }) => ({
-    ...r,
-    category: category_id ? (categories.get(category_id) ?? null) : null,
-    advertiser: r.advertiser
-      ? {
-          id: r.advertiser.id,
-          name: r.advertiser.name,
-          governorate: r.advertiser.governorate,
-          avatar: avatarCache.get(r.advertiser.id) ?? '',
-        }
-      : null,
-  }));
   const now = Date.now();
-  const ads = rows
+  return feed.ads
     .filter((r) => !r.expires_at || new Date(r.expires_at).getTime() > now)
-    .map((r): Ad => ({
-      id: r.id,
-      url: r.url,
-      link: r.link,
-      mediaType: r.media_type === 'image' || r.media_type === 'video' ? r.media_type : '',
-      title: r.title,
-      description: r.description,
-      advertiser: r.advertiser,
-      category: r.category,
-      governorate: r.governorate,
-      createdAt: r.created_at,
-      rewardId: r.reward_id,
-      couponId: r.coupon_id,
-    }));
-  // Share links saved before they could be followed (the endpoint caches the answer).
-  return Promise.all(
-    ads.map(async (ad) =>
-      needsResolve(ad.url) ? { ...ad, url: await resolveAdLink(ad.url) } : ad,
-    ),
+    .map((r): FeedAd => {
+      const cached = r.advertiser ? avatarCache.get(r.advertiser.id) : undefined;
+      return {
+        id: r.id,
+        url: r.url,
+        link: r.link,
+        mediaType: r.media_type === 'image' || r.media_type === 'video' ? r.media_type : '',
+        title: r.title,
+        description: r.description,
+        advertiser: r.advertiser
+          ? {
+              id: r.advertiser.id,
+              name: r.advertiser.name,
+              governorate: r.advertiser.governorate,
+              avatar: cached ?? '',
+            }
+          : null,
+        avatarPending: Boolean(r.advertiser?.has_avatar && cached === undefined),
+        category: r.category_id ? (categories.get(r.category_id) ?? null) : null,
+        governorate: r.governorate,
+        createdAt: r.created_at,
+        rewardId: r.reward_id,
+        couponId: r.coupon_id,
+      };
+    });
+}
+
+/** What the feed needs after it is on screen: advertiser photos and followed share links. */
+export interface AdExtras {
+  /** Advertiser id → photo (data URL, '' for none). */
+  avatars: Record<string, string>;
+  /** Ad id → the video's real address (only for share links that needed following). */
+  urls: Record<string, string>;
+}
+
+/** Ids of the work getAdExtras() has to do for these ads ('' when there is none). */
+export function adExtrasKey(ads: readonly FeedAd[]): string {
+  const avatars = ads.flatMap((a) =>
+    a.avatarPending && a.advertiser?.id ? [a.advertiser.id] : [],
   );
+  const links = ads.flatMap((a) => (needsResolve(a.url) ? [a.id] : []));
+  if (!avatars.length && !links.length) return '';
+  return `${[...new Set(avatars)].sort().join(',')}|${links.sort().join(',')}`;
+}
+
+export async function getAdExtras(ads: readonly FeedAd[]): Promise<AdExtras> {
+  const ids = ads.flatMap((a) => (a.avatarPending && a.advertiser?.id ? [a.advertiser.id] : []));
+  // Share links saved before they could be followed (the endpoint caches the answer).
+  const [, resolved] = await Promise.all([
+    loadAvatars(ids),
+    Promise.all(
+      ads.map(async (ad) =>
+        needsResolve(ad.url) ? ([ad.id, await resolveAdLink(ad.url)] as const) : null,
+      ),
+    ),
+  ]);
+  const avatars: Record<string, string> = {};
+  for (const id of ids) avatars[id] = avatarCache.get(id) ?? '';
+  const urls: Record<string, string> = {};
+  for (const r of resolved) if (r && r[1] !== '') urls[r[0]] = r[1];
+  return { avatars, urls };
+}
+
+/** The feed with its photos and followed links filled in (same objects when nothing changes). */
+export function withAdExtras(ads: readonly FeedAd[], extras: AdExtras | undefined): Ad[] {
+  if (!extras) return [...ads];
+  return ads.map((ad) => {
+    const url = extras.urls[ad.id];
+    const avatar = ad.advertiser?.id ? extras.avatars[ad.advertiser.id] : undefined;
+    if (url === undefined && (avatar === undefined || !ad.advertiser)) return ad;
+    return {
+      ...ad,
+      url: url ?? ad.url,
+      advertiser:
+        ad.advertiser && avatar !== undefined ? { ...ad.advertiser, avatar } : ad.advertiser,
+    };
+  });
 }
 
 export interface RewardSummary {
