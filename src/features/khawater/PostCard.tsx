@@ -26,7 +26,7 @@ import { useCountViews } from './views';
 export function PostCard({ post, inThread = false }: { post: Post; inThread?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { react, read } = usePostActions(post);
+  const { react } = usePostActions(post);
   const share = useSharePost();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
@@ -34,7 +34,7 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
   useCountViews(box, post.id, phone, queryClient, post.mine);
   // Only posts every member may see can be shared.
   const shareable = post.visibility === 'public';
-  const [people, setPeople] = useState<'reactions' | 'reads' | null>(null);
+  const [people, setPeople] = useState<'reactions' | null>(null);
   const a = post.author;
   const friends = a.following && a.follows_me;
   const mood = moodOf(post.mood);
@@ -161,7 +161,7 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
       <div
         className={cn(
           'mx-3 grid gap-1 border-t border-line py-1',
-          shareable ? 'grid-cols-4' : 'grid-cols-3',
+          shareable ? 'grid-cols-3' : 'grid-cols-2',
         )}
       >
         <ReactButton current={post.my_reaction} onReact={react} />
@@ -173,38 +173,13 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
           <span aria-hidden>💬</span>
           {t('khawater.comment')}
         </button>
-        {post.mine ? (
-          <button
-            type="button"
-            onClick={() => {
-              setPeople('reads');
-            }}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold text-sub hover:bg-chip"
-          >
-            <span aria-hidden>👁️</span>
-            {t('khawater.readsShort', { n: formatCount(post.reads) })}
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-pressed={post.read}
-            onClick={read}
-            className={cn(
-              'flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold',
-              post.read ? 'fw-press text-read' : 'text-sub hover:bg-chip',
-            )}
-          >
-            <span aria-hidden>{post.read ? '✓' : '👁️'}</span>
-            {t('khawater.read')}
-          </button>
-        )}
         {shareable ? (
           <button
             type="button"
             onClick={() => void share(post)}
             className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold whitespace-nowrap text-sub hover:bg-chip"
           >
-            <span aria-hidden>↗️</span>
+            <ShareIcon />
             {t('khawater.shareButton')}
           </button>
         ) : null}
@@ -217,5 +192,24 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
         }}
       />
     </article>
+  );
+}
+
+/** A curved arrow like the big social apps' «مشاركة», pointing the way the text reads. */
+function ShareIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="21"
+      height="21"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinejoin="round"
+      className="shrink-0 ltr:-scale-x-100"
+    >
+      <path d="M10 5.5 3.5 12l6.5 6.5v-4.1c4.6 0 7.8 1.3 10.5 4.6-.8-5.4-4-9.9-10.5-10.9V5.5Z" />
+    </svg>
   );
 }

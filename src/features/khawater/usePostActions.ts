@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { markPostRead, reactToPost, type Post, type ReactionKind } from '@/api/posts';
+import { reactToPost, type Post, type ReactionKind } from '@/api/posts';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
@@ -50,10 +50,5 @@ export function usePostActions(post: Post) {
     );
   };
 
-  const read = () => {
-    if (post.read || post.mine) return;
-    void run({ ...post, read: true, reads: post.reads + 1 }, () => markPostRead(phone, post.id));
-  };
-
-  return { react, read, busy };
+  return { react, busy };
 }

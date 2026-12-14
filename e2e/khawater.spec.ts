@@ -3,7 +3,7 @@ import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
 import { adminSignedIn, mockAdmin } from './mockAdmin';
 import { defaultState, mockApi, signedIn } from './mockApi';
 
-test('«خواطر»: the feed, reactions and «قرأت»', async ({ page }, info) => {
+test('«خواطر»: the feed, reactions and «شاهدها»', async ({ page }, info) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
@@ -30,8 +30,9 @@ test('«خواطر»: the feed, reactions and «قرأت»', async ({ page }, in
     .click();
   await expect.poll(() => state.posts[0]?.reactions.me).toBe('haha');
   await expect(post.getByRole('button', { name: 'ضحكتني', exact: true })).toBeVisible();
-  await post.getByRole('button', { name: 'قرأت', exact: true }).click();
-  await expect.poll(() => state.posts[0]?.reads.includes('me')).toBe(true);
+  // «شاهدها» on the stats line is enough: no «قرأت» button.
+  await expect(post.getByRole('button', { name: 'قرأت' })).toHaveCount(0);
+  await expect(post.getByText('25 شاهدها')).toBeVisible();
   // The stats line: who reacted, by kind.
   await post.getByRole('button', { name: /إنت و2 غيرك/ }).click();
   const stats = page.getByRole('dialog', { name: 'التفاعلات' });
