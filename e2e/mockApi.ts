@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { STATIONS } from '../src/features/khawater/radio/stations';
 
 export const API = 'https://supabase.e2e.test';
 export const TOKEN = 'e'.repeat(64);
@@ -600,7 +601,34 @@ function payload(m: MockMember) {
 }
 
 /** Mocks the Supabase REST API with the same contract as the real RPCs. */
+/** A minute of quiet as a WAV file: stands in for every radio stream (no test pulls a real one). */
+export function quiet(): Buffer {
+  const rate = 8000;
+  const data = Buffer.alloc(rate * 60, 128);
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0);
+  head.writeUInt32LE(36 + data.length, 4);
+  head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20);
+  head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(rate, 24);
+  head.writeUInt32LE(rate, 28);
+  head.writeUInt16LE(1, 32);
+  head.writeUInt16LE(8, 34);
+  head.write('data', 36);
+  head.writeUInt32LE(data.length, 40);
+  return Buffer.concat([head, data]);
+}
+
+const STATION_URLS = new Set(STATIONS.map((s) => s.url));
+
 export async function mockApi(page: Page, state: MockState = defaultState()): Promise<MockState> {
+  // «إذاعاتي» starts with «خواطر»: quiet instead of the real stations.
+  await page.route(
+    (url) => STATION_URLS.has(url.href),
+    (route) => route.fulfill({ status: 200, contentType: 'audio/wav', body: quiet() }),
+  );
   await page.route(`${CDN}/**`, (route) =>
     route.fulfill({
       status: 200,
