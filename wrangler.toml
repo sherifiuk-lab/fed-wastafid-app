@@ -14,3 +14,8 @@ MEDIA_PUBLIC_URL = "https://media.rontab.com"
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "fed-wastafid-media"
+
+# «✨ صورة بالذكاء الاصطناعي» (functions/api/ai/image.ts): Workers AI, no key needed.
+# The database stops at 80 pictures a day (settings.ai_images_daily_cap), inside the free allowance.
+[ai]
+binding = "AI"

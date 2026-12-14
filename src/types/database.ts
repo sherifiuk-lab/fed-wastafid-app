@@ -310,6 +310,34 @@ export type Database = {
           },
         ];
       };
+      ai_image_tickets: {
+        Row: {
+          claimed_at: string | null;
+          created_at: string;
+          done_at: string | null;
+          id: string;
+          kind: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          claimed_at?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          id?: string;
+          kind: string;
+          phone: string;
+        };
+        Update: {
+          claimed_at?: string | null;
+          created_at?: string;
+          done_at?: string | null;
+          id?: string;
+          kind?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       app_versions: {
         Row: {
           app: string;
@@ -2076,6 +2104,7 @@ export type Database = {
     };
     Functions: {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
+      _ai_images_today: { Args: { p_phone: string }; Returns: number };
       _approve_reward_request: { Args: { p_id: string }; Returns: string };
       _cairo_day_start: { Args: Record<PropertyKey, never>; Returns: string };
       _cairo_month_start: { Args: Record<PropertyKey, never>; Returns: string };
@@ -2493,11 +2522,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      ai_image_done: { Args: { p_ticket: string }; Returns: boolean };
+      ai_image_quota: { Args: { p_phone: string }; Returns: Json };
+      ai_image_ticket: { Args: { p_kind?: string; p_phone: string }; Returns: Json };
       birthday_stats: { Args: { p_phone: string }; Returns: Json };
       block_member: { Args: { p_on?: boolean; p_phone: string; p_target: string }; Returns: Json };
       change_pin: { Args: { p_new: string; p_old: string; p_phone: string }; Returns: undefined };
       check_phones: { Args: { p_phones: string[] }; Returns: string[] };
       cheer_birthdays: { Args: { p_phone: string }; Returns: Json };
+      claim_ai_image: { Args: { p_ticket: string }; Returns: string };
       claim_birthday_gift: { Args: { p_phone: string }; Returns: Json };
       claim_media_upload: {
         Args: { p_bytes: number; p_mime: string; p_path: string };

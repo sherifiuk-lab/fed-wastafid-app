@@ -164,6 +164,94 @@ test('a photo post: cut to the feed shape, published at once, opens big', async 
   await expect(big).toHaveCount(0);
 });
 
+test('«✨ صورة بالذكاء الاصطناعي»: draw one for the post, change it, 3 a day', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  const asked: string[] = [];
+  const drawn = await picture(page, 832, 1040);
+  await page.route('https://fed.e2e.test/api/ai/image', async (route) => {
+    asked.push(route.request().postDataBuffer()?.toString('utf8') ?? '');
+    await new Promise((r) => setTimeout(r, 400));
+    return route.fulfill({ status: 200, contentType: 'image/jpeg', body: drawn });
+  });
+  await page.goto('/#/khawater');
+  await page.getByRole('button', { name: 'بتفكر في إيه يا منى؟' }).click();
+  const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  await sheet.getByRole('textbox', { name: 'الخاطرة' }).fill('صباح الخير يا جماعة');
+
+  // ✨ next to 📷: the words so far are the starting description.
+  await sheet.getByRole('button', { name: 'صورة بالذكاء الاصطناعي' }).click();
+  const ai = page.getByRole('dialog', { name: '✨ صورة بالذكاء الاصطناعي' });
+  const words = ai.getByRole('textbox', { name: 'اوصف الصورة اللي في بالك' });
+  await expect(words).toHaveValue('صباح الخير يا جماعة');
+  await expect(ai.getByText('فاضلك 3 من 3 النهارده')).toBeVisible();
+  await words.fill('فنجان قهوة على شباك وقت المطر');
+  await ai.getByRole('radio', { name: '🎨 ألوان مائية' }).click();
+  await snap(page, info, '86-khawater-ai-picture', false);
+  await expectAccessible(page);
+  await ai.getByRole('button', { name: 'ارسم الصورة' }).click();
+  await expect(ai.getByRole('status')).toHaveText(/بنرسم صورتك/);
+
+  // It lands in the post like a picked photo, in the feed's shape.
+  await expect(ai).toHaveCount(0);
+  await expect(sheet.getByRole('img', { name: 'الصورة اللي هتتنشر' })).toBeVisible();
+  await expect(page.getByText('الصورة جاهزة ✨ فاضلك 2 النهارده')).toBeVisible();
+  expect(asked[0]).toContain('فنجان قهوة على شباك وقت المطر');
+  expect(asked[0]).toContain('ألوان مائية');
+  expect(asked[0]).toMatch(/name="ticket"\r\n\r\n[0-9a-f-]{36}/);
+  expect(asked[0]).not.toContain('name="image"');
+
+  // ✨ عدّلها: the photo goes along with what to change.
+  await sheet.getByRole('button', { name: 'عدّل الصورة بالذكاء الاصطناعي' }).click();
+  const change = page.getByRole('dialog', { name: '✨ عدّل الصورة' });
+  await expect(change.getByText('فاضلك 2 من 3 النهارده')).toBeVisible();
+  await expect(change.getByRole('radio')).toHaveCount(0);
+  await change.getByRole('textbox', { name: 'عايز تغيّر إيه في الصورة؟' }).fill('خليها بالليل');
+  await change.getByRole('button', { name: 'عدّل الصورة' }).click();
+  await expect(change).toHaveCount(0);
+  expect(asked[1]).toContain('خليها بالليل');
+  expect(asked[1]).toContain('name="image"');
+
+  await sheet.getByRole('button', { name: 'انشر' }).click();
+  // Drawn at 832×1040: the feed's 4:5, kept as it is.
+  await expect.poll(() => state.posts[0]?.image?.h).toBe(1040);
+  expect(state.posts[0]?.image?.w).toBe(832);
+
+  // The 3 of the day are used up: it says so, and waits for tomorrow.
+  state.aiLeft = 0;
+  await page.getByRole('button', { name: 'بتفكر في إيه يا منى؟' }).click();
+  await sheet.getByRole('button', { name: 'صورة بالذكاء الاصطناعي' }).click();
+  await expect(ai.getByText('خلصت صورك النهارده، استنى لبكرة')).toBeVisible();
+  await expect(ai.getByRole('button', { name: 'ارسم الصورة' })).toBeDisabled();
+});
+
+test('«✨»: a description that is not fit for the app is refused', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.route('https://fed.e2e.test/api/ai/image', (route) =>
+    route.fulfill({
+      status: 422,
+      contentType: 'application/json',
+      body: JSON.stringify({ error: 'مينفعش نعمل الصورة دي، جرّب وصف تاني' }),
+    }),
+  );
+  await page.goto('/#/khawater');
+  await page.getByRole('button', { name: 'بتفكر في إيه يا منى؟' }).click();
+  const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  await sheet.getByRole('button', { name: 'صورة بالذكاء الاصطناعي' }).click();
+  const ai = page.getByRole('dialog', { name: '✨ صورة بالذكاء الاصطناعي' });
+  await ai.getByRole('textbox', { name: 'اوصف الصورة اللي في بالك' }).fill('حاجة مش لايقة');
+  await ai.getByRole('button', { name: 'ارسم الصورة' }).click();
+  await expect(page.getByText('مينفعش نعمل الصورة دي، جرّب وصف تاني')).toBeVisible();
+  // Still open, to try other words; no picture in the post.
+  await expect(ai).toBeVisible();
+  await expect(sheet.getByRole('img', { name: 'الصورة اللي هتتنشر' })).toHaveCount(0);
+});
+
 test('a photo with no words, picked inside the composer', async ({ page }) => {
   const state = defaultState();
   await mockApi(page, state);

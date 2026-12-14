@@ -15,6 +15,11 @@ interface ImportMetaEnv {
    * https://rontab.com/api/media/upload. Empty: Supabase Storage.
    */
   readonly VITE_MEDIA_UPLOAD_URL?: string;
+  /**
+   * «✨ صورة بالذكاء الاصطناعي» endpoint (Cloudflare Workers AI), e.g.
+   * https://rontab.com/api/ai/image. Empty: the button is hidden.
+   */
+  readonly VITE_AI_IMAGE_URL?: string;
   /** Android build: 'site' (APK from rontab.com, checks for updates) or 'play' (Google Play). */
   readonly VITE_ANDROID_CHANNEL?: 'site' | 'play';
 }

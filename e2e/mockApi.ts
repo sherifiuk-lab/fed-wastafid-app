@@ -168,6 +168,8 @@ export interface MockState {
   onlineIds: string[];
   /** «حدّث صورتك»: my photo predates the sharp copy. */
   photoIsOld?: boolean;
+  /** «✨ صورة بالذكاء الاصطناعي» left today (3 by default). */
+  aiLeft?: number;
   /** home_faces: the strip above the ads. */
   homeFaces: {
     kind: 'online' | 'admin' | 'author' | 'comment' | 'react';
@@ -762,6 +764,14 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             .filter((p) => p.follows_me && !p.following)
             .map((p) => ({ ...p, since: '2026-12-01T10:00:00Z' })),
         );
+      case 'ai_image_quota':
+        return json(route, { left: state.aiLeft ?? 3, limit: 3 });
+      case 'ai_image_ticket': {
+        const left = state.aiLeft ?? 3;
+        if (left <= 0) return pgError(route, 'خلصت صورك النهارده (3 في اليوم)، جرّب بكرة');
+        state.aiLeft = left - 1;
+        return json(route, { ticket: crypto.randomUUID(), left: left - 1 });
+      }
       case 'my_photo_is_old':
         return json(route, Boolean(state.photoIsOld));
       case 'member_photo':
