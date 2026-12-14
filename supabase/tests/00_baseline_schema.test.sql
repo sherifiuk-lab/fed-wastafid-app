@@ -48,7 +48,9 @@ select tables_are('public', array[
   -- crash reports from the app
   'client_errors',
   -- which version each device runs
-  'app_versions'
+  'app_versions',
+  -- «✨ صورة بالذكاء الاصطناعي»
+  'ai_image_tickets'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -188,7 +190,9 @@ select functions_are('public', array[
   -- «رد خاص»
   '_comment_seen', 'post_comment_v2',
   -- «شاهدها»
-  'post_views_add'
+  'post_views_add',
+  -- «✨ صورة بالذكاء الاصطناعي»
+  '_ai_images_today', 'ai_image_quota', 'ai_image_ticket', 'claim_ai_image', 'ai_image_done'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -220,8 +224,9 @@ select is(
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
     'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_save_ad_v3',
     'advertiser_submit_coupon',
-    'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3', 'birthday_stats', 'block_member',
-    'change_pin', 'check_phones', 'cheer_birthdays', 'claim_birthday_gift', 'claim_media_upload',
+    'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3',
+    'ai_image_done', 'ai_image_quota', 'ai_image_ticket', 'birthday_stats', 'block_member',
+    'change_pin', 'check_phones', 'cheer_birthdays', 'claim_ai_image', 'claim_birthday_gift', 'claim_media_upload',
     'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'comment_react',
     'comment_update', 'community_stats', 'confirm_coupon_code', 'coupons_feed', 'daily_checkin',
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
@@ -261,7 +266,8 @@ select set_eq(
         'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',
         'media_base_url', 'welcome_points', 'coupon_daily_limit', 'points_per_share',
         'birthday_points', 'birthday_gift_points', 'birthday_gift_min_days', 'birthday_enabled',
-        'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus'],
+        'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus',
+        'ai_images_daily_cap'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

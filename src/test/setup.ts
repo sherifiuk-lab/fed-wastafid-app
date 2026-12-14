@@ -5,5 +5,6 @@ import '@/i18n';
 
 afterEach(() => {
   cleanup();
-  localStorage.clear();
+  // Cloudflare function tests run in plain Node (no browser storage).
+  if (typeof localStorage !== 'undefined') localStorage.clear();
 });

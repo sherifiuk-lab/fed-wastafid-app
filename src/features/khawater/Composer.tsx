@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { aiImageUrl } from '@/api/aiImage';
 import { createPost, updatePost, uploadPostPhoto, type Visibility } from '@/api/posts';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
@@ -8,6 +9,7 @@ import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { useSession } from '@/state/session';
+import { AiPictureSheet } from './AiPictureSheet';
 import { bgCss, CARD_LIMIT, randomBg } from './backgrounds';
 import { useComposer, type ComposerOpen } from './composerState';
 import { MOODS } from './moods';
@@ -73,6 +75,9 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
   const [photo, setPhoto] = useState<Photo | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
+  // «✨»: a new picture, or a change to the photo already in the post.
+  const [ai, setAi] = useState<'new' | 'change' | null>(null);
+  const aiOn = Boolean(aiImageUrl()) && !edit;
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -273,6 +278,19 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
             alt={t('khawater.photo.preview')}
             className="size-full object-cover"
           />
+          {photo && aiOn ? (
+            <button
+              type="button"
+              aria-label={t('khawater.ai.editButton')}
+              disabled={busy}
+              onClick={() => {
+                setAi('change');
+              }}
+              className="absolute start-3 top-3 h-10 rounded-full bg-black/60 px-3.5 text-sm font-extrabold text-white"
+            >
+              {t('khawater.ai.editShort')}
+            </button>
+          ) : null}
           {photo ? (
             <button
               type="button"
@@ -305,6 +323,19 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
             className="fw-press grid size-10 shrink-0 place-items-center rounded-chip border border-line bg-surface text-xl shadow-sm disabled:opacity-50"
           >
             📷
+          </button>
+        ) : null}
+        {aiOn ? (
+          <button
+            type="button"
+            aria-label={t('khawater.ai.button')}
+            disabled={preparing}
+            onClick={() => {
+              setAi(photo ? 'change' : 'new');
+            }}
+            className="fw-press grid size-10 shrink-0 place-items-center rounded-chip border border-[#e0b100]/60 bg-gold-soft text-xl shadow-sm disabled:opacity-50"
+          >
+            ✨
           </button>
         ) : null}
         <input
@@ -427,6 +458,21 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
       >
         {edit ? t('khawater.composer.save') : t('khawater.composer.publish')}
       </button>
+
+      {aiOn ? (
+        <AiPictureSheet
+          open={ai !== null}
+          base={ai === 'change' ? (photo?.blob ?? null) : null}
+          startWords={body}
+          onClose={() => {
+            setAi(null);
+          }}
+          onPicture={(file) => {
+            setAi(null);
+            void pickPhoto(file);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
