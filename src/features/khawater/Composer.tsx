@@ -1,46 +1,30 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createPost, updatePost, type Visibility } from '@/api/posts';
+import { createPost, updatePost, uploadPostPhoto, type Visibility } from '@/api/posts';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { useSession } from '@/state/session';
-import { bgCss, CARD_LIMIT, isBg, PRESET_KEYS, randomBg } from './backgrounds';
+import { bgCss, CARD_LIMIT, randomBg } from './backgrounds';
 import { useComposer, type ComposerOpen } from './composerState';
 import { MOODS } from './moods';
 import { VIS_ICON, VISIBILITIES } from './options';
+import { clampRatio, PhotoProblem, preparePostPhoto, type PreparedPhoto } from './photo';
 import { patchPost, postKeys } from './queries';
 import { suggestEmoji, tidyText } from './tidy';
 
 const MAX = 500;
 const QUICK_EMOJI = ['😊', '😂', '🤍', '🙏', '🌸', '☕', '💪', '🔥', '😢', '✨'];
-const RECENT_KEY = 'fw_recent_bg';
 
-const readRecent = (): string[] => {
-  try {
-    const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as unknown;
-    return Array.isArray(v)
-      ? v.filter((x): x is string => typeof x === 'string' && isBg(x)).slice(0, 4)
-      : [];
-  } catch {
-    return [];
-  }
-};
-const keepRecent = (bg: string) => {
-  try {
-    localStorage.setItem(
-      RECENT_KEY,
-      JSON.stringify([bg, ...readRecent().filter((x) => x !== bg)].slice(0, 4)),
-    );
-  } catch {
-    /* private mode: nothing to remember */
-  }
-};
+type Photo = PreparedPhoto & { preview: string };
 
-/** «خاطرة جديدة»: text only, a full-width colour card for short posts, 🎲, 🧹 and emoji. */
+/**
+ * «خاطرة جديدة»: words, a full-width 🎲 colour card for short posts, or one photo with
+ * optional words; 🧹 and emoji.
+ */
 export function Composer() {
   const { t } = useTranslation();
   const open = useComposer((s) => s.open);
@@ -82,13 +66,41 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
   const [body, setBody] = useState(edit?.body ?? '');
   const [visibility, setVisibility] = useState<Visibility>(edit?.visibility ?? 'public');
   const [bg, setBg] = useState<string | null>(() =>
-    edit ? edit.bg : open.start === 'colour' ? randomPreset() : null,
+    edit ? edit.bg : open.start === 'colour' ? randomBg() : null,
   );
   const [mood, setMood] = useState<string | null>(edit?.mood ?? null);
   const [moodRow, setMoodRow] = useState(open.start === 'mood');
-  const [recent, setRecent] = useState<string[]>(readRecent);
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const [busy, setBusy] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+
+  const pickPhoto = async (file: File) => {
+    setPreparing(true);
+    try {
+      const p = await preparePostPhoto(file);
+      setPhoto({ ...p, preview: URL.createObjectURL(p.blob) });
+    } catch (e) {
+      toastError(e instanceof PhotoProblem ? t('khawater.photo.bad') : errorText(e));
+    } finally {
+      setPreparing(false);
+    }
+  };
+  // Opened from «📷 صورة»: the photo was already picked.
+  const first = useRef(open.photo);
+  useEffect(() => {
+    const file = first.current;
+    first.current = undefined;
+    if (file) void pickPhoto(file);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the sheet opens
+  }, []);
+  useEffect(
+    () => () => {
+      if (photo) URL.revokeObjectURL(photo.preview);
+    },
+    [photo],
+  );
 
   // Grow with the text.
   useEffect(() => {
@@ -99,7 +111,12 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
   }, [body, bg]);
 
   if (!account) return null;
-  const card = bg && body.length <= CARD_LIMIT ? bgCss(bg) : null;
+  const image = photo
+    ? { src: photo.preview, w: photo.width, h: photo.height }
+    : edit?.image
+      ? { src: edit.image, w: edit.image_w, h: edit.image_h }
+      : null;
+  const card = !image && bg && body.length <= CARD_LIMIT ? bgCss(bg) : null;
   const suggested = suggestEmoji(body);
 
   const insert = (text: string) => {
@@ -113,13 +130,6 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
       el?.setSelectionRange(start + text.length, start + text.length);
     });
   };
-  const pickBg = (v: string | null) => {
-    setBg(v);
-    if (v && !v.startsWith('g')) {
-      keepRecent(v);
-      setRecent(readRecent());
-    }
-  };
   const tidy = () => {
     const next = tidyText(body);
     if (next === body) toast(t('khawater.composer.nothingToTidy'));
@@ -129,15 +139,23 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
     }
   };
   const submit = async () => {
-    const draft = {
-      body,
-      visibility,
-      bg: card ? bg : null,
-      mood,
-      question: open.question?.id ?? null,
-    };
     setBusy(true);
     try {
+      const draft = {
+        body,
+        visibility,
+        bg: card ? bg : null,
+        mood,
+        question: open.question?.id ?? null,
+        image:
+          photo && !edit
+            ? {
+                url: await uploadPostPhoto(account.phone, photo.blob),
+                w: photo.width,
+                h: photo.height,
+              }
+            : null,
+      };
       if (edit) {
         patchPost(queryClient, await updatePost(account.phone, edit.id, draft));
         toast(t('khawater.composer.saved'));
@@ -209,9 +227,9 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
           dir="auto"
           value={body}
           maxLength={MAX}
-          rows={card ? 2 : 5}
+          rows={card ? 2 : image ? 2 : 5}
           aria-label={t('khawater.composer.label')}
-          placeholder={t('khawater.composer.placeholder')}
+          placeholder={image ? t('khawater.photo.caption') : t('khawater.composer.placeholder')}
           onChange={(e) => {
             setBody(e.target.value);
           }}
@@ -219,7 +237,9 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
             'relative block w-full resize-none bg-transparent outline-none',
             card
               ? 'text-center text-[24px] leading-[1.7] font-extrabold text-white placeholder:text-white/70'
-              : 'min-h-[140px] text-[18px] leading-[1.8] placeholder:text-sub',
+              : image
+                ? 'min-h-[64px] text-[18px] leading-[1.8] placeholder:text-sub'
+                : 'min-h-[140px] text-[18px] leading-[1.8] placeholder:text-sub',
           )}
         />
         {card ? (
@@ -231,10 +251,41 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
           </span>
         ) : null}
       </div>
-      {bg && !card ? (
+      {bg && !card && !image ? (
         <p className="mt-2 rounded-chip bg-chip px-3 py-2 text-xs text-sub">
           {t('khawater.composer.tooLongForCard')}
         </p>
+      ) : null}
+      {preparing ? (
+        <p
+          role="status"
+          className="mt-2 rounded-chip bg-chip px-3 py-6 text-center text-sm text-sub"
+        >
+          {t('khawater.photo.preparing')}
+        </p>
+      ) : image ? (
+        <div
+          className="relative -mx-4 mt-2 overflow-hidden bg-chip"
+          style={{ aspectRatio: clampRatio(image.w, image.h) }}
+        >
+          <img
+            src={image.src}
+            alt={t('khawater.photo.preview')}
+            className="size-full object-cover"
+          />
+          {photo ? (
+            <button
+              type="button"
+              aria-label={t('khawater.photo.remove')}
+              onClick={() => {
+                setPhoto(null);
+              }}
+              className="absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-black/60 text-2xl text-white"
+            >
+              <span aria-hidden>×</span>
+            </button>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto border-y border-line px-4 py-2.5 [scrollbar-width:none]">
@@ -245,59 +296,58 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
         >
           {t('khawater.composer.tidy')}
         </button>
-        <button
-          type="button"
-          aria-label={t('khawater.composer.dice')}
-          onClick={() => {
-            pickBg(randomBg());
-          }}
-          className="fw-press grid size-10 shrink-0 place-items-center rounded-chip border border-line bg-surface text-xl shadow-sm"
-        >
-          🎲
-        </button>
-        <span aria-hidden className="h-7 w-px shrink-0 bg-line" />
-        <div
-          role="radiogroup"
-          aria-label={t('khawater.composer.colours')}
-          className="flex shrink-0 gap-2"
-        >
+        {!edit ? (
           <button
             type="button"
-            role="radio"
-            aria-checked={!bg}
-            aria-label={t('khawater.composer.plain')}
-            onClick={() => {
-              pickBg(null);
-            }}
-            className={cn(
-              'grid size-9 shrink-0 place-items-center rounded-chip border-2 bg-surface text-sm font-extrabold',
-              !bg ? 'border-ink' : 'border-line',
-            )}
+            aria-label={t('khawater.photo.add')}
+            disabled={preparing}
+            onClick={() => picker.current?.click()}
+            className="fw-press grid size-10 shrink-0 place-items-center rounded-chip border border-line bg-surface text-xl shadow-sm disabled:opacity-50"
           >
-            Aa
+            📷
           </button>
-          {[...recent.filter((r) => !PRESET_KEYS.includes(r)), ...PRESET_KEYS].map((k, i) => (
+        ) : null}
+        <input
+          ref={picker}
+          type="file"
+          accept="image/*"
+          tabIndex={-1}
+          aria-hidden
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) void pickPhoto(file);
+          }}
+        />
+        {!image ? (
+          <>
             <button
-              key={k}
               type="button"
-              role="radio"
-              aria-checked={bg === k}
-              aria-label={
-                k.startsWith('#')
-                  ? t('khawater.composer.recent')
-                  : t('khawater.composer.colour', { n: i + 1 })
-              }
+              aria-label={t('khawater.composer.dice')}
               onClick={() => {
-                pickBg(k);
+                setBg(randomBg());
+              }}
+              className="fw-press grid size-10 shrink-0 place-items-center rounded-chip border border-line bg-surface text-xl shadow-sm"
+            >
+              🎲
+            </button>
+            <button
+              type="button"
+              aria-pressed={!bg}
+              aria-label={t('khawater.composer.plain')}
+              onClick={() => {
+                setBg(null);
               }}
               className={cn(
-                'size-9 shrink-0 rounded-chip border-2',
-                bg === k ? 'border-ink' : 'border-surface shadow-[0_0_0_1px_var(--color-line)]',
+                'grid size-10 shrink-0 place-items-center rounded-chip border-2 bg-surface text-sm font-extrabold',
+                !bg ? 'border-ink' : 'border-line',
               )}
-              style={{ background: bgCss(k) ?? undefined }}
-            />
-          ))}
-        </div>
+            >
+              Aa
+            </button>
+          </>
+        ) : null}
       </div>
 
       <div
@@ -371,7 +421,7 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
 
       <button
         type="button"
-        disabled={busy || !body.trim()}
+        disabled={busy || preparing || (!body.trim() && !image)}
         onClick={() => void submit()}
         className="mt-4 h-12 rounded-pill bg-brand text-base font-extrabold text-white disabled:opacity-50"
       >
@@ -380,5 +430,3 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
     </div>
   );
 }
-
-const randomPreset = () => PRESET_KEYS[Math.floor(Math.random() * PRESET_KEYS.length)] ?? 'g1';

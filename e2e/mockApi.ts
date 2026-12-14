@@ -108,6 +108,7 @@ export interface MockPost {
   reactions: Record<string, string>;
   reads: string[];
   question?: string;
+  image?: { url: string; w: number; h: number };
   comments: {
     id: string;
     parent: string | null;
@@ -556,6 +557,12 @@ export function defaultState(): MockState {
   };
 }
 
+/** A 1×1 picture for uploaded post photos (Supabase Storage public addresses). */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
@@ -612,6 +619,9 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
     if (url.pathname.startsWith('/storage/v1/object/ads/members/')) {
       state.uploads.push(url.pathname.replace('/storage/v1/object/ads/', ''));
       return json(route, { Key: url.pathname.replace('/storage/v1/object/', '') });
+    }
+    if (url.pathname.startsWith('/storage/v1/object/public/ads/')) {
+      return route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL, headers: CORS });
     }
     if (url.pathname === '/rest/v1/rewards') return json(route, state.rewards);
     if (url.pathname === '/rest/v1/ad_categories') return json(route, CATEGORIES);
@@ -796,6 +806,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       }
       case 'posts_feed':
       case 'post_create':
+      case 'post_create_v2':
       case 'post_update':
       case 'post_delete':
       case 'post_react':
@@ -849,6 +860,9 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             bg: p.bg,
             mood: p.mood,
             visibility: p.visibility,
+            image: p.image?.url ?? '',
+            image_w: p.image?.w ?? 0,
+            image_h: p.image?.h ?? 0,
             created_at: new Date(Date.now() - p.minutesAgo * 60_000).toISOString(),
             edited: false,
             mine: p.author === me,
@@ -927,9 +941,10 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             .map(card);
           return json(route, { today: 2, items: args.p_before ? [] : items });
         }
-        if (fn === 'post_create') {
+        if (fn === 'post_create' || fn === 'post_create_v2') {
           const body = typeof args.p_body === 'string' ? args.p_body.trim() : '';
-          if (!body) return pgError(route, 'اكتب حاجة الأول');
+          const image = typeof args.p_image === 'string' ? args.p_image : '';
+          if (!body && !image) return pgError(route, 'اكتب حاجة الأول');
           const p: MockPost = {
             id: `post-${String(state.posts.length + 1)}-${String(Date.now())}`,
             author: me,
@@ -942,6 +957,9 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             reads: [],
             comments: [],
             ...(args.p_question ? { question: 'إيه أحلى حاجة حصلتلك النهارده؟' } : {}),
+            ...(image
+              ? { image: { url: image, w: Number(args.p_image_w), h: Number(args.p_image_h) } }
+              : {}),
           };
           state.posts.unshift(p);
           return json(route, card(p));
@@ -1723,6 +1741,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         });
       case 'request_ad_upload':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
+      case 'request_post_photo':
+        return json(route, `members/${crypto.randomUUID()}.jpg`);
       case 'advertiser_save_ad':
       case 'advertiser_save_ad_v2':
       case 'advertiser_save_ad_v3': {

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
+import { ApiError } from './errors';
+import { mediaUploadUrl, putMediaFile } from './media';
 import type { Database } from '@/types/database';
 
 export type Visibility = 'public' | 'followers' | 'private';
@@ -21,6 +23,10 @@ const postSchema = z.object({
   bg: z.string().nullable(),
   mood: z.string().nullable(),
   visibility: z.enum(['public', 'followers', 'private']),
+  /** One photo ('' = none; every post before the photo update). */
+  image: z.string().default(''),
+  image_w: z.coerce.number().default(0),
+  image_h: z.coerce.number().default(0),
   created_at: z.string(),
   edited: z.boolean().default(false),
   mine: z.boolean(),
@@ -119,9 +125,26 @@ export interface PostDraft {
   bg: string | null;
   mood: string | null;
   question?: string | null;
+  /** An uploaded photo (uploadPostPhoto) and its size; new posts only. */
+  image?: { url: string; w: number; h: number } | null;
 }
 
 export async function createPost(phone: string, d: PostDraft): Promise<Post> {
+  // Words only: the first call, which every database version has.
+  if (d.image) {
+    return postSchema.parse(
+      await rpc('post_create_v2', {
+        p_phone: phone,
+        p_body: d.body,
+        p_visibility: d.visibility,
+        ...(d.mood ? { p_mood: d.mood } : {}),
+        ...(d.question ? { p_question: d.question } : {}),
+        p_image: d.image.url,
+        p_image_w: d.image.w,
+        p_image_h: d.image.h,
+      }),
+    );
+  }
   return postSchema.parse(
     await rpc('post_create', {
       p_phone: phone,
@@ -145,6 +168,24 @@ export async function updatePost(phone: string, id: string, d: PostDraft): Promi
       ...(d.mood ? { p_mood: d.mood } : {}),
     }),
   );
+}
+
+/**
+ * Uploads a post photo (a JPEG) with a one-time path from the database, like ad files: to R2
+ * through the upload endpoint, or Supabase Storage when none is set (dev, tests).
+ */
+export async function uploadPostPhoto(phone: string, photo: Blob): Promise<string> {
+  const supabase = getSupabase();
+  const path = await rpc('request_post_photo', { p_phone: phone });
+  if (!path) throw new ApiError('upload-ticket-missing');
+  if (mediaUploadUrl()) return putMediaFile(path, photo);
+  const { error } = await supabase.storage.from('ads').upload(path, photo, {
+    contentType: 'image/jpeg',
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (error) throw new ApiError(error.message);
+  return supabase.storage.from('ads').getPublicUrl(path).data.publicUrl;
 }
 
 export async function deletePost(phone: string, id: string): Promise<void> {
@@ -242,6 +283,7 @@ const adminSchema = z.object({
       id: z.string(),
       body: z.string(),
       bg: z.string().nullable(),
+      image: z.string().nullable().default(''),
       visibility: z.string(),
       created_at: z.string(),
       hidden: z.boolean(),

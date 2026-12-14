@@ -112,7 +112,7 @@ export function KhawaterPage() {
             {t('khawater.placeholder', { name: firstName(account.name) })}
           </button>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 text-[13px] font-extrabold">
+        <div className="mt-3 grid grid-cols-3 gap-2 text-[13px] font-extrabold">
           <button
             type="button"
             onClick={() => {
@@ -131,6 +131,19 @@ export function KhawaterPage() {
           >
             {t('khawater.quickMood')}
           </button>
+          <label className="grid h-10 cursor-pointer place-items-center rounded-chip bg-[#e3f2fd] text-[#0d47a1] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0d47a1]">
+            {t('khawater.quickPhoto')}
+            <input
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) show({ photo: file });
+              }}
+            />
+          </label>
         </div>
       </section>
 

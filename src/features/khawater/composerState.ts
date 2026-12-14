@@ -8,6 +8,8 @@ export interface ComposerOpen {
   question?: { id: string; body: string };
   /** Start with a colour card / the mood row open. */
   start?: 'colour' | 'mood';
+  /** A photo picked with «📷 صورة» before the sheet opened. */
+  photo?: File;
 }
 
 /** The «خاطرة جديدة» sheet opens from the feed, the ✎ button, the question card and «تعديل». */

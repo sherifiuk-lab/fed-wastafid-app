@@ -1576,6 +1576,9 @@ export type Database = {
           edited_at: string | null;
           hidden_at: string | null;
           id: string;
+          image_h: number;
+          image_url: string;
+          image_w: number;
           mood: string | null;
           question_id: string | null;
           visibility: string;
@@ -1589,6 +1592,9 @@ export type Database = {
           edited_at?: string | null;
           hidden_at?: string | null;
           id?: string;
+          image_h?: number;
+          image_url?: string;
+          image_w?: number;
           mood?: string | null;
           question_id?: string | null;
           visibility?: string;
@@ -1601,6 +1607,9 @@ export type Database = {
           edited_at?: string | null;
           hidden_at?: string | null;
           id?: string;
+          image_h?: number;
+          image_url?: string;
+          image_w?: number;
           mood?: string | null;
           question_id?: string | null;
           visibility?: string;
@@ -2168,6 +2177,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      _post_image_ok: { Args: { p_phone: string; p_url: string }; Returns: boolean };
       _post_mood: { Args: { p_mood: string }; Returns: string };
       _post_visible: {
         Args: {
@@ -2643,6 +2653,20 @@ export type Database = {
         };
         Returns: Json;
       };
+      post_create_v2: {
+        Args: {
+          p_bg?: string;
+          p_body: string;
+          p_image?: string;
+          p_image_h?: number;
+          p_image_w?: number;
+          p_mood?: string;
+          p_phone: string;
+          p_question?: string;
+          p_visibility?: string;
+        };
+        Returns: Json;
+      };
       post_delete: { Args: { p_phone: string; p_post: string }; Returns: Json };
       post_detail: { Args: { p_phone: string; p_post: string }; Returns: Json };
       post_mark_read: { Args: { p_phone: string; p_post: string }; Returns: Json };
@@ -2732,6 +2756,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      request_post_photo: { Args: { p_phone: string }; Returns: string };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
       send_daily_question_notice: { Args: { p_force?: boolean }; Returns: number };

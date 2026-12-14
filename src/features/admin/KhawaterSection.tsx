@@ -76,16 +76,28 @@ export function KhawaterSection() {
                         { defaultValue: p.visibility },
                       )}
                     </p>
-                    <p
-                      dir="auto"
-                      className={cn(
-                        'rounded-chip p-3 text-sm whitespace-pre-line',
-                        css ? 'font-bold text-white' : 'bg-chip',
-                      )}
-                      style={css ? { background: css } : undefined}
-                    >
-                      {p.body}
-                    </p>
+                    {p.body ? (
+                      <p
+                        dir="auto"
+                        className={cn(
+                          'rounded-chip p-3 text-sm whitespace-pre-line',
+                          css ? 'font-bold text-white' : 'bg-chip',
+                        )}
+                        style={css ? { background: css } : undefined}
+                      >
+                        {p.body}
+                      </p>
+                    ) : null}
+                    {p.image ? (
+                      <a href={p.image} target="_blank" rel="noreferrer" className="self-start">
+                        <img
+                          src={p.image}
+                          alt={t('khawater.photo.alt', { name: p.author })}
+                          loading="lazy"
+                          className="max-h-48 rounded-chip bg-chip object-contain"
+                        />
+                      </a>
+                    ) : null}
                     <div className="flex flex-wrap items-center gap-2 text-xs">
                       {p.reports > 0 ? (
                         <span className="rounded-chip bg-live-soft px-2 py-0.5 font-bold text-danger">

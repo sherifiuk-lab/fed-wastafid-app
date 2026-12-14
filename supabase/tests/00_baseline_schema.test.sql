@@ -182,7 +182,9 @@ select functions_are('public', array[
   -- which version each device runs
   'log_app_open',
   -- poster pictures for video ads
-  '_poster_url_ok', 'advertiser_save_ad_v3'
+  '_poster_url_ok', 'advertiser_save_ad_v3',
+  -- «خواطر» with a photo
+  '_post_image_ok', 'post_create_v2', 'request_post_photo'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -228,12 +230,12 @@ select is(
     'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_level',
     'my_notification_prefs', 'my_notifications', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
-    'my_tree', 'my_wallet', 'ping_online', 'post_comment', 'post_create', 'post_delete', 'post_detail',
+    'my_tree', 'my_wallet', 'ping_online', 'post_comment', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_update', 'posts_feed',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
-    'request_ad_upload', 'request_advertiser', 'set_birthday_prefs', 'set_birthday_prefs_v2',
+    'request_ad_upload', 'request_advertiser', 'request_post_photo', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_birthday',
     'set_notification_prefs', 'set_show_online', 'share_item', 'track_open', 'unregister_push_token',
     'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
