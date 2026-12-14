@@ -35,6 +35,21 @@ const readVolume = (): number => {
 let audio: HTMLAudioElement | null = null;
 /** Paused because the app went to the background; plays again when it comes back. */
 let resumeOnShow = false;
+/** A station picked for the member (on opening or 🔀) that does not answer: try another, a few times. */
+let skipsLeft = 0;
+/** The stream that failed last (the error event and play() both report it: one skip only). */
+let failedSrc = '';
+
+/** This station does not answer: another one if it was picked for the member, else say so. */
+function failed(src: string) {
+  if (!src || src === failedSrc) return;
+  failedSrc = src;
+  const { station, play } = useRadio.getState();
+  if (skipsLeft > 0 && station) {
+    skipsLeft -= 1;
+    play(randomStation(station.id));
+  } else useRadio.setState({ status: 'error' });
+}
 
 interface RadioState {
   station: Station | null;
@@ -67,6 +82,7 @@ function element(): HTMLAudioElement {
     useRadio.setState({ status });
   };
   a.addEventListener('playing', () => {
+    skipsLeft = 0;
     useRadio.setState({ status: 'playing', blocked: false });
   });
   a.addEventListener('waiting', () => {
@@ -76,7 +92,7 @@ function element(): HTMLAudioElement {
     if (useRadio.getState().status !== 'error') set('idle');
   });
   a.addEventListener('error', () => {
-    if (a.getAttribute('src')) set('error');
+    failed(a.getAttribute('src') ?? '');
   });
   // Only heard inside «خواطر»: the app in the background is outside it.
   document.addEventListener('visibilitychange', () => {
@@ -123,6 +139,7 @@ export const useRadio = create<RadioState>()((set, get) => ({
     if (!station) return;
     const a = element();
     if (a.getAttribute('src') !== station.url) a.src = station.url;
+    failedSrc = '';
     a.volume = get().volume;
     set({ station, status: 'loading', lastId: station.id, muted: false });
     write(LAST_KEY, station.id);
@@ -134,7 +151,7 @@ export const useRadio = create<RadioState>()((set, get) => ({
       if (name === 'AbortError') return;
       // No sound before the first touch: wait for it, quietly.
       if (name === 'NotAllowedError') set({ status: 'idle', blocked: true });
-      else set({ status: 'error' });
+      else failed(station.url);
     });
   },
   pause: () => {
@@ -165,7 +182,23 @@ export function startRadio(): void {
   if (status === 'playing' || status === 'loading') return;
   const station = randomStation(lastId);
   if (muted) choose(station);
-  else play(station);
+  else {
+    skipsLeft = 3;
+    play(station);
+  }
+}
+
+/** 🔀: another station, and another again if it does not answer. */
+export function shuffleRadio(): void {
+  const { station, play } = useRadio.getState();
+  skipsLeft = 3;
+  play(randomStation(station?.id ?? null));
+}
+
+/** A station picked from the list: that one, even if it does not answer. */
+export function pickStation(s: Station): void {
+  skipsLeft = 0;
+  useRadio.getState().play(s);
 }
 
 /** The browser said «not before a touch»: the next touch, key or scroll tries again. */

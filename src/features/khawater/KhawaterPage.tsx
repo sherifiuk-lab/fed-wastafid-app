@@ -227,7 +227,7 @@ export function KhawaterPage() {
               <div
                 key={k}
                 className={cn(
-                  'flex h-9 flex-auto shrink-0 items-center rounded-pill',
+                  'flex h-9 flex-none items-center rounded-pill',
                   on ? 'bg-ink text-on-ink' : 'bg-chip text-ink',
                 )}
               >
@@ -244,6 +244,14 @@ export function KhawaterPage() {
                     {TAB_ICON[k]}
                   </span>
                   {label}
+                  {/* On air: the green bars dance next to the speaker. */}
+                  {radioOn ? (
+                    <span aria-hidden className="fw-eq ms-0.5 flex h-3 items-end gap-[2px]">
+                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                    </span>
+                  ) : null}
                 </button>
                 {/* 🔊 / 🔇: sound on or off from anywhere in «خواطر». */}
                 <button
@@ -254,7 +262,8 @@ export function KhawaterPage() {
                   onClick={toggleRadio}
                   className={cn(
                     'me-1 grid size-7 shrink-0 place-items-center rounded-full',
-                    radioOn ? 'text-[#25d366]' : 'opacity-70',
+                    // Gold, apart from the green bars: bright on black, deep on grey.
+                    !radioOn ? 'opacity-70' : on ? 'text-gold' : 'text-gold-ink',
                     on ? 'hover:bg-white/15' : 'hover:bg-chip-hover',
                   )}
                 >

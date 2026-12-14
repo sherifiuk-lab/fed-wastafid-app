@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
-import { useRadio } from './player';
-import { GROUP_ICON, GROUPS, randomStation, STATIONS } from './stations';
+import { pickStation, shuffleRadio, useRadio } from './player';
+import { GROUP_ICON, GROUPS, STATIONS } from './stations';
 
 /**
  * «إذاعاتي»: one station at a time on a record that turns while it plays. ▶ plays, 🔀 another
@@ -14,7 +14,6 @@ export function RadioPanel() {
   const { t } = useTranslation();
   const station = useRadio((s) => s.station);
   const status = useRadio((s) => s.status);
-  const play = useRadio((s) => s.play);
   const toggle = useRadio((s) => s.toggle);
   const blocked = useRadio((s) => s.blocked);
   const volume = useRadio((s) => s.volume);
@@ -115,9 +114,7 @@ export function RadioPanel() {
           type="button"
           aria-label={t('khawater.radio.another')}
           data-radio-control
-          onClick={() => {
-            play(randomStation(station.id));
-          }}
+          onClick={shuffleRadio}
           className="grid size-12 place-items-center rounded-full bg-white/10 text-xl hover:bg-white/20"
         >
           <span aria-hidden>🔀</span>
@@ -168,7 +165,7 @@ export function RadioPanel() {
                         data-radio-control
                         onClick={() => {
                           setList(false);
-                          play(s);
+                          pickStation(s);
                         }}
                         className={cn(
                           'flex h-12 w-full items-center gap-3 px-4 text-start text-[15px] font-semibold hover:bg-chip',
