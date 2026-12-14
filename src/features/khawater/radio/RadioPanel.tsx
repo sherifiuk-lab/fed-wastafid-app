@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
@@ -7,23 +7,19 @@ import { GROUP_ICON, GROUPS, randomStation, STATIONS } from './stations';
 
 /**
  * «إذاعاتي»: one station at a time on a record that turns while it plays. ▶ plays, 🔀 another
- * station, ☰ the full list. Opening it offers a different station from last time.
+ * station, ☰ the full list, and the volume (a quarter at first). «خواطر» picks a different
+ * station from last time each time it opens.
  */
 export function RadioPanel() {
   const { t } = useTranslation();
   const station = useRadio((s) => s.station);
   const status = useRadio((s) => s.status);
-  const choose = useRadio((s) => s.choose);
   const play = useRadio((s) => s.play);
   const toggle = useRadio((s) => s.toggle);
+  const blocked = useRadio((s) => s.blocked);
+  const volume = useRadio((s) => s.volume);
+  const setVolume = useRadio((s) => s.setVolume);
   const [list, setList] = useState(false);
-
-  // A new station each time the tab opens, unless one is already playing.
-  useEffect(() => {
-    const { status: now, lastId } = useRadio.getState();
-    if (now === 'playing' || now === 'loading') return;
-    choose(randomStation(lastId));
-  }, [choose]);
 
   if (!station) return null;
   const on = status === 'playing' || status === 'loading';
@@ -66,6 +62,8 @@ export function RadioPanel() {
             t('khawater.radio.loading')
           ) : status === 'error' ? (
             <span className="text-[#ffb4a8]">{t('khawater.radio.error')}</span>
+          ) : blocked ? (
+            t('khawater.radio.touch')
           ) : (
             t('khawater.radio.ready')
           )}
@@ -91,6 +89,7 @@ export function RadioPanel() {
           type="button"
           aria-label={on ? t('khawater.radio.pause') : t('khawater.radio.play')}
           aria-pressed={on}
+          data-radio-control
           onClick={toggle}
           className="grid size-[72px] place-items-center rounded-full bg-white text-[#0b3d33] shadow-[0_6px_20px_rgb(0_0_0/0.35)] active:scale-95"
         >
@@ -115,6 +114,7 @@ export function RadioPanel() {
         <button
           type="button"
           aria-label={t('khawater.radio.another')}
+          data-radio-control
           onClick={() => {
             play(randomStation(station.id));
           }}
@@ -123,6 +123,27 @@ export function RadioPanel() {
           <span aria-hidden>🔀</span>
         </button>
       </div>
+
+      <label dir="ltr" className="mx-auto mt-5 flex max-w-xs items-center gap-3 text-white/70">
+        <span aria-hidden className="text-base">
+          🔈
+        </span>
+        <span className="sr-only">{t('khawater.radio.volume')}</span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={Math.round(volume * 100)}
+          onChange={(e) => {
+            setVolume(Number(e.target.value) / 100);
+          }}
+          className="h-1.5 min-w-0 flex-1 cursor-pointer accent-[#25d366]"
+        />
+        <span aria-hidden className="text-base">
+          🔊
+        </span>
+      </label>
 
       <Sheet
         open={list}
@@ -144,6 +165,7 @@ export function RadioPanel() {
                       <button
                         type="button"
                         aria-current={current ? 'true' : undefined}
+                        data-radio-control
                         onClick={() => {
                           setList(false);
                           play(s);

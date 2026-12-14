@@ -1,43 +1,73 @@
 import { create } from 'zustand';
-import { STATIONS, type Station } from './stations';
+import { setRadioStopper } from './leave';
+import { randomStation, STATIONS, type Station } from './stations';
 
 export type RadioStatus = 'idle' | 'loading' | 'playing' | 'error';
 
 const LAST_KEY = 'fw_radio_last';
+const MUTED_KEY = 'fw_radio_muted';
+const VOLUME_KEY = 'fw_radio_volume';
+/** A quiet start: a quarter of the phone's volume, raised by hand. */
+export const DEFAULT_VOLUME = 0.25;
 
-const readLast = (): string | null => {
+const read = (key: string): string | null => {
   try {
-    return localStorage.getItem(LAST_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 };
+const write = (key: string, value: string | null) => {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    /* private mode */
+  }
+};
+
+const readVolume = (): number => {
+  const v = Number(read(VOLUME_KEY));
+  return read(VOLUME_KEY) !== null && Number.isFinite(v) && v >= 0 && v <= 1 ? v : DEFAULT_VOLUME;
+};
 
 /** One audio element for the whole app: the station keeps playing between the feed tabs. */
 let audio: HTMLAudioElement | null = null;
+/** Paused because the app went to the background; plays again when it comes back. */
+let resumeOnShow = false;
 
 interface RadioState {
   station: Station | null;
   status: RadioStatus;
   /** The station heard last time (a different one is offered next time). */
   lastId: string | null;
+  /** Turned off by hand (🔇 or ⏸): it does not start by itself next time. */
+  muted: boolean;
+  /** The browser refused to start the sound before a touch: the next touch starts it. */
+  blocked: boolean;
+  /** 0 to 1. */
+  volume: number;
   /** Shows a station without playing it. */
   choose: (s: Station) => void;
   /** Plays a station (or the chosen one). */
   play: (s?: Station) => void;
+  /** Stops by hand (remembered as muted). */
   pause: () => void;
+  /** 🔊 / 🔇 and ▶ / ⏸. */
   toggle: () => void;
+  setVolume: (v: number) => void;
 }
 
 function element(): HTMLAudioElement {
   if (audio) return audio;
   const a = new Audio();
   a.preload = 'none';
+  a.volume = useRadio.getState().volume;
   const set = (status: RadioStatus) => {
     useRadio.setState({ status });
   };
   a.addEventListener('playing', () => {
-    set('playing');
+    useRadio.setState({ status: 'playing', blocked: false });
   });
   a.addEventListener('waiting', () => {
     if (!a.paused) set('loading');
@@ -47,6 +77,18 @@ function element(): HTMLAudioElement {
   });
   a.addEventListener('error', () => {
     if (a.getAttribute('src')) set('error');
+  });
+  // Only heard inside «خواطر»: the app in the background is outside it.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (!a.paused) {
+        resumeOnShow = true;
+        a.pause();
+      }
+    } else if (resumeOnShow) {
+      resumeOnShow = false;
+      if (a.getAttribute('src') && !useRadio.getState().muted) useRadio.getState().play();
+    }
   });
   audio = a;
   return a;
@@ -66,7 +108,10 @@ function lockScreen(s: Station) {
 export const useRadio = create<RadioState>()((set, get) => ({
   station: null,
   status: 'idle',
-  lastId: readLast(),
+  lastId: read(LAST_KEY),
+  muted: read(MUTED_KEY) === '1',
+  blocked: false,
+  volume: readVolume(),
   choose: (s) => {
     if (get().station?.id === s.id) return;
     const a = audio;
@@ -78,35 +123,69 @@ export const useRadio = create<RadioState>()((set, get) => ({
     if (!station) return;
     const a = element();
     if (a.getAttribute('src') !== station.url) a.src = station.url;
-    set({ station, status: 'loading', lastId: station.id });
-    try {
-      localStorage.setItem(LAST_KEY, station.id);
-    } catch {
-      /* private mode */
-    }
+    a.volume = get().volume;
+    set({ station, status: 'loading', lastId: station.id, muted: false });
+    write(LAST_KEY, station.id);
+    write(MUTED_KEY, null);
     lockScreen(station);
     a.play().catch((e: unknown) => {
+      const name = e instanceof DOMException ? e.name : '';
       // A newer choice interrupted this one: not an error.
-      if (e instanceof DOMException && e.name === 'AbortError') return;
-      set({ status: 'error' });
+      if (name === 'AbortError') return;
+      // No sound before the first touch: wait for it, quietly.
+      if (name === 'NotAllowedError') set({ status: 'idle', blocked: true });
+      else set({ status: 'error' });
     });
   },
   pause: () => {
     audio?.pause();
-    set({ status: 'idle' });
+    resumeOnShow = false;
+    set({ status: 'idle', muted: true, blocked: false });
+    write(MUTED_KEY, '1');
   },
   toggle: () => {
     const { status } = get();
     if (status === 'playing' || status === 'loading') get().pause();
     else get().play();
   },
+  setVolume: (v) => {
+    const volume = Math.min(1, Math.max(0, v));
+    if (audio) audio.volume = volume;
+    set({ volume });
+    write(VOLUME_KEY, String(volume));
+  },
 }));
+
+/**
+ * Opening «خواطر»: a different station from last time, playing at once unless it was turned off
+ * by hand. Already playing (back from a post): it carries on.
+ */
+export function startRadio(): void {
+  const { status, lastId, muted, choose, play } = useRadio.getState();
+  if (status === 'playing' || status === 'loading') return;
+  const station = randomStation(lastId);
+  if (muted) choose(station);
+  else play(station);
+}
+
+/** The browser said «not before a touch»: the next touch, key or scroll tries again. */
+export function retryBlockedRadio(target: EventTarget | null): void {
+  const { blocked, muted, status, play } = useRadio.getState();
+  if (!blocked || muted || status === 'loading' || status === 'playing') return;
+  // The 🔊 and ▶ buttons start it themselves.
+  if (target instanceof Element && target.closest('[data-radio-control]')) return;
+  play();
+}
 
 /** Stops the radio and lets the stream go (leaving «خواطر»). */
 export function stopRadio(): void {
+  resumeOnShow = false;
+  useRadio.setState({ blocked: false });
   if (!audio) return;
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
   useRadio.setState({ status: 'idle' });
 }
+
+setRadioStopper(stopRadio);
