@@ -1,0 +1,50 @@
+import { Share } from '@capacitor/share';
+import { useTranslation } from 'react-i18next';
+import type { Post } from '@/api/posts';
+import { toastError } from '@/components/ui/toast';
+import { usePublicBase } from '@/features/account/queries';
+import { buildPersonalLink } from '@/lib/links';
+import { openExternal, whatsAppShareUrl } from '@/lib/whatsapp';
+import { useSession } from '@/state/session';
+
+/** My personal link (so a sign-up counts as mine) that opens the post: …?r=…&v=2#/khawater/<id>. */
+export function postShareLink(base: string, phone: string, id: string): string {
+  return `${buildPersonalLink(base, phone)}#/khawater/${id}`;
+}
+
+/** The start of the words, on one line, for the shared message. */
+export function shareSnippet(body: string, max = 100): string {
+  const line = body.replace(/\s+/g, ' ').trim();
+  return line.length > max ? `${line.slice(0, max).trimEnd()}…` : line;
+}
+
+/**
+ * «مشاركة» for a public post: the phone's share sheet (WhatsApp, Facebook…) with the start of
+ * the post and its link; WhatsApp where there is no share sheet.
+ */
+export function useSharePost(): (post: Post) => Promise<void> {
+  const { t } = useTranslation();
+  const phone = useSession((s) => s.account?.phone ?? '');
+  const base = usePublicBase();
+  return async (post) => {
+    if (!base || !phone) {
+      toastError(t('khawater.share.noLink'));
+      return;
+    }
+    const url = postShareLink(base, phone, post.id);
+    const snippet = shareSnippet(post.body);
+    const text = snippet
+      ? t('khawater.share.text', { name: post.author.name, snippet })
+      : t('khawater.share.photo', { name: post.author.name });
+    try {
+      if ((await Share.canShare()).value) {
+        await Share.share({ title: t('khawater.share.title'), text, url });
+        return;
+      }
+    } catch (e) {
+      // Closed the share sheet: nothing else to do.
+      if (e instanceof Error && /cancel|abort/i.test(e.message)) return;
+    }
+    openExternal(whatsAppShareUrl(`${text}\n${url}`));
+  };
+}

@@ -38,12 +38,14 @@ export function PostPage() {
   const queryClient = useQueryClient();
   const { id = '' } = useParams();
   const account = useSession((s) => s.account);
+  const openAuth = useSession((s) => s.openAuth);
   const phone = account?.phone ?? '';
   const q = usePostDetail(id);
   const vp = useViewport();
   const fromFeed = Boolean((location.state as { sheet?: boolean } | null)?.sheet);
   const [text, setText] = useState('');
   const [replyTo, setReplyTo] = useState<PostComment | null>(null);
+  const [privately, setPrivately] = useState(false);
   const [editing, setEditing] = useState<PostComment | null>(null);
   const [menu, setMenu] = useState<PostComment | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -101,13 +103,14 @@ export function PostPage() {
     try {
       const fresh = editing
         ? await updateComment(phone, editing.id, body)
-        : await addComment(phone, id, body, replyTo?.id);
+        : await addComment(phone, id, body, replyTo?.id, privately);
       queryClient.setQueryData(key, fresh);
       void queryClient.invalidateQueries({ queryKey: ['posts', 'feed'] });
       if (editing) toast(t('khawater.thread.saved'));
       if (replyTo) setOpen((s) => new Set(s).add(replyTo.parent_id ?? replyTo.id));
       setText('');
       setReplyTo(null);
+      setPrivately(false);
       setEditing(null);
       setEmoji(false);
     } catch (e) {
@@ -116,14 +119,19 @@ export function PostPage() {
       setBusy(false);
     }
   };
-  const act = async (what: 'reply' | 'copy' | 'edit' | 'delete' | 'report', c: PostComment) => {
+  const act = async (
+    what: 'reply' | 'private' | 'copy' | 'edit' | 'delete' | 'report',
+    c: PostComment,
+  ) => {
     setMenu(null);
-    if (what === 'reply') {
+    if (what === 'reply' || what === 'private') {
       setEditing(null);
       setReplyTo(c);
+      setPrivately(what === 'private');
       box.current?.focus();
     } else if (what === 'edit') {
       setReplyTo(null);
+      setPrivately(false);
       setEditing(c);
       setText(c.body);
       box.current?.focus();
@@ -150,13 +158,21 @@ export function PostPage() {
     }
   };
 
-  if (!account) return null;
+  if (!account)
+    return (
+      <section className="flex flex-col items-center gap-3 ps-4 pe-4 py-10 text-center">
+        <h2 className="text-lg font-bold">{t('khawater.signInToSee')}</h2>
+        <Button variant="primary" onClick={() => openAuth()}>
+          {t('app.signIn')}
+        </Button>
+      </section>
+    );
   const p = q.data;
   const line = p ? reactionLine(p, t) : null;
   const top = p ? p.thread.filter((c) => !c.parent_id) : [];
   const replies = (cid: string) => (p ? p.thread.filter((c) => c.parent_id === cid) : []);
-  const onReply = (c: PostComment) => {
-    void act('reply', c);
+  const onReply = (c: PostComment, priv = false) => {
+    void act(priv ? 'private' : 'reply', c);
   };
 
   return (
@@ -280,17 +296,25 @@ export function PostPage() {
 
       <div className="shrink-0 border-t border-line bg-surface px-3 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]">
         {replyTo || editing ? (
-          <p className="mb-2 flex items-center justify-between gap-2 rounded-chip bg-read-soft px-3 py-1.5 text-[13px] font-bold text-read">
-            <span className="truncate">
+          <p
+            className={cn(
+              'mb-2 flex items-center justify-between gap-2 rounded-chip px-3 py-1.5 text-[13px] font-bold',
+              privately && !editing ? 'bg-gold-soft text-gold-ink' : 'bg-read-soft text-read',
+            )}
+          >
+            <span className="min-w-0">
               {editing
                 ? `✏️ ${t('khawater.thread.editing')}`
-                : `↩︎ ${t('khawater.thread.replyingTo', { name: replyTo?.author.name ?? '' })}`}
+                : privately
+                  ? `🔒 ${t('khawater.thread.privateReplyingTo', { name: replyTo?.author.name ?? '' })}`
+                  : `↩︎ ${t('khawater.thread.replyingTo', { name: replyTo?.author.name ?? '' })}`}
             </span>
             <button
               type="button"
               onClick={() => {
                 if (editing) setText('');
                 setReplyTo(null);
+                setPrivately(false);
                 setEditing(null);
               }}
               aria-label={
@@ -420,11 +444,20 @@ export function PostPage() {
               {(
                 [
                   ['reply', '↩︎', t('khawater.thread.replyTo', { name: menu.author.name })],
+                  ...(!menu.mine
+                    ? [
+                        [
+                          'private',
+                          '🔒',
+                          t('khawater.thread.privateReplyTo', { name: menu.author.name }),
+                        ],
+                      ]
+                    : []),
                   ['copy', '📋', t('khawater.thread.copy')],
                   ...(menu.mine ? [['edit', '✏️', t('khawater.thread.edit')]] : []),
                   ...(menu.can_delete ? [['delete', '🗑️', t('khawater.thread.delete')]] : []),
                   ...(!menu.mine ? [['report', '🚩', t('khawater.thread.report')]] : []),
-                ] as ['reply' | 'copy' | 'edit' | 'delete' | 'report', string, string][]
+                ] as ['reply' | 'private' | 'copy' | 'edit' | 'delete' | 'report', string, string][]
               ).map(([k, icon, label]) => (
                 <li key={k}>
                   <button

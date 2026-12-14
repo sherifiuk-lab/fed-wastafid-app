@@ -16,6 +16,7 @@ import { PostPhoto } from './PostPhoto';
 import { ReactButton } from './ReactButton';
 import { reactionLine } from './reactionLine';
 import { ReactionFaces } from './ReactionSummary';
+import { useSharePost } from './share';
 import { usePostActions } from './usePostActions';
 
 /** One «خاطرة», laid out like a post on the big social apps: stats line, then three buttons. */
@@ -23,6 +24,9 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { react, read } = usePostActions(post);
+  const share = useSharePost();
+  // Only posts every member may see can be shared.
+  const shareable = post.visibility === 'public';
   const [people, setPeople] = useState<'reactions' | 'reads' | null>(null);
   const a = post.author;
   const friends = a.following && a.follows_me;
@@ -158,7 +162,12 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
         </div>
       ) : null}
 
-      <div className="mx-3 grid grid-cols-3 gap-1 border-t border-line py-1">
+      <div
+        className={cn(
+          'mx-3 grid gap-1 border-t border-line py-1',
+          shareable ? 'grid-cols-4' : 'grid-cols-3',
+        )}
+      >
         <ReactButton current={post.my_reaction} onReact={react} />
         <button
           type="button"
@@ -193,6 +202,16 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
             {t('khawater.read')}
           </button>
         )}
+        {shareable ? (
+          <button
+            type="button"
+            onClick={() => void share(post)}
+            className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold whitespace-nowrap text-sub hover:bg-chip"
+          >
+            <span aria-hidden>↗️</span>
+            {t('khawater.shareButton')}
+          </button>
+        ) : null}
       </div>
       <PeopleSheet
         post={post}

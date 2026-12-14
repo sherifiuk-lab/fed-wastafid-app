@@ -116,6 +116,8 @@ export interface MockPost {
     body: string;
     reactions: Record<string, string>;
     edited?: boolean;
+    /** «رد خاص»: the member it is for. */
+    privateTo?: string;
   }[];
 }
 
@@ -813,6 +815,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       case 'post_mark_read':
       case 'post_detail':
       case 'post_comment':
+      case 'post_comment_v2':
       case 'comment_delete':
       case 'comment_like':
       case 'comment_react':
@@ -911,6 +914,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             my_reaction: c.reactions[me] ?? null,
             kinds: Object.keys(counts(c.reactions)),
             edited: c.edited ?? false,
+            private: Boolean(c.privateTo),
           })),
         });
         const toggle = (list: string[], on: boolean) =>
@@ -1014,14 +1018,16 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           if (p.author !== me) p.reads = toggle(p.reads, true);
           return json(route, card(p));
         }
-        if (fn === 'post_comment') {
+        if (fn === 'post_comment' || fn === 'post_comment_v2') {
           const parent = (args.p_parent as string | undefined) ?? null;
+          const to = p.comments.find((c) => c.id === parent);
           p.comments.push({
             id: `c-${String(Date.now())}`,
-            parent: parent ? (p.comments.find((c) => c.id === parent)?.parent ?? parent) : null,
+            parent: parent ? (to?.parent ?? parent) : null,
             author: me,
             body: String(args.p_body),
             reactions: {},
+            ...(args.p_private === true && to ? { privateTo: to.author } : {}),
           });
           return json(route, detail(p));
         }

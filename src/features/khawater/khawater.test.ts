@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bgCss, isBg, luminance, PRESETS, randomBg } from './backgrounds';
 import { clampRatio, photoCrop } from './photo';
+import { postShareLink, shareSnippet } from './share';
 import { suggestEmoji, tidyText } from './tidy';
 
 describe('tidyText', () => {
@@ -80,5 +81,18 @@ describe('photoCrop', () => {
     expect(clampRatio(5, 1)).toBe(1.91);
     expect(clampRatio(4, 3)).toBeCloseTo(4 / 3);
     expect(clampRatio(0, 0)).toBe(1);
+  });
+});
+
+describe('post sharing', () => {
+  it('links to the post with my personal code', () => {
+    expect(postShareLink('https://fed.example', '01012345678', 'abc')).toMatch(
+      /^https:\/\/fed\.example\?r=[^&]+&v=2#\/khawater\/abc$/,
+    );
+  });
+  it('shares the start of the words on one line', () => {
+    expect(shareSnippet('  سطر أول\n\nسطر تاني  ')).toBe('سطر أول سطر تاني');
+    expect(shareSnippet('ا'.repeat(150))).toBe(`${'ا'.repeat(100)}…`);
+    expect(shareSnippet('')).toBe('');
   });
 });

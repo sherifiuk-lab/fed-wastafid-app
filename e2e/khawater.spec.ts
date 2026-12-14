@@ -186,6 +186,83 @@ test('a photo with no words, picked inside the composer', async ({ page }) => {
   expect(state.calls.find((c) => c.fn === 'post_create_v2')).toBeTruthy();
 });
 
+test('«مشاركة» sends the post with my personal link; private posts have none', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  // The phone's share sheet.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: (data: ShareData) => {
+        (window as unknown as { shared?: ShareData }).shared = data;
+        return Promise.resolve();
+      },
+    });
+  });
+  await page.goto('/#/khawater');
+  const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
+  await post.getByRole('button', { name: 'مشاركة' }).click();
+  const shared = await page.waitForFunction(
+    () => (window as unknown as { shared?: ShareData }).shared,
+  );
+  const data = (await shared.jsonValue()) as ShareData;
+  expect(data.url).toMatch(/\?r=[^&#]+&v=2#\/khawater\/post-1$/);
+  expect(data.text).toContain('الصبح بدري وكوباية شاي');
+  expect(data.text).toContain('هالة محمود');
+  await expectNoHorizontalScroll(page);
+
+  await page.getByRole('button', { name: '📝 خواطري' }).click();
+  const mine = page.getByRole('article').filter({ hasText: 'حاجات عايزة أعملها' });
+  await expect(mine).toBeVisible();
+  await expect(mine.getByRole('button', { name: 'مشاركة' })).toHaveCount(0);
+});
+
+test("«رد خاص»: a reply only the comment's writer and the post's writer see", async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
+  await post.getByRole('button', { name: 'تعليق', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'التعليقات' });
+  await panel.getByRole('button', { name: 'رد خاص على سعيد حسن' }).click();
+  await expect(panel.getByText('رد خاص على سعيد حسن: هيشوفه هو وكاتب الخاطرة بس')).toBeVisible();
+  await panel.getByRole('textbox', { name: 'اكتب تعليق' }).fill('كلمني لما تفضى 🌸');
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '84-khawater-private-reply', false);
+  await expectAccessible(page);
+  await panel.getByRole('button', { name: 'ابعت' }).click();
+
+  await expect(panel.getByText('كلمني لما تفضى 🌸')).toBeVisible();
+  const sent = state.calls.find((c) => c.fn === 'post_comment_v2')?.args;
+  expect(sent).toMatchObject({ p_parent: 'c-1', p_private: true });
+  expect(state.posts[0]?.comments.at(-1)).toMatchObject({ parent: 'c-1', privateTo: 'p-1' });
+  await expect(panel.getByText('🔒 خاص')).toBeVisible();
+  // No private reply to my own comment.
+  await expect(panel.getByRole('button', { name: 'رد خاص على منى علي' })).toHaveCount(0);
+
+  // A normal reply still uses the first call.
+  await panel.getByRole('button', { name: 'رد', exact: true }).first().click();
+  await panel.getByRole('textbox', { name: 'اكتب تعليق' }).fill('رد للكل');
+  await panel.getByRole('button', { name: 'ابعت' }).click();
+  await expect(panel.getByText('رد للكل')).toBeVisible();
+  expect(state.posts[0]?.comments.at(-1)?.privateTo).toBeUndefined();
+});
+
+test('a shared post link asks a signed-out visitor to sign in', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await page.goto('/#/khawater/post-1');
+  // The welcome sheet opens by itself; closed, the page still says what to do.
+  const welcome = page.getByRole('dialog', { name: 'أهلاً بيك في فيد واستفيد' });
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole('button', { name: 'اقفل' }).click();
+  await expect(page.getByRole('heading', { name: 'سجّل دخولك عشان تشوف الخاطرة دي' })).toBeVisible();
+});
+
 test('answer «سؤال النهارده»', async ({ page }) => {
   const state = defaultState();
   await mockApi(page, state);

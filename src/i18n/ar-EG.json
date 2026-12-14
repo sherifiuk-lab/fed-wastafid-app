@@ -1725,6 +1725,14 @@
     "quickColour": "🎨 خلفية ملونة",
     "quickMood": "😊 حاسس بإيه؟",
     "quickPhoto": "📷 صورة",
+    "shareButton": "مشاركة",
+    "share": {
+      "title": "خاطرة على فيد واستفيد",
+      "text": "«{{snippet}}» ✍️ {{name}}\nاقراها وشارك رأيك:",
+      "photo": "📷 صورة من {{name}}، شوفها وشارك رأيك:",
+      "noLink": "مش قادرين نعمل لينك دلوقتي، جرّب كمان شوية"
+    },
+    "signInToSee": "سجّل دخولك عشان تشوف الخاطرة دي",
     "scopesLabel": "اختار الخواطر",
     "scopes": {
       "all": "🔥 الكل",
@@ -1866,6 +1874,10 @@
       "delete": "مسح",
       "report": "إبلاغ",
       "replyTo": "رد على {{name}}",
+      "private": "خاص",
+      "privateReply": "رد خاص",
+      "privateReplyTo": "رد خاص على {{name}}",
+      "privateReplyingTo": "رد خاص على {{name}}: هيشوفه هو وكاتب الخاطرة بس",
       "edited": "اتعدّل",
       "emoji": "إيموجي",
       "saved": "اتعدّل ✓"

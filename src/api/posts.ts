@@ -71,6 +71,8 @@ const commentSchema = z.object({
   my_reaction: z.string().nullable().default(null),
   kinds: z.array(z.string()).default([]),
   edited: z.boolean().default(false),
+  /** «رد خاص»: only its writer, the one it answers and the post's writer see it. */
+  private: z.boolean().default(false),
 });
 export type PostComment = z.infer<typeof commentSchema>;
 
@@ -218,7 +220,20 @@ export async function addComment(
   id: string,
   body: string,
   parent?: string | null,
+  privately = false,
 ): Promise<PostDetail> {
+  // A private reply needs the newer call; everything else keeps the first one.
+  if (privately && parent) {
+    return detailSchema.parse(
+      await rpc('post_comment_v2', {
+        p_phone: phone,
+        p_post: id,
+        p_body: body,
+        p_parent: parent,
+        p_private: true,
+      }),
+    );
+  }
   return detailSchema.parse(
     await rpc('post_comment', {
       p_phone: phone,
