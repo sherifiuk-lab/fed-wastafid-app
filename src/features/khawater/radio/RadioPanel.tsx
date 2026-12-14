@@ -1,14 +1,36 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { pickStation, shuffleRadio, useRadio } from './player';
 import { GROUP_ICON, GROUPS, STATIONS } from './stations';
 
+/** A pushpin: filled when the station is pinned. */
+function PinIcon({ on, size = 22 }: { on: boolean; size?: number }): ReactNode {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill={on ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <path d="M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6Z" />
+      <path d="M12 15v6" />
+    </svg>
+  );
+}
+
 /**
- * «إذاعاتي»: one station at a time on a record that turns while it plays. ▶ plays, 🔀 another
- * station, ☰ the full list, and the volume (a quarter at first). «خواطر» picks a different
- * station from last time each time it opens.
+ * «إذاعاتي»: one station at a time on a record that turns while it plays. ▶ plays, 📌 pins the
+ * station, 🔀 another station, ☰ the full list (with a 📌 on every station), and the volume (a
+ * quarter at first). «خواطر» opens on the pinned station; with none, a different station from
+ * last time each time it opens.
  */
 export function RadioPanel() {
   const { t } = useTranslation();
@@ -18,9 +40,12 @@ export function RadioPanel() {
   const blocked = useRadio((s) => s.blocked);
   const volume = useRadio((s) => s.volume);
   const setVolume = useRadio((s) => s.setVolume);
+  const pinnedId = useRadio((s) => s.pinnedId);
+  const togglePin = useRadio((s) => s.togglePin);
   const [list, setList] = useState(false);
 
   if (!station) return null;
+  const pinned = pinnedId === station.id;
   const on = status === 'playing' || status === 'loading';
   const group = t(`khawater.radio.groups.${station.group}`);
 
@@ -44,6 +69,12 @@ export function RadioPanel() {
 
         <p className="mt-5 text-xs font-bold tracking-wide text-white/60">
           {GROUP_ICON[station.group]} {group}
+          {pinned ? (
+            <span className="ms-2 inline-flex items-center gap-1 rounded-full bg-[#e0b100]/20 px-2 py-0.5 text-[#ffd84d]">
+              <PinIcon on size={12} />
+              {t('khawater.radio.pinned')}
+            </span>
+          ) : null}
         </p>
         <h2 className="mt-1 text-[22px] leading-tight font-extrabold">{station.name}</h2>
         <p role="status" className="mt-2 flex h-6 items-center gap-2 text-sm text-white/75">
@@ -69,21 +100,38 @@ export function RadioPanel() {
         </p>
       </div>
 
-      <div className="mt-5 flex items-center justify-center gap-7">
-        <button
-          type="button"
-          aria-label={t('khawater.radio.list')}
-          onClick={() => {
-            setList(true);
-          }}
-          className="grid size-12 place-items-center rounded-full bg-white/10 hover:bg-white/20"
-        >
-          <svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-            <rect x="3" y="5" width="18" height="2.4" rx="1.2" />
-            <rect x="3" y="10.8" width="18" height="2.4" rx="1.2" />
-            <rect x="3" y="16.6" width="18" height="2.4" rx="1.2" />
-          </svg>
-        </button>
+      <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="flex items-center justify-end gap-3">
+          <button
+            type="button"
+            aria-label={t('khawater.radio.list')}
+            onClick={() => {
+              setList(true);
+            }}
+            className="grid size-12 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+          >
+            <svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+              <rect x="3" y="5" width="18" height="2.4" rx="1.2" />
+              <rect x="3" y="10.8" width="18" height="2.4" rx="1.2" />
+              <rect x="3" y="16.6" width="18" height="2.4" rx="1.2" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            aria-label={t('khawater.radio.pin')}
+            aria-pressed={pinned}
+            title={pinned ? t('khawater.radio.unpin') : t('khawater.radio.pin')}
+            onClick={() => {
+              togglePin();
+            }}
+            className={cn(
+              'grid size-12 place-items-center rounded-full',
+              pinned ? 'bg-[#e0b100] text-[#0b3d33]' : 'bg-white/10 hover:bg-white/20',
+            )}
+          >
+            <PinIcon on={pinned} />
+          </button>
+        </div>
         <button
           type="button"
           aria-label={on ? t('khawater.radio.pause') : t('khawater.radio.play')}
@@ -110,15 +158,17 @@ export function RadioPanel() {
             </svg>
           )}
         </button>
-        <button
-          type="button"
-          aria-label={t('khawater.radio.another')}
-          data-radio-control
-          onClick={shuffleRadio}
-          className="grid size-12 place-items-center rounded-full bg-white/10 text-xl hover:bg-white/20"
-        >
-          <span aria-hidden>🔀</span>
-        </button>
+        <div className="flex items-center justify-start">
+          <button
+            type="button"
+            aria-label={t('khawater.radio.another')}
+            data-radio-control
+            onClick={shuffleRadio}
+            className="grid size-12 place-items-center rounded-full bg-white/10 text-xl hover:bg-white/20"
+          >
+            <span aria-hidden>🔀</span>
+          </button>
+        </div>
       </div>
 
       <label dir="ltr" className="mx-auto mt-5 flex max-w-xs items-center gap-3 text-white/70">
@@ -157,8 +207,9 @@ export function RadioPanel() {
               <ul>
                 {STATIONS.filter((s) => s.group === g).map((s) => {
                   const current = s.id === station.id;
+                  const isPinned = s.id === pinnedId;
                   return (
-                    <li key={s.id}>
+                    <li key={s.id} className="flex items-center hover:bg-chip">
                       <button
                         type="button"
                         aria-current={current ? 'true' : undefined}
@@ -168,7 +219,7 @@ export function RadioPanel() {
                           pickStation(s);
                         }}
                         className={cn(
-                          'flex h-12 w-full items-center gap-3 px-4 text-start text-[15px] font-semibold hover:bg-chip',
+                          'flex h-12 min-w-0 flex-1 items-center gap-3 ps-4 text-start text-[15px] font-semibold',
                           current && 'text-brand',
                         )}
                       >
@@ -180,6 +231,20 @@ export function RadioPanel() {
                             <span className="h-3.5 w-[3px] rounded-full bg-brand" />
                           </span>
                         ) : null}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={t('khawater.radio.pinOne', { name: s.name })}
+                        aria-pressed={isPinned}
+                        onClick={() => {
+                          togglePin(s);
+                        }}
+                        className={cn(
+                          'mx-2 grid size-10 shrink-0 place-items-center rounded-full',
+                          isPinned ? 'bg-[#e0b100] text-[#0b3d33]' : 'text-sub hover:text-brand',
+                        )}
+                      >
+                        <PinIcon on={isPinned} size={20} />
                       </button>
                     </li>
                   );
