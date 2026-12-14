@@ -2217,6 +2217,9 @@ export type Database = {
           edited_at: string | null;
           hidden_at: string | null;
           id: string;
+          image_h: number;
+          image_url: string;
+          image_w: number;
           mood: string | null;
           question_id: string | null;
           visibility: string;
