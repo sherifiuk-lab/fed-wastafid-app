@@ -24,7 +24,8 @@ export function Comment({
 }: {
   c: PostComment;
   reply?: boolean;
-  onReply: (c: PostComment) => void;
+  /** `privately`: «رد خاص», seen only by the comment's writer and the post's writer. */
+  onReply: (c: PostComment, privately?: boolean) => void;
   onMenu: (c: PostComment) => void;
   onPatch: (p: Patch) => void;
 }) {
@@ -67,6 +68,11 @@ export function Comment({
                 {t('khawater.thread.author')}
               </span>
             ) : null}
+            {c.private ? (
+              <span className="rounded-chip bg-gold-soft px-1.5 text-[10.5px] font-bold text-gold-ink">
+                🔒 {t('khawater.thread.private')}
+              </span>
+            ) : null}
           </p>
           <p
             dir="auto"
@@ -81,11 +87,7 @@ export function Comment({
             >
               {top.map((r) =>
                 r ? (
-                  <span
-                    key={r.key}
-                    className="grid size-4 place-items-center rounded-full text-[9px]"
-                    style={{ background: r.bg }}
-                  >
+                  <span key={r.key} className="grid size-4 place-items-center text-[13px]">
                     {r.emoji}
                   </span>
                 ) : null,
@@ -116,6 +118,18 @@ export function Comment({
           >
             {t('khawater.thread.reply')}
           </button>
+          {c.mine ? null : (
+            <button
+              type="button"
+              aria-label={t('khawater.thread.privateReplyTo', { name: c.author.name })}
+              onClick={() => {
+                onReply(c, true);
+              }}
+              className="relative whitespace-nowrap after:absolute after:-inset-2"
+            >
+              🔒 {t('khawater.thread.privateReply')}
+            </button>
+          )}
           {c.edited ? <span className="font-normal">{t('khawater.thread.edited')}</span> : null}
           <button
             type="button"

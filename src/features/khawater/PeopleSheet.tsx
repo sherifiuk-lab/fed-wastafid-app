@@ -13,19 +13,19 @@ import { reactionOf, topKinds } from './reactions';
 
 type Tab = string;
 
-/** «التفاعلات»: all / each reaction / «قرأها» (the author only), with follow buttons. */
+/** «التفاعلات»: all / each reaction, with follow buttons. */
 export function PeopleSheet({
   post,
   kind,
   onClose,
 }: {
   post: Post;
-  kind: 'reactions' | 'reads' | null;
+  kind: 'reactions' | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab | null>(null);
-  const current: Tab = tab ?? (kind === 'reads' ? 'reads' : 'all');
+  const current: Tab = tab ?? 'all';
   return (
     <Sheet
       open={kind !== null}
@@ -46,10 +46,9 @@ function People({ post, tab, setTab }: { post: Post; tab: Tab; setTab: (t: Tab) 
   const { t } = useTranslation();
   const errorText = useErrorText();
   const phone = useSession((s) => s.account?.phone ?? '');
-  const reads = tab === 'reads';
   const q = useQuery({
-    queryKey: ['posts', 'people', phone, post.id, reads ? 'reads' : 'reactions'],
-    queryFn: () => getPostPeople(phone, post.id, reads ? 'reads' : 'reactions'),
+    queryKey: ['posts', 'people', phone, post.id, 'reactions'],
+    queryFn: () => getPostPeople(phone, post.id, 'reactions'),
     retry: false,
   });
   const kinds = topKinds(post.reaction_counts, 6);
@@ -59,11 +58,8 @@ function People({ post, tab, setTab }: { post: Post; tab: Tab; setTab: (t: Tab) 
       key: k,
       label: `${reactionOf(k)?.emoji ?? ''} ${formatCount(post.reaction_counts[k] ?? 0)}`,
     })),
-    ...(post.mine
-      ? [{ key: 'reads', label: t('khawater.stats.reads', { n: formatCount(post.reads) }) }]
-      : []),
   ];
-  const people = (q.data ?? []).filter((p) => tab === 'all' || reads || p.kinds.includes(tab));
+  const people = (q.data ?? []).filter((p) => tab === 'all' || p.kinds.includes(tab));
   return (
     <div className="-mx-4">
       <div
@@ -103,11 +99,10 @@ function People({ post, tab, setTab }: { post: Post; tab: Tab; setTab: (t: Tab) 
                 <MemberLink id={p.id} className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="relative">
                     <MemberFace card={p} size={44} />
-                    {r && !reads ? (
+                    {r ? (
                       <span
                         aria-hidden
-                        className="absolute -bottom-1 -start-1 grid size-5 place-items-center rounded-full border-2 border-surface text-[10px]"
-                        style={{ background: r.bg }}
+                        className="absolute -bottom-1 -start-1 grid size-5 place-items-center rounded-full bg-surface text-[13px]"
                       >
                         {r.emoji}
                       </span>

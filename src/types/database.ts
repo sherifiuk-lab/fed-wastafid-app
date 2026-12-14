@@ -1428,6 +1428,7 @@ export type Database = {
           id: string;
           parent_id: string | null;
           post_id: string;
+          private_to: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -1439,6 +1440,7 @@ export type Database = {
           id?: string;
           parent_id?: string | null;
           post_id: string;
+          private_to?: string | null;
         };
         Update: {
           author?: string;
@@ -1449,6 +1451,7 @@ export type Database = {
           id?: string;
           parent_id?: string | null;
           post_id?: string;
+          private_to?: string | null;
         };
         Relationships: [
           {
@@ -1581,6 +1584,7 @@ export type Database = {
           image_w: number;
           mood: string | null;
           question_id: string | null;
+          views: number;
           visibility: string;
         };
         ComputedFields: never;
@@ -1597,6 +1601,7 @@ export type Database = {
           image_w?: number;
           mood?: string | null;
           question_id?: string | null;
+          views?: number;
           visibility?: string;
         };
         Update: {
@@ -1612,6 +1617,7 @@ export type Database = {
           image_w?: number;
           mood?: string | null;
           question_id?: string | null;
+          views?: number;
           visibility?: string;
         };
         Relationships: [
@@ -2085,6 +2091,17 @@ export type Database = {
         Returns: undefined;
       };
       _clean_links: { Args: { p_links: Json }; Returns: Json };
+      _comment_seen: {
+        Args: {
+          c: Omit<
+            Database['public']['Tables']['post_comments']['Row'],
+            Database['public']['Tables']['post_comments']['ComputedFields']
+          >;
+          p_me: string;
+          p_post_author: string;
+        };
+        Returns: boolean;
+      };
       _convertible_points: { Args: { p_phone: string }; Returns: number };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
@@ -2222,6 +2239,7 @@ export type Database = {
           image_w: number;
           mood: string | null;
           question_id: string | null;
+          views: number;
           visibility: string;
         };
         SetofOptions: {
@@ -2645,6 +2663,16 @@ export type Database = {
         Args: { p_body: string; p_parent?: string; p_phone: string; p_post: string };
         Returns: Json;
       };
+      post_comment_v2: {
+        Args: {
+          p_body: string;
+          p_parent?: string;
+          p_phone: string;
+          p_post: string;
+          p_private?: boolean;
+        };
+        Returns: Json;
+      };
       post_create: {
         Args: {
           p_bg?: string;
@@ -2693,6 +2721,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      post_views_add: { Args: { p_phone: string; p_views: Json }; Returns: Json };
       posts_feed: {
         Args: {
           p_author?: string;

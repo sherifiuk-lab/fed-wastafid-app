@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import type { Post } from '@/api/posts';
@@ -7,6 +8,7 @@ import { FollowButton } from '@/features/follows/FollowButton';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
+import { useSession } from '@/state/session';
 import { moodOf } from './moods';
 import { VIS_ICON } from './options';
 import { PeopleSheet } from './PeopleSheet';
@@ -16,14 +18,23 @@ import { PostPhoto } from './PostPhoto';
 import { ReactButton } from './ReactButton';
 import { reactionLine } from './reactionLine';
 import { ReactionFaces } from './ReactionSummary';
+import { useSharePost } from './share';
 import { usePostActions } from './usePostActions';
+import { useCountViews } from './views';
 
 /** One «خاطرة», laid out like a post on the big social apps: stats line, then three buttons. */
 export function PostCard({ post, inThread = false }: { post: Post; inThread?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { react, read } = usePostActions(post);
-  const [people, setPeople] = useState<'reactions' | 'reads' | null>(null);
+  const { react } = usePostActions(post);
+  const share = useSharePost();
+  const queryClient = useQueryClient();
+  const phone = useSession((s) => s.account?.phone ?? '');
+  const box = useRef<HTMLElement>(null);
+  useCountViews(box, post.id, phone, queryClient, post.mine);
+  // Only posts every member may see can be shared.
+  const shareable = post.visibility === 'public';
+  const [people, setPeople] = useState<'reactions' | null>(null);
   const a = post.author;
   const friends = a.following && a.follows_me;
   const mood = moodOf(post.mood);
@@ -36,6 +47,7 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
 
   return (
     <article
+      ref={box}
       aria-label={t('khawater.postBy', { name: a.name })}
       className="border-y border-line bg-surface"
     >
@@ -116,7 +128,7 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
       )}
       {post.image ? <PostPhoto post={post} /> : null}
 
-      {line || post.comments > 0 || post.reads > 0 ? (
+      {line || post.comments > 0 || post.views > 0 ? (
         <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2 text-[14px] text-sub">
           {line ? (
             <button
@@ -138,27 +150,20 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
                 {t('khawater.commentsShort', { n: formatCount(post.comments) })}
               </button>
             ) : null}
-            {post.comments > 0 && post.reads > 0 ? <span aria-hidden>·</span> : null}
-            {post.reads > 0 ? (
-              post.mine ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPeople('reads');
-                  }}
-                  className="hover:underline"
-                >
-                  {t('khawater.readsCount', { n: formatCount(post.reads) })}
-                </button>
-              ) : (
-                <span>{t('khawater.readsCount', { n: formatCount(post.reads) })}</span>
-              )
+            {post.comments > 0 && post.views > 0 ? <span aria-hidden>·</span> : null}
+            {post.views > 0 ? (
+              <span>{t('khawater.viewsCount', { n: formatCount(post.views) })}</span>
             ) : null}
           </span>
         </div>
       ) : null}
 
-      <div className="mx-3 grid grid-cols-3 gap-1 border-t border-line py-1">
+      <div
+        className={cn(
+          'mx-3 grid gap-1 border-t border-line py-1',
+          shareable ? 'grid-cols-3' : 'grid-cols-2',
+        )}
+      >
         <ReactButton current={post.my_reaction} onReact={react} />
         <button
           type="button"
@@ -168,31 +173,16 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
           <span aria-hidden>💬</span>
           {t('khawater.comment')}
         </button>
-        {post.mine ? (
+        {shareable ? (
           <button
             type="button"
-            onClick={() => {
-              setPeople('reads');
-            }}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold text-sub hover:bg-chip"
+            onClick={() => void share(post)}
+            className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold whitespace-nowrap text-sub hover:bg-chip"
           >
-            <span aria-hidden>👁️</span>
-            {t('khawater.readsShort', { n: formatCount(post.reads) })}
+            <ShareIcon />
+            {t('khawater.shareButton')}
           </button>
-        ) : (
-          <button
-            type="button"
-            aria-pressed={post.read}
-            onClick={read}
-            className={cn(
-              'flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold',
-              post.read ? 'fw-press text-read' : 'text-sub hover:bg-chip',
-            )}
-          >
-            <span aria-hidden>{post.read ? '✓' : '👁️'}</span>
-            {t('khawater.read')}
-          </button>
-        )}
+        ) : null}
       </div>
       <PeopleSheet
         post={post}
@@ -202,5 +192,24 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
         }}
       />
     </article>
+  );
+}
+
+/** A curved arrow like the big social apps' «مشاركة», pointing the way the text reads. */
+function ShareIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="21"
+      height="21"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.9"
+      strokeLinejoin="round"
+      className="shrink-0 ltr:-scale-x-100"
+    >
+      <path d="M10 5.5 3.5 12l6.5 6.5v-4.1c4.6 0 7.8 1.3 10.5 4.6-.8-5.4-4-9.9-10.5-10.9V5.5Z" />
+    </svg>
   );
 }
