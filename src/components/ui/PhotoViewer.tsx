@@ -1,17 +1,22 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 
-/** A profile photo shown big on a dark screen, like social apps. Tap anywhere or × to close. */
+/**
+ * A photo shown big on a dark screen, like social apps. Tap anywhere or × to close. Profile
+ * photos are square; a post photo (`whole`) keeps its own shape.
+ */
 export function PhotoViewer({
   src,
   name,
   open,
   onOpenChange,
+  whole = false,
 }: {
   src: string;
   name: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  whole?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -33,7 +38,11 @@ export function PhotoViewer({
           <img
             src={src}
             alt={t('member.photoOf', { name })}
-            className="aspect-square w-full max-w-lg object-cover"
+            className={
+              whole
+                ? 'max-h-[80dvh] w-full max-w-3xl object-contain'
+                : 'aspect-square w-full max-w-lg object-cover'
+            }
           />
           <p className="mt-4 px-4 text-center text-lg font-bold text-white">{name}</p>
         </Dialog.Content>

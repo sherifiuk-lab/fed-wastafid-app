@@ -12,6 +12,7 @@ import { VIS_ICON } from './options';
 import { PeopleSheet } from './PeopleSheet';
 import { PostBody } from './PostBody';
 import { PostMenu } from './PostMenu';
+import { PostPhoto } from './PostPhoto';
 import { ReactButton } from './ReactButton';
 import { reactionLine } from './reactionLine';
 import { ReactionFaces } from './ReactionSummary';
@@ -106,13 +107,14 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
         </p>
       ) : null}
 
-      {inThread ? (
+      {!post.body ? null : inThread ? (
         <PostBody post={post} full />
       ) : (
         <Link to={href} state={{ sheet: true }} className="block">
           <PostBody post={post} inLink />
         </Link>
       )}
+      {post.image ? <PostPhoto post={post} /> : null}
 
       {line || post.comments > 0 || post.reads > 0 ? (
         <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2 text-[14px] text-sub">

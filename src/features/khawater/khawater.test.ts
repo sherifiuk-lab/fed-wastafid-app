@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bgCss, isBg, luminance, PRESETS, randomBg } from './backgrounds';
+import { clampRatio, photoCrop } from './photo';
 import { suggestEmoji, tidyText } from './tidy';
 
 describe('tidyText', () => {
@@ -48,5 +49,36 @@ describe('backgrounds', () => {
         expect(1.05 / (luminance(c) + 0.05)).toBeGreaterThanOrEqual(4.5);
       }
     }
+  });
+});
+
+describe('photoCrop', () => {
+  it('keeps shapes between 4:5 and 1.91:1 and scales to 1080 wide', () => {
+    expect(photoCrop(3000, 3000)).toEqual({
+      sx: 0,
+      sy: 0,
+      sw: 3000,
+      sh: 3000,
+      width: 1080,
+      height: 1080,
+    });
+    expect(photoCrop(4000, 3000)).toMatchObject({ sx: 0, sy: 0, width: 1080, height: 810 });
+  });
+  it('cuts a tall phone photo to 4:5, evenly from top and bottom', () => {
+    const c = photoCrop(1080, 1920);
+    expect(c).toMatchObject({ sx: 0, sw: 1080, sh: 1350, sy: 285, width: 1080, height: 1350 });
+  });
+  it('cuts a very wide photo to 1.91:1 from both sides', () => {
+    const c = photoCrop(4000, 1000);
+    expect(c).toMatchObject({ sy: 0, sh: 1000, sw: 1910, sx: 1045, width: 1080, height: 565 });
+  });
+  it('never makes a small photo bigger', () => {
+    expect(photoCrop(600, 600)).toMatchObject({ width: 600, height: 600 });
+  });
+  it('clamps the shape shown in the feed', () => {
+    expect(clampRatio(1, 3)).toBe(0.8);
+    expect(clampRatio(5, 1)).toBe(1.91);
+    expect(clampRatio(4, 3)).toBeCloseTo(4 / 3);
+    expect(clampRatio(0, 0)).toBe(1);
   });
 });

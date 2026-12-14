@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
 import { adminSignedIn, mockAdmin } from './mockAdmin';
 import { defaultState, mockApi, signedIn } from './mockApi';
@@ -62,7 +62,17 @@ test('write a short post on a 🎲 colour card, tidy it and keep it for me only'
   await expect(sheet.getByRole('textbox', { name: 'الخاطرة' })).toHaveValue(
     'النهارده حلووو جدااا!!',
   );
+  // Only 🎲 and «Aa»: no row of ready colours.
+  await expect(sheet.getByRole('radiogroup', { name: 'الخلفيات' })).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'من غير خلفية' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await sheet.getByRole('button', { name: '🎲 لون عشوائي' }).click();
+  await expect(sheet.getByRole('button', { name: 'من غير خلفية' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
   await sheet.getByRole('radio', { name: '🔒 ليّا بس' }).click();
   await sheet.getByRole('button', { name: 'حاسس بإيه؟' }).click();
   await sheet.getByRole('radio', { name: '😊 مبسوط' }).click();
@@ -73,6 +83,107 @@ test('write a short post on a 🎲 colour card, tidy it and keep it for me only'
   expect(state.posts[0]?.visibility).toBe('private');
   expect(state.posts[0]?.mood).toBe('happy');
   expect(state.posts[0]?.bg).toMatch(/^#[0-9a-f]{6},#[0-9a-f]{6}$/);
+});
+
+test('«🎨 خلفية ملونة» opens on a 🎲 colour', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  await page.getByRole('button', { name: '🎨 خلفية ملونة' }).click();
+  const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  await sheet.getByRole('textbox', { name: 'الخاطرة' }).fill('صباح الفل');
+  await sheet.getByRole('button', { name: 'انشر' }).click();
+  await expect.poll(() => state.posts[0]?.bg).toMatch(/^#[0-9a-f]{6},#[0-9a-f]{6}$/);
+});
+
+/** A picture made in the page: `w`×`h` PNG. */
+async function picture(page: Page, w: number, h: number): Promise<Buffer> {
+  const url = await page.evaluate(
+    ([width, height]) => {
+      const c = document.createElement('canvas');
+      c.width = width;
+      c.height = height;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#3a7bd5';
+        ctx.fillRect(0, 0, width, height);
+      }
+      return c.toDataURL('image/png');
+    },
+    [w, h],
+  );
+  return Buffer.from(url.split(',')[1] ?? '', 'base64');
+}
+
+test('a photo post: cut to the feed shape, published at once, opens big', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  // A tall phone photo (9:16) becomes 4:5.
+  await page.getByLabel('📷 صورة').setInputFiles({
+    name: 'tall.png',
+    mimeType: 'image/png',
+    buffer: await picture(page, 1080, 1920),
+  });
+  const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  await expect(sheet.getByRole('img', { name: 'الصورة اللي هتتنشر' })).toBeVisible();
+  // No colour card with a photo.
+  await expect(sheet.getByRole('button', { name: '🎲 لون عشوائي' })).toHaveCount(0);
+  await sheet.getByRole('textbox', { name: 'الخاطرة' }).fill('من البلكونة ☕');
+  await snap(page, info, '83-khawater-photo-composer', false);
+  await expectAccessible(page);
+  await sheet.getByRole('button', { name: 'انشر' }).click();
+
+  await expect.poll(() => state.posts[0]?.image?.h).toBe(1350);
+  expect(state.posts[0]?.image?.w).toBe(1080);
+  expect(state.posts[0]?.body).toBe('من البلكونة ☕');
+  expect(state.posts[0]?.image?.url).toMatch(/\/ads\/members\/[0-9a-f-]{36}\.jpg$/);
+  expect(state.uploads.at(-1)).toMatch(/^members\/[0-9a-f-]{36}\.jpg$/);
+
+  const photo = page.getByRole('button', { name: 'افتح صورة منى علي' });
+  await expect(photo).toBeVisible();
+  const box = await photo.boundingBox();
+  expect((box?.width ?? 0) / (box?.height ?? 1)).toBeCloseTo(0.8, 1);
+  await expectNoHorizontalScroll(page);
+  await photo.click();
+  const big = page.getByRole('dialog', { name: 'صورة منى علي' });
+  await expect(big.getByRole('img', { name: 'صورة منى علي' })).toBeVisible();
+  await big.getByRole('button', { name: 'اقفل' }).click();
+  await expect(big).toHaveCount(0);
+});
+
+test('a photo with no words, picked inside the composer', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  await page.getByRole('button', { name: 'بتفكر في إيه يا منى؟' }).click();
+  const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  await expect(sheet.getByRole('button', { name: 'انشر' })).toBeDisabled();
+  const chooser = page.waitForEvent('filechooser');
+  await sheet.getByRole('button', { name: '📷 ضيف صورة' }).click();
+  await (
+    await chooser
+  ).setFiles({ name: 'wide.png', mimeType: 'image/png', buffer: await picture(page, 2000, 800) });
+  await expect(sheet.getByRole('img', { name: 'الصورة اللي هتتنشر' })).toBeVisible();
+  // Changed my mind, then picked again.
+  await sheet.getByRole('button', { name: 'شيل الصورة' }).click();
+  await expect(sheet.getByRole('button', { name: '🎲 لون عشوائي' })).toBeVisible();
+  const again = page.waitForEvent('filechooser');
+  await sheet.getByRole('button', { name: '📷 ضيف صورة' }).click();
+  await (
+    await again
+  ).setFiles({ name: 'wide.png', mimeType: 'image/png', buffer: await picture(page, 2000, 800) });
+  await sheet.getByRole('button', { name: 'انشر' }).click();
+  await expect.poll(() => state.posts[0]?.image?.w).toBe(1080);
+  expect(state.posts[0]?.image?.h).toBe(565);
+  expect(state.posts[0]?.body).toBe('');
+  expect(state.posts[0]?.bg).toBeNull();
+  expect(state.calls.find((c) => c.fn === 'post_create_v2')).toBeTruthy();
 });
 
 test('answer «سؤال النهارده»', async ({ page }) => {

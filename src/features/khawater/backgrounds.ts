@@ -9,7 +9,6 @@ export const PRESETS: Record<string, [string, string]> = {
   g7: ['#c2255c', '#6741d9'],
   g8: ['#2b7a3b', '#1864ab'],
 };
-export const PRESET_KEYS = Object.keys(PRESETS);
 
 /** Short enough for a colour card (the server checks the same limit). */
 export const CARD_LIMIT = 130;
