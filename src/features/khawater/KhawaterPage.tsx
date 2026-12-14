@@ -244,6 +244,14 @@ export function KhawaterPage() {
                     {TAB_ICON[k]}
                   </span>
                   {label}
+                  {/* On air: the green bars dance next to the speaker. */}
+                  {radioOn ? (
+                    <span aria-hidden className="fw-eq ms-0.5 flex h-3 items-end gap-[2px]">
+                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                    </span>
+                  ) : null}
                 </button>
                 {/* 🔊 / 🔇: sound on or off from anywhere in «خواطر». */}
                 <button
