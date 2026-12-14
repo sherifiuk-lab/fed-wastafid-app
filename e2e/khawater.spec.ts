@@ -369,14 +369,14 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
   await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
   await expect.poll(sounding).toBe(true);
-  expect(streams).toHaveLength(1);
-  expect(streams[0]).not.toBe(STATIONS[0]?.url);
+  expect(streams.length).toBeGreaterThan(0);
+  expect(streams).not.toContain(STATIONS[0]?.url);
 
   await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
   const radio = page.getByRole('region', { name: 'إذاعاتي' });
   const first = (await radio.getByRole('heading').textContent()) ?? '';
   expect(first).not.toBe('إذاعة القرآن الكريم من القاهرة');
-  expect(STATIONS.find((s) => s.name === first)?.url).toBe(streams[0]);
+  expect(STATIONS.find((s) => s.name === first)?.url).toBe(streams.at(-1));
   await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
   // A quarter of the volume at first; up by hand, and kept.
   const volume = radio.getByRole('slider', { name: 'علّي أو وطّي الصوت' });
@@ -434,6 +434,34 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   expect(await sounding()).toBe(true);
   await page.goto('/#/');
   await expect.poll(sounding).toBe(false);
+});
+
+test('a station that does not answer on opening: another one plays instead', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  const sounding = await watchAudio(page);
+  const streams: string[] = [];
+  await page.route(
+    (url) => STATIONS.some((s) => s.url === url.href),
+    (route) => {
+      streams.push(route.request().url());
+      // The first one is off the air (every time the phone asks for it).
+      return route.request().url() === streams[0]
+        ? route.fulfill({ status: 404, body: '' })
+        : route.fulfill({ status: 200, contentType: 'audio/wav', body: quiet() });
+    },
+  );
+  await page.goto('/#/khawater');
+  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
+  await expect.poll(() => new Set(streams).size).toBeGreaterThan(1);
+  await expect.poll(sounding).toBe(true);
+  await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
+  await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  const radio = page.getByRole('region', { name: 'إذاعاتي' });
+  await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
+  const name = await radio.getByRole('heading').textContent();
+  expect(STATIONS.find((s) => s.name === name)?.url).toBe(streams.at(-1));
 });
 
 test('a phone that wants a touch first: the radio starts with the first touch', async ({

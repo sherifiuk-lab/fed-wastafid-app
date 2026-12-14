@@ -16,6 +16,9 @@ export default defineConfig({
     trace: 'off',
     // The PWA service worker would bypass page.route() mocks; it is checked in pwa.spec.ts.
     serviceWorkers: 'block',
+    // Chromium sometimes blocks sound before a touch and sometimes not: allow it always, and let
+    // the tests that need a phone's «touch first» say so themselves.
+    launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
   },
   projects: [
     { name: 'pixel-7', use: { ...devices['Pixel 7'] } },
