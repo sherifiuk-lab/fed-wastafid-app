@@ -109,6 +109,8 @@ export interface MockPost {
   reads: string[];
   question?: string;
   image?: { url: string; w: number; h: number };
+  /** «شاهدها». */
+  views?: number;
   comments: {
     id: string;
     parent: string | null;
@@ -372,6 +374,7 @@ export function defaultState(): MockState {
         minutesAgo: 10,
         reactions: { 'p-1': 'love', 'p-2': 'like' },
         reads: ['p-1', 'p-2'],
+        views: 25,
         comments: [
           {
             id: 'c-1',
@@ -806,6 +809,16 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           ],
         });
       }
+      case 'post_views_add': {
+        const out: Record<string, number> = {};
+        for (const [id, n] of Object.entries(args.p_views as Record<string, number>)) {
+          const p = state.posts.find((x) => x.id === id);
+          if (!p) continue;
+          if (p.author !== 'me') p.views = (p.views ?? 0) + Math.min(n, 10);
+          out[id] = p.views ?? 0;
+        }
+        return json(route, out);
+      }
       case 'posts_feed':
       case 'post_create':
       case 'post_create_v2':
@@ -864,6 +877,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             mood: p.mood,
             visibility: p.visibility,
             image: p.image?.url ?? '',
+            views: p.views ?? 0,
             image_w: p.image?.w ?? 0,
             image_h: p.image?.h ?? 0,
             created_at: new Date(Date.now() - p.minutesAgo * 60_000).toISOString(),

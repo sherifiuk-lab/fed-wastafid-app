@@ -26,8 +26,8 @@ export function ReactionFaces({
           <span
             key={k}
             aria-hidden
-            className="-ms-1.5 grid place-items-center rounded-full border-2 border-surface"
-            style={{ width: size, height: size, fontSize: size * 0.55, background: r?.bg }}
+            className="-ms-0.5 grid place-items-center"
+            style={{ width: size, height: size, fontSize: size * 0.8 }}
           >
             {r?.emoji}
           </span>

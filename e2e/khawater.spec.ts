@@ -263,6 +263,50 @@ test('a shared post link asks a signed-out visitor to sign in', async ({ page })
   await expect(page.getByRole('heading', { name: 'سجّل دخولك عشان تشوف الخاطرة دي' })).toBeVisible();
 });
 
+test('«شاهدها» counts every time a post comes into view, sent in one batch', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
+  await expect(post.getByText('25 شاهدها')).toBeVisible();
+  // Reaction faces have no coloured circle behind them any more.
+  await expect(
+    post
+      .getByRole('img', { name: /أعجبني/ })
+      .locator('span')
+      .first(),
+  ).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  // A short screen, so the post can leave it.
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 360, height: 400 });
+  const top = () =>
+    page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+  await top();
+  await page.waitForTimeout(300);
+  await post.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  // Away and back: a second view.
+  await top();
+  await page.waitForTimeout(300);
+  await post.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  expect(state.calls.some((c) => c.fn === 'post_views_add')).toBe(false);
+  // Sent when the app goes to the background (otherwise about once a minute).
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(() => state.calls.filter((c) => c.fn === 'post_views_add').length).toBe(1);
+  const sent = state.calls.find((c) => c.fn === 'post_views_add')?.args.p_views as Record<
+    string,
+    number
+  >;
+  expect(sent['post-1']).toBeGreaterThanOrEqual(2);
+  await expect(post.getByText(`${String(25 + (sent['post-1'] ?? 0))} شاهدها`)).toBeVisible();
+});
+
 test('answer «سؤال النهارده»', async ({ page }) => {
   const state = defaultState();
   await mockApi(page, state);

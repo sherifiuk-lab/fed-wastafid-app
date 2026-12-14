@@ -87,11 +87,7 @@ export function Comment({
             >
               {top.map((r) =>
                 r ? (
-                  <span
-                    key={r.key}
-                    className="grid size-4 place-items-center rounded-full text-[9px]"
-                    style={{ background: r.bg }}
-                  >
+                  <span key={r.key} className="grid size-4 place-items-center text-[13px]">
                     {r.emoji}
                   </span>
                 ) : null,

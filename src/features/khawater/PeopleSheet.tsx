@@ -106,8 +106,7 @@ function People({ post, tab, setTab }: { post: Post; tab: Tab; setTab: (t: Tab) 
                     {r && !reads ? (
                       <span
                         aria-hidden
-                        className="absolute -bottom-1 -start-1 grid size-5 place-items-center rounded-full border-2 border-surface text-[10px]"
-                        style={{ background: r.bg }}
+                        className="absolute -bottom-1 -start-1 grid size-5 place-items-center rounded-full bg-surface text-[13px]"
                       >
                         {r.emoji}
                       </span>

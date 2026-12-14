@@ -1584,6 +1584,7 @@ export type Database = {
           image_w: number;
           mood: string | null;
           question_id: string | null;
+          views: number;
           visibility: string;
         };
         ComputedFields: never;
@@ -1600,6 +1601,7 @@ export type Database = {
           image_w?: number;
           mood?: string | null;
           question_id?: string | null;
+          views?: number;
           visibility?: string;
         };
         Update: {
@@ -1615,6 +1617,7 @@ export type Database = {
           image_w?: number;
           mood?: string | null;
           question_id?: string | null;
+          views?: number;
           visibility?: string;
         };
         Relationships: [
@@ -2236,6 +2239,7 @@ export type Database = {
           image_w: number;
           mood: string | null;
           question_id: string | null;
+          views: number;
           visibility: string;
         };
         SetofOptions: {
@@ -2717,6 +2721,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      post_views_add: { Args: { p_phone: string; p_views: Json }; Returns: Json };
       posts_feed: {
         Args: {
           p_author?: string;

@@ -1902,6 +1902,7 @@
     "name_others": "{{name}} و{{n}} غيرهم",
     "commentsShort": "{{n}} تعليق",
     "readsCount": "{{n}} قرأها",
+    "viewsCount": "{{n}} شاهدها",
     "stats": {
       "title": "التفاعلات",
       "all": "الكل {{n}}",
