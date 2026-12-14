@@ -7,6 +7,7 @@ export type RadioStatus = 'idle' | 'loading' | 'playing' | 'error';
 const LAST_KEY = 'fw_radio_last';
 const MUTED_KEY = 'fw_radio_muted';
 const VOLUME_KEY = 'fw_radio_volume';
+const PIN_KEY = 'fw_radio_pin';
 /** A quiet start: a quarter of the phone's volume, raised by hand. */
 export const DEFAULT_VOLUME = 0.25;
 
@@ -62,6 +63,10 @@ interface RadioState {
   blocked: boolean;
   /** 0 to 1. */
   volume: number;
+  /** 📌 The pinned station: «خواطر» opens on it every time, instead of a different one. */
+  pinnedId: string | null;
+  /** 📌 Pins this station (the one playing if none is given), or lets it go if it is pinned. */
+  togglePin: (s?: Station) => void;
   /** Shows a station without playing it. */
   choose: (s: Station) => void;
   /** Plays a station (or the chosen one). */
@@ -128,6 +133,14 @@ export const useRadio = create<RadioState>()((set, get) => ({
   muted: read(MUTED_KEY) === '1',
   blocked: false,
   volume: readVolume(),
+  pinnedId: read(PIN_KEY),
+  togglePin: (s) => {
+    const station = s ?? get().station;
+    if (!station) return;
+    const pinnedId = get().pinnedId === station.id ? null : station.id;
+    set({ pinnedId });
+    write(PIN_KEY, pinnedId);
+  },
   choose: (s) => {
     if (get().station?.id === s.id) return;
     const a = audio;
@@ -173,17 +186,26 @@ export const useRadio = create<RadioState>()((set, get) => ({
   },
 }));
 
+/** The pinned station, if it is still on the list. */
+export function pinnedStation(): Station | null {
+  const { pinnedId } = useRadio.getState();
+  return STATIONS.find((s) => s.id === pinnedId) ?? null;
+}
+
 /**
- * Opening «خواطر»: a different station from last time, playing at once unless it was turned off
- * by hand. Already playing (back from a post): it carries on.
+ * Opening «خواطر»: the pinned station 📌 if there is one, else a different station from last
+ * time; playing at once unless it was turned off by hand. Already playing (back from a post): it
+ * carries on.
  */
 export function startRadio(): void {
   const { status, lastId, muted, choose, play } = useRadio.getState();
   if (status === 'playing' || status === 'loading') return;
-  const station = randomStation(lastId);
+  const pinned = pinnedStation();
+  const station = pinned ?? randomStation(lastId);
   if (muted) choose(station);
   else {
-    skipsLeft = 3;
+    // The pinned one is wanted: say it does not answer rather than play another.
+    skipsLeft = pinned ? 0 : 3;
     play(station);
   }
 }

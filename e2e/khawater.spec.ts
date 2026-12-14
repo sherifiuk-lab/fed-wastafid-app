@@ -432,7 +432,7 @@ async function watchAudio(page: Page, touchFirst = false) {
     );
 }
 
-test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, the volume, ☰ and 🔀', async ({
+test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, the volume, ☰, 🔀 and 📌', async ({
   page,
 }, info) => {
   const state = defaultState();
@@ -495,6 +495,39 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await radio.getByRole('button', { name: 'إذاعة تانية' }).click();
   await expect(radio.getByRole('heading', { name: 'فيروز' })).toHaveCount(0);
   await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
+
+  // 📌 Pin the station playing now: «خواطر» opens on it every time.
+  const pinnedName = (await radio.getByRole('heading').textContent()) ?? '';
+  const pin = radio.getByRole('button', { name: 'ثبّت الإذاعة دي' });
+  await pin.click();
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await expect(radio.getByText('مثبّتة، هتفتح عليها كل مرة')).toBeVisible();
+  await snap(page, info, '86-khawater-radio-pinned', false);
+  await page.goto('/#/');
+  await expect.poll(sounding).toBe(false);
+  await page.goto('/#/khawater');
+  await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  await expect(radio.getByRole('heading', { name: pinnedName })).toBeVisible();
+  await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
+  expect(streams.at(-1)).toBe(STATIONS.find((s) => s.name === pinnedName)?.url);
+  // From the list: 📌 another station, then let it go.
+  await radio.getByRole('button', { name: 'كل الإذاعات' }).click();
+  const pinFairouz = list.getByRole('button', { name: 'ثبّت فيروز' });
+  await pinFairouz.click();
+  await expect(pinFairouz).toHaveAttribute('aria-pressed', 'true');
+  await snap(page, info, '87-khawater-radio-pin-list', false);
+  await expectAccessible(page);
+  await expect(list.getByRole('button', { name: `ثبّت ${pinnedName}` })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  expect(await page.evaluate(() => localStorage.getItem('fw_radio_pin'))).toBe(
+    STATIONS.find((s) => s.name === 'فيروز')?.id,
+  );
+  await pinFairouz.click();
+  await expect(pinFairouz).toHaveAttribute('aria-pressed', 'false');
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
 
   // 🔇 from the button at the top, back to the posts: still quiet.
   await bar.getByRole('button', { name: 'اكتم الإذاعة' }).click();
