@@ -266,7 +266,8 @@ select set_eq(
         'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',
         'media_base_url', 'welcome_points', 'coupon_daily_limit', 'points_per_share',
         'birthday_points', 'birthday_gift_points', 'birthday_gift_min_days', 'birthday_enabled',
-        'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus'],
+        'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus',
+        'ai_images_daily_cap'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');
