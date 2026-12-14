@@ -10,7 +10,7 @@ import { useComposer } from './composerState';
 import { MoreOnScroll } from './MoreOnScroll';
 import { PostCard } from './PostCard';
 import { useDailyQuestion, useFeed, useFeedHead } from './queries';
-import { stopRadio, useRadio } from './radio/player';
+import { retryBlockedRadio, startRadio, useRadio } from './radio/player';
 import { RadioPanel } from './radio/RadioPanel';
 
 const TABS: (FeedScope | 'radio')[] = ['all', 'following', 'radio'];
@@ -64,6 +64,32 @@ function Question() {
   );
 }
 
+function SpeakerIcon({ on }: { on: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="19"
+      height="19"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+      {on ? (
+        <>
+          <path d="M15.5 9a4 4 0 0 1 0 6" />
+          <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+        </>
+      ) : (
+        <path d="m16 9.5 5 5m0-5-5 5" />
+      )}
+    </svg>
+  );
+}
+
 /** «خواطر»: every member's public posts, newest first, from edge to edge. */
 export function KhawaterPage() {
   const { t } = useTranslation();
@@ -73,8 +99,22 @@ export function KhawaterPage() {
   const [scope, setScope] = useState<FeedScope>('all');
   const [radio, setRadio] = useState(false);
   const radioOn = useRadio((s) => s.status === 'playing' || s.status === 'loading');
-  // The radio plays while «خواطر» is open and stops when leaving it.
-  useEffect(() => stopRadio, []);
+  const toggleRadio = useRadio((s) => s.toggle);
+  const signedIn = Boolean(account);
+  // The radio starts with «خواطر» (the app shell stops it outside). A browser that wants a touch
+  // first gets it on the next touch, key or scroll.
+  useEffect(() => {
+    if (!signedIn) return;
+    startRadio();
+    const retry = (e: Event) => {
+      retryBlockedRadio(e.target);
+    };
+    const events = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown', 'scroll', 'wheel'];
+    for (const e of events) window.addEventListener(e, retry, { capture: true, passive: true });
+    return () => {
+      for (const e of events) window.removeEventListener(e, retry, { capture: true });
+    };
+  }, [signedIn]);
   const feed = useFeed({ scope });
   const head = useFeedHead(scope === 'all');
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
@@ -182,6 +222,46 @@ export function KhawaterPage() {
         {(!radio && scope === 'mine' ? [...TABS, 'mine' as const] : TABS).map((k) => {
           const on = k === 'radio' ? radio : !radio && scope === k;
           const label = t(k === 'radio' ? 'khawater.radio.tab' : `khawater.scopes.${k}`);
+          if (k === 'radio')
+            return (
+              <div
+                key={k}
+                className={cn(
+                  'flex h-9 flex-auto shrink-0 items-center rounded-pill',
+                  on ? 'bg-ink text-on-ink' : 'bg-chip text-ink',
+                )}
+              >
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={`${TAB_ICON[k]} ${label}`}
+                  onClick={() => {
+                    setRadio(true);
+                  }}
+                  className="flex h-full flex-auto items-center justify-center gap-1 rounded-pill ps-2.5 pe-1 text-[13.5px] font-extrabold whitespace-nowrap"
+                >
+                  <span aria-hidden className="max-[389px]:hidden">
+                    {TAB_ICON[k]}
+                  </span>
+                  {label}
+                </button>
+                {/* 🔊 / 🔇: sound on or off from anywhere in «خواطر». */}
+                <button
+                  type="button"
+                  data-radio-control
+                  aria-pressed={radioOn}
+                  aria-label={radioOn ? t('khawater.radio.mute') : t('khawater.radio.unmute')}
+                  onClick={toggleRadio}
+                  className={cn(
+                    'me-1 grid size-7 shrink-0 place-items-center rounded-full',
+                    radioOn ? 'text-[#25d366]' : 'opacity-70',
+                    on ? 'hover:bg-white/15' : 'hover:bg-chip-hover',
+                  )}
+                >
+                  <SpeakerIcon on={radioOn} />
+                </button>
+              </div>
+            );
           return (
             <button
               key={k}
@@ -189,11 +269,8 @@ export function KhawaterPage() {
               aria-pressed={on}
               aria-label={`${TAB_ICON[k]} ${label}`}
               onClick={() => {
-                if (k === 'radio') setRadio(true);
-                else {
-                  setScope(k);
-                  setRadio(false);
-                }
+                setScope(k);
+                setRadio(false);
               }}
               className={cn(
                 'flex h-9 flex-auto shrink-0 items-center justify-center gap-1 rounded-pill px-2.5 text-[13.5px] font-extrabold whitespace-nowrap',
@@ -205,13 +282,6 @@ export function KhawaterPage() {
                 {TAB_ICON[k]}
               </span>
               {label}
-              {k === 'radio' && radioOn ? (
-                <span aria-hidden className="fw-eq flex h-3 items-end gap-[2px]">
-                  <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
-                  <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
-                  <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
-                </span>
-              ) : null}
             </button>
           );
         })}

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
 import { adminSignedIn, mockAdmin } from './mockAdmin';
 import { STATIONS } from '../src/features/khawater/radio/stations';
-import { defaultState, mockApi, signedIn } from './mockApi';
+import { defaultState, mockApi, quiet, signedIn } from './mockApi';
 
 test('«خواطر»: the feed, reactions and «شاهدها»', async ({ page }, info) => {
   const state = defaultState();
@@ -315,32 +315,42 @@ test('«شاهدها» counts every time a post comes into view, sent in one bat
   await expect(post.getByText(`${String(25 + (sent['post-1'] ?? 0))} شاهدها`)).toBeVisible();
 });
 
-/** One second of quiet as a WAV file: stands in for every radio stream. */
-function quiet(): Buffer {
-  const rate = 8000;
-  const data = Buffer.alloc(rate, 128);
-  const head = Buffer.alloc(44);
-  head.write('RIFF', 0);
-  head.writeUInt32LE(36 + data.length, 4);
-  head.write('WAVEfmt ', 8);
-  head.writeUInt32LE(16, 16);
-  head.writeUInt16LE(1, 20);
-  head.writeUInt16LE(1, 22);
-  head.writeUInt32LE(rate, 24);
-  head.writeUInt32LE(rate, 28);
-  head.writeUInt16LE(1, 32);
-  head.writeUInt16LE(8, 34);
-  head.write('data', 36);
-  head.writeUInt32LE(data.length, 40);
-  return Buffer.concat([head, data]);
+/** Tracks the page's audio; with `touchFirst`, it refuses to play before a touch, like phones. */
+async function watchAudio(page: Page, touchFirst = false) {
+  await page.addInitScript((touch) => {
+    const w = window as unknown as { audios: HTMLMediaElement[]; touched: boolean };
+    w.audios = [];
+    w.touched = !touch;
+    window.addEventListener(
+      'pointerdown',
+      () => {
+        w.touched = true;
+      },
+      true,
+    );
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called with its element below
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!w.audios.includes(this)) w.audios.push(this);
+      if (!w.touched) return Promise.reject(new DOMException('a touch first', 'NotAllowedError'));
+      return play.call(this);
+    };
+  }, touchFirst);
+  return () =>
+    page.evaluate(() =>
+      (window as unknown as { audios: HTMLMediaElement[] }).audios.some(
+        (a) => !a.paused && Boolean(a.getAttribute('src')),
+      ),
+    );
 }
 
-test('«📻 إذاعاتي»: a different station each time, ▶, the ☰ list and 🔀', async ({
+test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, the volume, ☰ and 🔀', async ({
   page,
 }, info) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
+  const sounding = await watchAudio(page);
   const streams: string[] = [];
   await page.route(
     (url) => STATIONS.some((s) => s.url === url.href),
@@ -351,21 +361,37 @@ test('«📻 إذاعاتي»: a different station each time, ▶, the ☰ list 
   );
   // Heard last time: the Cairo Quran radio.
   await page.addInitScript(() => {
-    localStorage.setItem('fw_radio_last', 's01');
+    if (!sessionStorage.getItem('seen')) localStorage.setItem('fw_radio_last', 's01');
+    sessionStorage.setItem('seen', '1');
   });
   await page.goto('/#/khawater');
-  await page.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  // It plays at once, without opening «إذاعاتي».
+  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
+  await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
+  await expect.poll(sounding).toBe(true);
+  expect(streams).toHaveLength(1);
+  expect(streams[0]).not.toBe(STATIONS[0]?.url);
+
+  await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
   const radio = page.getByRole('region', { name: 'إذاعاتي' });
   const first = (await radio.getByRole('heading').textContent()) ?? '';
-  expect(STATIONS.map((s) => s.name)).toContain(first);
   expect(first).not.toBe('إذاعة القرآن الكريم من القاهرة');
-  // Nothing plays before ▶.
-  expect(streams).toHaveLength(0);
-  await expect(radio.getByText('دوس ▶ وسمّع')).toBeVisible();
-
-  await radio.getByRole('button', { name: 'شغّل الإذاعة' }).click();
+  expect(STATIONS.find((s) => s.name === first)?.url).toBe(streams[0]);
   await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
-  await expect(radio.getByRole('button', { name: 'وقّف الإذاعة' })).toBeVisible();
+  // A quarter of the volume at first; up by hand, and kept.
+  const volume = radio.getByRole('slider', { name: 'علّي أو وطّي الصوت' });
+  await expect(volume).toHaveValue('25');
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { audios: HTMLMediaElement[] }).audios[0]?.volume,
+    ),
+  ).toBe(0.25);
+  await volume.fill('60');
+  await expect
+    .poll(() =>
+      page.evaluate(() => (window as unknown as { audios: HTMLMediaElement[] }).audios[0]?.volume),
+    )
+    .toBe(0.6);
   await expectNoHorizontalScroll(page);
   await snap(page, info, '85-khawater-radio', false);
   await expectAccessible(page);
@@ -382,13 +408,50 @@ test('«📻 إذاعاتي»: a different station each time, ▶, the ☰ list 
   await expect(radio.getByRole('heading', { name: 'فيروز' })).toHaveCount(0);
   await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
 
-  await radio.getByRole('button', { name: 'وقّف الإذاعة' }).click();
+  // 🔇 from the button at the top, back to the posts: still quiet.
+  await bar.getByRole('button', { name: 'اكتم الإذاعة' }).click();
   await expect(radio.getByText('دوس ▶ وسمّع')).toBeVisible();
-
-  // Back to the posts.
-  await page.getByRole('button', { name: '🔥 الكل' }).click();
+  await expect.poll(sounding).toBe(false);
+  await bar.getByRole('button', { name: '🔥 الكل' }).click();
   await expect(radio).toHaveCount(0);
   await expect(page.getByRole('article', { name: 'خاطرة هالة محمود' })).toBeVisible();
+  // Turned off by hand: it stays off next time, until 🔊.
+  const heard = streams.length;
+  await page.reload();
+  await expect(bar.getByRole('button', { name: 'شغّل صوت الإذاعة' })).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(streams).toHaveLength(heard);
+  await bar.getByRole('button', { name: 'شغّل صوت الإذاعة' }).click();
+  await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
+  await expect.poll(sounding).toBe(true);
+  await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  await expect(volume).toHaveValue('60');
+
+  // A post's page is still «خواطر»; the home page is not.
+  await page.goto('/#/khawater/post-1');
+  await expect(page.getByRole('dialog', { name: 'التعليقات' })).toBeVisible();
+  await page.waitForTimeout(200);
+  expect(await sounding()).toBe(true);
+  await page.goto('/#/');
+  await expect.poll(sounding).toBe(false);
+});
+
+test('a phone that wants a touch first: the radio starts with the first touch', async ({
+  page,
+}) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  const sounding = await watchAudio(page, true);
+  await page.goto('/#/khawater');
+  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
+  await expect(bar.getByRole('button', { name: 'شغّل صوت الإذاعة' })).toBeVisible();
+  await page.waitForTimeout(200);
+  expect(await sounding()).toBe(false);
+  // Any touch on the page starts it.
+  await page.getByRole('heading', { name: 'خواطر اليوم' }).click();
+  await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
+  await expect.poll(sounding).toBe(true);
 });
 
 test('the feed buttons stay at the top while the posts scroll under them', async ({ page }) => {

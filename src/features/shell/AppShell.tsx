@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { InstallIcon } from '@/components/icons';
 import { Button } from '@/components/ui/Button';
@@ -14,6 +14,7 @@ import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { Composer } from '@/features/khawater/Composer';
+import { leaveRadio } from '@/features/khawater/radio/leave';
 import { showAppBadge } from '@/lib/appBadge';
 import { startPush } from '@/features/notifications/push';
 import { WebUpdateBanner } from '@/features/install/WebUpdateBanner';
@@ -130,6 +131,11 @@ export function AppShell() {
     if (unreadKnown) showAppBadge(unread);
   }, [unread, unreadKnown]);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // «إذاعاتي» is only heard inside «خواطر».
+  useEffect(() => {
+    leaveRadio(pathname);
+  }, [pathname]);
   useLiveUpdates();
   useDailyCheckin();
   usePresenceSync();
