@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
 import { adminSignedIn, mockAdmin } from './mockAdmin';
+import { STATIONS } from '../src/features/khawater/radio/stations';
 import { defaultState, mockApi, signedIn } from './mockApi';
 
 test('«خواطر»: the feed, reactions and «شاهدها»', async ({ page }, info) => {
@@ -13,7 +14,7 @@ test('«خواطر»: the feed, reactions and «شاهدها»', async ({ page }
   await expect(page.getByRole('heading', { name: 'إيه أحلى حاجة حصلتلك النهارده؟' })).toBeVisible();
   const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
   await expect(post.getByText('الصبح بدري وكوباية شاي')).toBeVisible();
-  // «الكل» shows public posts only: my private note is under «خواطري».
+  // «الكل» shows public posts only: my private note is under «خواطري» (my photo).
   await expect(page.getByText('حاجات عايزة أعملها')).toHaveCount(0);
 
   // Tap = 👍, hold (or right-click) = pick one of six; one reaction per member.
@@ -45,7 +46,13 @@ test('«خواطر»: the feed, reactions and «شاهدها»', async ({ page }
   await snap(page, info, '80-khawater');
   await expectAccessible(page);
 
-  await page.getByRole('button', { name: '📝 خواطري' }).click();
+  // No «خواطري» button in the bar: my photo opens it, with my posts for me only too.
+  await expect(page.getByRole('button', { name: '📝 خواطري' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'خواطري', exact: true }).click();
+  await expect(page.getByRole('button', { name: '📝 خواطري' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(page.getByText('حاجات عايزة أعملها')).toBeVisible();
 });
 
@@ -213,7 +220,7 @@ test('«مشاركة» sends the post with my personal link; private posts have 
   expect(data.text).toContain('هالة محمود');
   await expectNoHorizontalScroll(page);
 
-  await page.getByRole('button', { name: '📝 خواطري' }).click();
+  await page.getByRole('button', { name: 'خواطري', exact: true }).click();
   const mine = page.getByRole('article').filter({ hasText: 'حاجات عايزة أعملها' });
   await expect(mine).toBeVisible();
   await expect(mine.getByRole('button', { name: 'مشاركة' })).toHaveCount(0);
@@ -308,6 +315,103 @@ test('«شاهدها» counts every time a post comes into view, sent in one bat
   await expect(post.getByText(`${String(25 + (sent['post-1'] ?? 0))} شاهدها`)).toBeVisible();
 });
 
+/** One second of quiet as a WAV file: stands in for every radio stream. */
+function quiet(): Buffer {
+  const rate = 8000;
+  const data = Buffer.alloc(rate, 128);
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0);
+  head.writeUInt32LE(36 + data.length, 4);
+  head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20);
+  head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(rate, 24);
+  head.writeUInt32LE(rate, 28);
+  head.writeUInt16LE(1, 32);
+  head.writeUInt16LE(8, 34);
+  head.write('data', 36);
+  head.writeUInt32LE(data.length, 40);
+  return Buffer.concat([head, data]);
+}
+
+test('«📻 إذاعاتي»: a different station each time, ▶, the ☰ list and 🔀', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  const streams: string[] = [];
+  await page.route(
+    (url) => STATIONS.some((s) => s.url === url.href),
+    (route) => {
+      streams.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: 'audio/wav', body: quiet() });
+    },
+  );
+  // Heard last time: the Cairo Quran radio.
+  await page.addInitScript(() => {
+    localStorage.setItem('fw_radio_last', 's01');
+  });
+  await page.goto('/#/khawater');
+  await page.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  const radio = page.getByRole('region', { name: 'إذاعاتي' });
+  const first = (await radio.getByRole('heading').textContent()) ?? '';
+  expect(STATIONS.map((s) => s.name)).toContain(first);
+  expect(first).not.toBe('إذاعة القرآن الكريم من القاهرة');
+  // Nothing plays before ▶.
+  expect(streams).toHaveLength(0);
+  await expect(radio.getByText('دوس ▶ وسمّع')).toBeVisible();
+
+  await radio.getByRole('button', { name: 'شغّل الإذاعة' }).click();
+  await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
+  await expect(radio.getByRole('button', { name: 'وقّف الإذاعة' })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '85-khawater-radio', false);
+  await expectAccessible(page);
+
+  await radio.getByRole('button', { name: 'كل الإذاعات' }).click();
+  const list = page.getByRole('dialog', { name: 'اختار إذاعة' });
+  await expect(list.getByText('50 إذاعة ببلاش، على الهوا')).toBeVisible();
+  await list.getByRole('button', { name: 'فيروز', exact: true }).click();
+  await expect(radio.getByRole('heading', { name: 'فيروز' })).toBeVisible();
+  await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
+  expect(streams.at(-1)).toBe(STATIONS.find((s) => s.name === 'فيروز')?.url);
+
+  await radio.getByRole('button', { name: 'إذاعة تانية' }).click();
+  await expect(radio.getByRole('heading', { name: 'فيروز' })).toHaveCount(0);
+  await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
+
+  await radio.getByRole('button', { name: 'وقّف الإذاعة' }).click();
+  await expect(radio.getByText('دوس ▶ وسمّع')).toBeVisible();
+
+  // Back to the posts.
+  await page.getByRole('button', { name: '🔥 الكل' }).click();
+  await expect(radio).toHaveCount(0);
+  await expect(page.getByRole('article', { name: 'خاطرة هالة محمود' })).toBeVisible();
+});
+
+test('the feed buttons stay at the top while the posts scroll under them', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
+  await expect(bar).toBeVisible();
+  await expect(page.getByRole('article', { name: 'خاطرة هالة محمود' })).toBeVisible();
+  await page.evaluate(() => {
+    window.scrollTo(0, document.body.scrollHeight);
+  });
+  // Stuck right under the green header, with no gap.
+  const header = await page.getByRole('banner').boundingBox();
+  await expect
+    .poll(async () => Math.round((await bar.boundingBox())?.y ?? -1))
+    .toBe(Math.round((header?.y ?? 0) + (header?.height ?? 0)));
+  // All four fit on the screen, even a small phone.
+  for (const name of ['🔥 الكل', '👥 اللي بتابعهم', '📻 إذاعاتي'])
+    await expect(bar.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+});
+
 test('answer «سؤال النهارده»', async ({ page }) => {
   const state = defaultState();
   await mockApi(page, state);
@@ -397,7 +501,7 @@ test('my post: who sees it, then delete', async ({ page }) => {
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
-  await page.getByRole('button', { name: '📝 خواطري' }).click();
+  await page.getByRole('button', { name: 'خواطري', exact: true }).click();
   const mine = page.getByRole('article', { name: 'خاطرة منى علي' });
   await mine.getByRole('button', { name: 'خيارات الخاطرة' }).click();
   const menu = page.getByRole('dialog', { name: 'خاطرتك' });

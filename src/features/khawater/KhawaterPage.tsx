@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FeedScope } from '@/api/posts';
 import { Button } from '@/components/ui/Button';
@@ -10,8 +10,16 @@ import { useComposer } from './composerState';
 import { MoreOnScroll } from './MoreOnScroll';
 import { PostCard } from './PostCard';
 import { useDailyQuestion, useFeed, useFeedHead } from './queries';
+import { stopRadio, useRadio } from './radio/player';
+import { RadioPanel } from './radio/RadioPanel';
 
-const SCOPES: FeedScope[] = ['all', 'following', 'mine'];
+const TABS: (FeedScope | 'radio')[] = ['all', 'following', 'radio'];
+const TAB_ICON: Record<FeedScope | 'radio', string> = {
+  all: '🔥',
+  following: '👥',
+  mine: '📝',
+  radio: '📻',
+};
 
 function Question() {
   const { t } = useTranslation();
@@ -63,6 +71,10 @@ export function KhawaterPage() {
   const openAuth = useSession((s) => s.openAuth);
   const show = useComposer((s) => s.show);
   const [scope, setScope] = useState<FeedScope>('all');
+  const [radio, setRadio] = useState(false);
+  const radioOn = useRadio((s) => s.status === 'playing' || s.status === 'loading');
+  // The radio plays while «خواطر» is open and stops when leaving it.
+  useEffect(() => stopRadio, []);
   const feed = useFeed({ scope });
   const head = useFeedHead(scope === 'all');
   const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
@@ -98,10 +110,21 @@ export function KhawaterPage() {
             : ''}
         </p>
         <div className="mt-3 flex items-center gap-3">
-          <MemberFace
-            card={{ id: account.phone, name: account.name, avatar: account.avatar }}
-            size={42}
-          />
+          {/* My photo opens «خواطري» (all mine, «ليا أنا بس» too): no button for it in the bar. */}
+          <button
+            type="button"
+            aria-label={t('khawater.myPosts')}
+            onClick={() => {
+              setScope('mine');
+              setRadio(false);
+            }}
+            className="shrink-0 rounded-full"
+          >
+            <MemberFace
+              card={{ id: account.phone, name: account.name, avatar: account.avatar }}
+              size={42}
+            />
+          </button>
           <button
             type="button"
             onClick={() => {
@@ -152,28 +175,52 @@ export function KhawaterPage() {
       <div
         role="toolbar"
         aria-label={t('khawater.scopesLabel')}
-        className="mt-2 flex gap-2 overflow-x-auto border-y border-line bg-surface px-3 py-2.5 [scrollbar-width:none]"
+        // Stays under the header while the posts scroll beneath it.
+        className="sticky top-[calc(env(safe-area-inset-top)+100px)] z-20 mt-2 flex gap-1.5 overflow-x-auto border-y border-line bg-surface px-2 py-2.5 [scrollbar-width:none]"
       >
-        {SCOPES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={scope === s}
-            onClick={() => {
-              setScope(s);
-            }}
-            className={cn(
-              'h-9 shrink-0 rounded-pill px-3.5 text-sm font-extrabold whitespace-nowrap',
-              scope === s ? 'bg-ink text-on-ink' : 'bg-chip text-ink hover:bg-chip-hover',
-            )}
-          >
-            {t(`khawater.scopes.${s}`)}
-          </button>
-        ))}
+        {/* «خواطري» shows here only while open (from my photo). */}
+        {(!radio && scope === 'mine' ? [...TABS, 'mine' as const] : TABS).map((k) => {
+          const on = k === 'radio' ? radio : !radio && scope === k;
+          const label = t(k === 'radio' ? 'khawater.radio.tab' : `khawater.scopes.${k}`);
+          return (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={on}
+              aria-label={`${TAB_ICON[k]} ${label}`}
+              onClick={() => {
+                if (k === 'radio') setRadio(true);
+                else {
+                  setScope(k);
+                  setRadio(false);
+                }
+              }}
+              className={cn(
+                'flex h-9 flex-auto shrink-0 items-center justify-center gap-1 rounded-pill px-2.5 text-[13.5px] font-extrabold whitespace-nowrap',
+                on ? 'bg-ink text-on-ink' : 'bg-chip text-ink hover:bg-chip-hover',
+              )}
+            >
+              {/* Small phones: words only, so all four fit. */}
+              <span aria-hidden className="max-[389px]:hidden">
+                {TAB_ICON[k]}
+              </span>
+              {label}
+              {k === 'radio' && radioOn ? (
+                <span aria-hidden className="fw-eq flex h-3 items-end gap-[2px]">
+                  <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                  <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                  <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
-      {fresh ? (
-        <div className="sticky top-[calc(env(safe-area-inset-top)+112px)] z-20 flex justify-center">
+      {radio ? <RadioPanel /> : null}
+
+      {!radio && fresh ? (
+        <div className="sticky top-[calc(env(safe-area-inset-top)+158px)] z-20 flex justify-center">
           <button
             type="button"
             onClick={() => {
@@ -187,7 +234,7 @@ export function KhawaterPage() {
         </div>
       ) : null}
 
-      {feed.isPending ? (
+      {radio ? null : feed.isPending ? (
         <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>
       ) : items.length === 0 ? (
         <p className="bg-surface px-4 py-10 text-center text-sm text-sub">

@@ -1,0 +1,175 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Sheet } from '@/components/ui/Sheet';
+import { cn } from '@/components/ui/cn';
+import { useRadio } from './player';
+import { GROUP_ICON, GROUPS, randomStation, STATIONS } from './stations';
+
+/**
+ * «إذاعاتي»: one station at a time on a record that turns while it plays. ▶ plays, 🔀 another
+ * station, ☰ the full list. Opening it offers a different station from last time.
+ */
+export function RadioPanel() {
+  const { t } = useTranslation();
+  const station = useRadio((s) => s.station);
+  const status = useRadio((s) => s.status);
+  const choose = useRadio((s) => s.choose);
+  const play = useRadio((s) => s.play);
+  const toggle = useRadio((s) => s.toggle);
+  const [list, setList] = useState(false);
+
+  // A new station each time the tab opens, unless one is already playing.
+  useEffect(() => {
+    const { status: now, lastId } = useRadio.getState();
+    if (now === 'playing' || now === 'loading') return;
+    choose(randomStation(lastId));
+  }, [choose]);
+
+  if (!station) return null;
+  const on = status === 'playing' || status === 'loading';
+  const group = t(`khawater.radio.groups.${station.group}`);
+
+  return (
+    <section
+      aria-label={t('khawater.radio.title')}
+      className="mx-3 mt-3 overflow-hidden rounded-[24px] bg-gradient-to-b from-[#0b3d33] to-[#071f1a] px-5 pt-6 pb-5 text-white shadow-[0_10px_30px_rgb(0_40_32/0.35)]"
+    >
+      <div className="flex flex-col items-center text-center">
+        <div
+          aria-hidden
+          className={cn(
+            'relative grid size-40 place-items-center rounded-full bg-[radial-gradient(circle,#1d1d1d_0_28%,#0e0e0e_29%_30%,#1d1d1d_31%_44%,#0e0e0e_45%_46%,#1d1d1d_47%_60%,#0e0e0e_61%_62%,#1d1d1d_63%)] shadow-[0_8px_24px_rgb(0_0_0/0.45)]',
+            status === 'playing' && 'fw-spin-slow',
+          )}
+        >
+          <span className="grid size-16 place-items-center rounded-full bg-gradient-to-br from-[#00a884] to-[#e0b100] text-3xl">
+            {GROUP_ICON[station.group]}
+          </span>
+        </div>
+
+        <p className="mt-5 text-xs font-bold tracking-wide text-white/60">
+          {GROUP_ICON[station.group]} {group}
+        </p>
+        <h2 className="mt-1 text-[22px] leading-tight font-extrabold">{station.name}</h2>
+        <p role="status" className="mt-2 flex h-6 items-center gap-2 text-sm text-white/75">
+          {status === 'playing' ? (
+            <>
+              <span aria-hidden className="fw-eq flex h-4 items-end gap-[3px]">
+                <span className="h-4 w-[3px] rounded-full bg-[#25d366]" />
+                <span className="h-4 w-[3px] rounded-full bg-[#25d366]" />
+                <span className="h-4 w-[3px] rounded-full bg-[#25d366]" />
+                <span className="h-4 w-[3px] rounded-full bg-[#25d366]" />
+              </span>
+              {t('khawater.radio.live')}
+            </>
+          ) : status === 'loading' ? (
+            t('khawater.radio.loading')
+          ) : status === 'error' ? (
+            <span className="text-[#ffb4a8]">{t('khawater.radio.error')}</span>
+          ) : (
+            t('khawater.radio.ready')
+          )}
+        </p>
+      </div>
+
+      <div className="mt-5 flex items-center justify-center gap-7">
+        <button
+          type="button"
+          aria-label={t('khawater.radio.list')}
+          onClick={() => {
+            setList(true);
+          }}
+          className="grid size-12 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+        >
+          <svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <rect x="3" y="5" width="18" height="2.4" rx="1.2" />
+            <rect x="3" y="10.8" width="18" height="2.4" rx="1.2" />
+            <rect x="3" y="16.6" width="18" height="2.4" rx="1.2" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          aria-label={on ? t('khawater.radio.pause') : t('khawater.radio.play')}
+          aria-pressed={on}
+          onClick={toggle}
+          className="grid size-[72px] place-items-center rounded-full bg-white text-[#0b3d33] shadow-[0_6px_20px_rgb(0_0_0/0.35)] active:scale-95"
+        >
+          {on ? (
+            <svg aria-hidden viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+              <rect x="6" y="5" width="4" height="14" rx="1.2" />
+              <rect x="14" y="5" width="4" height="14" rx="1.2" />
+            </svg>
+          ) : (
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              width="32"
+              height="32"
+              fill="currentColor"
+              className="translate-x-px"
+            >
+              <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
+            </svg>
+          )}
+        </button>
+        <button
+          type="button"
+          aria-label={t('khawater.radio.another')}
+          onClick={() => {
+            play(randomStation(station.id));
+          }}
+          className="grid size-12 place-items-center rounded-full bg-white/10 text-xl hover:bg-white/20"
+        >
+          <span aria-hidden>🔀</span>
+        </button>
+      </div>
+
+      <Sheet
+        open={list}
+        onOpenChange={setList}
+        title={t('khawater.radio.pick')}
+        description={t('khawater.radio.count', { n: STATIONS.length })}
+      >
+        <div className="-mx-4 pb-2">
+          {GROUPS.map((g) => (
+            <section key={g} aria-label={t(`khawater.radio.groups.${g}`)}>
+              <h3 className="sticky top-0 z-10 bg-chip px-4 py-1.5 text-xs font-extrabold text-sub">
+                {GROUP_ICON[g]} {t(`khawater.radio.groups.${g}`)}
+              </h3>
+              <ul>
+                {STATIONS.filter((s) => s.group === g).map((s) => {
+                  const current = s.id === station.id;
+                  return (
+                    <li key={s.id}>
+                      <button
+                        type="button"
+                        aria-current={current ? 'true' : undefined}
+                        onClick={() => {
+                          setList(false);
+                          play(s);
+                        }}
+                        className={cn(
+                          'flex h-12 w-full items-center gap-3 px-4 text-start text-[15px] font-semibold hover:bg-chip',
+                          current && 'text-brand',
+                        )}
+                      >
+                        <span className="min-w-0 flex-1 truncate">{s.name}</span>
+                        {current && on ? (
+                          <span aria-hidden className="fw-eq flex h-3.5 items-end gap-[2px]">
+                            <span className="h-3.5 w-[3px] rounded-full bg-brand" />
+                            <span className="h-3.5 w-[3px] rounded-full bg-brand" />
+                            <span className="h-3.5 w-[3px] rounded-full bg-brand" />
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </Sheet>
+    </section>
+  );
+}
