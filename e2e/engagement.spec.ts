@@ -151,5 +151,10 @@ test('an advertiser confirms a customer coupon code at the shop', async ({ page 
   const sheet = page.getByRole('dialog', { name: 'كوبوناتي (معلن)' });
   await sheet.getByLabel('أكّد كود زبون').fill('fw-7k2d-9qxa');
   await sheet.getByRole('button', { name: 'أكّد الكود' }).click();
-  await expect(sheet.getByRole('status')).toContainText('«خصم 20% على أي شاحن» لـ أحمد');
+  const card = sheet.getByRole('status');
+  await expect(card).toContainText('«خصم 20% على أي شاحن»');
+  await expect(card).toContainText('أحمد سمير');
+  await expect(card).toContainText('01012345678');
+  await sheet.getByRole('button', { name: 'تم التسليم' }).click();
+  await expect(card).toContainText('اتسجّل التسليم');
 });

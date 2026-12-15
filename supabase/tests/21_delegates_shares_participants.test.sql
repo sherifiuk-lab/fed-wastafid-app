@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(18);
+select plan(24);
 
 create function pg_temp.hdr(p_token text, p_ip text default '9.9.9.9') returns void language sql as $$
   select set_config('request.headers',
@@ -54,10 +54,23 @@ select is(jsonb_array_length(advertiser_list_delegates('01000000501')), 1, 'the 
 select pg_temp.hdr(pg_temp.t('helper'));
 select is((my_roles('01000000503') ->> 'delegate')::boolean, true, 'delegate flag is on');
 select is(jsonb_array_length(delegate_coupons('01000000503')), 1, 'the helper sees the advertiser''s coupon');
+select is(peek_coupon_code('01000000503', lower((select code from rd))) ->> 'phone', '01000000502',
+  'scanning shows the helper who bought it');
+select ok(peek_coupon_code('01000000503', (select code from rd)) ->> 'used_at' is null, 'a peek does not deliver');
 select is(confirm_coupon_code('01000000503', (select code from rd)) ->> 'title', 'كوبون', 'the helper confirms the code');
+select is(peek_coupon_code('01000000503', (select code from rd)) ->> 'used_at' is not null, true,
+  'after delivery a scan shows it was handed over');
+select is(peek_coupon_code('01000000503', (select code from rd)) ->> 'delivered_by_name', 'مساعد',
+  'a scan says who handed it over');
+select pg_temp.hdr(pg_temp.t('adv'));
+select is(my_coupon_buyers('01000000501', (select id from cp)) -> 0 ->> 'delivered_by_name', 'مساعد',
+  'the advertiser sees which helper handed it over');
+select pg_temp.hdr(pg_temp.t('helper'));
 select is((select count(*)::int from coupon_redemptions where used_at is not null), 1, 'it is delivered');
 
 select pg_temp.hdr(pg_temp.t('other'));
+select throws_like(format('select peek_coupon_code(%L, %L)', '01000000504', (select code from rd)), '%صلاحية%',
+  'a stranger cannot see who bought a code');
 select throws_like(format('select deliver_coupon(%L, %L)', '01000000504', (select id from coupon_redemptions limit 1)), '%مش لكوبوناتك%',
   'a stranger cannot deliver');
 

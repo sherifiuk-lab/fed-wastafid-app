@@ -1786,7 +1786,25 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, []);
       case 'confirm_coupon_code':
         return String(args.p_code) === 'FW-7K2D-9QXA'
-          ? json(route, { ok: true, title: 'خصم 20% على أي شاحن', member: 'أحمد' })
+          ? json(route, {
+              ok: true,
+              title: 'خصم 20% على أي شاحن',
+              member: 'أحمد',
+              name: 'أحمد سمير',
+              phone: '01012345678',
+              code: 'FW-7K2D-9QXA',
+            })
+          : pgError(route, 'الكود ده مش صحيح أو مش لكوبوناتك');
+      case 'peek_coupon_code':
+        return String(args.p_code) === 'FW-7K2D-9QXA'
+          ? json(route, {
+              code: 'FW-7K2D-9QXA',
+              title: 'خصم 20% على أي شاحن',
+              name: 'أحمد سمير',
+              phone: '01012345678',
+              used_at: null,
+              delivered_by_name: null,
+            })
           : pgError(route, 'الكود ده مش صحيح أو مش لكوبوناتك');
       case 'my_reward_results':
         return json(route, []);

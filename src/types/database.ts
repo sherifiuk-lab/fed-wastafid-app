@@ -634,6 +634,7 @@ export type Database = {
           code: string;
           coupon_id: string;
           created_at: string;
+          delivered_by: string | null;
           id: string;
           phone: string;
           points: number;
@@ -647,6 +648,7 @@ export type Database = {
           code: string;
           coupon_id: string;
           created_at?: string;
+          delivered_by?: string | null;
           id?: string;
           phone: string;
           points: number;
@@ -659,6 +661,7 @@ export type Database = {
           code?: string;
           coupon_id?: string;
           created_at?: string;
+          delivered_by?: string | null;
           id?: string;
           phone?: string;
           points?: number;
@@ -2134,6 +2137,7 @@ export type Database = {
       _convertible_points: { Args: { p_phone: string }; Returns: number };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
+      _deliverer_name: { Args: { p_by: string }; Returns: string };
       _draw_countdown: { Args: Record<PropertyKey, never>; Returns: string };
       _draw_item: {
         Args: {
@@ -2691,6 +2695,7 @@ export type Database = {
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
       my_wallet: { Args: { p_phone: string }; Returns: Json };
+      peek_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
       post_comment: {
         Args: { p_body: string; p_parent?: string; p_phone: string; p_post: string };

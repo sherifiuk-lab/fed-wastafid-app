@@ -63,15 +63,20 @@ export function CouponBuyers({
               <p className="text-xs text-sub tabular-nums">
                 <bdi dir="ltr">{b.phone}</bdi> • {formatDateTime(b.created_at)}
               </p>
+              {b.used_at ? (
+                <p className="text-xs font-semibold text-gold-ink tabular-nums">
+                  {t('coupons.delivery.when', { date: formatDateTime(b.used_at) })}
+                  {b.delivered_by_name
+                    ? ` • ${t('coupons.delivery.by', { name: b.delivered_by_name })}`
+                    : ''}
+                </p>
+              ) : null}
             </div>
             <code dir="ltr" className="rounded-chip bg-chip px-2 py-1 text-sm font-bold">
               {b.code}
             </code>
             {b.used_at ? (
-              <span
-                title={formatDateTime(b.used_at)}
-                className="rounded-chip bg-gold-soft px-2 py-1 text-xs font-semibold text-gold-ink"
-              >
+              <span className="rounded-chip bg-gold-soft px-2 py-1 text-xs font-semibold text-gold-ink">
                 {t('coupons.delivery.delivered')}
                 {b.rating ? (b.rating > 0 ? ' 👍' : ' 👎') : ''}
               </span>

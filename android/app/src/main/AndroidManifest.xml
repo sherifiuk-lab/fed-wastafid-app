@@ -54,4 +54,7 @@
     <!-- Picking contacts to send to the admin (HANDOFF §3.2); asked only when the member taps it. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Scanning a buyer's coupon QR (only who may hand over coupons; asked when they tap «امسح»). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 </manifest>

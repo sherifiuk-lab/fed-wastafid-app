@@ -236,13 +236,38 @@ export async function getMyCouponOffers(phone: string): Promise<CouponOffer[]> {
     .parse(await call(getSupabase().rpc('my_coupon_offers', { p_phone: phone })));
 }
 
-export async function confirmCouponCode(
-  phone: string,
-  code: string,
-): Promise<{ title: string; member: string }> {
-  return z
-    .object({ title: z.string(), member: z.string() })
-    .parse(await call(getSupabase().rpc('confirm_coupon_code', { p_phone: phone, p_code: code })));
+const scannedSchema = z.object({
+  title: z.string(),
+  member: z.string().default(''),
+  /** Full name and number of the buyer (older servers sent only the first name). */
+  name: z.string().optional(),
+  phone: z.string().optional(),
+  code: z.string().optional(),
+});
+export type ConfirmedCoupon = z.infer<typeof scannedSchema>;
+
+/** Hand over the coupon whose code the buyer shows (typed or scanned). */
+export async function confirmCouponCode(phone: string, code: string): Promise<ConfirmedCoupon> {
+  return scannedSchema.parse(
+    await call(getSupabase().rpc('confirm_coupon_code', { p_phone: phone, p_code: code })),
+  );
+}
+
+const peekSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  name: z.string(),
+  phone: z.string(),
+  used_at: z.string().nullable(),
+  delivered_by_name: z.string().nullable().default(null),
+});
+export type CouponPeek = z.infer<typeof peekSchema>;
+
+/** Who bought this code (and whether it was handed over), without handing it over. */
+export async function peekCouponCode(phone: string, code: string): Promise<CouponPeek> {
+  return peekSchema.parse(
+    await call(getSupabase().rpc('peek_coupon_code', { p_phone: phone, p_code: code })),
+  );
 }
 
 export interface CouponBuyerRow {
@@ -255,6 +280,8 @@ export interface CouponBuyerRow {
   used_at: string | null;
   /** 1 = تمام, -1 = مش تمام, null = not rated. */
   rating?: number | null;
+  /** Who pressed «تم التسليم» or scanned it (null for coupons handed over before this was kept). */
+  delivered_by_name?: string | null;
 }
 
 /** Who bought one of the advertiser's coupons (newest first). */
@@ -272,6 +299,7 @@ export async function getMyCouponBuyers(
         created_at: z.string(),
         used_at: z.string().nullable(),
         rating: z.coerce.number().nullable().default(null),
+        delivered_by_name: z.string().nullable().default(null),
       }),
     )
     .parse(

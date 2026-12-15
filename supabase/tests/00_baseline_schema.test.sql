@@ -192,7 +192,11 @@ select functions_are('public', array[
   -- «شاهدها»
   'post_views_add',
   -- «✨ صورة بالذكاء الاصطناعي»
-  '_ai_images_today', 'ai_image_quota', 'ai_image_ticket', 'claim_ai_image', 'ai_image_done'
+  '_ai_images_today', 'ai_image_quota', 'ai_image_ticket', 'claim_ai_image', 'ai_image_done',
+  -- scanning a buyer's coupon QR
+  'peek_coupon_code',
+  -- who handed each coupon over
+  '_deliverer_name'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -239,7 +243,7 @@ select is(
     'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_level',
     'my_notification_prefs', 'my_notifications', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
-    'my_tree', 'my_wallet', 'ping_online', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
+    'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_update', 'post_views_add', 'posts_feed',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
