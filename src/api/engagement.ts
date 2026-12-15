@@ -236,13 +236,37 @@ export async function getMyCouponOffers(phone: string): Promise<CouponOffer[]> {
     .parse(await call(getSupabase().rpc('my_coupon_offers', { p_phone: phone })));
 }
 
-export async function confirmCouponCode(
-  phone: string,
-  code: string,
-): Promise<{ title: string; member: string }> {
-  return z
-    .object({ title: z.string(), member: z.string() })
-    .parse(await call(getSupabase().rpc('confirm_coupon_code', { p_phone: phone, p_code: code })));
+const scannedSchema = z.object({
+  title: z.string(),
+  member: z.string().default(''),
+  /** Full name and number of the buyer (older servers sent only the first name). */
+  name: z.string().optional(),
+  phone: z.string().optional(),
+  code: z.string().optional(),
+});
+export type ConfirmedCoupon = z.infer<typeof scannedSchema>;
+
+/** Hand over the coupon whose code the buyer shows (typed or scanned). */
+export async function confirmCouponCode(phone: string, code: string): Promise<ConfirmedCoupon> {
+  return scannedSchema.parse(
+    await call(getSupabase().rpc('confirm_coupon_code', { p_phone: phone, p_code: code })),
+  );
+}
+
+const peekSchema = z.object({
+  code: z.string(),
+  title: z.string(),
+  name: z.string(),
+  phone: z.string(),
+  used_at: z.string().nullable(),
+});
+export type CouponPeek = z.infer<typeof peekSchema>;
+
+/** Who bought this code (and whether it was handed over), without handing it over. */
+export async function peekCouponCode(phone: string, code: string): Promise<CouponPeek> {
+  return peekSchema.parse(
+    await call(getSupabase().rpc('peek_coupon_code', { p_phone: phone, p_code: code })),
+  );
 }
 
 export interface CouponBuyerRow {

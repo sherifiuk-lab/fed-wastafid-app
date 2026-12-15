@@ -2691,6 +2691,7 @@ export type Database = {
       my_share_stats: { Args: { p_phone: string }; Returns: Json };
       my_tree: { Args: { p_phone: string }; Returns: Json };
       my_wallet: { Args: { p_phone: string }; Returns: Json };
+      peek_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
       post_comment: {
         Args: { p_body: string; p_parent?: string; p_phone: string; p_post: string };

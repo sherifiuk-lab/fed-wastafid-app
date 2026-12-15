@@ -18,7 +18,7 @@ import { formatCount } from '@/lib/format';
 import { normalizeEgyptianPhone } from '@/lib/phone';
 import { useSession } from '@/state/session';
 import { CouponBuyers } from './CouponBuyers';
-import { ConfirmCodeForm } from './couponSheets';
+import { CouponScanPanel } from './CouponScan';
 
 const helpersKey = (phone: string) => ['my-helpers', phone] as const;
 const deliverKey = (phone: string) => ['delegate-coupons', phone] as const;
@@ -111,7 +111,7 @@ export function HelpersSheetBody() {
   );
 }
 
-/** «تسليم الكوبونات» for a helper: confirm a code, or hand over from the buyers list. */
+/** «تسليم الكوبونات» for a helper: scan or type a code, or hand over from the buyers list. */
 export function DeliverSheetBody() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -127,7 +127,7 @@ export function DeliverSheetBody() {
   const rows = q.data ?? [];
   return (
     <div className="flex flex-col gap-3 pb-2">
-      <ConfirmCodeForm onConfirmed={() => void refresh()} />
+      <CouponScanPanel onDelivered={() => void refresh()} />
       {rows.length ? (
         <ul className="divide-y divide-line">
           {rows.map((c) => (

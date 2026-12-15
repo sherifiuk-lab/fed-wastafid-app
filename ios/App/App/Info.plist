@@ -10,6 +10,8 @@
 	</array>
 	<key>NSContactsUsageDescription</key>
 	<string>علشان تختار أرقام من جهات اتصالك وتبعتها للإدارة وتكسب نقاط. مش بنقرا أي حاجة غير اللي إنت بتختاره.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>علشان تمسح باركود كوبون المشتري وتسلّمه. الكاميرا بتشتغل بس لما تدوس «امسح باركود المشتري».</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>
