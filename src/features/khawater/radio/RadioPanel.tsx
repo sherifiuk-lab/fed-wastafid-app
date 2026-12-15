@@ -6,6 +6,11 @@ import { cn } from '@/components/ui/cn';
 import { pickStation, shuffleRadio, useRadio } from './player';
 import { GROUP_ICON, GROUPS, STATIONS } from './stations';
 
+/** The four round controls under the record: same size, colour and icon size. */
+const CONTROL =
+  'grid size-14 shrink-0 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-95';
+const ICON = 24;
+
 /** A pushpin: filled when the station is pinned. */
 function PinIcon({ on, size = 22 }: { on: boolean; size?: number }): ReactNode {
   return (
@@ -100,75 +105,86 @@ export function RadioPanel() {
         </p>
       </div>
 
-      <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            aria-label={t('khawater.radio.list')}
-            onClick={() => {
-              setList(true);
-            }}
-            className="grid size-12 place-items-center rounded-full bg-white/10 hover:bg-white/20"
-          >
-            <svg aria-hidden viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-              <rect x="3" y="5" width="18" height="2.4" rx="1.2" />
-              <rect x="3" y="10.8" width="18" height="2.4" rx="1.2" />
-              <rect x="3" y="16.6" width="18" height="2.4" rx="1.2" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            aria-label={t('khawater.radio.pin')}
-            aria-pressed={pinned}
-            title={pinned ? t('khawater.radio.unpin') : t('khawater.radio.pin')}
-            onClick={() => {
-              togglePin();
-            }}
-            className={cn(
-              'grid size-12 place-items-center rounded-full',
-              pinned ? 'bg-[#e0b100] text-[#0b3d33]' : 'bg-white/10 hover:bg-white/20',
-            )}
-          >
-            <PinIcon on={pinned} />
-          </button>
-        </div>
+      {/* Four controls of one size and colour, evenly spaced and centred. */}
+      <div className="mt-5 flex items-center justify-center gap-4">
+        <button
+          type="button"
+          aria-label={t('khawater.radio.list')}
+          onClick={() => {
+            setList(true);
+          }}
+          className={CONTROL}
+        >
+          <svg aria-hidden viewBox="0 0 24 24" width={ICON} height={ICON} fill="currentColor">
+            <rect x="4" y="5.5" width="16" height="2.2" rx="1.1" />
+            <rect x="4" y="10.9" width="16" height="2.2" rx="1.1" />
+            <rect x="4" y="16.3" width="16" height="2.2" rx="1.1" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          aria-label={t('khawater.radio.pin')}
+          aria-pressed={pinned}
+          title={pinned ? t('khawater.radio.unpin') : t('khawater.radio.pin')}
+          onClick={() => {
+            togglePin();
+          }}
+          className={cn(CONTROL, pinned && 'bg-white/25 ring-2 ring-white/70 ring-inset')}
+        >
+          <PinIcon on={pinned} size={ICON} />
+        </button>
         <button
           type="button"
           aria-label={on ? t('khawater.radio.pause') : t('khawater.radio.play')}
           aria-pressed={on}
           data-radio-control
           onClick={toggle}
-          className="grid size-[72px] place-items-center rounded-full bg-white text-[#0b3d33] shadow-[0_6px_20px_rgb(0_0_0/0.35)] active:scale-95"
+          className={CONTROL}
         >
           {on ? (
-            <svg aria-hidden viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+            <svg aria-hidden viewBox="0 0 24 24" width={ICON} height={ICON} fill="currentColor">
               <rect x="6" y="5" width="4" height="14" rx="1.2" />
               <rect x="14" y="5" width="4" height="14" rx="1.2" />
             </svg>
           ) : (
+            // The triangle's weight sits left of its box: nudge it so it looks centred.
             <svg
               aria-hidden
               viewBox="0 0 24 24"
-              width="32"
-              height="32"
+              width={ICON}
+              height={ICON}
               fill="currentColor"
-              className="translate-x-px"
+              className="translate-x-[1.5px]"
             >
               <path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z" />
             </svg>
           )}
         </button>
-        <div className="flex items-center justify-start">
-          <button
-            type="button"
-            aria-label={t('khawater.radio.another')}
-            data-radio-control
-            onClick={shuffleRadio}
-            className="grid size-12 place-items-center rounded-full bg-white/10 text-xl hover:bg-white/20"
+        <button
+          type="button"
+          aria-label={t('khawater.radio.another')}
+          data-radio-control
+          onClick={shuffleRadio}
+          className={CONTROL}
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            width={ICON}
+            height={ICON}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            <span aria-hidden>🔀</span>
-          </button>
-        </div>
+            <path d="M16 3h5v5" />
+            <path d="M4 20 21 3" />
+            <path d="M21 16v5h-5" />
+            <path d="m15 15 6 6" />
+            <path d="M4 4l5 5" />
+          </svg>
+        </button>
       </div>
 
       <label dir="ltr" className="mx-auto mt-5 flex max-w-xs items-center gap-3 text-white/70">
