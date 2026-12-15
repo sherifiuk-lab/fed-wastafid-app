@@ -9,6 +9,8 @@ import { unmuteAdsOnFirstInteraction } from './features/home/adSound';
 import { Intro } from './features/intro/Intro';
 import { listenForAppLinks } from './lib/native/appLinks';
 import { listenForClientErrors } from './lib/errorLog';
+import { watchForBlankScreen } from './lib/blankWatch';
+import { useSession } from './state/session';
 import { reportAppOpen } from './lib/appOpen';
 import { setupNativeChrome } from './lib/native/chrome';
 import { startLiveUpdates } from './lib/liveUpdate';
@@ -29,6 +31,16 @@ startLiveUpdates();
 // Which version this device runs (once a day), to see how fast a release reaches phones.
 reportAppOpen();
 void setupNativeChrome();
+
+// A white screen (nothing drawn in #root) gets «حاول تاني» and a report with the app's state.
+watchForBlankScreen(root, () => {
+  const { ready, account } = useSession.getState();
+  return {
+    ready,
+    signedIn: Boolean(account),
+    serviceWorker: Boolean('serviceWorker' in navigator && navigator.serviceWorker.controller),
+  };
+});
 
 createRoot(root).render(
   <StrictMode>
