@@ -57,7 +57,10 @@ test('a helper confirms a code from the «⋮» menu', async ({ page }) => {
   await expect(sheet.getByText('كوبون الأخ')).toBeVisible();
   await sheet.getByLabel('أكّد كود زبون').fill('FW-7K2D-9QXA');
   await sheet.getByRole('button', { name: 'أكّد الكود' }).click();
-  await expect(sheet.getByRole('status')).toContainText('اتأكد');
+  // Manual mode: the buyer shows first, and nothing is handed over until «تم التسليم».
+  await expect(sheet.getByRole('status')).toContainText('أحمد سمير');
+  await sheet.getByRole('button', { name: 'تم التسليم' }).click();
+  await expect(sheet.getByRole('status')).toContainText('اتسجّل التسليم');
 });
 
 test('an advertiser adds and removes a helper', async ({ page }) => {

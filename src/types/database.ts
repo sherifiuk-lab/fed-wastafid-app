@@ -2137,6 +2137,7 @@ export type Database = {
       _convertible_points: { Args: { p_phone: string }; Returns: number };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
+      _deliverer_name: { Args: { p_by: string }; Returns: string };
       _draw_countdown: { Args: Record<PropertyKey, never>; Returns: string };
       _draw_item: {
         Args: {
