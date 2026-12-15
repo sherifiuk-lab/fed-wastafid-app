@@ -259,6 +259,7 @@ const peekSchema = z.object({
   name: z.string(),
   phone: z.string(),
   used_at: z.string().nullable(),
+  delivered_by_name: z.string().nullable().default(null),
 });
 export type CouponPeek = z.infer<typeof peekSchema>;
 
@@ -279,6 +280,8 @@ export interface CouponBuyerRow {
   used_at: string | null;
   /** 1 = تمام, -1 = مش تمام, null = not rated. */
   rating?: number | null;
+  /** Who pressed «تم التسليم» or scanned it (null for coupons handed over before this was kept). */
+  delivered_by_name?: string | null;
 }
 
 /** Who bought one of the advertiser's coupons (newest first). */
@@ -296,6 +299,7 @@ export async function getMyCouponBuyers(
         created_at: z.string(),
         used_at: z.string().nullable(),
         rating: z.coerce.number().nullable().default(null),
+        delivered_by_name: z.string().nullable().default(null),
       }),
     )
     .parse(

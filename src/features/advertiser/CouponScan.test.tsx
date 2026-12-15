@@ -38,21 +38,20 @@ function setup() {
 
 describe('CouponScanPanel', () => {
   beforeEach(() => {
-    vi.mocked(api.confirmCouponCode)
-      .mockReset()
-      .mockResolvedValue({
-        title: 'خصم 20%',
-        member: 'منى',
-        name: 'منى علي',
-        phone: '01012345678',
-        code: 'FW-AAAA-BBBB',
-      });
+    vi.mocked(api.confirmCouponCode).mockReset().mockResolvedValue({
+      title: 'خصم 20%',
+      member: 'منى',
+      name: 'منى علي',
+      phone: '01012345678',
+      code: 'FW-AAAA-BBBB',
+    });
     vi.mocked(api.peekCouponCode).mockReset().mockResolvedValue({
       code: 'FW-AAAA-BBBB',
       title: 'خصم 20%',
       name: 'منى علي',
       phone: '01012345678',
       used_at: null,
+      delivered_by_name: null,
     });
   });
 
@@ -90,11 +89,12 @@ describe('CouponScanPanel', () => {
       name: 'منى علي',
       phone: '01012345678',
       used_at: '2026-12-01T10:00:00Z',
+      delivered_by_name: 'أحمد',
     });
     const { user } = setup();
     await user.type(screen.getByLabelText('أكّد كود زبون'), 'FW-AAAA-BBBB');
     await user.click(screen.getByRole('button', { name: 'أكّد الكود' }));
-    expect(await screen.findByText(/اتسلّم قبل كده/)).toBeInTheDocument();
+    expect(await screen.findByText(/اتسلّم قبل كده/)).toHaveTextContent('سلّمه أحمد');
     expect(screen.queryByRole('button', { name: 'تم التسليم' })).toBeNull();
   });
 });

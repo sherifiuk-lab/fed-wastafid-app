@@ -194,7 +194,9 @@ select functions_are('public', array[
   -- «✨ صورة بالذكاء الاصطناعي»
   '_ai_images_today', 'ai_image_quota', 'ai_image_ticket', 'claim_ai_image', 'ai_image_done',
   -- scanning a buyer's coupon QR
-  'peek_coupon_code'
+  'peek_coupon_code',
+  -- who handed each coupon over
+  '_deliverer_name'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).

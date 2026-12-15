@@ -634,6 +634,7 @@ export type Database = {
           code: string;
           coupon_id: string;
           created_at: string;
+          delivered_by: string | null;
           id: string;
           phone: string;
           points: number;
@@ -647,6 +648,7 @@ export type Database = {
           code: string;
           coupon_id: string;
           created_at?: string;
+          delivered_by?: string | null;
           id?: string;
           phone: string;
           points: number;
@@ -659,6 +661,7 @@ export type Database = {
           code?: string;
           coupon_id?: string;
           created_at?: string;
+          delivered_by?: string | null;
           id?: string;
           phone?: string;
           points?: number;

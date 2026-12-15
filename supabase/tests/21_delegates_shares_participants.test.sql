@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(22);
+select plan(24);
 
 create function pg_temp.hdr(p_token text, p_ip text default '9.9.9.9') returns void language sql as $$
   select set_config('request.headers',
@@ -60,6 +60,12 @@ select ok(peek_coupon_code('01000000503', (select code from rd)) ->> 'used_at' i
 select is(confirm_coupon_code('01000000503', (select code from rd)) ->> 'title', 'كوبون', 'the helper confirms the code');
 select is(peek_coupon_code('01000000503', (select code from rd)) ->> 'used_at' is not null, true,
   'after delivery a scan shows it was handed over');
+select is(peek_coupon_code('01000000503', (select code from rd)) ->> 'delivered_by_name', 'مساعد',
+  'a scan says who handed it over');
+select pg_temp.hdr(pg_temp.t('adv'));
+select is(my_coupon_buyers('01000000501', (select id from cp)) -> 0 ->> 'delivered_by_name', 'مساعد',
+  'the advertiser sees which helper handed it over');
+select pg_temp.hdr(pg_temp.t('helper'));
 select is((select count(*)::int from coupon_redemptions where used_at is not null), 1, 'it is delivered');
 
 select pg_temp.hdr(pg_temp.t('other'));

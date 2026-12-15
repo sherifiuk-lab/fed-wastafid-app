@@ -42,6 +42,8 @@ export interface ScanCard {
   delivered: boolean;
   /** Was already handed over before this scan. */
   usedAt: string | null;
+  /** Who handed it over that time. */
+  usedBy?: string | null;
 }
 
 /**
@@ -90,6 +92,7 @@ export function CouponScanPanel({ onDelivered }: { onDelivered: () => void }) {
         phone: r.phone,
         delivered: false,
         usedAt: r.used_at,
+        usedBy: r.delivered_by_name,
       });
       setError(null);
       setTyped('');
@@ -274,6 +277,7 @@ function BuyerCard({
       ) : card.usedAt ? (
         <p className="font-semibold text-danger">
           {t('advertiser.scan.usedBefore', { date: formatDateTime(card.usedAt) })}
+          {card.usedBy ? ` • ${t('coupons.delivery.by', { name: card.usedBy })}` : ''}
         </p>
       ) : (
         <Button variant="primary" size="lg" block disabled={busy} onClick={onDeliver}>

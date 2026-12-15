@@ -155,13 +155,17 @@ function CouponForm({
 
 /** Who bought a coupon (full numbers for the admin), with «تم التسليم». */
 function Buyers({ coupon, round }: { coupon: CouponRow; round: number }) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   return (
     <CouponBuyers
       queryKey={['admin', 'coupon-buyers', coupon.id, round]}
       load={async () => {
         const rows = await listCouponBuyers(coupon.id, round);
-        const owners = await getOwners(rows.map((b) => b.phone));
+        const by = rows.flatMap((b) =>
+          b.delivered_by && b.delivered_by !== 'admin' ? [b.delivered_by] : [],
+        );
+        const owners = await getOwners([...new Set([...rows.map((b) => b.phone), ...by])]);
         return rows.map((b) => ({
           id: b.id,
           name: owners[b.phone]?.name ?? '',
@@ -169,6 +173,12 @@ function Buyers({ coupon, round }: { coupon: CouponRow; round: number }) {
           code: b.code,
           created_at: b.created_at,
           used_at: b.used_at,
+          delivered_by_name:
+            b.delivered_by === 'admin'
+              ? t('coupons.delivery.byAdmin')
+              : b.delivered_by
+                ? owners[b.delivered_by]?.name || b.delivered_by
+                : null,
         }));
       }}
       deliver={adminDeliverCoupon}
