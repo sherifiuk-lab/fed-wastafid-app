@@ -151,7 +151,13 @@ export const useRadio = create<RadioState>()((set, get) => ({
     const station = s ?? get().station ?? STATIONS[0];
     if (!station) return;
     const a = element();
-    if (a.getAttribute('src') !== station.url) a.src = station.url;
+    const same = a.getAttribute('src') === station.url;
+    // Already on air: no new «playing» event will come, so do not wait for one.
+    if (same && !a.paused && a.readyState >= 3) {
+      set({ station, status: 'playing', lastId: station.id, muted: false });
+      return;
+    }
+    if (!same) a.src = station.url;
     failedSrc = '';
     a.volume = get().volume;
     set({ station, status: 'loading', lastId: station.id, muted: false });

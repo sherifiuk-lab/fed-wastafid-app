@@ -517,10 +517,9 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await expect(pinFairouz).toHaveAttribute('aria-pressed', 'true');
   await snap(page, info, '87-khawater-radio-pin-list', false);
   await expectAccessible(page);
-  await expect(list.getByRole('button', { name: `ثبّت ${pinnedName}` })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  await expect(
+    list.getByRole('button', { name: `ثبّت ${pinnedName}`, exact: true }),
+  ).toHaveAttribute('aria-pressed', 'false');
   expect(await page.evaluate(() => localStorage.getItem('fw_radio_pin'))).toBe(
     STATIONS.find((s) => s.name === 'فيروز')?.id,
   );
