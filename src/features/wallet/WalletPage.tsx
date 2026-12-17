@@ -147,6 +147,14 @@ export function WalletPage() {
             })}
           />
         </div>
+        {(r.factor ?? 1) > 1 ? (
+          <p className="mt-3 text-xs font-bold text-gold-ink">
+            {t('wallet.req.doubled', {
+              n: formatCount(r.conversions ?? 0),
+              x: formatCount(r.factor ?? 1),
+            })}
+          </p>
+        ) : null}
         <p className="mt-3 text-xs text-sub">{t('wallet.req.hint')}</p>
       </section>
 
@@ -179,6 +187,11 @@ export function WalletPage() {
             {t('wallet.convert.button')}
           </button>
         </div>
+        {r.enabled && w.next_convert_at ? (
+          <p className="mt-2 text-xs font-bold text-gold-ink">
+            {t('wallet.convert.cooldown', { date: dateText(w.next_convert_at) })}
+          </p>
+        ) : null}
         {r.enabled && w.budget_left < r.block_piasters ? (
           <p className="mt-2 text-xs font-bold text-gold-ink">{t('wallet.convert.budget')}</p>
         ) : null}
@@ -254,6 +267,8 @@ export function WalletPage() {
           <li>{t('wallet.rules.points')}</li>
           <li>{t('wallet.rules.keep', { h: formatCount(r.min_hours) })}</li>
           <li>{t('wallet.rules.wait', { d: formatCount(r.wait_days) })}</li>
+          <li>{t('wallet.rules.cooldown', { d: formatCount(r.cooldown_days ?? 28) })}</li>
+          <li>{t('wallet.rules.double')}</li>
           <li>{t('wallet.rules.id')}</li>
           <li>{t('wallet.rules.review')}</li>
           <li>{t('wallet.rules.budget')}</li>

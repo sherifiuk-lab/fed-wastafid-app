@@ -21,7 +21,7 @@ import { formatCount } from '@/lib/format';
 const KEY = ['admin', 'monetize'] as const;
 
 type Field = {
-  k: keyof Omit<MonetizeRules, 'enabled'>;
+  k: keyof Omit<MonetizeRules, 'enabled' | 'factor' | 'conversions' | 'cooldown_days'>;
   /** Shown in pounds, kept in piasters. */
   egp?: boolean;
 };

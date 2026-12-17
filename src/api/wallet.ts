@@ -11,6 +11,10 @@ const rulesSchema = z.object({
   min_followers: z.coerce.number(),
   wait_days: z.coerce.number(),
   month_budget: z.coerce.number(),
+  /** Newer servers: the minimums double with each past conversion (1x, 2x, 4x…). */
+  factor: z.coerce.number().optional(),
+  conversions: z.coerce.number().optional(),
+  cooldown_days: z.coerce.number().optional(),
 });
 export type MonetizeRules = z.infer<typeof rulesSchema>;
 
@@ -42,6 +46,8 @@ const walletSchema = z.object({
   seconds: z.coerce.number().optional(),
   followers: z.coerce.number(),
   eligible: z.boolean(),
+  /** Set while the cooldown after the last conversion is running. */
+  next_convert_at: z.string().nullable().optional(),
   blocks: z.coerce.number(),
   budget_left: z.coerce.number(),
   balance: z.coerce.number(),
