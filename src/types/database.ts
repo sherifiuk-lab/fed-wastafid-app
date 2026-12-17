@@ -2691,6 +2691,10 @@ export type Database = {
       my_followback: { Args: { p_phone: string }; Returns: Json };
       my_follower_count: { Args: { p_phone: string }; Returns: number };
       my_follows: { Args: { p_phone: string }; Returns: Json };
+      my_khawater_award: {
+        Args: { p_kind: string; p_phone: string; p_post: string };
+        Returns: Json;
+      };
       my_level: { Args: { p_phone: string }; Returns: Json };
       my_notification_prefs: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
@@ -2710,6 +2714,7 @@ export type Database = {
       my_wallet: { Args: { p_phone: string }; Returns: Json };
       peek_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
+      points_sources: { Args: Record<PropertyKey, never>; Returns: Json };
       post_comment: {
         Args: { p_body: string; p_parent?: string; p_phone: string; p_post: string };
         Returns: Json;
@@ -2757,6 +2762,7 @@ export type Database = {
         Args: { p_kind: string; p_on?: boolean; p_phone: string; p_post: string };
         Returns: Json;
       };
+      post_share_award: { Args: { p_phone: string; p_post: string }; Returns: Json };
       post_report: {
         Args: { p_comment?: string; p_phone: string; p_post?: string; p_reason?: string };
         Returns: Json;

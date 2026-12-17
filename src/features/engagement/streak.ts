@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { dailyCheckin } from '@/api/engagement';
 import { toast } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
+import { sourceIsOff } from '@/features/points/sources';
 import { useSession } from '@/state/session';
 
 /** The one days-in-a-row streak: days the member opened the app (null until today's check-in
@@ -24,10 +25,10 @@ export function useDailyCheckin() {
     if (asked.has(key)) return;
     asked.add(key);
     void dailyCheckin(phone)
-      .then((r) => {
+      .then(async (r) => {
         useStreak.setState({ days: r.streak });
         if (r.frozen) toast(t('streak.frozen', { days: r.streak }));
-        if (r.awarded > 0) {
+        if (r.awarded > 0 && !(await sourceIsOff(queryClient, 'checkin'))) {
           toast(
             r.bonus
               ? t('streak.bonus', { days: r.streak, points: r.awarded })

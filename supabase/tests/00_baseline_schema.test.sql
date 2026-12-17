@@ -50,7 +50,9 @@ select tables_are('public', array[
   -- which version each device runs
   'app_versions',
   -- «✨ صورة بالذكاء الاصطناعي»
-  'ai_image_tickets'
+  'ai_image_tickets',
+  -- points for «خواطر»
+  'khawater_awards'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -198,7 +200,10 @@ select functions_are('public', array[
   -- who handed each coupon over
   '_deliverer_name',
   -- wallet: cooldown, doubled minimums and fair use of the budget
-  '_member_monetize_rules', '_doubled', '_monetize_room', 'admin_monetize_fair_settings'
+  '_member_monetize_rules', '_doubled', '_monetize_room', 'admin_monetize_fair_settings',
+  -- «مصادر النقاط» and points for «خواطر»
+  '_points_sources', 'points_sources', '_points_on', '_points_gate', '_khawater_award', '_post_award',
+  '_comment_award', 'post_share_award', 'my_khawater_award'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -275,7 +280,8 @@ select set_eq(
         'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus',
         'ai_images_daily_cap',
         'monetize_cooldown_days', 'monetize_max_hours', 'monetize_max_points',
-        'monetize_max_followers', 'monetize_person_month_cap'],
+        'monetize_max_followers', 'monetize_person_month_cap',
+        'points_per_post', 'points_per_comment', 'points_per_post_share', 'khawater_daily_points_cap'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

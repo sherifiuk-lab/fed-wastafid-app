@@ -1,10 +1,12 @@
 import { Share } from '@capacitor/share';
 import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
+import { sharePostAward } from '@/api/pointsSources';
 import { toastError } from '@/components/ui/toast';
 import { usePublicBase } from '@/features/account/queries';
 import { buildPersonalLink } from '@/lib/links';
 import { openExternal, whatsAppShareUrl } from '@/lib/whatsapp';
+import { useKhawaterPoints } from '@/features/points/sources';
 import { useSession } from '@/state/session';
 
 /** My personal link (so a sign-up counts as mine) that opens the post: …?r=…&v=2#/khawater/<id>. */
@@ -26,6 +28,15 @@ export function useSharePost(): (post: Post) => Promise<void> {
   const { t } = useTranslation();
   const phone = useSession((s) => s.account?.phone ?? '');
   const base = usePublicBase();
+  const khawaterPoints = useKhawaterPoints();
+  // Sharing a public post pays once per post.
+  const award = (id: string) => {
+    void sharePostAward(phone, id)
+      .then((a) => {
+        khawaterPoints('post_share', a);
+      })
+      .catch(() => undefined);
+  };
   return async (post) => {
     if (!base || !phone) {
       toastError(t('khawater.share.noLink'));
@@ -39,6 +50,7 @@ export function useSharePost(): (post: Post) => Promise<void> {
     try {
       if ((await Share.canShare()).value) {
         await Share.share({ title: t('khawater.share.title'), text, url });
+        award(post.id);
         return;
       }
     } catch (e) {
@@ -46,5 +58,6 @@ export function useSharePost(): (post: Post) => Promise<void> {
       if (e instanceof Error && /cancel|abort/i.test(e.message)) return;
     }
     openExternal(whatsAppShareUrl(`${text}\n${url}`));
+    award(post.id);
   };
 }

@@ -17,6 +17,8 @@ import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { MemberFace } from '@/features/follows/MemberFace';
+import { useKhawaterPoints } from '@/features/points/sources';
+import { myKhawaterAward } from '@/api/pointsSources';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { PeopleSheet } from './PeopleSheet';
@@ -33,6 +35,7 @@ const QUICK = ['❤️', '😂', '🙏', '🌸', '👏', '🔥', '🤍', '😍']
 export function PostPage() {
   const { t } = useTranslation();
   const errorText = useErrorText();
+  const khawaterPoints = useKhawaterPoints();
   const navigate = useNavigate();
   const location = useLocation();
   const queryClient = useQueryClient();
@@ -105,6 +108,13 @@ export function PostPage() {
         ? await updateComment(phone, editing.id, body)
         : await addComment(phone, id, body, replyTo?.id, privately);
       queryClient.setQueryData(key, fresh);
+      // A comment on someone else's post pays once per post.
+      if (!editing && !fresh.mine)
+        void myKhawaterAward(phone, 'comment', id)
+          .then((a) => {
+            khawaterPoints('comment', a);
+          })
+          .catch(() => undefined);
       void queryClient.invalidateQueries({ queryKey: ['posts', 'feed'] });
       if (editing) toast(t('khawater.thread.saved'));
       if (replyTo) setOpen((s) => new Set(s).add(replyTo.parent_id ?? replyTo.id));
