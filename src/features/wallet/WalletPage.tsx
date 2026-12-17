@@ -147,23 +147,11 @@ export function WalletPage() {
             })}
           />
         </div>
-        {(r.factor ?? 1) > 1 ? (
-          <p className="mt-3 text-xs font-bold text-gold-ink">
-            {t('wallet.req.doubled', {
-              n: formatCount(r.conversions ?? 0),
-              x: formatCount(r.factor ?? 1),
-            })}
-          </p>
-        ) : null}
         <p className="mt-3 text-xs text-sub">{t('wallet.req.hint')}</p>
       </section>
 
       <section className="mx-3 mt-3 rounded-sheet bg-surface p-4 shadow-sm">
         <h2 className="text-base font-extrabold">{t('wallet.convert.title')}</h2>
-        <p className="mt-2 rounded-chip bg-chip px-3 py-2 text-xs">
-          <span className="font-extrabold">🛡️ {t('wallet.fair.title')}</span>{' '}
-          {t('wallet.fair.body', { v: money(r.person_month_cap) })}
-        </p>
         <p className="mt-1 text-sm text-sub">
           {t('wallet.convert.rate', {
             p: formatCount(r.block_points),
@@ -198,7 +186,7 @@ export function WalletPage() {
         ) : null}
         {r.enabled && w.limit ? (
           <p className="mt-2 text-xs font-bold text-gold-ink">
-            {t(`wallet.fair.limit.${w.limit}`, { v: money(r.person_month_cap) })}
+            {t(`wallet.fair.limit.${w.limit}`)}
           </p>
         ) : null}
         {r.enabled && w.budget_left < r.block_piasters ? (
@@ -276,9 +264,7 @@ export function WalletPage() {
           <li>{t('wallet.rules.points')}</li>
           <li>{t('wallet.rules.keep', { h: formatCount(r.min_hours) })}</li>
           <li>{t('wallet.rules.wait', { d: formatCount(r.wait_days) })}</li>
-          <li>{t('wallet.rules.cooldown', { d: formatCount(r.cooldown_days) })}</li>
-          <li>{t('wallet.rules.double', { h: formatCount(r.max_hours) })}</li>
-          <li>{t('wallet.rules.fair', { v: money(r.person_month_cap) })}</li>
+          <li>{t('wallet.rules.fair')}</li>
           <li>{t('wallet.rules.id')}</li>
           <li>{t('wallet.rules.review')}</li>
           <li>{t('wallet.rules.budget')}</li>
