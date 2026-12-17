@@ -258,7 +258,8 @@ select is(
     'request_ad_upload', 'request_advertiser', 'request_post_photo', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_birthday',
     'set_notification_prefs', 'set_show_online', 'share_item', 'track_open', 'unregister_push_token',
-    'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
+    'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw',
+    'points_sources', 'post_share_award', 'my_khawater_award'
   ],
   'anon can execute exactly the public + member RPCs');
 

@@ -5,8 +5,8 @@
 --  * New sources: a «خاطرة» (points_per_post, 5), a comment on someone else's post
 --    (points_per_comment, 3) and sharing a public post (points_per_post_share, 3). Each pays once
 --    per post per member, up to khawater_daily_points_cap (30) a Cairo day.
---  * _points_today (the shared daily cap of link opens, sign-ups, numbers and shares) now counts
---    the points really credited (points_ledger), so a source that is off does not use the cap.
+--  * _points_today (the shared daily cap of link opens, sign-ups, numbers and shares) leaves out
+--    a source that is off: its rows still say what it would have paid, but nothing was credited.
 
 -- Every source the admin controls: its setting for the amount and that setting's default.
 create or replace function public._points_sources()
@@ -74,18 +74,32 @@ create trigger members_points_gate
   before update of points on public.members
   for each row execute function public._points_gate();
 
--- Points really credited today from the sources that share daily_points_cap.
+-- Today's points from the sources that share daily_points_cap; a source that is off counts 0.
 create or replace function public._points_today(p_phone text)
 returns integer
 language sql
 stable security definer
 set search_path to 'public'
 as $$
-  select coalesce(sum(l.delta), 0)::integer
-    from public.points_ledger l
-   where l.phone = p_phone and l.delta > 0
-     and l.reason in ('link_open', 'referral', 'contacts', 'share')
-     and l.created_at >= public._cairo_day_start();
+  select (case when public._points_on('link_open') then
+            coalesce((select sum(o.awarded) from public.ad_opens o
+                       where o.sharer_phone = p_phone
+                         and (o.created_at at time zone 'Africa/Cairo')::date = public._cairo_today()), 0)
+          else 0 end
+        + case when public._points_on('referral') then
+            coalesce((select sum(r.awarded) from public.referral_signups r
+                       where r.inviter_phone = p_phone
+                         and (r.created_at at time zone 'Africa/Cairo')::date = public._cairo_today()), 0)
+          else 0 end
+        + case when public._points_on('contacts') then
+            coalesce((select sum(a.awarded) from public.contact_awards a
+                       where a.sender_phone = p_phone and a.day = public._cairo_today()), 0)
+          else 0 end
+        + case when public._points_on('share') then
+            coalesce((select sum(s.awarded) from public.share_awards s
+                       where s.phone = p_phone
+                         and (s.created_at at time zone 'Africa/Cairo')::date = public._cairo_today()), 0)
+          else 0 end)::integer;
 $$;
 
 -- «خواطر» points: once per (member, kind, post).
