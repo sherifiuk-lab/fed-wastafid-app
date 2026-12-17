@@ -2138,6 +2138,7 @@ export type Database = {
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
       _deliverer_name: { Args: { p_by: string }; Returns: string };
+      _doubled: { Args: { p_base: number; p_cap: number; p_factor: number }; Returns: number };
       _draw_countdown: { Args: Record<PropertyKey, never>; Returns: string };
       _draw_item: {
         Args: {
@@ -2193,6 +2194,8 @@ export type Database = {
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
       _member_level: { Args: { p_phone: string }; Returns: Json };
+      _member_monetize_rules: { Args: { p_phone: string }; Returns: Json };
+      _monetize_room: { Args: { p_phone: string }; Returns: Json };
       _monetize_rules: { Args: Record<PropertyKey, never>; Returns: Json };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
