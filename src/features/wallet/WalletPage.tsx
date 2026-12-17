@@ -179,6 +179,16 @@ export function WalletPage() {
             {t('wallet.convert.button')}
           </button>
         </div>
+        {r.enabled && w.next_convert_at ? (
+          <p className="mt-2 text-xs font-bold text-gold-ink">
+            {t('wallet.convert.cooldown', { date: dateText(w.next_convert_at) })}
+          </p>
+        ) : null}
+        {r.enabled && w.limit ? (
+          <p className="mt-2 text-xs font-bold text-gold-ink">
+            {t(`wallet.fair.limit.${w.limit}`)}
+          </p>
+        ) : null}
         {r.enabled && w.budget_left < r.block_piasters ? (
           <p className="mt-2 text-xs font-bold text-gold-ink">{t('wallet.convert.budget')}</p>
         ) : null}
@@ -254,6 +264,7 @@ export function WalletPage() {
           <li>{t('wallet.rules.points')}</li>
           <li>{t('wallet.rules.keep', { h: formatCount(r.min_hours) })}</li>
           <li>{t('wallet.rules.wait', { d: formatCount(r.wait_days) })}</li>
+          <li>{t('wallet.rules.fair')}</li>
           <li>{t('wallet.rules.id')}</li>
           <li>{t('wallet.rules.review')}</li>
           <li>{t('wallet.rules.budget')}</li>

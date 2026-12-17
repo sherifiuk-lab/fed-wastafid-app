@@ -21,7 +21,7 @@ import { formatCount } from '@/lib/format';
 const KEY = ['admin', 'monetize'] as const;
 
 type Field = {
-  k: keyof Omit<MonetizeRules, 'enabled'>;
+  k: keyof Omit<MonetizeRules, 'enabled' | 'factor' | 'conversions'>;
   /** Shown in pounds, kept in piasters. */
   egp?: boolean;
 };
@@ -33,6 +33,11 @@ const FIELDS: Field[] = [
   { k: 'min_followers' },
   { k: 'wait_days' },
   { k: 'month_budget', egp: true },
+  { k: 'cooldown_days' },
+  { k: 'person_month_cap', egp: true },
+  { k: 'max_hours' },
+  { k: 'max_points' },
+  { k: 'max_followers' },
 ];
 
 function Signals({ r }: { r: PayoutRequest }) {
