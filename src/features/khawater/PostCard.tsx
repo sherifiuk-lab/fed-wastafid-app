@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import type { Post } from '@/api/posts';
 import { cn } from '@/components/ui/cn';
 import { FollowButton } from '@/features/follows/FollowButton';
@@ -9,6 +9,7 @@ import { MemberFace } from '@/features/follows/MemberFace';
 import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
+import { CommentsPanel } from './CommentsPanel';
 import { moodOf } from './moods';
 import { VIS_ICON } from './options';
 import { PeopleSheet } from './PeopleSheet';
@@ -22,10 +23,12 @@ import { useSharePost } from './share';
 import { usePostActions } from './usePostActions';
 import { useCountViews } from './views';
 
-/** One «خاطرة», laid out like a post on the big social apps: stats line, then three buttons. */
+/**
+ * One «خاطرة», laid out like a post on the big social apps: stats line, then three buttons,
+ * and its comments open right under it. `inThread`: the post's own page, comments always open.
+ */
 export function PostCard({ post, inThread = false }: { post: Post; inThread?: boolean }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { react } = usePostActions(post);
   const share = useSharePost();
   const queryClient = useQueryClient();
@@ -40,9 +43,16 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
   const mood = moodOf(post.mood);
   const line = reactionLine(post, t);
   const href = `/khawater/${post.id}`;
-  const openComments = () => {
-    if (inThread) document.getElementById('comment-box')?.focus();
-    else void navigate(href, { state: { sheet: true } });
+  const [comments, setComments] = useState(inThread);
+  const [focus, setFocus] = useState(0);
+  /** «تعليق»: open the comments under the post and put the cursor in the box. */
+  const writeComment = () => {
+    setComments(true);
+    setFocus((n) => n + 1);
+  };
+  /** «٣ تعليقات»: show or fold them. */
+  const toggleComments = () => {
+    if (!inThread) setComments((v) => !v);
   };
 
   return (
@@ -119,13 +129,7 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
         </p>
       ) : null}
 
-      {!post.body ? null : inThread ? (
-        <PostBody post={post} full />
-      ) : (
-        <Link to={href} state={{ sheet: true }} className="block">
-          <PostBody post={post} inLink />
-        </Link>
-      )}
+      {post.body ? <PostBody post={post} full={inThread} /> : null}
       {post.image ? <PostPhoto post={post} /> : null}
 
       {line || post.comments > 0 || post.views > 0 ? (
@@ -146,7 +150,12 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
           )}
           <span className="flex shrink-0 items-center gap-1.5">
             {post.comments > 0 ? (
-              <button type="button" onClick={openComments} className="hover:underline">
+              <button
+                type="button"
+                onClick={toggleComments}
+                aria-expanded={comments}
+                className="hover:underline"
+              >
                 {t('khawater.commentsShort', { n: formatCount(post.comments) })}
               </button>
             ) : null}
@@ -167,7 +176,7 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
         <ReactButton current={post.my_reaction} onReact={react} />
         <button
           type="button"
-          onClick={openComments}
+          onClick={writeComment}
           className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold text-sub hover:bg-chip"
         >
           <span aria-hidden>💬</span>
@@ -184,6 +193,7 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
           </button>
         ) : null}
       </div>
+      {comments ? <CommentsPanel postId={post.id} full={inThread} focus={focus} /> : null}
       <PeopleSheet
         post={post}
         kind={people}

@@ -6,16 +6,7 @@ import { bgCss } from './backgrounds';
 const LONG = 280;
 
 /** A colour card from edge to edge, or the text with a soft quote mark and «اقرا أكتر». */
-export function PostBody({
-  post,
-  full = false,
-  inLink = false,
-}: {
-  post: Post;
-  full?: boolean;
-  /** Inside the link to the post: «اقرا أكتر» is plain text (the whole card opens it). */
-  inLink?: boolean;
-}) {
+export function PostBody({ post, full = false }: { post: Post; full?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(full);
   const css = bgCss(post.bg);
@@ -40,8 +31,7 @@ export function PostBody({
       </span>
       <p dir="auto" className="relative text-[17px] leading-[1.85] break-words whitespace-pre-line">
         {long ? `${post.body.slice(0, LONG).trimEnd()}… ` : post.body}
-        {long && inLink ? <span className="font-bold text-brand">{t('khawater.more')}</span> : null}
-        {long && !inLink ? (
+        {long ? (
           <button
             type="button"
             onClick={() => {
