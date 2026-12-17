@@ -247,19 +247,18 @@ select is(
     'mark_notifications_read', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_report',
-    'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_level',
+    'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',
     'my_notification_prefs', 'my_notifications', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
-    'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
-    'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_update', 'post_views_add', 'posts_feed',
+    'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
+    'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_share_award', 'post_update', 'post_views_add', 'posts_feed',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
     'request_ad_upload', 'request_advertiser', 'request_post_photo', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_birthday',
     'set_notification_prefs', 'set_show_online', 'share_item', 'track_open', 'unregister_push_token',
-    'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw',
-    'points_sources', 'post_share_award', 'my_khawater_award'
+    'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
   ],
   'anon can execute exactly the public + member RPCs');
 
