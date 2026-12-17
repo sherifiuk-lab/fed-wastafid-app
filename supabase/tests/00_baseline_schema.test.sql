@@ -196,7 +196,9 @@ select functions_are('public', array[
   -- scanning a buyer's coupon QR
   'peek_coupon_code',
   -- who handed each coupon over
-  '_deliverer_name'
+  '_deliverer_name',
+  -- wallet: cooldown, doubled minimums and fair use of the budget
+  '_member_monetize_rules', '_doubled', '_monetize_room', 'admin_monetize_fair_settings'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -271,7 +273,9 @@ select set_eq(
         'media_base_url', 'welcome_points', 'coupon_daily_limit', 'points_per_share',
         'birthday_points', 'birthday_gift_points', 'birthday_gift_min_days', 'birthday_enabled',
         'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus',
-        'ai_images_daily_cap'],
+        'ai_images_daily_cap',
+        'monetize_cooldown_days', 'monetize_max_hours', 'monetize_max_points',
+        'monetize_max_followers', 'monetize_person_month_cap'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');
