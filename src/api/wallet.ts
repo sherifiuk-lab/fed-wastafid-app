@@ -14,7 +14,12 @@ const rulesSchema = z.object({
   /** Newer servers: the minimums double with each past conversion (1x, 2x, 4x…). */
   factor: z.coerce.number().optional(),
   conversions: z.coerce.number().optional(),
-  cooldown_days: z.coerce.number().optional(),
+  /** «الاستخدام العادل»: days between conversions, ceilings of the doubling, and a monthly share. */
+  cooldown_days: z.coerce.number().default(28),
+  max_hours: z.coerce.number().default(90),
+  max_points: z.coerce.number().default(560),
+  max_followers: z.coerce.number().default(100),
+  person_month_cap: z.coerce.number().default(10000),
 });
 export type MonetizeRules = z.infer<typeof rulesSchema>;
 
@@ -49,6 +54,9 @@ const walletSchema = z.object({
   /** Set while the cooldown after the last conversion is running. */
   next_convert_at: z.string().nullable().optional(),
   blocks: z.coerce.number(),
+  /** Why fewer blocks than the points allow (fair use): the monthly share or today's share. */
+  limit: z.enum(['person', 'today']).nullable().optional(),
+  person_left: z.coerce.number().optional(),
   budget_left: z.coerce.number(),
   balance: z.coerce.number(),
   available: z.coerce.number(),
@@ -138,17 +146,27 @@ export async function getAdminMonetize(): Promise<AdminMonetize> {
 }
 
 export async function saveMonetizeRules(r: MonetizeRules): Promise<AdminMonetize> {
+  await call(
+    getSupabase().rpc('admin_monetize_settings', {
+      p_enabled: r.enabled,
+      p_block_points: r.block_points,
+      p_block_piasters: r.block_piasters,
+      p_min_points: r.min_points,
+      p_min_hours: r.min_hours,
+      p_min_followers: r.min_followers,
+      p_wait_days: r.wait_days,
+      p_month_budget: r.month_budget,
+    }),
+  );
+  // «الاستخدام العادل»: cooldown, ceilings of the doubling and the monthly share per member.
   return adminSchema.parse(
     await call(
-      getSupabase().rpc('admin_monetize_settings', {
-        p_enabled: r.enabled,
-        p_block_points: r.block_points,
-        p_block_piasters: r.block_piasters,
-        p_min_points: r.min_points,
-        p_min_hours: r.min_hours,
-        p_min_followers: r.min_followers,
-        p_wait_days: r.wait_days,
-        p_month_budget: r.month_budget,
+      getSupabase().rpc('admin_monetize_fair_settings', {
+        p_cooldown_days: r.cooldown_days,
+        p_max_hours: r.max_hours,
+        p_max_points: r.max_points,
+        p_max_followers: r.max_followers,
+        p_person_month_cap: r.person_month_cap,
       }),
     ),
   );

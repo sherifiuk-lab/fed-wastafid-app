@@ -160,6 +160,10 @@ export function WalletPage() {
 
       <section className="mx-3 mt-3 rounded-sheet bg-surface p-4 shadow-sm">
         <h2 className="text-base font-extrabold">{t('wallet.convert.title')}</h2>
+        <p className="mt-2 rounded-chip bg-chip px-3 py-2 text-xs">
+          <span className="font-extrabold">🛡️ {t('wallet.fair.title')}</span>{' '}
+          {t('wallet.fair.body', { v: money(r.person_month_cap) })}
+        </p>
         <p className="mt-1 text-sm text-sub">
           {t('wallet.convert.rate', {
             p: formatCount(r.block_points),
@@ -190,6 +194,11 @@ export function WalletPage() {
         {r.enabled && w.next_convert_at ? (
           <p className="mt-2 text-xs font-bold text-gold-ink">
             {t('wallet.convert.cooldown', { date: dateText(w.next_convert_at) })}
+          </p>
+        ) : null}
+        {r.enabled && w.limit ? (
+          <p className="mt-2 text-xs font-bold text-gold-ink">
+            {t(`wallet.fair.limit.${w.limit}`, { v: money(r.person_month_cap) })}
           </p>
         ) : null}
         {r.enabled && w.budget_left < r.block_piasters ? (
@@ -267,8 +276,9 @@ export function WalletPage() {
           <li>{t('wallet.rules.points')}</li>
           <li>{t('wallet.rules.keep', { h: formatCount(r.min_hours) })}</li>
           <li>{t('wallet.rules.wait', { d: formatCount(r.wait_days) })}</li>
-          <li>{t('wallet.rules.cooldown', { d: formatCount(r.cooldown_days ?? 28) })}</li>
-          <li>{t('wallet.rules.double')}</li>
+          <li>{t('wallet.rules.cooldown', { d: formatCount(r.cooldown_days) })}</li>
+          <li>{t('wallet.rules.double', { h: formatCount(r.max_hours) })}</li>
+          <li>{t('wallet.rules.fair', { v: money(r.person_month_cap) })}</li>
           <li>{t('wallet.rules.id')}</li>
           <li>{t('wallet.rules.review')}</li>
           <li>{t('wallet.rules.budget')}</li>

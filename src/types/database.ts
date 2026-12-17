@@ -2363,6 +2363,16 @@ export type Database = {
       };
       admin_member_avatars: { Args: { p_ids: string[] }; Returns: Json };
       admin_monetize: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_monetize_fair_settings: {
+        Args: {
+          p_cooldown_days: number;
+          p_max_followers: number;
+          p_max_hours: number;
+          p_max_points: number;
+          p_person_month_cap: number;
+        };
+        Returns: Json;
+      };
       admin_monetize_settings: {
         Args: {
           p_block_piasters: number;

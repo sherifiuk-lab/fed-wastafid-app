@@ -11,6 +11,11 @@ const rules: MonetizeRules = {
   min_followers: 25,
   wait_days: 28,
   month_budget: 200000,
+  cooldown_days: 28,
+  max_hours: 90,
+  max_points: 560,
+  max_followers: 100,
+  person_month_cap: 10000,
 };
 const wallet = { rules, eligible: true };
 
