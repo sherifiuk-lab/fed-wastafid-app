@@ -82,6 +82,8 @@ export function PointsOffSheet() {
 export function EarnPointsCard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // Older servers have no list: show nothing rather than «no sources».
+  if (!usePointsSources().data?.length) return null;
   return (
     <section className="rounded-chip bg-chip p-4">
       <h3 className="text-sm font-bold">{t('points.earn.title')}</h3>
