@@ -10,7 +10,9 @@ export function useWallet() {
     queryKey: walletKey(phone ?? ''),
     queryFn: () => getWallet(phone ?? ''),
     enabled: Boolean(phone),
+    // Points change all day (posts, comments, check-ins): every visit shows today's count.
     staleTime: 60_000,
+    refetchOnMount: 'always',
     retry: false,
   });
 }
