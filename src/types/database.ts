@@ -1094,6 +1094,31 @@ export type Database = {
         };
         Relationships: [];
       };
+      khawater_awards: {
+        Row: {
+          awarded: number;
+          created_at: string;
+          item_id: string;
+          kind: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          awarded?: number;
+          created_at?: string;
+          item_id: string;
+          kind: string;
+          phone: string;
+        };
+        Update: {
+          awarded?: number;
+          created_at?: string;
+          item_id?: string;
+          kind?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       login_failures: {
         Row: {
           at: string;
@@ -2187,6 +2212,10 @@ export type Database = {
       _erase_member: { Args: { p_phone: string }; Returns: undefined };
       _follow_badge: { Args: { p_phone: string }; Returns: string };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
+      _khawater_award: {
+        Args: { p_kind: string; p_phone: string; p_post: string };
+        Returns: number;
+      };
       _last_month_start: { Args: Record<PropertyKey, never>; Returns: string };
       _level_card: { Args: { p_level: number }; Returns: Json };
       _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
@@ -2217,7 +2246,9 @@ export type Database = {
         Returns: undefined;
       };
       _online_member_ids: { Args: { p_viewer: string }; Returns: Json };
+      _points_on: { Args: { p_key: string }; Returns: boolean };
       _points_reason: { Args: { p_insert: boolean; p_new_member: boolean }; Returns: string };
+      _points_sources: { Args: Record<PropertyKey, never>; Returns: Json };
       _points_today: { Args: { p_phone: string }; Returns: number };
       _post_bg: { Args: { p_bg: string; p_body: string }; Returns: string };
       _post_card: {
@@ -2691,6 +2722,10 @@ export type Database = {
       my_followback: { Args: { p_phone: string }; Returns: Json };
       my_follower_count: { Args: { p_phone: string }; Returns: number };
       my_follows: { Args: { p_phone: string }; Returns: Json };
+      my_khawater_award: {
+        Args: { p_kind: string; p_phone: string; p_post: string };
+        Returns: Json;
+      };
       my_level: { Args: { p_phone: string }; Returns: Json };
       my_notification_prefs: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
@@ -2710,6 +2745,7 @@ export type Database = {
       my_wallet: { Args: { p_phone: string }; Returns: Json };
       peek_coupon_code: { Args: { p_code: string; p_phone: string }; Returns: Json };
       ping_online: { Args: { p_device: string }; Returns: undefined };
+      points_sources: { Args: Record<PropertyKey, never>; Returns: Json };
       post_comment: {
         Args: { p_body: string; p_parent?: string; p_phone: string; p_post: string };
         Returns: Json;
@@ -2761,6 +2797,7 @@ export type Database = {
         Args: { p_comment?: string; p_phone: string; p_post?: string; p_reason?: string };
         Returns: Json;
       };
+      post_share_award: { Args: { p_phone: string; p_post: string }; Returns: Json };
       post_update: {
         Args: {
           p_bg?: string;

@@ -18,6 +18,7 @@ import { NumbersSection } from './NumbersSection';
 import { NotificationsSection, SettingsSection } from './OtherSections';
 import { OnlineSection } from './OnlineSection';
 import { OverviewSection } from './OverviewSection';
+import { PointsSourcesSection } from './PointsSourcesSection';
 import { RegisteredSection } from './RegisteredSection';
 import { RewardsSection } from './RewardsSection';
 
@@ -34,6 +35,7 @@ const SECTIONS = {
   khawater: KhawaterSection,
   levels: LevelsSection,
   monetize: MonetizeSection,
+  pointsSources: PointsSourcesSection,
   fraud: FraudSection,
   notifications: NotificationsSection,
   settings: SettingsSection,

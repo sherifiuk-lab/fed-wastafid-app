@@ -9,6 +9,7 @@ import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
+import { useSourceOff } from '@/features/points/sources';
 import type { ContactCandidate } from '@/lib/contacts/parse';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
@@ -54,6 +55,7 @@ function useSendToAdmin() {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
+  const sourceOff = useSourceOff();
   const account = useSession((s) => s.account);
   const update = useSession((s) => s.update);
   return useMutation({
@@ -73,7 +75,10 @@ function useSendToAdmin() {
       }
       void queryClient.invalidateQueries({ queryKey: ['share-stats'] });
       void queryClient.invalidateQueries({ queryKey: ['tree'] });
-      if (result.capped)
+      // Numbers still reach the admin; only the points stop while «جهات الاتصال» is off.
+      if (result.added > 0 && sourceOff('contacts'))
+        toast(t('home.tree.sentAdminNoPoints', { count: result.added }));
+      else if (result.capped)
         toast(t('home.tree.sentAdminCapped', { points: result.earned, count: result.added }));
       else if (result.earned > 0)
         toast(t('home.tree.sentAdmin', { points: result.earned, count: result.added }));

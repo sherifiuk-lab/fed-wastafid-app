@@ -31,6 +31,7 @@ import { usePresenceSync } from '@/features/birthday/presence';
 import { formatCount } from '@/lib/format';
 import { useLiveUpdates } from '@/features/live/useLiveUpdates';
 import { useDailyCheckin } from '@/features/engagement/streak';
+import { PointsOffSheet } from '@/features/points/SourcesUi';
 import { AdvertiserSheets } from '@/features/advertiser/sheets';
 import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
@@ -193,6 +194,7 @@ export function AppShell() {
       <LiveUpdateBanner />
       <AdvertiserSheets />
       <Composer />
+      <PointsOffSheet />
       <Toaster />
     </div>
   );

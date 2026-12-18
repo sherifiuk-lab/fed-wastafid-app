@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { dayLabel, REASON_COLOR, reasonKey } from './reasons';
+import { EarnPointsCard } from './SourcesUi';
 
 /** Counts up to the balance once, so the page feels alive (instant with reduced motion). */
 function useCountUp(target: number) {
@@ -121,6 +122,8 @@ export function PointsPage() {
           </div>
         </div>
       </section>
+
+      <EarnPointsCard />
 
       {first.by_reason.length > 0 ? (
         <section className="rounded-chip bg-chip p-4">

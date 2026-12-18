@@ -4,6 +4,7 @@ import { shareItem } from '@/api/engagement';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/toast';
 import { usePersonalLink } from '@/features/account/queries';
+import { useSourceOff } from '@/features/points/sources';
 import { useSession } from '@/state/session';
 import { openExternal, whatsAppShareUrl } from '@/lib/whatsapp';
 
@@ -25,9 +26,11 @@ export function ShareItemButton({
   const account = useSession((s) => s.account);
   const openAuth = useSession((s) => s.openAuth);
   const link = usePersonalLink();
+  const sourceOff = useSourceOff();
   const award = useMutation({
     mutationFn: () => shareItem(account?.phone ?? '', kind, id),
     onSuccess: (r) => {
+      if (sourceOff('share')) return;
       if (r.awarded > 0) toast(t('share.awarded', { count: r.awarded }));
     },
   });

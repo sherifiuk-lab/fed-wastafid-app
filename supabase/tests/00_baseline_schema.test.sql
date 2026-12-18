@@ -50,7 +50,9 @@ select tables_are('public', array[
   -- which version each device runs
   'app_versions',
   -- «✨ صورة بالذكاء الاصطناعي»
-  'ai_image_tickets'
+  'ai_image_tickets',
+  -- points for «خواطر»
+  'khawater_awards'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -198,7 +200,10 @@ select functions_are('public', array[
   -- who handed each coupon over
   '_deliverer_name',
   -- wallet: cooldown, doubled minimums and fair use of the budget
-  '_member_monetize_rules', '_doubled', '_monetize_room', 'admin_monetize_fair_settings'
+  '_member_monetize_rules', '_doubled', '_monetize_room', 'admin_monetize_fair_settings',
+  -- «مصادر النقاط» and points for «خواطر»
+  '_points_sources', 'points_sources', '_points_on', '_points_gate', '_khawater_award', '_post_award',
+  '_comment_award', 'post_share_award', 'my_khawater_award'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -242,11 +247,11 @@ select is(
     'mark_notifications_read', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_report',
-    'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_level',
+    'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',
     'my_notification_prefs', 'my_notifications', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
-    'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
-    'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_update', 'post_views_add', 'posts_feed',
+    'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
+    'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_share_award', 'post_update', 'post_views_add', 'posts_feed',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
@@ -275,7 +280,8 @@ select set_eq(
         'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus',
         'ai_images_daily_cap',
         'monetize_cooldown_days', 'monetize_max_hours', 'monetize_max_points',
-        'monetize_max_followers', 'monetize_person_month_cap'],
+        'monetize_max_followers', 'monetize_person_month_cap',
+        'points_per_post', 'points_per_comment', 'points_per_post_share', 'khawater_daily_points_cap'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

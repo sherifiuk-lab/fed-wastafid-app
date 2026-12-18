@@ -3,11 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { aiImageUrl } from '@/api/aiImage';
 import { createPost, updatePost, uploadPostPhoto, type Visibility } from '@/api/posts';
+import { myKhawaterAward } from '@/api/pointsSources';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { MemberFace } from '@/features/follows/MemberFace';
+import { useKhawaterPoints } from '@/features/points/sources';
 import { useSession } from '@/state/session';
 import { AiPictureSheet } from './AiPictureSheet';
 import { bgCss, CARD_LIMIT, randomBg } from './backgrounds';
@@ -62,6 +64,7 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
+  const khawaterPoints = useKhawaterPoints();
   const account = useSession((s) => s.account);
   const edit = open.edit;
 
@@ -165,8 +168,14 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
         patchPost(queryClient, await updatePost(account.phone, edit.id, draft));
         toast(t('khawater.composer.saved'));
       } else {
-        await createPost(account.phone, draft);
+        const post = await createPost(account.phone, draft);
         toast(t('khawater.composer.posted'));
+        if (draft.visibility !== 'private')
+          void myKhawaterAward(account.phone, 'post', post.id)
+            .then((a) => {
+              khawaterPoints('post', a);
+            })
+            .catch(() => undefined);
       }
       void queryClient.invalidateQueries({ queryKey: postKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['member-profile'] });

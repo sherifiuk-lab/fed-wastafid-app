@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { claimBirthdayGift } from '@/api/birthday';
 import { toast } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
+import { sourceIsOff } from '@/features/points/sources';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { birthdayKeys, useMyBirthday } from './queries';
@@ -24,8 +25,8 @@ export function useBirthdayGift() {
     if (asked.has(key)) return;
     asked.add(key);
     void claimBirthdayGift(phone)
-      .then((r) => {
-        if (!r.claimed) return;
+      .then(async (r) => {
+        if (!r.claimed || (await sourceIsOff(queryClient, 'birthday_gift'))) return;
         toast(t('birthday.giftToast', { points: formatCount(r.awarded ?? 0) }));
         void queryClient.invalidateQueries({ queryKey: queryKeys.points(phone) });
         void queryClient.invalidateQueries({ queryKey: birthdayKeys.mine(phone) });

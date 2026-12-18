@@ -323,7 +323,7 @@ test("«رد خاص»: a reply only the comment's writer and the post's writer s
   await page.goto('/#/khawater');
   const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
   await post.getByRole('button', { name: 'تعليق', exact: true }).click();
-  const panel = page.getByRole('dialog', { name: 'التعليقات' });
+  const panel = post.getByRole('region', { name: 'التعليقات' });
   await panel.getByRole('button', { name: 'رد خاص على سعيد حسن' }).click();
   await expect(panel.getByText('رد خاص على سعيد حسن: هيشوفه هو وكاتب الخاطرة بس')).toBeVisible();
   await panel.getByRole('textbox', { name: 'اكتب تعليق' }).fill('كلمني لما تفضى 🌸');
@@ -549,7 +549,7 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
 
   // A post's page is still «خواطر»; the home page is not.
   await page.goto('/#/khawater/post-1');
-  await expect(page.getByRole('dialog', { name: 'التعليقات' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'التعليقات' })).toBeVisible();
   await page.waitForTimeout(200);
   expect(await sounding()).toBe(true);
   await page.goto('/#/');
@@ -638,7 +638,7 @@ test('answer «سؤال النهارده»', async ({ page }) => {
     .toBe('q-1');
 });
 
-test('comments open full screen like the big social apps: reply, react, edit, close', async ({
+test('comments open under the post like the big social apps: reply, react, edit, fold', async ({
   page,
 }, info) => {
   const state = defaultState();
@@ -647,7 +647,7 @@ test('comments open full screen like the big social apps: reply, react, edit, cl
   await page.goto('/#/khawater');
   const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
   await post.getByRole('button', { name: 'تعليق', exact: true }).click();
-  const panel = page.getByRole('dialog', { name: 'التعليقات' });
+  const panel = post.getByRole('region', { name: 'التعليقات' });
   await expect(panel.getByText('ربنا يديمها عليك 🌸')).toBeVisible();
   await expect(panel.getByText('الكاتب')).toBeVisible();
   // Replies fold after the first one.
@@ -656,7 +656,7 @@ test('comments open full screen like the big social apps: reply, react, edit, cl
   await expect(panel.getByText('آمين يارب')).toBeVisible();
 
   // iPhone zooms the page into any field under 16px (the comment bar then looks cut off).
-  const sizes = await page
+  const sizes = await panel
     .locator('input:visible, textarea:visible, select:visible')
     .evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16);
@@ -684,16 +684,9 @@ test('comments open full screen like the big social apps: reply, react, edit, cl
   await expect(panel.getByText('أحلى صباح فعلاً 😄')).toBeVisible();
   await expect(panel.getByText('اتعدّل', { exact: true })).toBeVisible();
 
-  // A keyboard takes the bottom of the screen: the box moves up with it and stays in view.
-  const size = page.viewportSize();
-  if (size) {
-    await panel.getByRole('textbox', { name: 'اكتب تعليق' }).focus();
-    await page.setViewportSize({ width: size.width, height: Math.round(size.height * 0.55) });
-    await expect(panel.getByRole('textbox', { name: 'اكتب تعليق' })).toBeInViewport({ ratio: 1 });
-    await page.setViewportSize(size);
-  }
-  await panel.getByRole('button', { name: 'اقفل التعليقات' }).click();
+  // No new page: the comments stay under the post, and its count folds them.
   await expect(page).toHaveURL(/#\/khawater$/);
+  await post.getByRole('button', { name: /تعليق/, expanded: true }).click();
   await expect(panel).toHaveCount(0);
 });
 
@@ -702,9 +695,11 @@ test('a post opened from a notice shows the post above its comments', async ({ p
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater/post-1');
-  const panel = page.getByRole('dialog', { name: 'التعليقات' });
-  await expect(panel.getByRole('article', { name: 'خاطرة هالة محمود' })).toBeVisible();
-  await expect(panel.getByText('ربنا يديمها عليك 🌸')).toBeVisible();
+  const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
+  await expect(post).toBeVisible();
+  await expect(
+    post.getByRole('region', { name: 'التعليقات' }).getByText('ربنا يديمها عليك 🌸'),
+  ).toBeVisible();
 });
 
 test('my post: who sees it, then delete', async ({ page }) => {

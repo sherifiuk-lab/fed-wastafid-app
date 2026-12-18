@@ -9,6 +9,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
+import { useSourceOff } from '@/features/points/sources';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { isValidBirthday, monthName, MONTHS } from './date';
@@ -82,6 +83,7 @@ function SetupForm() {
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState<'date' | 'year' | 'agree' | null>(null);
   const [saving, setSaving] = useState(false);
+  const sourceOff = useSourceOff();
 
   const submit = async () => {
     if (!account) return;
@@ -108,7 +110,8 @@ function SetupForm() {
       update({ points: r.points });
       queryClient.setQueryData(queryKeys.points(account.phone), r.points);
       await queryClient.invalidateQueries({ queryKey: birthdayKeys.mine(account.phone) });
-      toast(t('birthday.saved', { points: formatCount(r.awarded) }));
+      if (sourceOff('birthday')) toast(t('birthday.savedNoPoints'));
+      else toast(t('birthday.saved', { points: formatCount(r.awarded) }));
     } catch (e) {
       toastError(errorText(e));
     } finally {
