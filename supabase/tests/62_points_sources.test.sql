@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(13);
 
 create function pg_temp.hdr(p_token text) returns void language sql as $$
   select set_config('request.headers',
@@ -70,6 +70,9 @@ select set_config('fw.points_reason', 'checkin', true);
 update members set points = points + 50 where phone = '01000000622';
 select set_config('fw.points_reason', '', true);
 select is(pg_temp.pts('01000000622') - (select pts from t where n = 2), 6, 'an increase from a source that is off is dropped');
+
+-- «خواطر» points turn into money like the other activity points (comment 3 + share 3).
+select is(public._convertible_points('01000000622'), 6, 'khawater points count toward the wallet');
 
 select * from finish();
 rollback;
