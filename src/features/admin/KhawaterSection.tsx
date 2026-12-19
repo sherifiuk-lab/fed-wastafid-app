@@ -1,7 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { adminHideComment, adminHidePost, getAdminPosts } from '@/api/posts';
+import {
+  MAX_PINNED,
+  adminHideComment,
+  adminHidePost,
+  adminPinPost,
+  getAdminPosts,
+} from '@/api/posts';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { bgCss } from '@/features/khawater/backgrounds';
@@ -10,9 +16,12 @@ import { formatCount } from '@/lib/format';
 import { QuestionsAdmin } from './QuestionsAdmin';
 import { useAdminMutation } from './useAdminMutation';
 
-type Filter = 'reported' | 'recent' | 'hidden' | 'questions';
+type Filter = 'reported' | 'recent' | 'hidden' | 'pinned' | 'questions';
 
-/** «الخواطر» in the admin: reported posts and comments, hide or bring back. Private posts never show. */
+/**
+ * «الخواطر» in the admin: reported posts and comments, hide or bring back, and pin up to 3
+ * public posts to the top of «الكل». Private posts never show.
+ */
 export function KhawaterSection() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<Filter>('reported');
@@ -25,6 +34,10 @@ export function KhawaterSection() {
     ({ id, hide }: { id: string; hide: boolean }) => adminHidePost(id, hide),
     ({ hide }) => t(hide ? 'admin.khawater.hiddenDone' : 'admin.khawater.shownDone'),
   );
+  const pinPost = useAdminMutation(
+    ({ id, pin }: { id: string; pin: boolean }) => adminPinPost(id, pin),
+    ({ pin }) => t(pin ? 'admin.khawater.pinnedDone' : 'admin.khawater.unpinnedDone'),
+  );
   const hideComment = useAdminMutation(
     ({ id, hide }: { id: string; hide: boolean }) => adminHideComment(id, hide),
     ({ hide }) => t(hide ? 'admin.khawater.hiddenDone' : 'admin.khawater.shownDone'),
@@ -34,7 +47,7 @@ export function KhawaterSection() {
   return (
     <div>
       <div className="flex gap-2 overflow-x-auto ps-4 pe-4 py-3">
-        {(['reported', 'recent', 'hidden', 'questions'] as const).map((f) => (
+        {(['reported', 'recent', 'hidden', 'pinned', 'questions'] as const).map((f) => (
           <button
             key={f}
             type="button"
@@ -60,6 +73,11 @@ export function KhawaterSection() {
           <h3 className="border-y border-line bg-chip ps-4 pe-4 py-2 text-sm font-bold">
             {t('admin.khawater.posts')} ({formatCount(d.posts.length)})
           </h3>
+          {filter === 'pinned' ? (
+            <p className="ps-4 pe-4 pt-3 text-xs text-sub">
+              {t('admin.khawater.pinHint', { max: MAX_PINNED })}
+            </p>
+          ) : null}
           {d.posts.length === 0 ? (
             <p className="py-6 text-center text-sm text-sub">{t('admin.khawater.none')}</p>
           ) : (
@@ -116,7 +134,23 @@ export function KhawaterSection() {
                           {t('admin.khawater.hidden')}
                         </span>
                       ) : null}
+                      {p.pinned ? (
+                        <span className="rounded-chip bg-gold-soft px-2 py-0.5 font-bold text-gold-ink">
+                          {t('admin.khawater.pinnedBadge')}
+                        </span>
+                      ) : null}
                       <span className="flex-1" />
+                      {p.pinned || (p.visibility === 'public' && !p.hidden) ? (
+                        <Button
+                          variant="secondary"
+                          disabled={pinPost.isPending}
+                          onClick={() => {
+                            pinPost.mutate({ id: p.id, pin: !p.pinned });
+                          }}
+                        >
+                          {p.pinned ? t('admin.khawater.unpin') : t('admin.khawater.pin')}
+                        </Button>
+                      ) : null}
                       <Button
                         variant={p.hidden ? 'secondary' : 'danger'}
                         disabled={hidePost.isPending}

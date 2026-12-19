@@ -9,7 +9,7 @@ import { useSession } from '@/state/session';
 import { useComposer } from './composerState';
 import { MoreOnScroll } from './MoreOnScroll';
 import { PostCard } from './PostCard';
-import { useDailyQuestion, useFeed, useFeedHead } from './queries';
+import { useDailyQuestion, useFeed, useFeedHead, usePinnedPosts } from './queries';
 import { retryBlockedRadio, startRadio, useRadio } from './radio/player';
 import { RadioPanel } from './radio/RadioPanel';
 
@@ -109,10 +109,14 @@ export function KhawaterPage() {
   }, [signedIn]);
   const feed = useFeed({ scope });
   const head = useFeedHead(scope === 'all');
-  const items = feed.data?.pages.flatMap((p) => p.items) ?? [];
+  const pinned = usePinnedPosts(scope === 'all' && !radio);
+  const pins = scope === 'all' ? (pinned.data ?? []) : [];
+  const pinnedIds = new Set(pins.map((p) => p.id));
+  // A pinned post shows once: on top, not again further down.
+  const all = feed.data?.pages.flatMap((p) => p.items) ?? [];
+  const items = all.filter((p) => !pinnedIds.has(p.id));
   const newest = head.data?.items[0]?.id;
-  const fresh =
-    scope === 'all' && newest && items.length > 0 && !items.some((x) => x.id === newest);
+  const fresh = scope === 'all' && newest && all.length > 0 && !all.some((x) => x.id === newest);
 
   if (!account)
     return (
@@ -261,12 +265,15 @@ export function KhawaterPage() {
 
       {radio ? null : feed.isPending ? (
         <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && pins.length === 0 ? (
         <p className="bg-surface px-4 py-10 text-center text-sm text-sub">
           {t(`khawater.empty.${scope}`)}
         </p>
       ) : (
         <div className="flex flex-col gap-2 pt-2">
+          {pins.map((p) => (
+            <PostCard key={`pin-${p.id}`} post={p} pinned />
+          ))}
           {items.map((p) => (
             <PostCard key={p.id} post={p} />
           ))}

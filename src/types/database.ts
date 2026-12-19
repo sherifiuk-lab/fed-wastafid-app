@@ -1639,6 +1639,7 @@ export type Database = {
           image_url: string;
           image_w: number;
           mood: string | null;
+          pinned_at: string | null;
           question_id: string | null;
           views: number;
           visibility: string;
@@ -1656,6 +1657,7 @@ export type Database = {
           image_url?: string;
           image_w?: number;
           mood?: string | null;
+          pinned_at?: string | null;
           question_id?: string | null;
           views?: number;
           visibility?: string;
@@ -1672,6 +1674,7 @@ export type Database = {
           image_url?: string;
           image_w?: number;
           mood?: string | null;
+          pinned_at?: string | null;
           question_id?: string | null;
           views?: number;
           visibility?: string;
@@ -2425,6 +2428,7 @@ export type Database = {
         Returns: boolean;
       };
       admin_online_members: { Args: { p_minutes?: number }; Returns: Json };
+      admin_pin_post: { Args: { p_pin: boolean; p_post: string }; Returns: Json };
       admin_posts: { Args: { p_filter?: string }; Returns: Json };
       admin_registered: {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };
@@ -2820,6 +2824,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      posts_pinned: { Args: { p_phone: string }; Returns: Json };
       presence_leaderboard: { Args: { p_phone: string }; Returns: Json };
       presence_leaderboard_v2: { Args: { p_phone: string; p_scope?: string }; Returns: Json };
       presence_ping: {

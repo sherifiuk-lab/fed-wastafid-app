@@ -27,7 +27,16 @@ import { useCountViews } from './views';
  * One «خاطرة», laid out like a post on the big social apps: stats line, then three buttons,
  * and its comments open right under it. `inThread`: the post's own page, comments always open.
  */
-export function PostCard({ post, inThread = false }: { post: Post; inThread?: boolean }) {
+export function PostCard({
+  post,
+  inThread = false,
+  pinned = false,
+}: {
+  post: Post;
+  inThread?: boolean;
+  /** Pinned by the admin to the top of «الكل». */
+  pinned?: boolean;
+}) {
   const { t } = useTranslation();
   const { react } = usePostActions(post);
   const share = useSharePost();
@@ -61,6 +70,12 @@ export function PostCard({ post, inThread = false }: { post: Post; inThread?: bo
       aria-label={t('khawater.postBy', { name: a.name })}
       className="border-y border-line bg-surface"
     >
+      {pinned ? (
+        <p className="flex items-center gap-1.5 border-b border-line bg-gold-soft ps-4 pe-4 py-1.5 text-xs font-extrabold text-gold-ink">
+          <span aria-hidden>📌</span>
+          {t('khawater.pinned')}
+        </p>
+      ) : null}
       <header className="flex items-center gap-3 ps-4 pe-2 pt-3">
         {post.mine ? (
           <MemberFace card={a} size={42} />

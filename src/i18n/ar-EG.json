@@ -957,6 +957,7 @@
         "reported": "عليها إبلاغ",
         "recent": "آخر ٧ أيام",
         "hidden": "المخفية",
+        "pinned": "📌 المثبّتة",
         "questions": "💡 سؤال النهارده"
       },
       "posts": "الخواطر",
@@ -968,6 +969,12 @@
       "hidden": "مخفية",
       "hiddenDone": "اتخفت ✓",
       "shownDone": "رجعت ✓",
+      "pin": "📌 ثبّتها فوق",
+      "unpin": "شيل التثبيت",
+      "pinnedBadge": "📌 مثبّتة",
+      "pinnedDone": "اتثبّتت فوق الخواطر ✓",
+      "unpinnedDone": "اتشال التثبيت ✓",
+      "pinHint": "تقدر تثبّت لحد {{max}} خواطر عامة فوق «الكل».",
       "visibility": {
         "public": "للكل",
         "followers": "للمتابعين"
@@ -1779,6 +1786,7 @@
   "khawater": {
     "title": "خواطر اليوم",
     "todayCount": "{{n}} خاطرة النهارده",
+    "pinned": "مثبّتة من الإدارة",
     "placeholder": "بتفكر في إيه يا {{name}}؟",
     "quickColour": "🎨 خلفية ملونة",
     "quickMood": "😊 حاسس بإيه؟",

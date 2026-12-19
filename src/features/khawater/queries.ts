@@ -10,6 +10,7 @@ import {
   FEED_PAGE,
   getDailyQuestion,
   getFeed,
+  getPinnedPosts,
   getPostDetail,
   type FeedPage,
   type FeedScope,
@@ -25,6 +26,7 @@ export const postKeys = {
   head: (phone: string) => ['posts', 'head', phone] as const,
   detail: (phone: string, id: string) => ['posts', 'detail', phone, id] as const,
   question: (phone: string) => ['posts', 'question', phone] as const,
+  pinned: (phone: string) => ['posts', 'pinned', phone] as const,
 };
 
 /** «خواطر» pages: a scope (الكل / اللي بتابعهم / خواطري) or one member's posts. */
@@ -43,6 +45,17 @@ export function useFeed(target: { scope?: FeedScope; author?: string }) {
       last.items.length === FEED_PAGE ? last.items[last.items.length - 1]?.created_at : undefined,
     enabled: Boolean(phone),
     staleTime: 30_000,
+  });
+}
+
+/** The admin's pinned posts, shown above «الكل». */
+export function usePinnedPosts(enabled: boolean) {
+  const phone = useSession((s) => s.account?.phone ?? '');
+  return useQuery({
+    queryKey: postKeys.pinned(phone),
+    queryFn: () => getPinnedPosts(phone),
+    enabled: enabled && Boolean(phone),
+    staleTime: 60_000,
   });
 }
 
@@ -92,6 +105,9 @@ export function patchPost(queryClient: QueryClient, post: Post) {
         }
       : old,
   );
+  queryClient.setQueriesData<Post[]>({ queryKey: ['posts', 'pinned'] }, (old) =>
+    old?.map((x) => (x.id === post.id ? post : x)),
+  );
   queryClient.setQueriesData<PostDetail>({ queryKey: ['posts', 'detail'] }, (old) =>
     old && old.id === post.id ? { ...old, ...post } : old,
   );
@@ -106,6 +122,9 @@ export function removePost(queryClient: QueryClient, id: string) {
           pages: old.pages.map((p) => ({ ...p, items: p.items.filter((x) => x.id !== id) })),
         }
       : old,
+  );
+  queryClient.setQueriesData<Post[]>({ queryKey: ['posts', 'pinned'] }, (old) =>
+    old?.filter((x) => x.id !== id),
   );
 }
 

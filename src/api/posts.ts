@@ -123,6 +123,11 @@ export async function getFeed(
   );
 }
 
+/** «مثبّتة»: up to 3 posts the admin pinned to the top of «الكل», newest pin first. */
+export async function getPinnedPosts(phone: string): Promise<Post[]> {
+  return z.array(postSchema).parse(await rpc('posts_pinned', { p_phone: phone }));
+}
+
 export interface PostDraft {
   body: string;
   visibility: Visibility;
@@ -314,6 +319,7 @@ const adminSchema = z.object({
       visibility: z.string(),
       created_at: z.string(),
       hidden: z.boolean(),
+      pinned: z.boolean().default(false),
       author: z.string(),
       phone: z.string(),
       reports: z.coerce.number(),
@@ -335,12 +341,22 @@ const adminSchema = z.object({
 });
 export type AdminPosts = z.infer<typeof adminSchema>;
 
-export async function getAdminPosts(filter: 'reported' | 'recent' | 'hidden'): Promise<AdminPosts> {
+export type AdminPostsFilter = 'reported' | 'recent' | 'hidden' | 'pinned';
+/** Most posts the admin may pin at once (admin_pin_post refuses more). */
+export const MAX_PINNED = 3;
+
+export async function getAdminPosts(filter: AdminPostsFilter): Promise<AdminPosts> {
   return adminSchema.parse(await rpc('admin_posts', { p_filter: filter }));
 }
 
 export async function adminHidePost(id: string, hide: boolean): Promise<void> {
   await rpc('admin_hide_post', { p_post: id, p_hide: hide });
+}
+
+export async function adminPinPost(id: string, pin: boolean): Promise<{ count: number }> {
+  return z
+    .object({ count: z.coerce.number() })
+    .parse(await rpc('admin_pin_post', { p_post: id, p_pin: pin }));
 }
 
 export async function adminHideComment(id: string, hide: boolean): Promise<void> {

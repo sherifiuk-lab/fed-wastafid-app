@@ -782,6 +782,47 @@ test('admin: reported posts can be hidden', async ({ page }) => {
     .toBe(true);
 });
 
+test('a post the admin pinned shows first in «الكل», once, and not in «اللي بتابعهم»', async ({
+  page,
+}) => {
+  const state = defaultState();
+  const older = state.posts.find((p) => p.id === 'post-2');
+  if (older) older.pinnedAgo = 5;
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const posts = page.getByRole('article');
+  await expect(posts.first().getByText('مثبّتة من الإدارة')).toBeVisible();
+  await expect(posts.first().getByText(/اللي بيصبر على حاجة بيحبها/)).toBeVisible();
+  // Not again further down.
+  await expect(page.getByText(/اللي بيصبر على حاجة بيحبها/)).toHaveCount(1);
+  await page.getByRole('button', { name: /اللي بتابعهم/ }).click();
+  await expect(page.getByText('مثبّتة من الإدارة')).toHaveCount(0);
+});
+
+test('admin: pin up to 3 posts to the top, see them and unpin', async ({ page }) => {
+  await mockApi(page);
+  const state = await mockAdmin(page);
+  state.pinnedPosts = ['x-1', 'x-2'];
+  await adminSignedIn(page);
+  await page.goto('/#/admin/khawater');
+  await page.getByRole('button', { name: 'آخر ٧ أيام' }).click();
+  const good = page.getByRole('listitem').filter({ hasText: 'صباح الخير على أحلى ناس' });
+  await good.getByRole('button', { name: '📌 ثبّتها فوق' }).click();
+  await expect(page.getByText('اتثبّتت فوق الخواطر ✓')).toBeVisible();
+  expect(state.pinnedPosts).toEqual(['x-1', 'x-2', 'post-8']);
+
+  // A fourth is refused with the reason.
+  const bad = page.getByRole('listitem').filter({ hasText: 'كلام مش لطيف' });
+  await bad.getByRole('button', { name: '📌 ثبّتها فوق' }).click();
+  await expect(page.getByText('فيه ٣ خواطر مثبّتة، شيل واحدة الأول')).toBeVisible();
+
+  await page.getByRole('button', { name: '📌 المثبّتة' }).click();
+  await expect(good.getByText('📌 مثبّتة')).toBeVisible();
+  await good.getByRole('button', { name: 'شيل التثبيت' }).click();
+  await expect.poll(() => state.pinnedPosts).toEqual(['x-1', 'x-2']);
+});
+
 test('admin: change «سؤال النهارده», set one for a day, and skip', async ({ page }, info) => {
   await mockApi(page);
   const state = await mockAdmin(page);

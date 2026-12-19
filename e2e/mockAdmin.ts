@@ -45,6 +45,8 @@ const verifiedFactor = (id: string): MockFactor => ({
 });
 
 export interface AdminMock {
+  /** Posts the admin pinned to the top of «الكل». */
+  pinnedPosts?: string[];
   /** Authenticator apps per auth user id (the admin starts without one). */
   factors: Partial<Record<string, MockFactor[]>>;
   calls: { method: string; path: string; query: string; body: unknown }[];
@@ -632,24 +634,55 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         return json(route, { ok: true });
       }
       if (fn === 'admin_review_reward_request') return json(route, { ok: true });
-      if (fn === 'admin_posts')
-        return json(route, {
-          posts: [
-            {
-              id: 'post-9',
-              body: 'كلام مش لطيف',
-              bg: null,
-              visibility: 'public',
-              created_at: new Date().toISOString(),
-              hidden: false,
-              author: 'سعيد حسن',
-              phone: '01022222222',
-              reports: 3,
-              reasons: ['abuse'],
-            },
-          ],
-          comments: [],
-        });
+      if (fn === 'admin_posts') {
+        const pinned = state.pinnedPosts ?? [];
+        const posts = [
+          {
+            id: 'post-9',
+            body: 'كلام مش لطيف',
+            bg: null,
+            visibility: 'public',
+            created_at: new Date().toISOString(),
+            hidden: false,
+            author: 'سعيد حسن',
+            phone: '01022222222',
+            reports: 3,
+            reasons: ['abuse'],
+          },
+          {
+            id: 'post-8',
+            body: 'صباح الخير على أحلى ناس 🌞',
+            bg: 'g2',
+            visibility: 'public',
+            created_at: new Date().toISOString(),
+            hidden: false,
+            author: 'هالة محمود',
+            phone: '01033333333',
+            reports: 0,
+            reasons: [],
+          },
+        ]
+          .map((p) => ({ ...p, pinned: pinned.includes(p.id) }))
+          .filter((p) =>
+            args.p_filter === 'pinned'
+              ? p.pinned
+              : args.p_filter === 'recent'
+                ? true
+                : p.reports > 0,
+          );
+        return json(route, { posts, comments: [] });
+      }
+      if (fn === 'admin_pin_post') {
+        const id = args.p_post as string;
+        const pinned = (state.pinnedPosts ??= []);
+        if (args.p_pin && !pinned.includes(id)) {
+          if (pinned.length >= 3)
+            return json(route, { message: 'فيه ٣ خواطر مثبّتة، شيل واحدة الأول' }, 400);
+          pinned.push(id);
+        }
+        if (!args.p_pin) state.pinnedPosts = pinned.filter((x) => x !== id);
+        return json(route, { pinned: Boolean(args.p_pin), count: state.pinnedPosts?.length ?? 0 });
+      }
       if (fn === 'admin_hide_post' || fn === 'admin_hide_comment') return json(route, { ok: true });
       if (
         fn === 'admin_daily_questions' ||

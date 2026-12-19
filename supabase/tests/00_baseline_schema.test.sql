@@ -203,7 +203,9 @@ select functions_are('public', array[
   '_member_monetize_rules', '_doubled', '_monetize_room', 'admin_monetize_fair_settings',
   -- «مصادر النقاط» and points for «خواطر»
   '_points_sources', 'points_sources', '_points_on', '_points_gate', '_khawater_award', '_post_award',
-  '_comment_award', 'post_share_award', 'my_khawater_award'
+  '_comment_award', 'post_share_award', 'my_khawater_award',
+  -- «خواطر» pinned by the admin
+  'admin_pin_post', 'posts_pinned'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -251,7 +253,7 @@ select is(
     'my_notification_prefs', 'my_notifications', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
     'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
-    'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_share_award', 'post_update', 'post_views_add', 'posts_feed',
+    'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_share_award', 'post_update', 'post_views_add', 'posts_feed', 'posts_pinned',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',

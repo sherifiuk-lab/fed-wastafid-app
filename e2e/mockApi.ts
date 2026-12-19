@@ -112,6 +112,8 @@ export interface MockPost {
   image?: { url: string; w: number; h: number };
   /** «شاهدها». */
   views?: number;
+  /** Pinned by the admin: minutes since the pin (smaller = newer pin). */
+  pinnedAgo?: number;
   comments: {
     id: string;
     parent: string | null;
@@ -858,6 +860,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, out);
       }
       case 'posts_feed':
+      case 'posts_pinned':
       case 'post_create':
       case 'post_create_v2':
       case 'post_update':
@@ -979,6 +982,15 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             answered: state.posts.some((p) => p.author === me && p.question),
             faces: [who('p-1'), who('p-2')],
           });
+        if (fn === 'posts_pinned')
+          return json(
+            route,
+            state.posts
+              .filter((p) => visible(p) && p.visibility === 'public' && p.pinnedAgo !== undefined)
+              .sort((a, b) => (a.pinnedAgo ?? 0) - (b.pinnedAgo ?? 0))
+              .slice(0, 3)
+              .map(card),
+          );
         if (fn === 'posts_feed') {
           const scope = (args.p_scope as string | undefined) ?? 'all';
           const author = args.p_author as string | undefined;
