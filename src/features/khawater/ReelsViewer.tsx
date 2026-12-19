@@ -45,6 +45,10 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
   const found = posts.findIndex((p) => p.id === activeId);
   const idx = found < 0 ? 0 : found;
   const [muted, setMuted] = useState(false);
+  // A reel the phone would not play with sound (no touch yet): silent, that one only.
+  const [silenced, setSilenced] = useState<string | null>(null);
+  const activePost = posts[idx];
+  const quietNow = muted || silenced === activePost?.id;
   const [comments, setComments] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement | null>(null);
   const startAt = useRef(
@@ -60,16 +64,32 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
     scroller.current = el;
   }, []);
 
+  // A finger takes over from the keys.
+  const forgetAim = () => {
+    aim.current = null;
+  };
   const onScroll = () => {
     const el = scroller.current;
     if (!el || el.clientHeight === 0) return;
+    if (aim.current !== null && Math.abs(el.scrollTop - aim.current * el.clientHeight) < 2)
+      aim.current = null;
     const p = posts[Math.round(el.scrollTop / el.clientHeight)];
     if (p && p.id !== activeId) setActiveId(p.id);
   };
-  const step = useCallback((by: 1 | -1) => {
-    const el = scroller.current;
-    el?.scrollBy({ top: by * el.clientHeight, behavior: 'smooth' });
-  }, []);
+  // The reel the keys last asked for: a second press while still moving goes one further.
+  const aim = useRef<number | null>(null);
+  const count = posts.length;
+  const step = useCallback(
+    (by: 1 | -1) => {
+      const el = scroller.current;
+      if (!el || el.clientHeight === 0) return;
+      const from = aim.current ?? Math.round(el.scrollTop / el.clientHeight);
+      const to = Math.min(count - 1, Math.max(0, from + by));
+      aim.current = to;
+      el.scrollTo({ top: to * el.clientHeight, behavior: 'smooth' });
+    },
+    [count],
+  );
 
   // Near the end: the next page of the list.
   const more = list?.hasMore ? list.more : null;
@@ -126,6 +146,7 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
           <div
             ref={attach}
             onScroll={onScroll}
+            onTouchStart={forgetAim}
             className="h-dvh snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {posts.map((p, i) => (
@@ -135,8 +156,8 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
                 active={i === idx}
                 held={comments !== null}
                 near={Math.abs(i - idx) <= 1}
-                muted={muted}
-                setMuted={setMuted}
+                quiet={muted || silenced === p.id}
+                onSilenced={setSilenced}
                 onComments={() => {
                   setComments(p.id);
                 }}
@@ -145,8 +166,11 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
             ))}
           </div>
 
-          {/* On top of every reel: close, and the sound for all of them. */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-2 pt-[calc(env(safe-area-inset-top)+8px)]">
+          {/* On top of every reel, on the right: close, then the sound for all of them. */}
+          <div
+            dir="rtl"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center gap-1 px-2 pt-[calc(env(safe-area-inset-top)+8px)]"
+          >
             <Dialog.Close
               aria-label={t('common.close')}
               className="pointer-events-auto grid size-11 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgb(0_0_0/0.6)] active:bg-white/15"
@@ -155,14 +179,16 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
             </Dialog.Close>
             <button
               type="button"
-              aria-pressed={!muted}
-              aria-label={muted ? t('khawater.stories.unmute') : t('khawater.stories.mute')}
+              aria-pressed={!quietNow}
+              aria-label={quietNow ? t('khawater.stories.unmute') : t('khawater.stories.mute')}
               onClick={() => {
-                setMuted((m) => !m);
+                // A touch here lets the phone play the sound.
+                setSilenced(null);
+                setMuted(!quietNow);
               }}
               className="pointer-events-auto grid size-11 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgb(0_0_0/0.6)] active:bg-white/15"
             >
-              <SoundIcon on={!muted} />
+              <SoundIcon on={!quietNow} />
             </button>
           </div>
 
@@ -186,8 +212,8 @@ function ReelSlide({
   active,
   held,
   near,
-  muted,
-  setMuted,
+  quiet,
+  onSilenced,
   onComments,
   onLeave,
 }: {
@@ -198,8 +224,9 @@ function ReelSlide({
   held: boolean;
   /** On screen or next to it: worth loading. */
   near: boolean;
-  muted: boolean;
-  setMuted: (m: boolean) => void;
+  /** No sound: 🔇 for all, or this reel was refused sound. */
+  quiet: boolean;
+  onSilenced: (id: string) => void;
   onComments: () => void;
   onLeave: () => void;
 }) {
@@ -239,16 +266,31 @@ function ReelSlide({
       v.pause();
       return;
     }
-    v.muted = muted;
-    v.play().catch(() => {
-      // Sound before a touch is refused on some browsers: play it silent, 🔇 shows it.
-      if (!v.muted) {
-        setMuted(true);
+    v.muted = quiet;
+    let live = true;
+    const start = (tries: number) => {
+      v.play().catch((e: unknown) => {
+        if (!live || !(e instanceof DOMException)) return;
+        // Cut short while still on screen (a load or a fast swipe back): once more, soon.
+        if (e.name === 'AbortError') {
+          if (tries > 0)
+            window.setTimeout(() => {
+              if (live && v.paused) start(tries - 1);
+            }, 150);
+          return;
+        }
+        // Sound refused (no touch yet on some phones): this reel plays silent, 🔇 shows it;
+        // the next one tries with sound again. Any other failure leaves the sound alone.
+        if (e.name !== 'NotAllowedError' || v.muted) return;
         v.muted = true;
-        void v.play().catch(() => undefined);
-      }
-    });
-  }, [active, paused, held, muted, setMuted]);
+        onSilenced(post.id);
+      });
+    };
+    start(2);
+    return () => {
+      live = false;
+    };
+  }, [active, paused, held, quiet, onSilenced, post.id]);
 
   // Each time it comes on screen counts a view (not for my own).
   useEffect(() => {
@@ -313,7 +355,7 @@ function ReelSlide({
           poster={reel.poster || undefined}
           loop
           playsInline
-          muted={muted}
+          muted={quiet}
           preload={active ? 'auto' : 'metadata'}
           aria-label={post.body || t('khawater.reel.of', { name })}
           onLoadedMetadata={(e) => {

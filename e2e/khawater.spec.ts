@@ -896,3 +896,72 @@ test('reels open full screen and a swipe up goes on to the next reel', async ({ 
   await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).toBeInViewport();
   await expectAccessible(page);
 });
+
+test('reels keep the sound on while swiping; a refused one is silent alone', async ({ page }) => {
+  const state = defaultState();
+  const reel = (id: string, body: string, minutesAgo: number) => ({
+    id,
+    author: 'p-3',
+    body,
+    bg: null,
+    mood: null,
+    visibility: 'public' as const,
+    minutesAgo,
+    reactions: {},
+    reads: [],
+    comments: [],
+    reel: { url: `https://cdn.e2e.test/${id}.mp4`, type: 'video' as const, poster: '' },
+  });
+  state.posts.unshift(
+    reel('reel-a', 'ريل ١', 1),
+    reel('reel-b', 'ريل ٢', 2),
+    reel('reel-c', 'ريل ٣', 3),
+    reel('reel-d', 'ريل ٤', 4),
+  );
+  // Each video's first try is cut short (swiped on: AbortError), like a fast swipe; reel ٣
+  // is refused sound (a phone that wants a touch first).
+  await page.addInitScript(() => {
+    const tried = new WeakSet<HTMLMediaElement>();
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!tried.has(this)) {
+        tried.add(this);
+        return Promise.reject(new DOMException('interrupted', 'AbortError'));
+      }
+      if (this.src.includes('reel-c') && !this.muted)
+        return Promise.reject(new DOMException('no touch', 'NotAllowedError'));
+      return Promise.resolve();
+    };
+  });
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  await page
+    .getByRole('button', { name: /^افتح ريلز/ })
+    .first()
+    .click();
+  const viewer = page.getByRole('dialog', { name: 'ريلز', exact: true });
+  const sound = viewer.getByRole('button', { name: /الصوت/ });
+  const at = (name: string) =>
+    viewer.getByRole('region', { name: 'ريلز هالة محمود' }).filter({
+      has: page.getByRole('button', { name }),
+    });
+  await expect(at('ريل ١')).toBeInViewport({ ratio: 0.98 });
+  await expect(sound).toHaveAccessibleName('اكتم الصوت');
+  await page.keyboard.press('ArrowDown');
+  await expect(at('ريل ٢')).toBeInViewport({ ratio: 0.98 });
+  await expect(sound).toHaveAccessibleName('اكتم الصوت');
+  await page.keyboard.press('ArrowDown');
+  await expect(at('ريل ٣')).toBeInViewport({ ratio: 0.98 });
+  await expect(sound).toHaveAccessibleName('شغّل الصوت');
+  await page.keyboard.press('ArrowDown');
+  await expect(at('ريل ٤')).toBeInViewport({ ratio: 0.98 });
+  await expect(sound).toHaveAccessibleName('اكتم الصوت');
+  // Close and sound, both on the right.
+  const [close, speaker] = await Promise.all([
+    viewer.getByRole('button', { name: 'اقفل' }).boundingBox(),
+    sound.boundingBox(),
+  ]);
+  const half = (page.viewportSize()?.width ?? 0) / 2;
+  expect(close?.x ?? 0).toBeGreaterThan(half);
+  expect(speaker?.x ?? 0).toBeGreaterThan(half);
+});
