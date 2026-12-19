@@ -14,6 +14,7 @@ import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { Composer } from '@/features/khawater/Composer';
+import { StoryCreateSheet } from '@/features/khawater/stories/StoryCreateSheet';
 import { leaveRadio } from '@/features/khawater/radio/leave';
 import { showAppBadge } from '@/lib/appBadge';
 import { startPush } from '@/features/notifications/push';
@@ -205,6 +206,7 @@ export function AppShell() {
       <LiveUpdateBanner />
       <AdvertiserSheets />
       <Composer />
+      <StoryCreateSheet />
       <PointsOffSheet />
       <Toaster />
     </div>

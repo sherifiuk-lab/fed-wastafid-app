@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
-import { reelCard, type Reel } from './stories/reel';
-import { StoryViewer } from './stories/StoryViewer';
+import { ReelsViewer } from './ReelsViewer';
+import type { Reel } from './stories/reel';
 
 /**
- * A story posted to «خواطر»: tall like the stories (9:16), at most most of the screen high.
- * A video plays without sound while it is on screen; a tap opens it full screen.
+ * A story posted to «خواطر», as a reel: the full width of the screen, tall (9:16) up to most
+ * of the screen's height. A video plays without sound while it is on screen; a tap opens the
+ * reels full screen, where a swipe up goes on to the next one.
  */
 export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
   const { t } = useTranslation();
@@ -15,7 +16,7 @@ export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
 
   useEffect(() => {
     const v = video.current;
-    if (!v || typeof IntersectionObserver === 'undefined') return;
+    if (!v || open || typeof IntersectionObserver === 'undefined') return;
     const io = new IntersectionObserver(
       ([e]) => {
         if (e?.isIntersecting) void v.play().catch(() => undefined);
@@ -27,10 +28,10 @@ export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
     return () => {
       io.disconnect();
     };
-  }, [reel.url]);
+  }, [reel.url, open]);
 
   return (
-    <div className="mt-3 flex justify-center bg-black">
+    <div className="mt-3">
       <button
         type="button"
         aria-label={t('khawater.reel.open', { name: post.author.name })}
@@ -38,8 +39,7 @@ export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
           video.current?.pause();
           setOpen(true);
         }}
-        className="relative block aspect-[9/16] overflow-hidden bg-[#1d2733]"
-        style={{ width: 'min(100%, calc(78dvh * 9 / 16))' }}
+        className="relative block aspect-[9/16] max-h-[82dvh] w-full overflow-hidden bg-[#1d2733]"
       >
         {reel.type === 'image' ? (
           <img
@@ -50,34 +50,42 @@ export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
             className="size-full object-cover"
           />
         ) : (
-          <video
-            ref={video}
-            src={reel.url}
-            poster={reel.poster || undefined}
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            className="pointer-events-none size-full object-cover"
-          />
+          <>
+            <video
+              ref={video}
+              src={reel.url}
+              poster={reel.poster || undefined}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              className="pointer-events-none size-full object-cover"
+            />
+            {/* Silent in the feed: the sound comes full screen. */}
+            <span
+              aria-hidden
+              className="absolute end-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/50 text-white"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="17"
+                height="17"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+                <path d="m16 9.5 5 5m0-5-5 5" />
+              </svg>
+            </span>
+          </>
         )}
-        <span className="absolute start-2 top-2 rounded-pill bg-black/55 px-2.5 py-1 text-xs font-extrabold text-white">
-          🎬 {t('khawater.reel.label')}
-        </span>
-        {reel.type === 'video' ? (
-          <span
-            aria-hidden
-            className="absolute inset-0 m-auto grid size-14 place-items-center rounded-full bg-black/40 text-2xl text-white"
-          >
-            ▶
-          </span>
-        ) : null}
       </button>
       {open ? (
-        <StoryViewer
-          cards={[reelCard(post, reel)]}
-          start={{ card: 0, item: 0 }}
-          fromPost
+        <ReelsViewer
+          first={post}
           onClose={() => {
             setOpen(false);
           }}

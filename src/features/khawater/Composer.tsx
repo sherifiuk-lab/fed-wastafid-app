@@ -1,10 +1,10 @@
+import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { aiImageUrl } from '@/api/aiImage';
 import { createPost, updatePost, uploadPostPhoto, type Visibility } from '@/api/posts';
 import { myKhawaterAward } from '@/api/pointsSources';
-import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -18,6 +18,7 @@ import { MOODS } from './moods';
 import { VIS_ICON, VISIBILITIES } from './options';
 import { clampRatio, PhotoProblem, preparePostPhoto, type PreparedPhoto } from './photo';
 import { patchPost, postKeys } from './queries';
+import { useStoryDraft } from './stories/storyDraft';
 import { suggestEmoji, tidyText } from './tidy';
 
 const MAX = 500;
@@ -26,41 +27,77 @@ const QUICK_EMOJI = ['😊', '😂', '🤍', '🙏', '🌸', '☕', '💪', '�
 type Photo = PreparedPhoto & { preview: string };
 
 /**
- * «خاطرة جديدة»: words, a full-width 🎲 colour card for short posts, or one photo with
- * optional words; 🧹 and emoji.
+ * The visible part of the screen above the phone's keyboard (iOS keeps the page height and
+ * slides the keyboard over it), so the tools stay right above the keys. Wide screens: none.
+ */
+function subscribeViewport(cb: () => void) {
+  const vv = window.visualViewport;
+  vv?.addEventListener('resize', cb);
+  vv?.addEventListener('scroll', cb);
+  window.addEventListener('resize', cb);
+  return () => {
+    vv?.removeEventListener('resize', cb);
+    vv?.removeEventListener('scroll', cb);
+    window.removeEventListener('resize', cb);
+  };
+}
+function viewportBox(): string {
+  if (window.innerWidth >= 640) return '';
+  const vv = window.visualViewport;
+  return vv ? `${String(Math.round(vv.height))},${String(Math.round(vv.offsetTop))}` : '';
+}
+
+/**
+ * «خاطرة جديدة»: the whole screen on a phone, like the big apps' «إنشاء منشور»: ✕, the title
+ * and «انشر» on top; the words (a 🎲 colour card for short ones) or one photo in the middle;
+ * the tools (📷 photo, a «حالة», ✨, 🎲, 🧹, mood) and the emoji right above the keyboard.
  */
 export function Composer() {
   const { t } = useTranslation();
   const open = useComposer((s) => s.open);
   const close = useComposer((s) => s.close);
   const [round, setRound] = useState(0);
+  const box = useSyncExternalStore(subscribeViewport, viewportBox, () => '');
+  const [h, top] = box ? box.split(',').map(Number) : [];
+  const finish = () => {
+    close();
+    setRound((n) => n + 1);
+  };
   return (
-    <Sheet
+    <Dialog.Root
       open={open !== null}
       onOpenChange={(o) => {
-        if (!o) {
-          close();
-          setRound((n) => n + 1);
-        }
+        if (!o) finish();
       }}
-      title={open?.edit ? t('khawater.composer.edit') : t('khawater.composer.new')}
     >
-      {/* A fresh draft each time the sheet opens. */}
-      {open ? (
-        <Draft
-          key={`${String(round)}-${open.edit?.id ?? open.question?.id ?? open.start ?? 'new'}`}
-          open={open}
-          done={() => {
-            close();
-            setRound((n) => n + 1);
+      <Dialog.Portal>
+        <Dialog.Overlay className="fw-fade-in fixed inset-0 z-40 bg-black/45" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          // Focus the screen itself, not a field: no keyboard until the box is touched.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement | null)?.focus();
           }}
-        />
-      ) : null}
-    </Sheet>
+          style={h ? { height: h, top } : undefined}
+          className="fw-screen-in fixed inset-x-0 top-0 z-50 mx-auto flex h-dvh w-full max-w-lg flex-col overflow-hidden bg-surface text-ink outline-none sm:top-[4dvh] sm:h-auto sm:max-h-[92dvh] sm:rounded-[20px] sm:shadow-2xl"
+        >
+          {/* A fresh draft each time it opens. */}
+          {open ? (
+            <Draft
+              key={`${String(round)}-${open.edit?.id ?? open.question?.id ?? open.start ?? 'new'}`}
+              open={open}
+              title={open.edit ? t('khawater.composer.edit') : t('khawater.composer.new')}
+              done={finish}
+            />
+          ) : null}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
-function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
+function Draft({ open, title, done }: { open: ComposerOpen; title: string; done: () => void }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
@@ -83,6 +120,10 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
   const aiOn = Boolean(aiImageUrl()) && !edit;
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const storyPicker = useRef<HTMLInputElement>(null);
+  const pickStory = useStoryDraft((s) => s.pick);
+  // «حالة» from here: a new post only, not an edit or an answer.
+  const storyOn = !edit && !open.question;
 
   const pickPhoto = async (file: File) => {
     setPreparing(true);
@@ -188,165 +229,345 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
     }
   };
 
+  const canPublish = !busy && !preparing && Boolean(body.trim() || image);
+  const moodNow = MOODS.find((m) => m.key === mood);
+
   return (
-    <div className="flex flex-col pb-2">
-      <div className="flex items-center gap-3">
-        <MemberFace
-          card={{ id: account.phone, name: account.name, avatar: account.avatar }}
-          size={44}
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate font-extrabold">{account.name}</p>
-          <div
-            role="radiogroup"
-            aria-label={t('khawater.whoSees')}
-            className="mt-1 flex gap-1 overflow-x-auto [scrollbar-width:none]"
-          >
-            {VISIBILITIES.map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={visibility === v}
-                onClick={() => {
-                  setVisibility(v);
-                }}
-                className={cn(
-                  'h-8 shrink-0 rounded-pill px-3 text-xs font-bold whitespace-nowrap',
-                  visibility === v ? 'bg-ink text-on-ink' : 'bg-chip text-ink',
-                )}
-              >
-                {VIS_ICON[v]} {t(`khawater.visibility.${v}`)}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {open.question ? (
-        <p className="mt-3 rounded-chip bg-gold-soft px-3 py-2 text-sm font-bold text-gold-ink">
-          💡 {t('khawater.composer.answering', { q: open.question.body })}
-        </p>
-      ) : null}
-
-      <div
-        className={cn(
-          'mt-3',
-          card && 'fw-card-bg relative -mx-4 grid min-h-[260px] place-items-center px-6 py-8',
-        )}
-        style={card ? { background: card } : undefined}
-      >
-        <textarea
-          ref={area}
-          dir="auto"
-          value={body}
-          maxLength={MAX}
-          rows={card ? 2 : image ? 2 : 5}
-          aria-label={t('khawater.composer.label')}
-          placeholder={image ? t('khawater.photo.caption') : t('khawater.composer.placeholder')}
-          onChange={(e) => {
-            setBody(e.target.value);
-          }}
-          className={cn(
-            'relative block w-full resize-none bg-transparent outline-none',
-            card
-              ? 'text-center text-[24px] leading-[1.7] font-extrabold text-white placeholder:text-white/70'
-              : image
-                ? 'min-h-[64px] text-[18px] leading-[1.8] placeholder:text-sub'
-                : 'min-h-[140px] text-[18px] leading-[1.8] placeholder:text-sub',
-          )}
-        />
-        {card ? (
-          <span
-            dir="ltr"
-            className="absolute bottom-2 end-3 text-xs font-bold text-white/85 tabular-nums"
-          >
-            {body.length} / {CARD_LIMIT}
-          </span>
-        ) : null}
-      </div>
-      {bg && !card && !image ? (
-        <p className="mt-2 rounded-chip bg-chip px-3 py-2 text-xs text-sub">
-          {t('khawater.composer.tooLongForCard')}
-        </p>
-      ) : null}
-      {preparing ? (
-        <p
-          role="status"
-          className="mt-2 rounded-chip bg-chip px-3 py-6 text-center text-sm text-sub"
+    <>
+      <header className="flex h-14 shrink-0 items-center gap-1 border-b border-line ps-1.5 pe-3 pt-[env(safe-area-inset-top)] box-content sm:pt-0">
+        <Dialog.Close
+          aria-label={t('common.close')}
+          className="grid size-11 shrink-0 place-items-center rounded-full text-ink hover:bg-chip active:bg-chip"
         >
-          {t('khawater.photo.preparing')}
-        </p>
-      ) : image ? (
-        <div
-          className="relative -mx-4 mt-2 overflow-hidden bg-chip"
-          style={{ aspectRatio: clampRatio(image.w, image.h) }}
-        >
-          <img
-            src={image.src}
-            alt={t('khawater.photo.preview')}
-            className="size-full object-cover"
-          />
-          {photo && aiOn ? (
-            <button
-              type="button"
-              aria-label={t('khawater.ai.editButton')}
-              disabled={busy}
-              onClick={() => {
-                setAi('change');
-              }}
-              className="absolute start-3 top-3 h-10 rounded-full bg-black/60 px-3.5 text-sm font-extrabold text-white"
-            >
-              {t('khawater.ai.editShort')}
-            </button>
-          ) : null}
-          {photo ? (
-            <button
-              type="button"
-              aria-label={t('khawater.photo.remove')}
-              onClick={() => {
-                setPhoto(null);
-              }}
-              className="absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-black/60 text-2xl text-white"
-            >
-              <span aria-hidden>×</span>
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto border-y border-line px-4 py-2.5 [scrollbar-width:none]">
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            width="24"
+            height="24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </Dialog.Close>
+        <Dialog.Title className="min-w-0 flex-1 truncate text-center text-[17px] font-extrabold">
+          {title}
+        </Dialog.Title>
         <button
           type="button"
-          onClick={tidy}
-          className="h-10 shrink-0 rounded-pill bg-read-soft px-3.5 text-sm font-extrabold text-read"
+          disabled={!canPublish}
+          onClick={() => void submit()}
+          className="h-9 min-w-[72px] shrink-0 rounded-pill bg-brand px-4 text-[15px] font-extrabold text-white transition-colors active:scale-95 disabled:bg-chip disabled:text-sub"
         >
-          {t('khawater.composer.tidy')}
+          {busy ? (
+            <span
+              aria-hidden
+              className="mx-auto block size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"
+            />
+          ) : null}
+          <span className={busy ? 'sr-only' : undefined}>
+            {edit ? t('khawater.composer.save') : t('khawater.composer.publish')}
+          </span>
         </button>
-        {!edit ? (
-          <button
-            type="button"
-            aria-label={t('khawater.photo.add')}
-            disabled={preparing}
-            onClick={() => picker.current?.click()}
-            className="fw-press grid size-10 shrink-0 place-items-center rounded-chip border border-line bg-surface text-xl shadow-sm disabled:opacity-50"
-          >
-            📷
-          </button>
+      </header>
+
+      <div
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-4"
+        onClick={(e) => {
+          // A touch on the empty part puts the cursor in the box, like a notes app.
+          if (e.target === e.currentTarget) area.current?.focus();
+        }}
+      >
+        <div className="flex items-center gap-3">
+          <MemberFace
+            card={{ id: account.phone, name: account.name, avatar: account.avatar }}
+            size={44}
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15.5px] font-extrabold">{account.name}</p>
+            <div
+              role="radiogroup"
+              aria-label={t('khawater.whoSees')}
+              className="mt-1 flex gap-1 overflow-x-auto [scrollbar-width:none]"
+            >
+              {VISIBILITIES.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={visibility === v}
+                  onClick={() => {
+                    setVisibility(v);
+                  }}
+                  className={cn(
+                    'h-7 shrink-0 rounded-pill border px-2.5 text-xs font-bold whitespace-nowrap transition-colors',
+                    visibility === v
+                      ? 'border-ink bg-ink text-on-ink'
+                      : 'border-line bg-surface text-ink',
+                  )}
+                >
+                  {VIS_ICON[v]} {t(`khawater.visibility.${v}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {open.question ? (
+          <p className="mt-3 rounded-chip bg-gold-soft px-3 py-2 text-sm font-bold text-gold-ink">
+            💡 {t('khawater.composer.answering', { q: open.question.body })}
+          </p>
         ) : null}
-        {aiOn ? (
-          <button
-            type="button"
-            aria-label={t('khawater.ai.button')}
-            disabled={preparing}
-            onClick={() => {
-              setAi(photo ? 'change' : 'new');
+        {moodNow ? (
+          <p className="mt-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMoodRow(true);
+              }}
+              className="h-8 rounded-pill bg-gold-soft px-3 text-[13px] font-bold text-gold-ink"
+            >
+              {moodNow.emoji} {t(`khawater.moods.${moodNow.key}`)}
+            </button>
+          </p>
+        ) : null}
+
+        <div
+          className={cn(
+            'mt-3',
+            card &&
+              'fw-card-bg relative -mx-4 grid min-h-[300px] place-items-center px-6 py-8 transition-[background]',
+          )}
+          style={card ? { background: card } : undefined}
+        >
+          <textarea
+            ref={area}
+            dir="auto"
+            value={body}
+            maxLength={MAX}
+            rows={card ? 2 : image ? 2 : 6}
+            aria-label={t('khawater.composer.label')}
+            placeholder={image ? t('khawater.photo.caption') : t('khawater.composer.placeholder')}
+            onChange={(e) => {
+              setBody(e.target.value);
             }}
-            className="fw-press grid size-10 shrink-0 place-items-center rounded-chip border border-[#e0b100]/60 bg-gold-soft text-xl shadow-sm disabled:opacity-50"
-          >
-            ✨
-          </button>
+            className={cn(
+              'relative block w-full resize-none bg-transparent outline-none',
+              card
+                ? 'text-center text-[25px] leading-[1.7] font-extrabold text-white placeholder:text-white/75'
+                : image
+                  ? 'min-h-[56px] text-[18px] leading-[1.75] placeholder:text-sub'
+                  : 'min-h-[160px] text-[20px] leading-[1.75] placeholder:text-sub',
+            )}
+          />
+          {card ? (
+            <span
+              dir="ltr"
+              className="absolute bottom-2 end-3 text-xs font-bold text-white/85 tabular-nums"
+            >
+              {body.length} / {CARD_LIMIT}
+            </span>
+          ) : null}
+        </div>
+        {bg && !card && !image ? (
+          <p className="mt-2 rounded-chip bg-chip px-3 py-2 text-xs text-sub">
+            {t('khawater.composer.tooLongForCard')}
+          </p>
         ) : null}
+        {preparing ? (
+          <p
+            role="status"
+            className="mt-2 flex items-center justify-center gap-2 rounded-2xl bg-chip px-3 py-10 text-sm text-sub"
+          >
+            <span
+              aria-hidden
+              className="size-4 animate-spin rounded-full border-2 border-sub/30 border-t-sub"
+            />
+            {t('khawater.photo.preparing')}
+          </p>
+        ) : image ? (
+          <div
+            className="relative mt-2 overflow-hidden rounded-2xl bg-chip"
+            style={{ aspectRatio: clampRatio(image.w, image.h) }}
+          >
+            <img
+              src={image.src}
+              alt={t('khawater.photo.preview')}
+              className="size-full object-cover"
+            />
+            {photo && aiOn ? (
+              <button
+                type="button"
+                aria-label={t('khawater.ai.editButton')}
+                disabled={busy}
+                onClick={() => {
+                  setAi('change');
+                }}
+                className="absolute start-3 top-3 h-9 rounded-full bg-black/60 px-3.5 text-sm font-extrabold text-white backdrop-blur-sm"
+              >
+                {t('khawater.ai.editShort')}
+              </button>
+            ) : null}
+            {photo ? (
+              <button
+                type="button"
+                aria-label={t('khawater.photo.remove')}
+                onClick={() => {
+                  setPhoto(null);
+                }}
+                className="absolute end-3 top-3 grid size-9 place-items-center rounded-full bg-black/60 text-xl text-white backdrop-blur-sm"
+              >
+                <span aria-hidden>×</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {moodRow ? (
+          <div className="mt-4 rounded-2xl border border-line p-3">
+            <p className="mb-2 text-sm font-extrabold">{t('khawater.composer.mood')}</p>
+            <div
+              role="radiogroup"
+              aria-label={t('khawater.composer.mood')}
+              className="flex flex-wrap gap-1.5"
+            >
+              {[null, ...MOODS.map((m) => m.key)].map((k) => (
+                <button
+                  key={k ?? 'none'}
+                  type="button"
+                  role="radio"
+                  aria-checked={mood === k}
+                  onClick={() => {
+                    setMood(k);
+                    setMoodRow(false);
+                  }}
+                  className={cn(
+                    'h-9 rounded-pill px-3 text-sm font-bold',
+                    mood === k ? 'bg-ink text-on-ink' : 'bg-chip text-ink',
+                  )}
+                >
+                  {k
+                    ? `${MOODS.find((m) => m.key === k)?.emoji ?? ''} ${t(`khawater.moods.${k}`)}`
+                    : t('khawater.composer.noMood')}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <footer className="shrink-0 border-t border-line bg-surface pb-[max(6px,env(safe-area-inset-bottom))]">
+        <div
+          aria-label={t('khawater.composer.emoji')}
+          role="group"
+          className="flex gap-0.5 overflow-x-auto px-2 pt-1.5 [scrollbar-width:none]"
+        >
+          {[...suggested, ...QUICK_EMOJI.filter((e) => !suggested.includes(e))].map((e) => (
+            <button
+              key={e}
+              type="button"
+              aria-label={e}
+              onClick={() => {
+                insert(e);
+              }}
+              className={cn(
+                'grid size-10 shrink-0 place-items-center rounded-full text-[22px] active:scale-90 transition-transform',
+                suggested.includes(e) ? 'bg-gold-soft' : 'hover:bg-chip',
+              )}
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]">
+          {!edit ? (
+            <Tool
+              label={t('khawater.photo.add')}
+              text={t('khawater.composer.toolPhoto')}
+              disabled={preparing}
+              onClick={() => picker.current?.click()}
+              tint="#1b8a3c"
+            >
+              <PhotoIcon />
+            </Tool>
+          ) : null}
+          {storyOn ? (
+            <Tool
+              label={t('khawater.composer.story')}
+              text={t('khawater.composer.toolStory')}
+              onClick={() => storyPicker.current?.click()}
+              tint="#008069"
+            >
+              <StoryIcon />
+            </Tool>
+          ) : null}
+          {aiOn ? (
+            <Tool
+              label={t('khawater.ai.button')}
+              text={t('khawater.composer.toolAi')}
+              disabled={preparing}
+              onClick={() => {
+                setAi(photo ? 'change' : 'new');
+              }}
+              tint="#b07d00"
+            >
+              <span className="text-[19px] leading-none">✨</span>
+            </Tool>
+          ) : null}
+          {!image ? (
+            <>
+              <Tool
+                label={t('khawater.composer.dice')}
+                text={t('khawater.composer.toolColour')}
+                onClick={() => {
+                  setBg(randomBg());
+                }}
+                tint="#6c4ab6"
+              >
+                <span className="text-[19px] leading-none">🎲</span>
+              </Tool>
+              <button
+                type="button"
+                aria-pressed={!bg}
+                aria-label={t('khawater.composer.plain')}
+                onClick={() => {
+                  setBg(null);
+                }}
+                className={cn(
+                  'grid h-10 w-11 shrink-0 place-items-center rounded-full border-2 text-sm font-extrabold transition-colors',
+                  !bg ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface',
+                )}
+              >
+                Aa
+              </button>
+            </>
+          ) : null}
+          <button
+            type="button"
+            aria-expanded={moodRow}
+            onClick={() => {
+              setMoodRow((v) => !v);
+            }}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-chip ps-2.5 pe-3.5 text-[13.5px] font-bold hover:bg-chip-hover"
+          >
+            <span aria-hidden className="text-[18px] leading-none">
+              {moodNow?.emoji ?? '😊'}
+            </span>
+            {moodNow ? t(`khawater.moods.${moodNow.key}`) : t('khawater.composer.mood')}
+          </button>
+          <button
+            type="button"
+            onClick={tidy}
+            className="h-10 shrink-0 rounded-full bg-read-soft px-3.5 text-[13.5px] font-extrabold text-read"
+          >
+            {t('khawater.composer.tidy')}
+          </button>
+          <span dir="ltr" className="ms-auto shrink-0 ps-2 text-xs text-sub tabular-nums">
+            {body.length}/{MAX}
+          </span>
+        </div>
         <input
           ref={picker}
           type="file"
@@ -360,113 +581,26 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
             if (file) void pickPhoto(file);
           }}
         />
-        {!image ? (
-          <>
-            <button
-              type="button"
-              aria-label={t('khawater.composer.dice')}
-              onClick={() => {
-                setBg(randomBg());
-              }}
-              className="fw-press grid size-10 shrink-0 place-items-center rounded-chip border border-line bg-surface text-xl shadow-sm"
-            >
-              🎲
-            </button>
-            <button
-              type="button"
-              aria-pressed={!bg}
-              aria-label={t('khawater.composer.plain')}
-              onClick={() => {
-                setBg(null);
-              }}
-              className={cn(
-                'grid size-10 shrink-0 place-items-center rounded-chip border-2 bg-surface text-sm font-extrabold',
-                !bg ? 'border-ink' : 'border-line',
-              )}
-            >
-              Aa
-            </button>
-          </>
-        ) : null}
-      </div>
-
-      <div
-        aria-label={t('khawater.composer.emoji')}
-        role="group"
-        className="-mx-4 flex gap-1 overflow-x-auto border-b border-line px-3 py-1.5 [scrollbar-width:none]"
-      >
-        {[...suggested, ...QUICK_EMOJI.filter((e) => !suggested.includes(e))].map((e) => (
-          <button
-            key={e}
-            type="button"
-            aria-label={e}
-            onClick={() => {
-              insert(e);
+        {storyOn ? (
+          <input
+            ref={storyPicker}
+            type="file"
+            accept="image/*,video/*"
+            tabIndex={-1}
+            aria-hidden
+            className="hidden"
+            data-testid="composer-story-file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (!file) return;
+              // The writing box gives way to «حالة جديدة».
+              done();
+              pickStory(file);
             }}
-            className={cn(
-              'grid size-10 shrink-0 place-items-center rounded-chip text-[22px]',
-              suggested.includes(e) ? 'bg-gold-soft' : 'hover:bg-chip',
-            )}
-          >
-            {e}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-expanded={moodRow}
-          onClick={() => {
-            setMoodRow((v) => !v);
-          }}
-          className="h-9 rounded-pill bg-chip px-3.5 text-sm font-bold"
-        >
-          {mood
-            ? `${MOODS.find((m) => m.key === mood)?.emoji ?? ''} ${t(`khawater.moods.${mood}` as 'khawater.moods.happy')}`
-            : t('khawater.composer.mood')}
-        </button>
-        <span dir="ltr" className="text-xs text-sub tabular-nums">
-          {body.length} / {MAX}
-        </span>
-      </div>
-      {moodRow ? (
-        <div
-          role="radiogroup"
-          aria-label={t('khawater.composer.mood')}
-          className="mt-2 flex flex-wrap gap-1.5"
-        >
-          {[null, ...MOODS.map((m) => m.key)].map((k) => (
-            <button
-              key={k ?? 'none'}
-              type="button"
-              role="radio"
-              aria-checked={mood === k}
-              onClick={() => {
-                setMood(k);
-                setMoodRow(false);
-              }}
-              className={cn(
-                'h-9 rounded-pill px-3 text-sm font-bold',
-                mood === k ? 'bg-ink text-on-ink' : 'bg-chip text-ink',
-              )}
-            >
-              {k
-                ? `${MOODS.find((m) => m.key === k)?.emoji ?? ''} ${t(`khawater.moods.${k}`)}`
-                : t('khawater.composer.noMood')}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <button
-        type="button"
-        disabled={busy || preparing || (!body.trim() && !image)}
-        onClick={() => void submit()}
-        className="mt-4 h-12 rounded-pill bg-brand text-base font-extrabold text-white disabled:opacity-50"
-      >
-        {edit ? t('khawater.composer.save') : t('khawater.composer.publish')}
-      </button>
+          />
+        ) : null}
+      </footer>
 
       {aiOn ? (
         <AiPictureSheet
@@ -482,6 +616,78 @@ function Draft({ open, done }: { open: ComposerOpen; done: () => void }) {
           }}
         />
       ) : null}
-    </div>
+    </>
+  );
+}
+
+/** A tool in the bar above the keyboard: a coloured icon and a short word. */
+function Tool({
+  label,
+  text,
+  tint,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  text: string;
+  tint: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-chip ps-2 pe-3.5 text-[13.5px] font-bold transition-transform hover:bg-chip-hover active:scale-95 disabled:opacity-50"
+    >
+      <span
+        aria-hidden
+        className="grid size-7 place-items-center rounded-full text-white"
+        style={{ background: tint }}
+      >
+        {children}
+      </span>
+      <span aria-hidden>{text}</span>
+    </button>
+  );
+}
+
+function PhotoIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="16"
+      height="16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+    >
+      <rect x="3" y="4.5" width="18" height="15" rx="3" />
+      <circle cx="9" cy="10" r="1.8" fill="currentColor" stroke="none" />
+      <path d="m4 17.5 5-5 4 4 2.5-2.5 4.5 4.5" />
+    </svg>
+  );
+}
+
+function StoryIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="17"
+      height="17"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    >
+      <path d="M12 3a9 9 0 1 1-8.2 5.3" strokeDasharray="3.2 2.6" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
   );
 }

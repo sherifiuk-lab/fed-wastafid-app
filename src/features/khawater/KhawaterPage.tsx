@@ -12,6 +12,7 @@ import { PostCard } from './PostCard';
 import { useDailyQuestion, useFeed, useFeedHead, usePinnedPosts } from './queries';
 import { retryBlockedRadio, startRadio, useRadio } from './radio/player';
 import { RadioPanel } from './radio/RadioPanel';
+import { ReelsListContext, type ReelsList } from './reelsList';
 import { StoriesRow } from './stories/StoriesRow';
 
 const TABS: (FeedScope | 'radio')[] = ['all', 'following', 'radio'];
@@ -118,6 +119,14 @@ export function KhawaterPage() {
   const items = all.filter((p) => !pinnedIds.has(p.id));
   const newest = head.data?.items[0]?.id;
   const fresh = scope === 'all' && newest && all.length > 0 && !all.some((x) => x.id === newest);
+  // A reel opened here goes on to the next reels of this list.
+  const reels: ReelsList = {
+    posts: [...pins, ...items],
+    hasMore: feed.hasNextPage,
+    more: () => {
+      if (!feed.isFetchingNextPage) void feed.fetchNextPage();
+    },
+  };
 
   if (!account)
     return (
@@ -271,22 +280,24 @@ export function KhawaterPage() {
           {t(`khawater.empty.${scope}`)}
         </p>
       ) : (
-        <div className="flex flex-col gap-2 pt-2">
-          {pins.map((p) => (
-            <PostCard key={`pin-${p.id}`} post={p} pinned />
-          ))}
-          {items.map((p) => (
-            <PostCard key={p.id} post={p} />
-          ))}
-          {feed.hasNextPage ? (
-            <MoreOnScroll
-              busy={feed.isFetchingNextPage}
-              more={() => {
-                if (!feed.isFetchingNextPage) void feed.fetchNextPage();
-              }}
-            />
-          ) : null}
-        </div>
+        <ReelsListContext value={reels}>
+          <div className="flex flex-col gap-2 pt-2">
+            {pins.map((p) => (
+              <PostCard key={`pin-${p.id}`} post={p} pinned />
+            ))}
+            {items.map((p) => (
+              <PostCard key={p.id} post={p} />
+            ))}
+            {feed.hasNextPage ? (
+              <MoreOnScroll
+                busy={feed.isFetchingNextPage}
+                more={() => {
+                  if (!feed.isFetchingNextPage) void feed.fetchNextPage();
+                }}
+              />
+            ) : null}
+          </div>
+        </ReelsListContext>
       )}
 
       <button

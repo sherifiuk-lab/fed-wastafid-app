@@ -850,3 +850,39 @@ test('admin: change «سؤال النهارده», set one for a day, and skip',
   await snap(page, info, '83-admin-questions', false);
   await expectAccessible(page);
 });
+
+test('reels open full screen and a swipe up goes on to the next reel', async ({ page }, info) => {
+  const state = defaultState();
+  const reel = (id: string, author: string, body: string, minutesAgo: number) => ({
+    id,
+    author,
+    body,
+    bg: null,
+    mood: null,
+    visibility: 'public' as const,
+    minutesAgo,
+    reactions: {},
+    reads: [],
+    comments: [],
+    reel: { url: `https://cdn.e2e.test/${id}.svg`, type: 'image' as const, poster: '' },
+  });
+  state.posts.unshift(
+    reel('reel-a', 'p-3', 'أول ريل 🌅', 1),
+    reel('reel-b', 'p-2', 'تاني ريل 🌊', 2),
+  );
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const first = page.getByRole('button', { name: /^افتح ريلز/ }).first();
+  await first.click();
+  const viewer = page.getByRole('dialog', { name: 'ريلز', exact: true });
+  await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).toBeInViewport();
+  // Swipe up (scroll down): the next reel fills the screen.
+  await page.keyboard.press('ArrowDown');
+  await expect(viewer.getByRole('button', { name: 'تاني ريل 🌊' })).toBeInViewport();
+  await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).not.toBeInViewport();
+  await snap(page, info, '94-khawater-reels-next', false);
+  await page.keyboard.press('ArrowUp');
+  await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).toBeInViewport();
+  await expectAccessible(page);
+});

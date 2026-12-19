@@ -10,10 +10,13 @@ import { UploadProblem } from '@/features/admin/media';
 import { useSession } from '@/state/session';
 import { prepareStory, STORY_CAPTION_MAX, type PreparedStory } from './media';
 import { storyKeys } from './queries';
+import { useStoryDraft } from './storyDraft';
 
-/** After a file is picked: a preview, a line of text, «نزّل الحالة». */
-export function StoryCreateSheet({ file, onClose }: { file: File | null; onClose: () => void }) {
+/** After a file is picked (stories row or writing box): a preview, a line of text, «نزّل الحالة». */
+export function StoryCreateSheet() {
   const { t } = useTranslation();
+  const file = useStoryDraft((s) => s.file);
+  const onClose = useStoryDraft((s) => s.clear);
   return (
     <Sheet
       open={file !== null}

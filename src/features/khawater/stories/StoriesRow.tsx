@@ -5,8 +5,8 @@ import { cn } from '@/components/ui/cn';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { useSession } from '@/state/session';
 import { firstUnseen, useStories } from './queries';
-import { StoryCreateSheet } from './StoryCreateSheet';
 import { StoryViewer } from './StoryViewer';
+import { useStoryDraft } from './storyDraft';
 
 /** Tall cards, a little more than one screen's worth, swiped sideways (like stories). */
 const CARD = 'relative h-[188px] w-[106px] shrink-0 snap-start overflow-hidden rounded-2xl';
@@ -20,7 +20,7 @@ export function StoriesRow() {
   const account = useSession((s) => s.account);
   const q = useStories(true);
   const [open, setOpen] = useState<{ card: number; item: number } | null>(null);
-  const [file, setFile] = useState<File | null>(null);
+  const pick = useStoryDraft((s) => s.pick);
   const picker = useRef<HTMLInputElement>(null);
   if (!account) return null;
   const cards = q.data ?? [];
@@ -58,7 +58,7 @@ export function StoriesRow() {
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
               e.target.value = '';
-              if (f) setFile(f);
+              if (f) pick(f);
             }}
           />
         </li>
@@ -82,12 +82,6 @@ export function StoriesRow() {
           }}
         />
       ) : null}
-      <StoryCreateSheet
-        file={file}
-        onClose={() => {
-          setFile(null);
-        }}
-      />
     </section>
   );
 }

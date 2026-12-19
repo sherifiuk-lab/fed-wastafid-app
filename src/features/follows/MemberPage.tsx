@@ -23,6 +23,7 @@ import { ProfileCard as PublicProfile } from './ProfileCard';
 import { useMemberPhoto, useMemberProfile } from './queries';
 import { useQuery } from '@tanstack/react-query';
 import { getPublicCard } from '@/api/follows';
+import { ReelsListContext, type ReelsList } from '@/features/khawater/reelsList';
 
 /** A shared profile opened before signing in: the card, then «سجّل وتابع». */
 function VisitorView({ id }: { id: string }) {
@@ -107,20 +108,29 @@ function MemberPosts({ id, name }: { id: string; name: string }) {
         {name} {t('khawater.empty.author')}
       </p>
     );
+  const reels: ReelsList = {
+    posts: items,
+    hasMore: feed.hasNextPage,
+    more: () => {
+      if (!feed.isFetchingNextPage) void feed.fetchNextPage();
+    },
+  };
   return (
-    <div className="flex flex-col gap-2">
-      {items.map((p) => (
-        <PostCard key={p.id} post={p} />
-      ))}
-      {feed.hasNextPage ? (
-        <MoreOnScroll
-          busy={feed.isFetchingNextPage}
-          more={() => {
-            if (!feed.isFetchingNextPage) void feed.fetchNextPage();
-          }}
-        />
-      ) : null}
-    </div>
+    <ReelsListContext value={reels}>
+      <div className="flex flex-col gap-2">
+        {items.map((p) => (
+          <PostCard key={p.id} post={p} />
+        ))}
+        {feed.hasNextPage ? (
+          <MoreOnScroll
+            busy={feed.isFetchingNextPage}
+            more={() => {
+              if (!feed.isFetchingNextPage) void feed.fetchNextPage();
+            }}
+          />
+        ) : null}
+      </div>
+    </ReelsListContext>
   );
 }
 

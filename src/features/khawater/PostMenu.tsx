@@ -13,7 +13,16 @@ import { REPORT_REASONS, VISIBILITIES } from './options';
 import { patchPost, removePost } from './queries';
 
 /** ⋯ on a post: mine → who sees it, edit, delete; someone else's → report. */
-export function PostMenu({ post, onDeleted }: { post: Post; onDeleted?: () => void }) {
+export function PostMenu({
+  post,
+  onDeleted,
+  tone = 'light',
+}: {
+  post: Post;
+  onDeleted?: () => void;
+  /** On a reel (white on the picture). */
+  tone?: 'light' | 'dark';
+}) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
@@ -81,7 +90,12 @@ export function PostMenu({ post, onDeleted }: { post: Post; onDeleted?: () => vo
         onClick={() => {
           setOpen(true);
         }}
-        className="relative grid size-9 shrink-0 place-items-center rounded-full text-xl text-sub hover:bg-chip after:absolute after:-inset-1 after:content-['']"
+        className={cn(
+          "relative grid shrink-0 place-items-center rounded-full after:absolute after:-inset-1 after:content-['']",
+          tone === 'dark'
+            ? 'size-11 text-[28px] text-white drop-shadow-[0_1px_4px_rgb(0_0_0/0.55)] active:bg-white/15'
+            : 'size-9 text-xl text-sub hover:bg-chip',
+        )}
       >
         <span aria-hidden>⋯</span>
       </button>

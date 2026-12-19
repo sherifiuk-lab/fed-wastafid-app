@@ -241,16 +241,34 @@ test('a story is also a tall reel in «خواطر» that opens full screen; or s
   await post('على البحر 🌊', true);
   const reel = page.getByRole('button', { name: 'افتح ريلز منى علي' });
   await expect(reel).toBeVisible();
+  // The full width of the screen (no black sides), tall up to most of the screen; no «ريلز» tag.
   const box = await reel.boundingBox();
-  expect((box?.height ?? 0) / (box?.width ?? 1)).toBeCloseTo(16 / 9, 1);
+  const feedWidth = await page
+    .locator('article')
+    .first()
+    .evaluate((a) => a.clientWidth);
+  expect(box?.width ?? 0).toBeCloseTo(feedWidth, 0);
+  expect((box?.height ?? 0) / (box?.width ?? 1)).toBeGreaterThan(1.3);
+  await expect(reel.getByText('ريلز')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   await reel.scrollIntoViewIfNeeded();
   await snap(page, info, '92-khawater-reel-post', false);
+  // A tap opens the reels full screen (not the stories viewer): one reel per screen.
   await reel.click();
-  const viewer = page.getByRole('dialog', { name: 'حالتك', exact: true });
-  await expect(viewer.getByText('على البحر 🌊')).toBeVisible();
-  // The post has its own ⋯ menu: no delete or report on top of the reel.
-  await expect(viewer.getByRole('button', { name: /امسح الحالة|إبلاغ/ })).toHaveCount(0);
+  const viewer = page.getByRole('dialog', { name: 'ريلز', exact: true });
+  const slide = viewer.getByRole('region', { name: 'ريلز منى علي' });
+  await expect(slide.getByRole('button', { name: 'على البحر 🌊' })).toBeVisible();
+  const size = await slide.boundingBox();
+  expect(size?.height ?? 0).toBeCloseTo(page.viewportSize()?.height ?? 0, 0);
+  await expect(viewer.getByRole('button', { name: /امسح الحالة/ })).toHaveCount(0);
+  await expect(slide.getByRole('button', { name: 'خيارات الخاطرة' })).toBeVisible();
+  await snap(page, info, '93-khawater-reels-viewer', false);
+  // The ❤️ on the side gives it a reaction.
+  await slide.getByRole('button', { name: 'عجبني' }).click();
+  await expect(slide.getByRole('button', { name: /عجبني/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
 
@@ -302,4 +320,24 @@ test('admin: how long stories stay (up to 30 days) and pin up to 3', async ({ pa
   await expectAccessible(page);
   await section.getByRole('button', { name: 'شيل التثبيت' }).click();
   await expect.poll(() => state.pinnedStories).toEqual([]);
+});
+
+test('«حالة» from the writing box: the box gives way to «حالة جديدة»', async ({ page }) => {
+  const state = withStories(defaultState());
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  await page.getByRole('button', { name: /بتفكر في إيه/ }).click();
+  const box = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  const chooser = page.waitForEvent('filechooser');
+  await box.getByRole('button', { name: 'نزّل حالة' }).click();
+  await (
+    await chooser
+  ).setFiles({ name: 'tall.png', mimeType: 'image/png', buffer: await picture(page, 1080, 1920) });
+  await expect(box).toHaveCount(0);
+  const sheet = page.getByRole('dialog', { name: 'حالة جديدة' });
+  await sheet.getByRole('textbox', { name: /اكتب كلمة/ }).fill('من الخواطر');
+  await sheet.getByRole('button', { name: 'نزّل الحالة' }).click();
+  await expect(page.getByText('نزلت حالتك ✓')).toBeVisible();
+  expect(state.calls.some((c) => c.fn === 'story_create')).toBe(true);
 });

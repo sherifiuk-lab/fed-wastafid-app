@@ -1,0 +1,585 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import type { Post } from '@/api/posts';
+import { Sheet } from '@/components/ui/Sheet';
+import { cn } from '@/components/ui/cn';
+import { FollowButton } from '@/features/follows/FollowButton';
+import { MemberFace } from '@/features/follows/MemberFace';
+import { relativeTime } from '@/features/notifications/relativeTime';
+import { formatCount } from '@/lib/format';
+import { CommentsPanel } from './CommentsPanel';
+import { PostMenu } from './PostMenu';
+import { useRadio } from './radio/player';
+import { reactionOf } from './reactions';
+import { reelsOf, useReelsList } from './reelsList';
+import { useSharePost } from './share';
+import { usePostActions } from './usePostActions';
+import { countView } from './views';
+
+/** Two taps closer than this are a double tap (❤️), like the big apps. */
+const DOUBLE_TAP_MS = 280;
+
+/**
+ * The reels, one per screen from edge to edge: swipe up for the next one, down for the one
+ * before (the list it was opened from, loading more at the end). The one on screen plays with
+ * sound; a tap pauses it, a double tap gives it ❤️. The radio waits while it is open.
+ */
+export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => void }) {
+  const { t } = useTranslation();
+  const list = useReelsList();
+  const posts = useMemo(() => {
+    const all = list ? reelsOf(list.posts) : [];
+    return all.some((p) => p.id === first.id) ? all : [first];
+  }, [list, first]);
+  const [activeId, setActiveId] = useState(first.id);
+  const found = posts.findIndex((p) => p.id === activeId);
+  const idx = found < 0 ? 0 : found;
+  const [muted, setMuted] = useState(false);
+  const [comments, setComments] = useState<string | null>(null);
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const startAt = useRef(
+    Math.max(
+      0,
+      posts.findIndex((p) => p.id === first.id),
+    ),
+  );
+
+  // The portal mounts after this component: place the first reel once the list is on screen.
+  const attach = useCallback((el: HTMLDivElement | null) => {
+    if (el && !scroller.current) el.scrollTop = startAt.current * el.clientHeight;
+    scroller.current = el;
+  }, []);
+
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!el || el.clientHeight === 0) return;
+    const p = posts[Math.round(el.scrollTop / el.clientHeight)];
+    if (p && p.id !== activeId) setActiveId(p.id);
+  };
+  const step = useCallback((by: 1 | -1) => {
+    const el = scroller.current;
+    el?.scrollBy({ top: by * el.clientHeight, behavior: 'smooth' });
+  }, []);
+
+  // Near the end: the next page of the list.
+  const more = list?.hasMore ? list.more : null;
+  useEffect(() => {
+    if (more && idx >= posts.length - 2) more();
+  }, [more, idx, posts.length]);
+
+  // The radio pauses for the reels and comes back after them.
+  useEffect(() => {
+    const r = useRadio.getState();
+    const wasOn = r.status === 'playing' || r.status === 'loading';
+    if (wasOn) r.pause();
+    return () => {
+      if (wasOn) useRadio.getState().play();
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (comments) return;
+      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        step(1);
+      }
+      if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        step(-1);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [comments, step]);
+
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(o) => {
+        if (!o) onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+          }}
+          className="fw-fade-in fixed inset-0 z-50 mx-auto max-w-lg bg-black text-white outline-none select-none"
+        >
+          <Dialog.Title className="sr-only">{t('khawater.reel.title')}</Dialog.Title>
+
+          <div
+            ref={attach}
+            onScroll={onScroll}
+            className="h-dvh snap-y snap-mandatory overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {posts.map((p, i) => (
+              <ReelSlide
+                key={p.id}
+                post={p}
+                active={i === idx}
+                held={comments !== null}
+                near={Math.abs(i - idx) <= 1}
+                muted={muted}
+                setMuted={setMuted}
+                onComments={() => {
+                  setComments(p.id);
+                }}
+                onLeave={onClose}
+              />
+            ))}
+          </div>
+
+          {/* On top of every reel: close, and the sound for all of them. */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-center justify-between px-2 pt-[calc(env(safe-area-inset-top)+8px)]">
+            <Dialog.Close
+              aria-label={t('common.close')}
+              className="pointer-events-auto grid size-11 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgb(0_0_0/0.6)] active:bg-white/15"
+            >
+              <CloseIcon />
+            </Dialog.Close>
+            <button
+              type="button"
+              aria-pressed={!muted}
+              aria-label={muted ? t('khawater.stories.unmute') : t('khawater.stories.mute')}
+              onClick={() => {
+                setMuted((m) => !m);
+              }}
+              className="pointer-events-auto grid size-11 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgb(0_0_0/0.6)] active:bg-white/15"
+            >
+              <SoundIcon on={!muted} />
+            </button>
+          </div>
+
+          <Sheet
+            open={comments !== null}
+            onOpenChange={(o) => {
+              if (!o) setComments(null);
+            }}
+            title={t('khawater.reel.comments')}
+          >
+            {comments ? <CommentsPanel postId={comments} focus={0} /> : null}
+          </Sheet>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function ReelSlide({
+  post,
+  active,
+  held,
+  near,
+  muted,
+  setMuted,
+  onComments,
+  onLeave,
+}: {
+  post: Post;
+  /** The reel on screen. */
+  active: boolean;
+  /** Something is open on top of it (the comments): wait, without starting over. */
+  held: boolean;
+  /** On screen or next to it: worth loading. */
+  near: boolean;
+  muted: boolean;
+  setMuted: (m: boolean) => void;
+  onComments: () => void;
+  onLeave: () => void;
+}) {
+  const { t } = useTranslation();
+  const { react } = usePostActions(post);
+  const share = useSharePost();
+  const video = useRef<HTMLVideoElement>(null);
+  const tapTimer = useRef<number | null>(null);
+  const lastTap = useRef(0);
+  const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [wide, setWide] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
+  // Back on screen: it plays again from the start.
+  const [wasActive, setWasActive] = useState(active);
+  if (wasActive !== active) {
+    setWasActive(active);
+    if (!active) {
+      setPaused(false);
+      setProgress(0);
+    }
+  }
+
+  const reel = post.reel;
+  const isVideo = reel?.type === 'video';
+
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (!active) {
+      v.pause();
+      if (v.currentTime > 0) v.currentTime = 0;
+      return;
+    }
+    if (paused || held) {
+      v.pause();
+      return;
+    }
+    v.muted = muted;
+    v.play().catch(() => {
+      // Sound before a touch is refused on some browsers: play it silent, 🔇 shows it.
+      if (!v.muted) {
+        setMuted(true);
+        v.muted = true;
+        void v.play().catch(() => undefined);
+      }
+    });
+  }, [active, paused, held, muted, setMuted]);
+
+  // Each time it comes on screen counts a view (not for my own).
+  useEffect(() => {
+    if (active && !post.mine) countView(post.id);
+  }, [active, post.id, post.mine]);
+
+  useEffect(
+    () => () => {
+      if (tapTimer.current !== null) window.clearTimeout(tapTimer.current);
+    },
+    [],
+  );
+
+  if (!reel) return null;
+
+  const r = reactionOf(post.my_reaction);
+  const name = post.author.name;
+  const shareable = post.visibility === 'public';
+
+  const onTap = (e: MouseEvent<HTMLButtonElement>) => {
+    const now = e.timeStamp;
+    const box = e.currentTarget.getBoundingClientRect();
+    if (now - lastTap.current < DOUBLE_TAP_MS) {
+      lastTap.current = 0;
+      if (tapTimer.current !== null) window.clearTimeout(tapTimer.current);
+      tapTimer.current = null;
+      const id = now;
+      setHearts((h) => [...h, { id, x: e.clientX - box.left, y: e.clientY - box.top }]);
+      window.setTimeout(() => {
+        setHearts((h) => h.filter((x) => x.id !== id));
+      }, 900);
+      if (!post.my_reaction) react('love');
+      return;
+    }
+    lastTap.current = now;
+    tapTimer.current = window.setTimeout(() => {
+      tapTimer.current = null;
+      if (isVideo) setPaused((p) => !p);
+    }, DOUBLE_TAP_MS);
+  };
+
+  const fit = wide ? 'object-contain' : 'object-cover';
+  return (
+    <section
+      aria-label={t('khawater.reel.of', { name })}
+      className="relative h-dvh w-full snap-start snap-always overflow-hidden bg-black"
+    >
+      {reel.type === 'image' ? (
+        <img
+          src={reel.url}
+          alt={post.body || t('khawater.photo.alt', { name })}
+          decoding="async"
+          onLoad={(e) => {
+            setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight);
+          }}
+          className={cn('absolute inset-0 size-full', fit)}
+        />
+      ) : near ? (
+        <video
+          ref={video}
+          src={reel.url}
+          poster={reel.poster || undefined}
+          loop
+          playsInline
+          muted={muted}
+          preload={active ? 'auto' : 'metadata'}
+          aria-label={post.body || t('khawater.reel.of', { name })}
+          onLoadedMetadata={(e) => {
+            setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight);
+          }}
+          onTimeUpdate={(e) => {
+            const v = e.currentTarget;
+            if (active && v.duration > 0) setProgress(v.currentTime / v.duration);
+          }}
+          className={cn('absolute inset-0 size-full', fit)}
+        />
+      ) : reel.poster ? (
+        <img
+          src={reel.poster}
+          alt=""
+          className={cn('absolute inset-0 size-full', fit)}
+          loading="lazy"
+        />
+      ) : null}
+
+      <button
+        type="button"
+        aria-label={isVideo ? (paused ? t('khawater.reel.play') : t('khawater.reel.pause')) : name}
+        onClick={onTap}
+        className="absolute inset-0 [-webkit-tap-highlight-color:transparent]"
+      />
+
+      {isVideo && paused ? (
+        <span
+          aria-hidden
+          className="fw-fade-in pointer-events-none absolute inset-0 m-auto grid size-20 place-items-center rounded-full bg-black/35 backdrop-blur-sm"
+        >
+          <svg viewBox="0 0 24 24" width="38" height="38" fill="white" className="ms-1">
+            <path d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.3 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8Z" />
+          </svg>
+        </span>
+      ) : null}
+
+      {hearts.map((h) => (
+        <span
+          key={h.id}
+          aria-hidden
+          className="fw-heart pointer-events-none absolute text-[88px] leading-none"
+          style={{ left: h.x - 44, top: h.y - 44 }}
+        >
+          ❤️
+        </span>
+      ))}
+
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent"
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-black/80 via-black/30 to-transparent"
+      />
+
+      {/* The actions, on the side like the big apps. */}
+      <div className="absolute end-2 bottom-[calc(env(safe-area-inset-bottom)+96px)] flex flex-col items-center gap-4">
+        <RailButton
+          label={t('khawater.reel.love')}
+          pressed={Boolean(r)}
+          count={post.reactors_count}
+          onClick={() => {
+            react(post.my_reaction ? null : 'love');
+          }}
+        >
+          {r && r.key !== 'love' ? (
+            <span className="fw-press text-[30px] leading-none">{r.emoji}</span>
+          ) : (
+            <HeartIcon on={Boolean(r)} />
+          )}
+        </RailButton>
+        <RailButton label={t('khawater.comment')} count={post.comments} onClick={onComments}>
+          <CommentIcon />
+        </RailButton>
+        {shareable ? (
+          <RailButton label={t('khawater.shareButton')} onClick={() => void share(post)}>
+            <ShareIcon />
+          </RailButton>
+        ) : null}
+        <PostMenu post={post} tone="dark" />
+      </div>
+
+      {/* Who, when, the words. */}
+      <div className="absolute start-3 end-16 bottom-[calc(env(safe-area-inset-bottom)+22px)] flex flex-col gap-2">
+        <div className="flex items-center gap-2.5">
+          <Link
+            to={post.mine ? '/khawater' : `/u/${post.author.id}`}
+            onClick={onLeave}
+            className="flex min-w-0 items-center gap-2.5"
+          >
+            <span className="shrink-0 rounded-full ring-2 ring-white/90">
+              <MemberFace card={post.author} size={38} />
+            </span>
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-[15px] font-extrabold drop-shadow">{name}</span>
+              <time dateTime={post.created_at} className="block text-xs text-white/80">
+                {relativeTime(post.created_at)}
+              </time>
+            </span>
+          </Link>
+          {!post.mine && !post.author.following ? (
+            <FollowButton member={post.author} small />
+          ) : null}
+        </div>
+        {post.body ? (
+          <button
+            type="button"
+            dir="auto"
+            aria-expanded={open}
+            onClick={() => {
+              setOpen((v) => !v);
+            }}
+            className={cn(
+              'text-start text-[14.5px] leading-6 font-semibold drop-shadow [overflow-wrap:anywhere]',
+              open ? 'max-h-[40dvh] overflow-y-auto' : 'line-clamp-2',
+            )}
+          >
+            {post.body}
+          </button>
+        ) : null}
+      </div>
+
+      {isVideo ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-[env(safe-area-inset-bottom)] h-[2px] bg-white/20"
+        >
+          <span
+            className="block h-full bg-white transition-[width] duration-200 ease-linear"
+            style={{ width: `${String(Math.round(progress * 1000) / 10)}%` }}
+          />
+        </span>
+      ) : null}
+    </section>
+  );
+}
+
+function RailButton({
+  label,
+  count,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string;
+  count?: number;
+  pressed?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={count ? `${label} (${String(count)})` : label}
+      {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}
+      onClick={onClick}
+      className="flex flex-col items-center gap-0.5 text-white [-webkit-tap-highlight-color:transparent] active:scale-90 transition-transform"
+    >
+      <span className="grid size-11 place-items-center drop-shadow-[0_1px_4px_rgb(0_0_0/0.55)]">
+        {children}
+      </span>
+      {count ? (
+        <span aria-hidden className="text-[12.5px] font-bold tabular-nums drop-shadow">
+          {formatCount(count)}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+function HeartIcon({ on }: { on: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="31"
+      height="31"
+      fill={on ? '#ff2d55' : 'none'}
+      stroke={on ? '#ff2d55' : 'currentColor'}
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className={on ? 'fw-press' : undefined}
+    >
+      <path d="M12 20.3s-7.6-4.6-9.2-9.5C1.6 7.2 3.8 4 7.2 4c2 0 3.5 1.1 4.8 2.8C13.3 5.1 14.8 4 16.8 4c3.4 0 5.6 3.2 4.4 6.8-1.6 4.9-9.2 9.5-9.2 9.5Z" />
+    </svg>
+  );
+}
+
+function CommentIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="30"
+      height="30"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className="ltr:-scale-x-100"
+    >
+      <path d="M20.5 11.6a8.4 8.4 0 0 1-12.4 7.4L3.5 20.5l1.5-4.4a8.4 8.4 0 1 1 15.5-4.5Z" />
+    </svg>
+  );
+}
+
+function ShareIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="29"
+      height="29"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className="ltr:-scale-x-100"
+    >
+      <path d="M10 5.5 3.5 12l6.5 6.5v-4.1c4.6 0 7.8 1.3 10.5 4.6-.8-5.4-4-9.9-10.5-10.9V5.5Z" />
+    </svg>
+  );
+}
+
+function CloseIcon() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="26"
+      height="26"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    >
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+function SoundIcon({ on }: { on: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+      {on ? (
+        <>
+          <path d="M15.5 9a4 4 0 0 1 0 6" />
+          <path d="M18 6.5a7.5 7.5 0 0 1 0 11" />
+        </>
+      ) : (
+        <path d="m16 9.5 5 5m0-5-5 5" />
+      )}
+    </svg>
+  );
+}
