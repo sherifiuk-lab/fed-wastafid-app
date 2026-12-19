@@ -52,7 +52,9 @@ select tables_are('public', array[
   -- «✨ صورة بالذكاء الاصطناعي»
   'ai_image_tickets',
   -- points for «خواطر»
-  'khawater_awards'
+  'khawater_awards',
+  -- «حالات»
+  'stories', 'story_views', 'story_reports'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -205,7 +207,11 @@ select functions_are('public', array[
   '_points_sources', 'points_sources', '_points_on', '_points_gate', '_khawater_award', '_post_award',
   '_comment_award', 'post_share_award', 'my_khawater_award',
   -- «خواطر» pinned by the admin
-  'admin_pin_post', 'posts_pinned'
+  'admin_pin_post', 'posts_pinned',
+  -- «حالات»
+  '_story_visible', '_story_item', '_story_media_ok', '_stories_cleanup', 'request_story_media',
+  'story_create', 'stories_feed', 'story_seen', 'story_viewers', 'story_delete', 'story_report',
+  'admin_stories', 'admin_hide_story'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -257,9 +263,10 @@ select is(
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
-    'request_ad_upload', 'request_advertiser', 'request_post_photo', 'set_birthday_prefs', 'set_birthday_prefs_v2',
+    'request_ad_upload', 'request_advertiser', 'request_post_photo', 'request_story_media', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_birthday',
-    'set_notification_prefs', 'set_show_online', 'share_item', 'track_open', 'unregister_push_token',
+    'set_notification_prefs', 'set_show_online', 'share_item', 'stories_feed', 'story_create', 'story_delete',
+    'story_report', 'story_seen', 'story_viewers', 'track_open', 'unregister_push_token',
     'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
   ],
   'anon can execute exactly the public + member RPCs');
