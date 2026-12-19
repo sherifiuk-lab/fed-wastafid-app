@@ -373,7 +373,7 @@ function ReelSlide({
       />
 
       {/* The actions, on the side like the big apps. */}
-      <div className="absolute end-2 bottom-[calc(env(safe-area-inset-bottom)+96px)] flex flex-col items-center gap-4">
+      <div className="absolute right-2 bottom-[calc(env(safe-area-inset-bottom)+96px)] flex flex-col items-center gap-4">
         <RailButton
           label={t('khawater.reel.love')}
           pressed={Boolean(r)}
@@ -400,7 +400,7 @@ function ReelSlide({
       </div>
 
       {/* Who, when, the words. */}
-      <div className="absolute start-3 end-16 bottom-[calc(env(safe-area-inset-bottom)+22px)] flex flex-col gap-2">
+      <div className="absolute right-16 left-3 bottom-[calc(env(safe-area-inset-bottom)+22px)] flex flex-col gap-2">
         <div className="flex items-center gap-2.5">
           <Link
             to={post.mine ? '/khawater' : `/u/${post.author.id}`}
