@@ -35,6 +35,8 @@ import { PointsOffSheet } from '@/features/points/SourcesUi';
 import { AdvertiserSheets } from '@/features/advertiser/sheets';
 import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
+import { cn } from '@/components/ui/cn';
+import { isCompactHeaderPath } from './compactHeader';
 
 // Plain white text on the brand green (translucent white fails AA); the active tab gets the bar.
 const tabClass =
@@ -44,8 +46,8 @@ const activeTab = 'border-white font-bold';
 
 const TABS = [
   { to: '/', key: 'home' },
-  { to: '/tree', key: 'tree' },
   { to: '/khawater', key: 'khawater' },
+  { to: '/tree', key: 'tree' },
   { to: '/rewards', key: 'rewards' },
 ] as const;
 
@@ -133,6 +135,7 @@ export function AppShell() {
   }, [unread, unreadKnown]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const compactHeader = Boolean(account) && isCompactHeaderPath(pathname);
   // «إذاعاتي» is only heard inside «خواطر».
   useEffect(() => {
     leaveRadio(pathname);
@@ -152,7 +155,13 @@ export function AppShell() {
   return (
     <div className="min-h-dvh bg-surface text-ink">
       <header className="sticky top-0 z-30 bg-brand pt-[env(safe-area-inset-top)] text-white">
-        <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4">
+        {/* «خواطر» uses the whole screen: only the tabs stay (signed-out visitors keep «دخول»). */}
+        <div
+          className={cn(
+            'mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4',
+            compactHeader && 'hidden',
+          )}
+        >
           <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{t('app.name')}</h1>
           <InstallButton />
           <NotificationBell />

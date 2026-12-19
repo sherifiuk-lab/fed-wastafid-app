@@ -93,13 +93,47 @@ test('write a short post on a 🎲 colour card, tidy it and keep it for me only'
   expect(state.posts[0]?.bg).toMatch(/^#[0-9a-f]{6},#[0-9a-f]{6}$/);
 });
 
-test('«🎨 خلفية ملونة» opens on a 🎲 colour', async ({ page }) => {
+test('«خواطر» gets the whole screen: tabs order, no header row, one-row question', async ({
+  page,
+}) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  const tabs = page.getByRole('navigation', { name: 'التنقل الرئيسي' });
+  await expect(tabs.getByRole('link')).toHaveText([/الرئيسية/, /خواطر/, /شجرتي/, /.+/]);
+  await expect(page.getByRole('heading', { name: 'فيد واستفيد' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'خواطر', exact: true }).click();
+  // The name, the bell, «ميلادي» and the points row are out of the way here...
+  await expect(page.getByRole('heading', { name: 'فيد واستفيد' })).toBeHidden();
+  await expect(tabs).toBeVisible();
+  // ...and «سؤال النهارده» is one short row: the question and «جاوب», no faces or count.
+  const question = page.getByRole('region', { name: 'سؤال النهارده' });
+  const answer = question.getByRole('button', { name: 'جاوب ‹' });
+  await expect(answer).toBeVisible();
+  await expect(question.getByText(/جاوبوا/)).toHaveCount(0);
+  const [box, button] = await Promise.all([question.boundingBox(), answer.boundingBox()]);
+  expect(box?.height ?? 0).toBeLessThanOrEqual((button?.height ?? 0) + 24);
+
+  // Back home, the header row is there again.
+  await tabs.getByRole('link', { name: 'الرئيسية' }).click();
+  await expect(page.getByRole('heading', { name: 'فيد واستفيد' })).toBeVisible();
+});
+
+test('the colour, mood and photo tools show once the writing box opens', async ({ page }) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
-  await page.getByRole('button', { name: '🎨 خلفية ملونة' }).click();
+  // The page itself keeps only the writing box: no quick buttons under it.
+  await expect(page.getByRole('button', { name: '🎨 خلفية ملونة' })).toHaveCount(0);
+  await expect(page.getByLabel('📷 صورة')).toHaveCount(0);
+  await page.getByRole('button', { name: /بتفكر في إيه/ }).click();
   const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  await expect(sheet.getByRole('button', { name: 'حاسس بإيه؟' })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: '📷 ضيف صورة' })).toBeVisible();
+  await sheet.getByRole('button', { name: '🎲 لون عشوائي' }).click();
   await sheet.getByRole('textbox', { name: 'الخاطرة' }).fill('صباح الفل');
   await sheet.getByRole('button', { name: 'انشر' }).click();
   await expect.poll(() => state.posts[0]?.bg).toMatch(/^#[0-9a-f]{6},#[0-9a-f]{6}$/);
@@ -132,12 +166,12 @@ test('a photo post: cut to the feed shape, published at once, opens big', async 
   await signedIn(page, state);
   await page.goto('/#/khawater');
   // A tall phone photo (9:16) becomes 4:5.
-  await page.getByLabel('📷 صورة').setInputFiles({
-    name: 'tall.png',
-    mimeType: 'image/png',
-    buffer: await picture(page, 1080, 1920),
-  });
+  const buffer = await picture(page, 1080, 1920);
+  await page.getByRole('button', { name: /بتفكر في إيه/ }).click();
   const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  const chooser = page.waitForEvent('filechooser');
+  await sheet.getByRole('button', { name: '📷 ضيف صورة' }).click();
+  await (await chooser).setFiles({ name: 'tall.png', mimeType: 'image/png', buffer });
   await expect(sheet.getByRole('img', { name: 'الصورة اللي هتتنشر' })).toBeVisible();
   // No colour card with a photo.
   await expect(sheet.getByRole('button', { name: '🎲 لون عشوائي' })).toHaveCount(0);
@@ -597,7 +631,7 @@ test('a phone that wants a touch first: the radio starts with the first touch', 
   await page.waitForTimeout(200);
   expect(await sounding()).toBe(false);
   // Any touch on the page starts it.
-  await page.getByRole('heading', { name: 'خواطر اليوم' }).click();
+  await page.getByRole('heading', { name: 'إيه أحلى حاجة حصلتلك النهارده؟' }).click();
   await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
   await expect.poll(sounding).toBe(true);
 });

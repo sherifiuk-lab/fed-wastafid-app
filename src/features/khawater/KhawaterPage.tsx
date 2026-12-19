@@ -4,7 +4,7 @@ import type { FeedScope } from '@/api/posts';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { MemberFace } from '@/features/follows/MemberFace';
-import { firstName, formatCount } from '@/lib/format';
+import { firstName } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { useComposer } from './composerState';
 import { MoreOnScroll } from './MoreOnScroll';
@@ -21,6 +21,11 @@ const TAB_ICON: Record<FeedScope | 'radio', string> = {
   radio: '📻',
 };
 
+/**
+ * «سؤال النهارده»: the question and «جاوب» on one short row. A long question wraps to two lines
+ * at most, so the card is never taller than the button and the stories above the posts keep
+ * their room.
+ */
 function Question() {
   const { t } = useTranslation();
   const q = useDailyQuestion();
@@ -28,38 +33,25 @@ function Question() {
   const d = q.data;
   if (!d) return null;
   return (
-    <section className="relative mt-2 overflow-hidden border-y border-line bg-gradient-to-l from-[#fff3cc] to-[#ffe08a] px-4 py-3.5 text-[#3a2a00]">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -top-3 end-2 text-[64px] opacity-15"
-      >
+    <section
+      aria-label={t('khawater.question.label')}
+      className="mt-2 flex items-center gap-3 border-y border-line bg-gradient-to-l from-[#fff3cc] to-[#ffe08a] px-4 py-2 text-[#3a2a00]"
+    >
+      <span aria-hidden className="shrink-0 text-xl">
         💡
       </span>
-      <p className="text-xs font-extrabold text-[#6b4a00]">{t('khawater.question.label')}</p>
-      <h3 className="mt-0.5 text-base font-extrabold">{d.body}</h3>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-xs font-bold text-[#6b4a00]">
-          {d.faces.length ? (
-            <span className="flex ps-2">
-              {d.faces.map((f) => (
-                <span key={f.id} className="-ms-2 rounded-full border-2 border-[#fff3cc]">
-                  <MemberFace card={f} size={26} />
-                </span>
-              ))}
-            </span>
-          ) : null}
-          {d.answers > 0 ? t('khawater.question.answers', { n: formatCount(d.answers) }) : null}
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            show({ question: { id: d.id, body: d.body } });
-          }}
-          className="h-9 shrink-0 rounded-pill bg-[#3a2a00] px-4 text-sm font-extrabold text-white"
-        >
-          {d.answered ? t('khawater.question.answered') : `${t('khawater.question.answer')} ‹`}
-        </button>
-      </div>
+      <h3 className="line-clamp-2 min-w-0 flex-1 text-[13.5px] leading-[18px] font-extrabold">
+        {d.body}
+      </h3>
+      <button
+        type="button"
+        onClick={() => {
+          show({ question: { id: d.id, body: d.body } });
+        }}
+        className="h-9 shrink-0 rounded-pill bg-[#3a2a00] px-4 text-sm font-extrabold text-white"
+      >
+        {d.answered ? t('khawater.question.answered') : `${t('khawater.question.answer')} ‹`}
+      </button>
     </section>
   );
 }
@@ -132,24 +124,11 @@ export function KhawaterPage() {
       </section>
     );
 
-  const today = new Date().toLocaleDateString('ar-EG-u-nu-latn', {
-    timeZone: 'Africa/Cairo',
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-
   return (
     <div className="min-h-dvh bg-canvas pb-24">
-      <section className="border-b border-line bg-surface px-4 pt-4 pb-3">
-        <h2 className="text-[22px] font-extrabold">{t('khawater.title')}</h2>
-        <p className="text-sm text-sub">
-          {today}
-          {feed.data
-            ? ` · ${t('khawater.todayCount', { n: formatCount(feed.data.pages[0]?.today ?? 0) })}`
-            : ''}
-        </p>
-        <div className="mt-3 flex items-center gap-3">
+      <section className="border-b border-line bg-surface px-4 py-3">
+        <h2 className="sr-only">{t('khawater.title')}</h2>
+        <div className="flex items-center gap-3">
           {/* My photo opens «خواطري» (all mine, «ليا أنا بس» too): no button for it in the bar. */}
           <button
             type="button"
@@ -175,39 +154,6 @@ export function KhawaterPage() {
             {t('khawater.placeholder', { name: firstName(account.name) })}
           </button>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2 text-[13px] font-extrabold">
-          <button
-            type="button"
-            onClick={() => {
-              show({ start: 'colour' });
-            }}
-            className="h-10 rounded-chip bg-[#ede7ff] text-[#5b2fd6]"
-          >
-            {t('khawater.quickColour')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              show({ start: 'mood' });
-            }}
-            className="h-10 rounded-chip bg-gold-soft text-gold-ink"
-          >
-            {t('khawater.quickMood')}
-          </button>
-          <label className="grid h-10 cursor-pointer place-items-center rounded-chip bg-[#e3f2fd] text-[#0d47a1] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#0d47a1]">
-            {t('khawater.quickPhoto')}
-            <input
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) show({ photo: file });
-              }}
-            />
-          </label>
-        </div>
       </section>
 
       <Question />
@@ -216,7 +162,7 @@ export function KhawaterPage() {
         role="toolbar"
         aria-label={t('khawater.scopesLabel')}
         // Stays under the header while the posts scroll beneath it.
-        className="sticky top-[calc(env(safe-area-inset-top)+100px)] z-20 mt-2 flex gap-1.5 overflow-x-auto border-y border-line bg-surface px-2 py-2.5 [scrollbar-width:none]"
+        className="sticky top-[calc(env(safe-area-inset-top)+var(--spacing-tap))] z-20 mt-2 flex gap-1.5 overflow-x-auto border-y border-line bg-surface px-2 py-2.5 [scrollbar-width:none]"
       >
         {/* «خواطري» shows here only while open (from my photo). */}
         {(!radio && scope === 'mine' ? [...TABS, 'mine' as const] : TABS).map((k) => {
@@ -299,7 +245,7 @@ export function KhawaterPage() {
       {radio ? <RadioPanel /> : null}
 
       {!radio && fresh ? (
-        <div className="sticky top-[calc(env(safe-area-inset-top)+158px)] z-20 flex justify-center">
+        <div className="sticky top-[calc(env(safe-area-inset-top)+var(--spacing-tap)+58px)] z-20 flex justify-center">
           <button
             type="button"
             onClick={() => {
