@@ -215,7 +215,9 @@ select functions_are('public', array[
   -- profile photos as files
   'request_avatar_upload', 'set_my_avatar_v3', 'my_photo_data',
   -- «حالات»: length, pins, reels
-  '_story_hours', '_story_author', 'admin_story_settings', 'admin_set_story_hours', 'admin_pin_story'
+  '_story_hours', '_story_author', 'admin_story_settings', 'admin_set_story_hours', 'admin_pin_story',
+  -- live updates through Realtime Broadcast
+  '_live_broadcast'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).

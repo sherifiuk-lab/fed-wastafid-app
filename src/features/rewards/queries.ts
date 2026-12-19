@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { getSupabase } from '@/api/client';
 import { getDrawsOverview, getMyDraws } from '@/api/draws';
 import { queryKeys } from '@/features/account/queries';
 import { useSession } from '@/state/session';
@@ -26,7 +25,8 @@ export function useDrawsOverview() {
       const due = data.items.some(
         (i) => i.status === 'counting' && i.drawAt && Date.parse(i.drawAt) <= now,
       );
-      // Realtime is the main signal; this is the fallback (and the lazy draw runner).
+      // The live broadcast (useLiveUpdates) is the main signal; this is the fallback (and the
+      // lazy draw runner).
       return due ? 5_000 : 30_000;
     },
   });
@@ -48,32 +48,6 @@ export function useMyDraws() {
     enabled: Boolean(phone),
     staleTime: 15_000,
   });
-}
-
-/**
- * Any change to a round (countdown started, drawn, new round) refetches the overview, so
- * everyone watching starts the wheel at the same moment (HANDOFF §7.3).
- */
-export function useDrawRealtime() {
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    let supabase: ReturnType<typeof getSupabase>;
-    try {
-      supabase = getSupabase();
-    } catch {
-      return;
-    }
-    const channel = supabase
-      .channel('draw-rounds')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'draw_rounds' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['draws'] });
-        void queryClient.invalidateQueries({ queryKey: ['my-draws'] });
-      })
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
 }
 
 /** Server time (device time + offset from the last overview), ticking every second. */
