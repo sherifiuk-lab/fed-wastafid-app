@@ -877,10 +877,20 @@ test('reels open full screen and a swipe up goes on to the next reel', async ({ 
   await first.click();
   const viewer = page.getByRole('dialog', { name: 'ريلز', exact: true });
   await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).toBeInViewport();
-  // Swipe up (scroll down): the next reel fills the screen.
-  await page.keyboard.press('ArrowDown');
+  // A finger swipe up: the next reel fills the screen (not the next post of the feed).
+  const feedAt = await page.evaluate(() => window.scrollY);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: string, y?: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: y === undefined ? [] : [{ x: 200, y }],
+    });
+  await touch('touchStart', 600);
+  for (let i = 1; i <= 12; i++) await touch('touchMove', 600 - i * 33);
+  await touch('touchEnd');
   await expect(viewer.getByRole('button', { name: 'تاني ريل 🌊' })).toBeInViewport();
   await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).not.toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(feedAt);
   await snap(page, info, '94-khawater-reels-next', false);
   await page.keyboard.press('ArrowUp');
   await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).toBeInViewport();
