@@ -7,7 +7,7 @@ import { CouponsTab } from './CouponsTab';
 import { DrawTab } from './DrawTab';
 import { LeadersTab } from './LeadersTab';
 import { PrizesTab } from './PrizesTab';
-import { useDrawRealtime, useDrawsOverview, useServerNow } from './queries';
+import { useDrawsOverview, useServerNow } from './queries';
 import { pickDefault } from './status';
 
 const tabClass =
@@ -23,7 +23,6 @@ export function RewardsPage({ tab }: { tab: RewardsTab }) {
   const balance = usePoints();
   const overview = useDrawsOverview();
   const now = useServerNow(overview.data?.clockOffset ?? 0);
-  useDrawRealtime();
 
   const items = overview.data?.items ?? [];
   const selectedId = rewardId ?? pickDefault(items)?.rewardId;

@@ -23,7 +23,8 @@ export function useAds() {
     queryKey: queryKeys.ads,
     queryFn: getAds,
     staleTime: 60_000,
-    // Realtime tells the page the moment an ad changes; this is only the safety net.
+    // The live broadcast (useLiveUpdates) tells the page soon after an ad changes; this is
+    // only the safety net.
     refetchInterval: 300_000,
   });
   const key = feed.data ? adExtrasKey(feed.data) : '';
