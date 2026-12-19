@@ -880,7 +880,7 @@ test('reels open full screen and a swipe up goes on to the next reel', async ({ 
   // A finger swipe up: the next reel fills the screen (not the next post of the feed).
   const feedAt = await page.evaluate(() => window.scrollY);
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, y?: number) =>
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y?: number) =>
     cdp.send('Input.dispatchTouchEvent', {
       type,
       touchPoints: y === undefined ? [] : [{ x: 200, y }],
