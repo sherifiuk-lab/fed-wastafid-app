@@ -16,6 +16,7 @@ import { PeopleSheet } from './PeopleSheet';
 import { PostBody } from './PostBody';
 import { PostMenu } from './PostMenu';
 import { PostPhoto } from './PostPhoto';
+import { PostReel } from './PostReel';
 import { ReactButton } from './ReactButton';
 import { reactionLine } from './reactionLine';
 import { ReactionFaces } from './ReactionSummary';
@@ -145,7 +146,11 @@ export function PostCard({
       ) : null}
 
       {post.body ? <PostBody post={post} full={inThread} /> : null}
-      {post.image ? <PostPhoto post={post} /> : null}
+      {post.reel ? (
+        <PostReel post={post} reel={post.reel} />
+      ) : post.image ? (
+        <PostPhoto post={post} />
+      ) : null}
 
       {line || post.comments > 0 || post.views > 0 ? (
         <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2 text-[14px] text-sub">

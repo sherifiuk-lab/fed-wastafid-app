@@ -210,3 +210,96 @@ test('admin: reported stories, hide and bring back', async ({ page }) => {
   await expect.poll(() => state.hiddenStories).toEqual(['story-8']);
   await expectAccessible(page);
 });
+
+test('a story is also a tall reel in «خواطر» that opens full screen; or story only', async ({
+  page,
+}, info) => {
+  const state = withStories(defaultState());
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+
+  const post = async (caption: string, asReel: boolean) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'أضف حالة' }).click();
+    await (
+      await chooser
+    ).setFiles({
+      name: 'tall.png',
+      mimeType: 'image/png',
+      buffer: await picture(page, 1080, 1920),
+    });
+    const sheet = page.getByRole('dialog', { name: 'حالة جديدة' });
+    const toggle = sheet.getByRole('checkbox', { name: 'انشرها كمان ريلز في «خواطر»' });
+    await expect(toggle).toBeChecked();
+    if (!asReel) await toggle.uncheck();
+    await sheet.getByRole('textbox', { name: /اكتب كلمة/ }).fill(caption);
+    await sheet.getByRole('button', { name: 'نزّل الحالة' }).click();
+    await expect(page.getByText('نزلت حالتك ✓')).toBeVisible();
+  };
+
+  await post('على البحر 🌊', true);
+  const reel = page.getByRole('button', { name: 'افتح ريلز منى علي' });
+  await expect(reel).toBeVisible();
+  const box = await reel.boundingBox();
+  expect((box?.height ?? 0) / (box?.width ?? 1)).toBeCloseTo(16 / 9, 1);
+  await expectNoHorizontalScroll(page);
+  await reel.scrollIntoViewIfNeeded();
+  await snap(page, info, '92-khawater-reel-post', false);
+  await reel.click();
+  const viewer = page.getByRole('dialog', { name: 'حالتك', exact: true });
+  await expect(viewer.getByText('على البحر 🌊')).toBeVisible();
+  // The post has its own ⋯ menu: no delete or report on top of the reel.
+  await expect(viewer.getByRole('button', { name: /امسح الحالة|إبلاغ/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+
+  await post('للحالات بس', false);
+  expect(state.calls.filter((c) => c.fn === 'story_create').map((c) => c.args.p_post)).toEqual([
+    true,
+    false,
+  ]);
+  await expect(page.getByRole('button', { name: 'افتح ريلز منى علي' })).toHaveCount(1);
+});
+
+test('a story the admin pinned comes first in the row, marked 📌', async ({ page }) => {
+  const state = withStories(defaultState());
+  const omar = state.stories.find((s) => s.id === 's-o1');
+  if (omar) omar.pinnedAgo = 10;
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const cards = page.getByRole('region', { name: 'حالات' }).getByRole('listitem');
+  await expect(cards.nth(1).getByRole('button')).toHaveAccessibleName('حالة مثبّتة من عمر خالد');
+  await cards.nth(1).getByRole('button').click();
+  await expect(
+    page.getByRole('dialog', { name: 'حالة عمر خالد' }).getByText(/📌 مثبّتة/),
+  ).toBeVisible();
+});
+
+test('admin: how long stories stay (up to 30 days) and pin up to 3', async ({ page }, info) => {
+  await mockApi(page);
+  const state = await mockAdmin(page);
+  await adminSignedIn(page);
+  await page.goto('/#/admin/khawater');
+  await page.getByRole('button', { name: '📸 الحالات' }).click();
+  const section = page.getByRole('region', { name: 'الحالات' });
+  await expect(section.getByText('دلوقتي: 1 يوم')).toBeVisible();
+  await section.getByRole('spinbutton', { name: 'المدة' }).fill('31');
+  await expect(section.getByText('المدة من ساعة لحد ٣٠ يوم')).toBeVisible();
+  await expect(section.getByRole('button', { name: 'احفظ' })).toBeDisabled();
+  await section.getByRole('spinbutton', { name: 'المدة' }).fill('7');
+  await section.getByRole('button', { name: 'احفظ' }).click();
+  await expect.poll(() => state.storyHours).toBe(168);
+  await expect(section.getByText('دلوقتي: 7 يوم')).toBeVisible();
+
+  await section.getByRole('button', { name: 'آخر يومين' }).click();
+  await section.getByRole('button', { name: '📌 ثبّتها' }).first().click();
+  await expect.poll(() => state.pinnedStories).toHaveLength(1);
+  await section.getByRole('button', { name: '📌 المثبّتة' }).click();
+  await expect(section.getByText(/1 مثبّتة دلوقتي/)).toBeVisible();
+  await snap(page, info, '93-admin-stories', false);
+  await expectAccessible(page);
+  await section.getByRole('button', { name: 'شيل التثبيت' }).click();
+  await expect.poll(() => state.pinnedStories).toEqual([]);
+});

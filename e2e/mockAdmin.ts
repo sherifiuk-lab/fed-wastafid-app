@@ -49,6 +49,8 @@ export interface AdminMock {
   pinnedPosts?: string[];
   /** Stories the admin hid (the reported one starts hidden by its 3 reports). */
   hiddenStories?: string[];
+  pinnedStories?: string[];
+  storyHours?: number;
   /** Authenticator apps per auth user id (the admin starts without one). */
   factors: Partial<Record<string, MockFactor[]>>;
   calls: { method: string; path: string; query: string; body: unknown }[];
@@ -716,12 +718,47 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
             reports: 0,
             views: 12,
           },
-        ].map((x) => ({ ...x, hidden: hidden.includes(x.id) }));
+        ].map((x) => ({
+          ...x,
+          hidden: hidden.includes(x.id),
+          pinned: (state.pinnedStories ?? []).includes(x.id),
+        }));
         const f = args.p_filter;
         return json(
           route,
-          all.filter((x) => (f === 'recent' ? true : f === 'hidden' ? x.hidden : x.reports > 0)),
+          all.filter((x) =>
+            f === 'recent'
+              ? true
+              : f === 'hidden'
+                ? x.hidden
+                : f === 'pinned'
+                  ? x.pinned
+                  : x.reports > 0,
+          ),
         );
+      }
+      const storySettings = () => ({
+        hours: state.storyHours ?? 24,
+        pinned: (state.pinnedStories ?? []).length,
+        max_pinned: 3,
+      });
+      if (fn === 'admin_story_settings') return json(route, storySettings());
+      if (fn === 'admin_set_story_hours') {
+        const h = Number(args.p_hours);
+        if (!(h >= 1 && h <= 720)) return json(route, { message: 'المدة من ساعة لحد ٣٠ يوم' }, 400);
+        state.storyHours = h;
+        return json(route, storySettings());
+      }
+      if (fn === 'admin_pin_story') {
+        const id = args.p_story as string;
+        const pinned = (state.pinnedStories ??= []);
+        if (args.p_pin && !pinned.includes(id)) {
+          if (pinned.length >= 3)
+            return json(route, { message: 'فيه ٣ حالات مثبّتة، شيل واحدة الأول' }, 400);
+          pinned.push(id);
+        }
+        if (!args.p_pin) state.pinnedStories = pinned.filter((x) => x !== id);
+        return json(route, storySettings());
       }
       if (fn === 'admin_hide_story') {
         const id = args.p_story as string;

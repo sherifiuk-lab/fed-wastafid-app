@@ -1,14 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { adminHideStory, getAdminStories, type AdminStoriesFilter } from '@/api/stories';
+import {
+  MAX_STORY_HOURS,
+  adminHideStory,
+  adminPinStory,
+  getAdminStories,
+  getStorySettings,
+  setStoryHours,
+  type AdminStoriesFilter,
+  type StorySettings,
+} from '@/api/stories';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
 import { useAdminMutation } from './useAdminMutation';
 
-/** «الحالات» in the admin: reported, the last two days, hidden; hide or bring back. */
+/** «الحالات» in the admin: how long they stay, up to 3 pins, reported / recent / hidden. */
 export function StoriesAdmin() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<AdminStoriesFilter>('reported');
@@ -20,10 +29,20 @@ export function StoriesAdmin() {
     ({ id, hide: h }: { id: string; hide: boolean }) => adminHideStory(id, h),
     ({ hide: h }) => t(h ? 'admin.khawater.hiddenDone' : 'admin.khawater.shownDone'),
   );
+  const pin = useAdminMutation(
+    ({ id, pin: p }: { id: string; pin: boolean }) => adminPinStory(id, p),
+    ({ pin: p }) =>
+      t(p ? 'admin.khawater.stories.pinnedDone' : 'admin.khawater.stories.unpinnedDone'),
+  );
+  const settings = useQuery({
+    queryKey: ['admin', 'stories', 'settings'],
+    queryFn: getStorySettings,
+  });
   return (
     <section aria-label={t('admin.khawater.stories.title')}>
-      <div className="flex gap-2 border-t border-line ps-4 pe-4 py-2.5">
-        {(['reported', 'recent', 'hidden'] as const).map((f) => (
+      {settings.data ? <Duration settings={settings.data} /> : null}
+      <div className="flex gap-2 overflow-x-auto border-t border-line ps-4 pe-4 py-2.5">
+        {(['reported', 'recent', 'pinned', 'hidden'] as const).map((f) => (
           <button
             key={f}
             type="button"
@@ -40,6 +59,14 @@ export function StoriesAdmin() {
           </button>
         ))}
       </div>
+      {filter === 'pinned' && settings.data ? (
+        <p className="ps-4 pe-4 pb-2 text-xs text-sub">
+          {t('admin.khawater.stories.pinHint', {
+            max: settings.data.max_pinned,
+            n: settings.data.pinned,
+          })}
+        </p>
+      ) : null}
       {!q.data ? (
         <p className="py-8 text-center text-sm text-sub">{t('common.loading')}</p>
       ) : q.data.length === 0 ? (
@@ -94,7 +121,23 @@ export function StoriesAdmin() {
                     {t('admin.khawater.hidden')}
                   </span>
                 ) : null}
+                {s.pinned ? (
+                  <span className="rounded-chip bg-gold-soft px-2 py-0.5 font-bold text-gold-ink">
+                    {t('admin.khawater.stories.pinnedBadge')}
+                  </span>
+                ) : null}
               </div>
+              {s.pinned || !s.hidden ? (
+                <Button
+                  variant="secondary"
+                  disabled={pin.isPending}
+                  onClick={() => {
+                    pin.mutate({ id: s.id, pin: !s.pinned });
+                  }}
+                >
+                  {s.pinned ? t('admin.khawater.stories.unpin') : t('admin.khawater.stories.pin')}
+                </Button>
+              ) : null}
               <Button
                 variant={s.hidden ? 'secondary' : 'danger'}
                 disabled={hide.isPending}
@@ -109,5 +152,70 @@ export function StoriesAdmin() {
         </ul>
       )}
     </section>
+  );
+}
+
+/** How long a story stays: hours or days, 1 hour to 30 days. */
+function Duration({ settings }: { settings: StorySettings }) {
+  const { t } = useTranslation();
+  const days = settings.hours % 24 === 0;
+  const [unit, setUnit] = useState<'hours' | 'days'>(days ? 'days' : 'hours');
+  const [amount, setAmount] = useState(String(days ? settings.hours / 24 : settings.hours));
+  const save = useAdminMutation(
+    (hours: number) => setStoryHours(hours),
+    t('admin.khawater.stories.saved'),
+  );
+  const hours = Math.round(Number(amount) * (unit === 'days' ? 24 : 1));
+  const valid = Number.isFinite(hours) && hours >= 1 && hours <= MAX_STORY_HOURS;
+  const now =
+    settings.hours % 24 === 0
+      ? t('admin.khawater.stories.inDays', { n: settings.hours / 24 })
+      : t('admin.khawater.stories.inHours', { n: settings.hours });
+  return (
+    <form
+      className="flex flex-col gap-2 border-t border-line ps-4 pe-4 py-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (valid) save.mutate(hours);
+      }}
+    >
+      <h3 className="text-sm font-extrabold">
+        ⏱️ {t('admin.khawater.stories.duration')} ·{' '}
+        <span className="font-bold text-sub">
+          {t('admin.khawater.stories.current', { text: now })}
+        </span>
+      </h3>
+      <div className="flex items-center gap-2">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={unit === 'days' ? 30 : MAX_STORY_HOURS}
+          value={amount}
+          aria-label={t('admin.khawater.stories.amount')}
+          onChange={(e) => {
+            setAmount(e.target.value);
+          }}
+          className="h-11 w-24 rounded-chip border border-line bg-surface px-3 text-center font-bold"
+        />
+        <select
+          value={unit}
+          aria-label={t('admin.khawater.stories.unit')}
+          onChange={(e) => {
+            setUnit(e.target.value === 'days' ? 'days' : 'hours');
+          }}
+          className="h-11 rounded-chip border border-line bg-surface px-3 font-bold"
+        >
+          <option value="hours">{t('admin.khawater.stories.hours')}</option>
+          <option value="days">{t('admin.khawater.stories.days')}</option>
+        </select>
+        <Button type="submit" disabled={!valid || save.isPending}>
+          {t('admin.khawater.stories.save')}
+        </Button>
+      </div>
+      <p className={cn('text-xs', valid ? 'text-sub' : 'font-bold text-danger')}>
+        {valid ? t('admin.khawater.stories.durationHint') : t('admin.khawater.stories.tooLong')}
+      </p>
+    </form>
   );
 }

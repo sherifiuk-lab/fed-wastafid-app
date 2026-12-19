@@ -37,6 +37,7 @@ function Create({ file, onDone }: { file: File; onDone: () => void }) {
   const [ready, setReady] = useState<PreparedStory | null>(null);
   const [progress, setProgress] = useState(0);
   const [caption, setCaption] = useState('');
+  const [asPost, setAsPost] = useState(true);
   const [busy, setBusy] = useState(false);
   const done = useRef(onDone);
   useEffect(() => {
@@ -86,8 +87,10 @@ function Create({ file, onDone }: { file: File; onDone: () => void }) {
         height: ready.height,
         poster,
         caption: caption.trim(),
+        post: asPost,
       });
       await qc.invalidateQueries({ queryKey: storyKeys.all });
+      if (asPost) await qc.invalidateQueries({ queryKey: ['posts'] });
       toast(t('khawater.stories.posted'));
       onDone();
     } catch (e) {
@@ -137,6 +140,17 @@ function Create({ file, onDone }: { file: File; onDone: () => void }) {
           placeholder={t('khawater.stories.caption')}
           className="h-12 rounded-chip border border-line bg-surface px-4 text-[15px]"
         />
+      </label>
+      <label className="flex min-h-11 items-center gap-3 rounded-chip bg-chip px-4 text-sm font-bold">
+        <input
+          type="checkbox"
+          checked={asPost}
+          onChange={(e) => {
+            setAsPost(e.target.checked);
+          }}
+          className="size-5 accent-brand"
+        />
+        {t('khawater.stories.asPost')}
       </label>
       <p className="text-xs text-sub">{t('khawater.stories.hint')}</p>
       <Button type="button" disabled={busy} onClick={() => void publish()}>

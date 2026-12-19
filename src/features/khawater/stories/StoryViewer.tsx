@@ -35,10 +35,13 @@ export function StoryViewer({
   cards: initial,
   start,
   onClose,
+  fromPost = false,
 }: {
   cards: StoryCard[];
   start: StoryPos;
   onClose: () => void;
+  /** Opened from a reel post: the post has its own ⋯ menu, so no actions here. */
+  fromPost?: boolean;
 }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
@@ -194,6 +197,7 @@ export function StoryViewer({
                 <p className="truncate text-sm font-extrabold">{name}</p>
                 <p className="text-xs text-white/75">
                   <time dateTime={item.created_at}>{relativeTime(item.created_at)}</time>
+                  {item.pinned ? ` · 📌 ${t('khawater.stories.pinned')}` : null}
                 </p>
               </div>
               {item.type === 'video' ? (
@@ -271,40 +275,42 @@ export function StoryViewer({
                 {item.caption}
               </p>
             ) : null}
-            <div className="flex items-center justify-between gap-2">
-              {card.mine ? (
-                <>
+            {fromPost ? null : (
+              <div className="flex items-center justify-between gap-2">
+                {card.mine ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSheet('viewers');
+                      }}
+                      className="h-10 rounded-pill bg-white/15 px-4 text-sm font-extrabold hover:bg-white/25"
+                    >
+                      {t('khawater.stories.views', { n: formatCount(item.views ?? 0) })}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSheet('delete');
+                      }}
+                      className="h-10 rounded-pill bg-white/15 px-4 text-sm font-extrabold hover:bg-white/25"
+                    >
+                      🗑️ {t('khawater.stories.delete')}
+                    </button>
+                  </>
+                ) : (
                   <button
                     type="button"
                     onClick={() => {
-                      setSheet('viewers');
+                      setSheet('report');
                     }}
-                    className="h-10 rounded-pill bg-white/15 px-4 text-sm font-extrabold hover:bg-white/25"
+                    className="ms-auto h-10 rounded-pill bg-white/15 px-4 text-sm font-extrabold hover:bg-white/25"
                   >
-                    {t('khawater.stories.views', { n: formatCount(item.views ?? 0) })}
+                    ⚑ {t('khawater.stories.report')}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSheet('delete');
-                    }}
-                    className="h-10 rounded-pill bg-white/15 px-4 text-sm font-extrabold hover:bg-white/25"
-                  >
-                    🗑️ {t('khawater.stories.delete')}
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSheet('report');
-                  }}
-                  className="ms-auto h-10 rounded-pill bg-white/15 px-4 text-sm font-extrabold hover:bg-white/25"
-                >
-                  ⚑ {t('khawater.stories.report')}
-                </button>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
 
           <Sheet

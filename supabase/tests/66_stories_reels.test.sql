@@ -40,7 +40,7 @@ select is((select j ->> 'post_id' from made where n = 4), null, 'unless the memb
 select is((select reel_url from posts where id = (select (j ->> 'post_id')::uuid from made where n = 1)),
           'https://media.rontab.com/' || (select path from up where n = 1), 'the post carries the reel');
 select pg_temp.as_('b');
-create temp table feed as select x from jsonb_array_elements(posts_feed('01000000662', 'all')) x;
+create temp table feed as select x from jsonb_array_elements(posts_feed('01000000662', 'all') -> 'items') x;
 select is((select x -> 'reel' ->> 'type' from feed where x ->> 'body' = 'حالة 1'), 'image',
           'the feed card has the reel, the caption as its words');
 select is((select (x ->> 'image_w')::int from feed where x ->> 'body' = 'حالة 1'), 1080, 'and its size');

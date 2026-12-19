@@ -110,6 +110,8 @@ export interface MockPost {
   reads: string[];
   question?: string;
   image?: { url: string; w: number; h: number };
+  /** A story posted as a reel. */
+  reel?: { url: string; type: 'image' | 'video'; poster: string };
   /** «شاهدها». */
   views?: number;
   /** Pinned by the admin: minutes since the pin (smaller = newer pin). */
@@ -138,6 +140,9 @@ export interface MockStory {
   ago: number;
   viewers?: string[];
   hidden?: boolean;
+  /** Pinned by the admin: minutes since the pin. */
+  pinnedAgo?: number;
+  postId?: string;
 }
 
 export interface MockState {
@@ -949,6 +954,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             views: p.views ?? 0,
             image_w: p.image?.w ?? 0,
             image_h: p.image?.h ?? 0,
+            reel: p.reel ?? null,
             created_at: new Date(Date.now() - p.minutesAgo * 60_000).toISOString(),
             edited: false,
             mine: p.author === me,
@@ -1859,28 +1865,43 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
       case 'stories_feed': {
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
-        const live = state.stories.filter((x) => !x.hidden);
+        const item = (x: MockStory) => {
+          const mine = x.author.id === m.phone;
+          return {
+            id: x.id,
+            url: x.url,
+            type: x.type,
+            poster: '',
+            w: 1080,
+            h: 1920,
+            caption: x.caption,
+            created_at: new Date(Date.now() - x.ago * 60_000).toISOString(),
+            expires_at: new Date(Date.now() + (1440 - x.ago) * 60_000).toISOString(),
+            seen: mine || x.seen,
+            pinned: x.pinnedAgo !== undefined,
+            post_id: x.postId ?? null,
+            views: mine ? (x.viewers ?? []).length : null,
+          };
+        };
+        const pins = state.stories
+          .filter((x) => !x.hidden && x.pinnedAgo !== undefined)
+          .sort((a, b) => (a.pinnedAgo ?? 0) - (b.pinnedAgo ?? 0))
+          .slice(0, 3)
+          .map((x) => ({
+            key: `pin-${x.id}`,
+            pinned: true,
+            author: x.author,
+            mine: x.author.id === m.phone,
+            all_seen: x.author.id === m.phone || x.seen,
+            items: [item(x)],
+          }));
+        const live = state.stories.filter((x) => !x.hidden && x.pinnedAgo === undefined);
         const authors = [...new Set(live.map((x) => x.author.id))];
         const cards = authors.map((id) => {
           const items = live
             .filter((x) => x.author.id === id)
             .sort((a, b) => b.ago - a.ago)
-            .map((x) => {
-              const mine = x.author.id === m.phone;
-              return {
-                id: x.id,
-                url: x.url,
-                type: x.type,
-                poster: '',
-                w: 1080,
-                h: 1920,
-                caption: x.caption,
-                created_at: new Date(Date.now() - x.ago * 60_000).toISOString(),
-                expires_at: new Date(Date.now() + (1440 - x.ago) * 60_000).toISOString(),
-                seen: mine || x.seen,
-                views: mine ? (x.viewers ?? []).length : null,
-              };
-            });
+            .map(item);
           const first = live.find((x) => x.author.id === id);
           return {
             author: first?.author ?? { id, name: '', avatar: '' },
@@ -1896,15 +1917,17 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             Number(a.all_seen) - Number(b.all_seen) ||
             a.latest - b.latest,
         );
-        return json(
-          route,
-          cards.map((c) => ({
+        return json(route, [
+          ...pins,
+          ...cards.map((c) => ({
+            key: `m-${c.author.id}`,
+            pinned: false,
             author: c.author,
             mine: c.mine,
             all_seen: c.all_seen,
             items: c.items,
           })),
-        );
+        ]);
       }
       case 'request_story_media':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
@@ -1919,6 +1942,22 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           ago: 0,
           viewers: [],
         };
+        if (args.p_post !== false) {
+          story.postId = `reel-${story.id}`;
+          state.posts.unshift({
+            id: story.postId,
+            author: 'me',
+            body: story.caption,
+            bg: null,
+            mood: null,
+            visibility: 'public',
+            minutesAgo: 0,
+            reactions: {},
+            reads: [],
+            comments: [],
+            reel: { url: story.url, type: story.type, poster: '' },
+          });
+        }
         state.stories.push(story);
         return json(route, {
           id: story.id,
@@ -1931,6 +1970,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           created_at: new Date().toISOString(),
           expires_at: new Date(Date.now() + 86_400_000).toISOString(),
           seen: true,
+          pinned: false,
+          post_id: story.postId ?? null,
           views: 0,
         });
       }

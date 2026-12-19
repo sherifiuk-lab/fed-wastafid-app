@@ -16,11 +16,14 @@ const item = (id: string, seen = false): StoryItem => ({
   created_at: '2026-12-19T10:00:00Z',
   expires_at: '2026-12-20T10:00:00Z',
   seen,
+  pinned: false,
+  post_id: null,
   views: null,
 });
 const card = (who: string, items: StoryItem[]): StoryCard => ({
   author: { id: who, name: who, avatar: '' },
   mine: false,
+  pinned: false,
   all_seen: items.every((i) => i.seen),
   items,
 });

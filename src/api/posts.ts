@@ -27,6 +27,15 @@ const postSchema = z.object({
   image: z.string().default(''),
   image_w: z.coerce.number().default(0),
   image_h: z.coerce.number().default(0),
+  /** A story posted as a reel: shown tall (9:16), opens full screen. */
+  reel: z
+    .object({
+      url: z.string(),
+      type: z.enum(['image', 'video']),
+      poster: z.string().default(''),
+    })
+    .nullable()
+    .default(null),
   created_at: z.string(),
   edited: z.boolean().default(false),
   mine: z.boolean(),

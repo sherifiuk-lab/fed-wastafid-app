@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { StoryCard } from '@/api/stories';
+import { cardKey, type StoryCard } from '@/api/stories';
 import { cn } from '@/components/ui/cn';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { useSession } from '@/state/session';
@@ -63,7 +63,7 @@ export function StoriesRow() {
           />
         </li>
         {cards.map((c, i) => (
-          <li key={c.author.id} className="shrink-0">
+          <li key={cardKey(c)} className="shrink-0">
             <Thumb
               card={c}
               onOpen={() => {
@@ -102,12 +102,14 @@ function Thumb({ card, onOpen }: { card: StoryCard; onOpen: () => void }) {
       type="button"
       onClick={onOpen}
       aria-label={
-        card.mine
-          ? t('khawater.stories.openMine', { n: card.items.length })
-          : t(card.all_seen ? 'khawater.stories.openSeen' : 'khawater.stories.open', {
-              name,
-              n: card.items.length,
-            })
+        card.pinned
+          ? t('khawater.stories.openPinned', { name: card.author.name })
+          : card.mine
+            ? t('khawater.stories.openMine', { n: card.items.length })
+            : t(card.all_seen ? 'khawater.stories.openSeen' : 'khawater.stories.open', {
+                name,
+                n: card.items.length,
+              })
       }
       className={cn(CARD, 'block bg-[#1d2733]')}
     >
@@ -135,7 +137,14 @@ function Thumb({ card, onOpen }: { card: StoryCard; onOpen: () => void }) {
           <MemberFace card={card.author} size={32} />
         </span>
       </span>
-      {item.type === 'video' ? (
+      {card.pinned ? (
+        <span
+          aria-hidden
+          className="absolute end-1.5 top-1.5 rounded-pill bg-gold px-1.5 py-0.5 text-[11px] font-extrabold text-[#3a2a00]"
+        >
+          📌
+        </span>
+      ) : item.type === 'video' ? (
         <span aria-hidden className="absolute end-2 top-2.5 text-xs text-white drop-shadow">
           ▶
         </span>
