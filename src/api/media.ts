@@ -1,3 +1,4 @@
+import { getSupabase } from './client';
 import { ApiError } from './errors';
 import { needsResolve } from '@/lib/ads';
 
@@ -26,6 +27,22 @@ export async function putMediaFile(path: string, file: Blob): Promise<string> {
     throw new ApiError(typeof body?.error === 'string' ? body.error : '');
   }
   return body.url;
+}
+
+/**
+ * Stores a member's file under a one-time ticket path: R2 through the upload endpoint, or the
+ * Supabase Storage `ads` bucket when none is set (dev, tests). Gives back its public address.
+ */
+export async function storeTicketFile(path: string, file: Blob): Promise<string> {
+  if (mediaUploadUrl()) return putMediaFile(path, file);
+  const supabase = getSupabase();
+  const { error } = await supabase.storage.from('ads').upload(path, file, {
+    contentType: file.type || 'application/octet-stream',
+    cacheControl: '31536000',
+    upsert: false,
+  });
+  if (error) throw new ApiError(error.message);
+  return supabase.storage.from('ads').getPublicUrl(path).data.publicUrl;
 }
 
 /**

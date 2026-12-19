@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { getSupabase } from './client';
 import { call } from './call';
 import { ApiError } from './errors';
+import { storeTicketFile } from './media';
 
 /** Returned by register_account / login_account / claim_pin (`_account_payload`). */
 const accountSchema = z.object({
@@ -152,6 +153,37 @@ export async function setMyAvatar(phone: string, dataUrl: string, bigDataUrl = '
       p_avatar_hd: bigDataUrl,
     }),
   );
+}
+
+/** A one-time path for a profile photo file (WebP or JPEG), uploaded at once; its address. */
+export async function uploadAvatarFile(
+  phone: string,
+  file: Blob,
+  ext: 'webp' | 'jpg',
+): Promise<string> {
+  const path = await call(
+    getSupabase().rpc('request_avatar_upload', { p_phone: phone, p_ext: ext }),
+  );
+  if (!path) throw new ApiError('upload-ticket-missing');
+  return storeTicketFile(path, file);
+}
+
+/** Saves my photo as two uploaded files (thumbnail, big copy); '' removes it. */
+export async function setMyAvatarFiles(phone: string, url: string, hdUrl = ''): Promise<void> {
+  await call(
+    getSupabase().rpc('set_my_avatar_v3', { p_phone: phone, p_url: url, p_url_hd: hdUrl }),
+  );
+}
+
+/** My photo while it is still base64 text (from before photos were files); null after. */
+export async function getMyPhotoData(
+  phone: string,
+): Promise<{ small: string; big: string } | null> {
+  return z
+    .object({ small: z.string(), big: z.string() })
+    .nullable()
+    .catch(null)
+    .parse(await call(getSupabase().rpc('my_photo_data', { p_phone: phone })));
 }
 
 /** True when my photo predates the sharp copy (only a blurry 128px thumbnail is kept). */

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { call } from './call';
 import { getSupabase } from './client';
 import { ApiError } from './errors';
-import { mediaUploadUrl, putMediaFile } from './media';
+import { storeTicketFile } from './media';
 import type { Database } from '@/types/database';
 
 /** «حالات»: photos and short videos every member sees for 24 hours above «خواطر». */
@@ -52,22 +52,11 @@ export async function getStories(phone: string): Promise<StoryCard[]> {
   return z.array(cardSchema).parse(await rpc('stories_feed', { p_phone: phone }));
 }
 
-/**
- * Uploads one story file with a one-time path from the database, like post photos: to R2
- * through the upload endpoint, or Supabase Storage when none is set (dev, tests).
- */
+/** Uploads one story file with a one-time path from the database, like post photos. */
 export async function uploadStoryFile(phone: string, file: Blob, ext: string): Promise<string> {
   const path = await rpc('request_story_media', { p_phone: phone, p_ext: ext });
   if (!path) throw new ApiError('upload-ticket-missing');
-  if (mediaUploadUrl()) return putMediaFile(path, file);
-  const supabase = getSupabase();
-  const { error } = await supabase.storage.from('ads').upload(path, file, {
-    contentType: file.type || 'application/octet-stream',
-    cacheControl: '31536000',
-    upsert: false,
-  });
-  if (error) throw new ApiError(error.message);
-  return supabase.storage.from('ads').getPublicUrl(path).data.publicUrl;
+  return storeTicketFile(path, file);
 }
 
 export interface StoryDraft {

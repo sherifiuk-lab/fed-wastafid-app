@@ -23,8 +23,8 @@ test('«حدّث صورتك» on Home for an old blurry photo: a new upload save
     .first()
     .setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
   await expect(card).toHaveCount(0);
-  const call = state.calls.find((c) => c.fn === 'set_my_avatar_v2');
-  expect(String(call?.args.p_avatar_hd)).toMatch(/^data:image\/jpeg;base64,/);
+  const call = state.calls.find((c) => c.fn === 'set_my_avatar_v3');
+  expect(String(call?.args.p_url)).toMatch(/\/ads\/members\/[0-9a-f-]{36}\.(webp|jpg)$/);
 });
 
 test('«بعدين» hides the card, and a new photo never shows it', async ({ page }) => {
@@ -49,4 +49,21 @@ test('no card for a sharp photo', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#ads-title')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'حدّث صورتك ✨' })).toHaveCount(0);
+});
+
+test('an old base64 photo moves to files by itself, once', async ({ page }) => {
+  const state = defaultState();
+  const old = `data:image/png;base64,${PNG.toString('base64')}`;
+  state.member = { ...state.member, avatar: old };
+  state.oldPhoto = { small: old, big: '' };
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await expect
+    .poll(() => state.calls.find((c) => c.fn === 'set_my_avatar_v3')?.args.p_url)
+    .toMatch(/\/ads\/members\/[0-9a-f-]{36}\.(webp|jpg)$/);
+  expect(state.uploads.at(-1)).toMatch(/^members\/[0-9a-f-]{36}\.(webp|jpg)$/);
+  await page.reload();
+  await expect(page.getByRole('navigation', { name: 'التنقل الرئيسي' })).toBeVisible();
+  expect(state.calls.filter((c) => c.fn === 'set_my_avatar_v3')).toHaveLength(1);
 });

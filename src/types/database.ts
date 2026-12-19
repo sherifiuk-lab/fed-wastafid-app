@@ -2880,6 +2880,7 @@ export type Database = {
       my_level: { Args: { p_phone: string }; Returns: Json };
       my_notification_prefs: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
+      my_photo_data: { Args: { p_phone: string }; Returns: Json };
       my_photo_is_old: { Args: { p_phone: string }; Returns: boolean };
       my_points_ledger: {
         Args: { p_before?: number; p_limit?: number; p_phone: string };
@@ -3028,6 +3029,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      request_avatar_upload: { Args: { p_ext: string; p_phone: string }; Returns: string };
       request_post_photo: { Args: { p_phone: string }; Returns: string };
       request_story_media: { Args: { p_ext: string; p_phone: string }; Returns: string };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
@@ -3049,6 +3051,10 @@ export type Database = {
       set_my_avatar: { Args: { p_avatar: string; p_phone: string }; Returns: Json };
       set_my_avatar_v2: {
         Args: { p_avatar: string; p_avatar_hd: string; p_phone: string };
+        Returns: Json;
+      };
+      set_my_avatar_v3: {
+        Args: { p_phone: string; p_url: string; p_url_hd?: string };
         Returns: Json;
       };
       set_my_birthday: {

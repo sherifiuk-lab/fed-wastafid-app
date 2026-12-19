@@ -25,6 +25,7 @@ import { InstallSheet } from '@/features/install/InstallSheet';
 import { useInstall } from '@/features/install/installState';
 import { GovernorateGate } from '@/features/profile/GovernorateGate';
 import { PhotoGate } from '@/features/profile/PhotoGate';
+import { usePhotoMove } from '@/features/profile/usePhotoMove';
 import { BirthdayButton } from '@/features/birthday/BirthdayButton';
 import { useBirthdayGift } from '@/features/birthday/gift';
 import { usePresenceSync } from '@/features/birthday/presence';
@@ -143,6 +144,7 @@ export function AppShell() {
   useLiveUpdates();
   useDailyCheckin();
   usePresenceSync();
+  usePhotoMove();
   useBirthdayGift();
   usePendingFollow();
   useLevelTracker();

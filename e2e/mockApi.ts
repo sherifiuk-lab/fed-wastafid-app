@@ -185,6 +185,8 @@ export interface MockState {
   onlineIds: string[];
   /** «حدّث صورتك»: my photo predates the sharp copy. */
   photoIsOld?: boolean;
+  /** My photo is still base64 on the server (my_photo_data gives it to move). */
+  oldPhoto?: { small: string; big: string };
   /** «✨ صورة بالذكاء الاصطناعي» left today (3 by default). */
   aiLeft?: number;
   /** home_faces: the strip above the ads. */
@@ -723,6 +725,16 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           name: String(args.p_name),
           governorate: String(args.p_governorate),
         };
+        return json(route, { ok: true });
+      case 'request_avatar_upload':
+        return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
+      case 'my_photo_data':
+        return json(route, state.oldPhoto ?? null);
+      case 'set_my_avatar_v3':
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        state.oldPhoto = undefined;
+        state.photoIsOld = false;
+        state.member = { ...state.member, avatar: String(args.p_url) };
         return json(route, { ok: true });
       case 'set_my_avatar':
       case 'set_my_avatar_v2':

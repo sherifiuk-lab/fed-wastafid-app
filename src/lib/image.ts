@@ -64,3 +64,68 @@ function squareJpeg(bitmap: ImageBitmap, size: number, maxChars: number): string
   }
   throw new Error('image-too-large');
 }
+
+export interface AvatarFiles {
+  small: Blob;
+  /** null when the source is no bigger than the thumbnail. */
+  big: Blob | null;
+  ext: 'webp' | 'jpg';
+}
+
+/** Side of the big copy: 512px, never more than the picture itself. */
+export function avatarBigSide(width: number, height: number): number {
+  return Math.min(512, Math.min(width, height));
+}
+
+/**
+ * A profile photo as two square files: a 128px thumbnail for lists and a 512px copy for the
+ * member page. WebP where the browser can write it (about a third lighter), JPEG elsewhere.
+ */
+export async function imageToAvatarFiles(source: Blob): Promise<AvatarFiles> {
+  const bitmap = await createImageBitmap(source);
+  try {
+    const webp = await squareBlob(bitmap, 128, 'image/webp', 0.82);
+    const ext = webp?.type === 'image/webp' ? 'webp' : 'jpg';
+    const type = ext === 'webp' ? 'image/webp' : 'image/jpeg';
+    const small = ext === 'webp' ? webp : await squareBlob(bitmap, 128, type, 0.86);
+    if (!small) throw new Error('image-unreadable');
+    const side = avatarBigSide(bitmap.width, bitmap.height);
+    const big = side > 128 ? await squareBlob(bitmap, side, type, 0.82) : null;
+    return { small, big, ext };
+  } finally {
+    bitmap.close();
+  }
+}
+
+function squareBlob(
+  bitmap: ImageBitmap,
+  size: number,
+  type: string,
+  quality: number,
+): Promise<Blob | null> {
+  const side = Math.min(bitmap.width, bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return Promise.resolve(null);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  // A see-through PNG would turn black in a JPEG.
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(
+    bitmap,
+    (bitmap.width - side) / 2,
+    (bitmap.height - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    size,
+    size,
+  );
+  return new Promise((resolve) => {
+    canvas.toBlob(resolve, type, quality);
+  });
+}

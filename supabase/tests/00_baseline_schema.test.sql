@@ -211,7 +211,9 @@ select functions_are('public', array[
   -- «حالات»
   '_story_visible', '_story_item', '_story_media_ok', '_stories_cleanup', 'request_story_media',
   'story_create', 'stories_feed', 'story_seen', 'story_viewers', 'story_delete', 'story_report',
-  'admin_stories', 'admin_hide_story'
+  'admin_stories', 'admin_hide_story',
+  -- profile photos as files
+  'request_avatar_upload', 'set_my_avatar_v3', 'my_photo_data'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -256,15 +258,15 @@ select is(
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_report',
     'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',
-    'my_notification_prefs', 'my_notifications', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
+    'my_notification_prefs', 'my_notifications', 'my_photo_data', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
     'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_share_award', 'post_update', 'post_views_add', 'posts_feed', 'posts_pinned',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
-    'request_ad_upload', 'request_advertiser', 'request_post_photo', 'request_story_media', 'set_birthday_prefs', 'set_birthday_prefs_v2',
-    'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_birthday',
+    'request_ad_upload', 'request_advertiser', 'request_avatar_upload', 'request_post_photo', 'request_story_media', 'set_birthday_prefs', 'set_birthday_prefs_v2',
+    'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_avatar_v3', 'set_my_birthday',
     'set_notification_prefs', 'set_show_online', 'share_item', 'stories_feed', 'story_create', 'story_delete',
     'story_report', 'story_seen', 'story_viewers', 'track_open', 'unregister_push_token',
     'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
