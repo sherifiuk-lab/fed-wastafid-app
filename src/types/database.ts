@@ -1641,6 +1641,9 @@ export type Database = {
           mood: string | null;
           pinned_at: string | null;
           question_id: string | null;
+          reel_poster: string;
+          reel_type: string;
+          reel_url: string;
           views: number;
           visibility: string;
         };
@@ -1659,6 +1662,9 @@ export type Database = {
           mood?: string | null;
           pinned_at?: string | null;
           question_id?: string | null;
+          reel_poster?: string;
+          reel_type?: string;
+          reel_url?: string;
           views?: number;
           visibility?: string;
         };
@@ -1676,6 +1682,9 @@ export type Database = {
           mood?: string | null;
           pinned_at?: string | null;
           question_id?: string | null;
+          reel_poster?: string;
+          reel_type?: string;
+          reel_url?: string;
           views?: number;
           visibility?: string;
         };
@@ -2010,6 +2019,8 @@ export type Database = {
           id: string;
           media_type: string;
           media_url: string;
+          pinned_at: string | null;
+          post_id: string | null;
           poster_url: string;
           width: number;
         };
@@ -2024,6 +2035,8 @@ export type Database = {
           id?: string;
           media_type: string;
           media_url: string;
+          pinned_at?: string | null;
+          post_id?: string | null;
           poster_url?: string;
           width?: number;
         };
@@ -2037,6 +2050,8 @@ export type Database = {
           id?: string;
           media_type?: string;
           media_url?: string;
+          pinned_at?: string | null;
+          post_id?: string | null;
           poster_url?: string;
           width?: number;
         };
@@ -2047,6 +2062,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'members';
             referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'stories_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -2416,6 +2438,8 @@ export type Database = {
       _setting_int: { Args: { p_default: number; p_key: string }; Returns: number };
       _short_name: { Args: { p_phone: string }; Returns: string };
       _stories_cleanup: { Args: Record<PropertyKey, never>; Returns: number };
+      _story_author: { Args: { p_phone: string }; Returns: Json };
+      _story_hours: { Args: Record<PropertyKey, never>; Returns: number };
       _story_item: {
         Args: {
           p_me: string;
@@ -2454,6 +2478,9 @@ export type Database = {
           mood: string | null;
           pinned_at: string | null;
           question_id: string | null;
+          reel_poster: string;
+          reel_type: string;
+          reel_url: string;
           views: number;
           visibility: string;
         };
@@ -2575,6 +2602,7 @@ export type Database = {
       };
       admin_online_members: { Args: { p_minutes?: number }; Returns: Json };
       admin_pin_post: { Args: { p_pin: boolean; p_post: string }; Returns: Json };
+      admin_pin_story: { Args: { p_pin: boolean; p_story: string }; Returns: Json };
       admin_posts: { Args: { p_filter?: string }; Returns: Json };
       admin_registered: {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };
@@ -2618,9 +2646,11 @@ export type Database = {
         Args: { p_advertise: boolean; p_coupons: boolean; p_phone: string; p_rewards: boolean };
         Returns: Json;
       };
+      admin_set_story_hours: { Args: { p_hours: number }; Returns: Json };
       admin_share_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_skip_question: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_stories: { Args: { p_filter?: string }; Returns: Json };
+      admin_story_settings: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v2: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v3: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -3079,6 +3109,7 @@ export type Database = {
           p_caption?: string;
           p_h?: number;
           p_phone: string;
+          p_post?: boolean;
           p_poster?: string;
           p_type: string;
           p_url: string;
