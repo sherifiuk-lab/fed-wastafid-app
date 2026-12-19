@@ -37,7 +37,7 @@ begin
            where p.pinned_at is not null and p.visibility = 'public' and p.hidden_at is null) >= 3 then
         raise exception 'فيه ٣ خواطر مثبّتة، شيل واحدة الأول';
       end if;
-      update public.posts set pinned_at = now() where id = p_post;
+      update public.posts set pinned_at = clock_timestamp() where id = p_post;
     end if;
   else
     update public.posts set pinned_at = null where id = p_post;

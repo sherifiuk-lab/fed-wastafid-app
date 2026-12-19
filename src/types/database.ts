@@ -1999,6 +1999,128 @@ export type Database = {
         };
         Relationships: [];
       };
+      stories: {
+        Row: {
+          author: string;
+          caption: string;
+          created_at: string;
+          expires_at: string;
+          height: number;
+          hidden_at: string | null;
+          id: string;
+          media_type: string;
+          media_url: string;
+          poster_url: string;
+          width: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          author: string;
+          caption?: string;
+          created_at?: string;
+          expires_at?: string;
+          height?: number;
+          hidden_at?: string | null;
+          id?: string;
+          media_type: string;
+          media_url: string;
+          poster_url?: string;
+          width?: number;
+        };
+        Update: {
+          author?: string;
+          caption?: string;
+          created_at?: string;
+          expires_at?: string;
+          height?: number;
+          hidden_at?: string | null;
+          id?: string;
+          media_type?: string;
+          media_url?: string;
+          poster_url?: string;
+          width?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'stories_author_fkey';
+            columns: ['author'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+        ];
+      };
+      story_reports: {
+        Row: {
+          created_at: string;
+          reason: string;
+          reporter: string;
+          story_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          reason?: string;
+          reporter: string;
+          story_id: string;
+        };
+        Update: {
+          created_at?: string;
+          reason?: string;
+          reporter?: string;
+          story_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'story_reports_reporter_fkey';
+            columns: ['reporter'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'story_reports_story_id_fkey';
+            columns: ['story_id'];
+            isOneToOne: false;
+            referencedRelation: 'stories';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      story_views: {
+        Row: {
+          phone: string;
+          seen_at: string;
+          story_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          phone: string;
+          seen_at?: string;
+          story_id: string;
+        };
+        Update: {
+          phone?: string;
+          seen_at?: string;
+          story_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'story_views_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'story_views_story_id_fkey';
+            columns: ['story_id'];
+            isOneToOne: false;
+            referencedRelation: 'stories';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       streak_freezes: {
         Row: {
           day: string;
@@ -2293,6 +2415,28 @@ export type Database = {
       _session_phone: { Args: Record<PropertyKey, never>; Returns: string };
       _setting_int: { Args: { p_default: number; p_key: string }; Returns: number };
       _short_name: { Args: { p_phone: string }; Returns: string };
+      _stories_cleanup: { Args: Record<PropertyKey, never>; Returns: number };
+      _story_item: {
+        Args: {
+          p_me: string;
+          s: Omit<
+            Database['public']['Tables']['stories']['Row'],
+            Database['public']['Tables']['stories']['ComputedFields']
+          >;
+        };
+        Returns: Json;
+      };
+      _story_media_ok: { Args: { p_phone: string; p_url: string }; Returns: boolean };
+      _story_visible: {
+        Args: {
+          p_me: string;
+          s: Omit<
+            Database['public']['Tables']['stories']['Row'],
+            Database['public']['Tables']['stories']['ComputedFields']
+          >;
+        };
+        Returns: boolean;
+      };
       _upload_ticket_ok: { Args: { p_name: string }; Returns: boolean };
       _visible_post: {
         Args: { p_phone: string; p_post: string };
@@ -2388,6 +2532,7 @@ export type Database = {
       };
       admin_hide_comment: { Args: { p_comment: string; p_hide: boolean }; Returns: Json };
       admin_hide_post: { Args: { p_hide: boolean; p_post: string }; Returns: Json };
+      admin_hide_story: { Args: { p_hide: boolean; p_story: string }; Returns: Json };
       admin_level_settings: {
         Args: { p_ad_cap_minutes: number; p_app_cap_minutes: number; p_enabled: boolean };
         Returns: undefined;
@@ -2474,6 +2619,7 @@ export type Database = {
       };
       admin_share_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_skip_question: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_stories: { Args: { p_filter?: string }; Returns: Json };
       ads_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v2: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v3: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -2882,6 +3028,7 @@ export type Database = {
         Returns: Json;
       };
       request_post_photo: { Args: { p_phone: string }; Returns: string };
+      request_story_media: { Args: { p_ext: string; p_phone: string }; Returns: string };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
       send_daily_question_notice: { Args: { p_force?: boolean }; Returns: number };
@@ -2919,6 +3066,26 @@ export type Database = {
       };
       set_show_online: { Args: { p_on: boolean; p_phone: string }; Returns: boolean };
       share_item: { Args: { p_id: string; p_kind: string; p_phone: string }; Returns: Json };
+      stories_feed: { Args: { p_phone: string }; Returns: Json };
+      story_create: {
+        Args: {
+          p_caption?: string;
+          p_h?: number;
+          p_phone: string;
+          p_poster?: string;
+          p_type: string;
+          p_url: string;
+          p_w?: number;
+        };
+        Returns: Json;
+      };
+      story_delete: { Args: { p_phone: string; p_story: string }; Returns: undefined };
+      story_report: {
+        Args: { p_phone: string; p_reason?: string; p_story: string };
+        Returns: undefined;
+      };
+      story_seen: { Args: { p_phone: string; p_story: string }; Returns: undefined };
+      story_viewers: { Args: { p_phone: string; p_story: string }; Returns: Json };
       track_open: {
         Args: { p_ad_id: string; p_device: string; p_ref_phone: string };
         Returns: Json;

@@ -79,7 +79,6 @@ insert into members (name, phone, pin_hash) values ('مبلّغ', '01000000645',
 insert into story_reports (story_id, reporter) values (pg_temp.sid(), '01000000645');
 select story_report('01000000643', pg_temp.sid(), 'spam');
 select pg_temp.as_('b');
-select story_report('01000000642', pg_temp.sid(), 'abuse');
 select is(jsonb_array_length(stories_feed('01000000642')), 0, 'three reports: hidden');
 select pg_temp.admin(true);
 select is(jsonb_array_length(admin_stories('reported')), 1, 'the admin sees it under reported');

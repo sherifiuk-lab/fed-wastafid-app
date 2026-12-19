@@ -47,6 +47,8 @@ const verifiedFactor = (id: string): MockFactor => ({
 export interface AdminMock {
   /** Posts the admin pinned to the top of «الكل». */
   pinnedPosts?: string[];
+  /** Stories the admin hid (the reported one starts hidden by its 3 reports). */
+  hiddenStories?: string[];
   /** Authenticator apps per auth user id (the admin starts without one). */
   factors: Partial<Record<string, MockFactor[]>>;
   calls: { method: string; path: string; query: string; body: unknown }[];
@@ -685,6 +687,48 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         return json(route, { pinned: Boolean(args.p_pin), count: now.length });
       }
       if (fn === 'admin_hide_post' || fn === 'admin_hide_comment') return json(route, { ok: true });
+      if (fn === 'admin_stories') {
+        const hidden = (state.hiddenStories ??= ['story-9']);
+        const all = [
+          {
+            id: 'story-9',
+            url: 'https://cdn.e2e.test/story-9.svg',
+            type: 'image',
+            poster: '',
+            caption: 'اشتري من هنا 💰',
+            created_at: new Date(Date.now() - 3_600_000).toISOString(),
+            expires_at: new Date(Date.now() + 20 * 3_600_000).toISOString(),
+            author: 'حساب مزعج',
+            phone: '01055555555',
+            reports: 3,
+            views: 40,
+          },
+          {
+            id: 'story-8',
+            url: 'https://cdn.e2e.test/story-8.svg',
+            type: 'image',
+            poster: '',
+            caption: 'صباح الخير 🌞',
+            created_at: new Date(Date.now() - 7_200_000).toISOString(),
+            expires_at: new Date(Date.now() + 22 * 3_600_000).toISOString(),
+            author: 'هالة محمود',
+            phone: '01011111111',
+            reports: 0,
+            views: 12,
+          },
+        ].map((x) => ({ ...x, hidden: hidden.includes(x.id) }));
+        const f = args.p_filter;
+        return json(
+          route,
+          all.filter((x) => (f === 'recent' ? true : f === 'hidden' ? x.hidden : x.reports > 0)),
+        );
+      }
+      if (fn === 'admin_hide_story') {
+        const id = args.p_story as string;
+        const hidden = (state.hiddenStories ??= ['story-9']);
+        state.hiddenStories = args.p_hide ? [...hidden, id] : hidden.filter((x) => x !== id);
+        return json(route, { hidden: Boolean(args.p_hide) });
+      }
       if (
         fn === 'admin_daily_questions' ||
         fn === 'admin_save_question' ||

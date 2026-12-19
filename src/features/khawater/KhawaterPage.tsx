@@ -12,6 +12,7 @@ import { PostCard } from './PostCard';
 import { useDailyQuestion, useFeed, useFeedHead, usePinnedPosts } from './queries';
 import { retryBlockedRadio, startRadio, useRadio } from './radio/player';
 import { RadioPanel } from './radio/RadioPanel';
+import { StoriesRow } from './stories/StoriesRow';
 
 const TABS: (FeedScope | 'radio')[] = ['all', 'following', 'radio'];
 const TAB_ICON: Record<FeedScope | 'radio', string> = {
@@ -246,7 +247,7 @@ export function KhawaterPage() {
         })}
       </div>
 
-      {radio ? <RadioPanel /> : null}
+      {radio ? <RadioPanel /> : scope === 'mine' ? null : <StoriesRow />}
 
       {!radio && fresh ? (
         <div className="sticky top-[calc(env(safe-area-inset-top)+var(--spacing-tap)+58px)] z-20 flex justify-center">

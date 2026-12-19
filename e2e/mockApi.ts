@@ -126,6 +126,20 @@ export interface MockPost {
   }[];
 }
 
+/** One «حالة» (mine when the author id is the member's phone). */
+export interface MockStory {
+  id: string;
+  author: { id: string; name: string; avatar: string };
+  type: 'image' | 'video';
+  url: string;
+  caption: string;
+  seen: boolean;
+  /** Minutes since it went up. */
+  ago: number;
+  viewers?: string[];
+  hidden?: boolean;
+}
+
 export interface MockState {
   member: MockMember;
   notifications: MockNotification[];
@@ -163,6 +177,7 @@ export interface MockState {
   }[];
   /** Files uploaded through advertiser tickets. */
   uploads: string[];
+  stories: MockStory[];
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean; frozen?: boolean };
@@ -523,6 +538,7 @@ export function defaultState(): MockState {
     myAds: [],
     myRewards: [],
     uploads: [],
+    stories: [],
     checkin: { already: true, streak: 3, awarded: 0 },
     onlineIds: [],
     homeFaces: [],
@@ -1829,6 +1845,107 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         });
       case 'request_ad_upload':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
+      case 'stories_feed': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const live = state.stories.filter((x) => !x.hidden);
+        const authors = [...new Set(live.map((x) => x.author.id))];
+        const cards = authors.map((id) => {
+          const items = live
+            .filter((x) => x.author.id === id)
+            .sort((a, b) => b.ago - a.ago)
+            .map((x) => {
+              const mine = x.author.id === m.phone;
+              return {
+                id: x.id,
+                url: x.url,
+                type: x.type,
+                poster: '',
+                w: 1080,
+                h: 1920,
+                caption: x.caption,
+                created_at: new Date(Date.now() - x.ago * 60_000).toISOString(),
+                expires_at: new Date(Date.now() + (1440 - x.ago) * 60_000).toISOString(),
+                seen: mine || x.seen,
+                views: mine ? (x.viewers ?? []).length : null,
+              };
+            });
+          const first = live.find((x) => x.author.id === id);
+          return {
+            author: first?.author ?? { id, name: '', avatar: '' },
+            mine: id === m.phone,
+            all_seen: items.every((i) => i.seen),
+            items,
+            latest: Math.min(...live.filter((x) => x.author.id === id).map((x) => x.ago)),
+          };
+        });
+        cards.sort(
+          (a, b) =>
+            Number(b.mine) - Number(a.mine) ||
+            Number(a.all_seen) - Number(b.all_seen) ||
+            a.latest - b.latest,
+        );
+        return json(
+          route,
+          cards.map((c) => ({
+            author: c.author,
+            mine: c.mine,
+            all_seen: c.all_seen,
+            items: c.items,
+          })),
+        );
+      }
+      case 'request_story_media':
+        return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
+      case 'story_create': {
+        const story: MockStory = {
+          id: crypto.randomUUID(),
+          author: { id: m.phone, name: m.name, avatar: '' },
+          type: args.p_type === 'video' ? 'video' : 'image',
+          url: String(args.p_url),
+          caption: typeof args.p_caption === 'string' ? args.p_caption : '',
+          seen: true,
+          ago: 0,
+          viewers: [],
+        };
+        state.stories.push(story);
+        return json(route, {
+          id: story.id,
+          url: story.url,
+          type: story.type,
+          poster: '',
+          w: 0,
+          h: 0,
+          caption: story.caption,
+          created_at: new Date().toISOString(),
+          expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          seen: true,
+          views: 0,
+        });
+      }
+      case 'story_seen': {
+        const story = state.stories.find((x) => x.id === args.p_story);
+        if (story) story.seen = true;
+        return json(route, null);
+      }
+      case 'story_viewers': {
+        const story = state.stories.find((x) => x.id === args.p_story);
+        if (story?.author.id !== m.phone) return pgError(route, 'الحالة دي مش بتاعتك');
+        const people = (story.viewers ?? []).map((name, i) => ({
+          id: `viewer-${String(i)}`,
+          name,
+          avatar: '',
+          seen_at: new Date(Date.now() - (i + 1) * 60_000).toISOString(),
+        }));
+        return json(route, { count: people.length, people });
+      }
+      case 'story_delete':
+        state.stories = state.stories.filter((x) => x.id !== args.p_story);
+        return json(route, null);
+      case 'story_report': {
+        const story = state.stories.find((x) => x.id === args.p_story);
+        if (story?.author.id === m.phone) return pgError(route, 'دي حالتك إنت');
+        return json(route, null);
+      }
       case 'request_post_photo':
         return json(route, `members/${crypto.randomUUID()}.jpg`);
       case 'advertiser_save_ad':

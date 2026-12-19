@@ -14,9 +14,10 @@ import { bgCss } from '@/features/khawater/backgrounds';
 import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
 import { QuestionsAdmin } from './QuestionsAdmin';
+import { StoriesAdmin } from './StoriesAdmin';
 import { useAdminMutation } from './useAdminMutation';
 
-type Filter = 'reported' | 'recent' | 'hidden' | 'pinned' | 'questions';
+type Filter = 'reported' | 'recent' | 'hidden' | 'pinned' | 'stories' | 'questions';
 
 /**
  * «الخواطر» in the admin: reported posts and comments, hide or bring back, and pin up to 3
@@ -27,8 +28,9 @@ export function KhawaterSection() {
   const [filter, setFilter] = useState<Filter>('reported');
   const q = useQuery({
     queryKey: ['admin', 'posts', filter],
-    queryFn: () => getAdminPosts(filter === 'questions' ? 'reported' : filter),
-    enabled: filter !== 'questions',
+    queryFn: () =>
+      getAdminPosts(filter === 'questions' || filter === 'stories' ? 'reported' : filter),
+    enabled: filter !== 'questions' && filter !== 'stories',
   });
   const hidePost = useAdminMutation(
     ({ id, hide }: { id: string; hide: boolean }) => adminHidePost(id, hide),
@@ -47,7 +49,7 @@ export function KhawaterSection() {
   return (
     <div>
       <div className="flex gap-2 overflow-x-auto ps-4 pe-4 py-3">
-        {(['reported', 'recent', 'hidden', 'pinned', 'questions'] as const).map((f) => (
+        {(['reported', 'recent', 'hidden', 'pinned', 'stories', 'questions'] as const).map((f) => (
           <button
             key={f}
             type="button"
@@ -66,6 +68,8 @@ export function KhawaterSection() {
       </div>
       {filter === 'questions' ? (
         <QuestionsAdmin />
+      ) : filter === 'stories' ? (
+        <StoriesAdmin />
       ) : !d ? (
         <p className="py-8 text-center text-sm text-sub">{t('common.loading')}</p>
       ) : (
