@@ -2452,6 +2452,7 @@ export type Database = {
           image_url: string;
           image_w: number;
           mood: string | null;
+          pinned_at: string | null;
           question_id: string | null;
           views: number;
           visibility: string;
