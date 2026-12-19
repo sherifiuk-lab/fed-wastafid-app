@@ -203,7 +203,9 @@ select functions_are('public', array[
   '_member_monetize_rules', '_doubled', '_monetize_room', 'admin_monetize_fair_settings',
   -- «مصادر النقاط» and points for «خواطر»
   '_points_sources', 'points_sources', '_points_on', '_points_gate', '_khawater_award', '_post_award',
-  '_comment_award', 'post_share_award', 'my_khawater_award'
+  '_comment_award', 'post_share_award', 'my_khawater_award',
+  -- live updates through Realtime Broadcast
+  '_live_broadcast'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
