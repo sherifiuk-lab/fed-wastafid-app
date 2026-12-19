@@ -372,71 +372,77 @@ function ReelSlide({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[45%] bg-gradient-to-t from-black/80 via-black/30 to-transparent"
       />
 
-      {/* The actions, on the side like the big apps. */}
-      <div className="absolute right-2 bottom-[calc(env(safe-area-inset-bottom)+96px)] flex flex-col items-center gap-4">
-        <RailButton
-          label={t('khawater.reel.love')}
-          pressed={Boolean(r)}
-          count={post.reactors_count}
-          onClick={() => {
-            react(post.my_reaction ? null : 'love');
-          }}
-        >
-          {r && r.key !== 'love' ? (
-            <span className="fw-press text-[30px] leading-none">{r.emoji}</span>
-          ) : (
-            <HeartIcon on={Boolean(r)} />
-          )}
-        </RailButton>
-        <RailButton label={t('khawater.comment')} count={post.comments} onClick={onComments}>
-          <CommentIcon />
-        </RailButton>
-        {shareable ? (
-          <RailButton label={t('khawater.shareButton')} onClick={() => void share(post)}>
-            <ShareIcon />
-          </RailButton>
-        ) : null}
-        <PostMenu post={post} tone="dark" />
-      </div>
-
-      {/* Who, when, the words. */}
-      <div className="absolute right-16 left-3 bottom-[calc(env(safe-area-inset-bottom)+22px)] flex flex-col gap-2">
-        <div className="flex items-center gap-2.5">
-          <Link
-            to={post.mine ? '/khawater' : `/u/${post.author.id}`}
-            onClick={onLeave}
-            className="flex min-w-0 items-center gap-2.5"
+      {/*
+        At the bottom, on the right: the actions in a column, and under them who, when and
+        the words, right at the edge like the Arabic big apps (one stack: they never overlap).
+      */}
+      <div className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+20px)] flex flex-col gap-4 pe-4 ps-3">
+        <div className="flex flex-col items-center gap-4 self-start -ms-1">
+          <RailButton
+            label={t('khawater.reel.love')}
+            pressed={Boolean(r)}
+            count={post.reactors_count}
+            onClick={() => {
+              react(post.my_reaction ? null : 'love');
+            }}
           >
-            <span className="shrink-0 rounded-full ring-2 ring-white/90">
-              <MemberFace card={post.author} size={38} />
-            </span>
-            <span className="min-w-0 leading-tight">
-              <span className="block truncate text-[15px] font-extrabold drop-shadow">{name}</span>
-              <time dateTime={post.created_at} className="block text-xs text-white/80">
-                {relativeTime(post.created_at)}
-              </time>
-            </span>
-          </Link>
-          {!post.mine && !post.author.following ? (
-            <FollowButton member={post.author} small />
+            {r && r.key !== 'love' ? (
+              <span className="fw-press text-[30px] leading-none">{r.emoji}</span>
+            ) : (
+              <HeartIcon on={Boolean(r)} />
+            )}
+          </RailButton>
+          <RailButton label={t('khawater.comment')} count={post.comments} onClick={onComments}>
+            <CommentIcon />
+          </RailButton>
+          {shareable ? (
+            <RailButton label={t('khawater.shareButton')} onClick={() => void share(post)}>
+              <ShareIcon />
+            </RailButton>
+          ) : null}
+          <PostMenu post={post} tone="dark" />
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2.5">
+            <Link
+              to={post.mine ? '/khawater' : `/u/${post.author.id}`}
+              onClick={onLeave}
+              className="flex min-w-0 items-center gap-2.5"
+            >
+              <span className="shrink-0 rounded-full ring-2 ring-white/90">
+                <MemberFace card={post.author} size={38} />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <span className="block truncate text-[15px] font-extrabold drop-shadow">
+                  {name}
+                </span>
+                <time dateTime={post.created_at} className="block text-xs text-white/80">
+                  {relativeTime(post.created_at)}
+                </time>
+              </span>
+            </Link>
+            {!post.mine && !post.author.following ? (
+              <FollowButton member={post.author} small />
+            ) : null}
+          </div>
+          {post.body ? (
+            <button
+              type="button"
+              dir="auto"
+              aria-expanded={open}
+              onClick={() => {
+                setOpen((v) => !v);
+              }}
+              className={cn(
+                'text-start text-[14.5px] leading-6 font-semibold drop-shadow [overflow-wrap:anywhere]',
+                open ? 'max-h-[40dvh] overflow-y-auto' : 'line-clamp-2',
+              )}
+            >
+              {post.body}
+            </button>
           ) : null}
         </div>
-        {post.body ? (
-          <button
-            type="button"
-            dir="auto"
-            aria-expanded={open}
-            onClick={() => {
-              setOpen((v) => !v);
-            }}
-            className={cn(
-              'text-start text-[14.5px] leading-6 font-semibold drop-shadow [overflow-wrap:anywhere]',
-              open ? 'max-h-[40dvh] overflow-y-auto' : 'line-clamp-2',
-            )}
-          >
-            {post.body}
-          </button>
-        ) : null}
       </div>
 
       {isVideo ? (
