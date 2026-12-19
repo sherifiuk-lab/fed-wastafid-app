@@ -680,8 +680,9 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
             return json(route, { message: 'فيه ٣ خواطر مثبّتة، شيل واحدة الأول' }, 400);
           pinned.push(id);
         }
-        if (!args.p_pin) state.pinnedPosts = pinned.filter((x) => x !== id);
-        return json(route, { pinned: Boolean(args.p_pin), count: state.pinnedPosts?.length ?? 0 });
+        const now = args.p_pin ? pinned : pinned.filter((x) => x !== id);
+        state.pinnedPosts = now;
+        return json(route, { pinned: Boolean(args.p_pin), count: now.length });
       }
       if (fn === 'admin_hide_post' || fn === 'admin_hide_comment') return json(route, { ok: true });
       if (
