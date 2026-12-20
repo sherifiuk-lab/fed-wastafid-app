@@ -297,6 +297,53 @@ export function BudgetPage() {
           </ul>
         )}
       </Card>
+
+      <OurMessage />
     </div>
+  );
+}
+
+const BEFORE = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'] as const;
+const SHARES = ['s1', 's2', 's3'] as const;
+const AFTER = ['p8', 'p9', 'p10', 'p11', 'p12'] as const;
+
+/** «رسالتنا»: why «فيد واستفيد» exists and how its profits are shared, in the owner's words. */
+function OurMessage() {
+  const { t } = useTranslation();
+  return (
+    <section
+      aria-labelledby="fw-our-message"
+      className="mx-3 mt-3 rounded-sheet bg-surface p-5 shadow-sm ring-1 ring-[#f2b100]/40"
+    >
+      <h2 id="fw-our-message" className="mb-3 text-[17px] font-extrabold text-ok">
+        {t('budget.message.title')}
+      </h2>
+      <div className="flex flex-col gap-3 text-[14.5px] leading-[1.9]">
+        {BEFORE.map((k) => (
+          <p key={k}>{t(`budget.message.${k}`)}</p>
+        ))}
+        <ol className="flex flex-col gap-2.5">
+          {SHARES.map((k, i) => (
+            <li key={k} className="flex gap-3 rounded-xl bg-read-soft px-3 py-2.5">
+              <span
+                aria-hidden
+                className="grid size-7 flex-none place-items-center rounded-full bg-brand text-sm font-extrabold text-white tabular-nums"
+              >
+                {i + 1}
+              </span>
+              <p>
+                <b className="text-ok">{t(`budget.message.${k}`)}</b> {t(`budget.message.${k}Text`)}
+              </p>
+            </li>
+          ))}
+        </ol>
+        {AFTER.map((k) => (
+          <p key={k}>{t(`budget.message.${k}`)}</p>
+        ))}
+        <p className="mt-1 rounded-xl bg-gold-soft px-4 py-3 text-center text-[15px] font-extrabold text-gold-ink">
+          {t('budget.message.motto')}
+        </p>
+      </div>
+    </section>
   );
 }

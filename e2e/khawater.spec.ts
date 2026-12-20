@@ -1004,6 +1004,14 @@ test('«💰 الميزانية» in «خواطر»: «اللي بتابعهم»
   await expect(page.getByText('سارة ع. · إنستاباي')).toBeVisible();
   // No fixed «نصيبك»: the fair-use steps name no amount per person.
   await expect(page.getByText(/نصيبك/)).toHaveCount(0);
+  // «رسالتنا» at the end: the owner's message and the three shares of the profits.
+  const message = page.getByRole('region', { name: '❤️ رسالتنا في حب بلدنا وأهلها' });
+  await expect(message.getByRole('listitem')).toHaveText([
+    /قسم للمتابعين/,
+    /قسم للتطوير والخدمات/,
+    /قسم للقائمين على المشروع/,
+  ]);
+  await expect(message.getByText(/نعلن لنفيد، ونتعاون لنستفيد/)).toBeVisible();
   await expectAccessible(page);
   await snap(page, info, 'budget-2-page');
 });
