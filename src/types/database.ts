@@ -2395,7 +2395,10 @@ export type Database = {
       _month_base: { Args: { p_month: string }; Returns: number };
       _month_bounds: {
         Args: { p_month: string };
-        Returns: { ends: string; starts: string }[];
+        Returns: {
+          ends: string;
+          starts: string;
+        }[];
       };
       _month_carried_in: { Args: { p_month: string }; Returns: number };
       _month_converted: { Args: { p_month: string }; Returns: number };
