@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useRouteError } from 'react-router';
 import { Button } from '@/components/ui/Button';
-import { isChunkLoadError } from '@/lib/chunkError';
+import { isChunkLoadError, reloadFresh } from '@/lib/chunkError';
 import { reportClientError } from '@/lib/errorLog';
 
 const RELOAD_KEY = 'fw_chunk_reload_at';
@@ -29,9 +29,7 @@ export function RouteError({ full = false }: { full?: boolean }) {
       return;
     }
     // After the report is out: reloading first cancelled it.
-    void reported.then(() => {
-      window.location.reload();
-    });
+    void reported.then(reloadFresh);
   }, [error, chunk]);
 
   return (
@@ -44,7 +42,8 @@ export function RouteError({ full = false }: { full?: boolean }) {
       <Button
         variant="primary"
         onClick={() => {
-          window.location.reload();
+          if (chunk) void reloadFresh();
+          else window.location.reload();
         }}
       >
         {t('common.retry')}

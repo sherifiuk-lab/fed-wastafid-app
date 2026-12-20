@@ -8,6 +8,9 @@ describe('isChunkLoadError', () => {
       isChunkLoadError(new TypeError('Failed to fetch dynamically imported module: /assets/x.js')),
     ).toBe(true);
     expect(isChunkLoadError(new TypeError('Importing a module script failed.'))).toBe(true);
+    expect(
+      isChunkLoadError(new TypeError("'text/html' is not a valid JavaScript MIME type.")),
+    ).toBe(true);
   });
   it('leaves other crashes alone', () => {
     expect(
