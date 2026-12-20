@@ -417,3 +417,17 @@ export async function deleteQuestion(id: string): Promise<AdminQuestions> {
 export async function skipQuestion(): Promise<AdminQuestions> {
   return questionsSchema.parse(await rpc('admin_skip_question', {}));
 }
+
+/** The picture a link preview shows for a public post ('' = none yet, or not public). */
+export async function getSharePicture(id: string): Promise<string> {
+  const card = z
+    .object({ image: z.string().default('') })
+    .nullable()
+    .parse(await rpc('post_share_card', { p_post: id }));
+  return card?.image ?? '';
+}
+
+/** My words-only post: save the picture of it (uploaded like a photo) for link previews. */
+export async function setSharePicture(phone: string, id: string, url: string): Promise<void> {
+  await rpc('post_set_share_image', { p_phone: phone, p_post: id, p_url: url });
+}

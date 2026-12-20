@@ -10,6 +10,24 @@ export function linkSearch(url: string | null | undefined): string {
   }
 }
 
+const SHARED_POST = /^\/p\/([0-9a-f-]{36})\/?$/i;
+
+/**
+ * Where in the app a shared link points: «/khawater/<id>» for a shared post (…/p/<id>?r=…),
+ * the route after «#» for older links, or '' for the home page.
+ */
+export function linkRoute(url: string | null | undefined): string {
+  if (!url) return '';
+  try {
+    const u = new URL(url);
+    const post = SHARED_POST.exec(u.pathname)?.[1];
+    if (post) return `/khawater/${post}`;
+    return u.hash.startsWith('#/') ? u.hash.slice(1) : '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Launch parameters for this start. On the web they are in the address bar; in the native
  * app a shared link that opened it (Android App Link / iOS Universal Link) carries them.
@@ -18,6 +36,10 @@ export async function launchSearch(): Promise<string> {
   if (window.location.search || !Capacitor.isNativePlatform()) return window.location.search;
   const { App } = await import('@capacitor/app');
   const launch = await App.getLaunchUrl().catch(() => undefined);
+  // A shared post opens on that post.
+  const route = linkRoute(launch?.url);
+  if (route && ['', '/'].includes(window.location.hash.replace(/^#/, '')))
+    window.location.hash = route;
   return linkSearch(launch?.url);
 }
 
@@ -30,7 +52,10 @@ export function listenForAppLinks(): void {
   void import('@capacitor/app').then(({ App }) => {
     void App.addListener('appUrlOpen', ({ url }) => {
       const search = linkSearch(url);
-      if (search && search !== window.location.search) window.location.search = search;
+      const route = linkRoute(url);
+      if (search && search !== window.location.search)
+        window.location.href = `${window.location.pathname}${search}${route ? `#${route}` : ''}`;
+      else if (route) window.location.hash = route;
     });
   });
 }

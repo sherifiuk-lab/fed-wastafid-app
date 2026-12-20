@@ -18,6 +18,7 @@ import { MOODS } from './moods';
 import { VIS_ICON, VISIBILITIES } from './options';
 import { clampRatio, PhotoProblem, preparePostPhoto, type PreparedPhoto } from './photo';
 import { patchPost, postKeys } from './queries';
+import { ensureSharePicture } from './sharePicture';
 import { useStoryDraft } from './stories/storyDraft';
 import { suggestEmoji, tidyText } from './tidy';
 
@@ -206,11 +207,16 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
             : null,
       };
       if (edit) {
-        patchPost(queryClient, await updatePost(account.phone, edit.id, draft));
+        const saved = await updatePost(account.phone, edit.id, draft);
+        patchPost(queryClient, saved);
+        // New words: a new picture for link previews (public words-only posts).
+        void ensureSharePicture(account.phone, saved);
         toast(t('khawater.composer.saved'));
       } else {
         const post = await createPost(account.phone, draft);
         toast(t('khawater.composer.posted'));
+        // Drawn now, so a share later shows the words, not the logo.
+        void ensureSharePicture(account.phone, post);
         if (draft.visibility !== 'private')
           void myKhawaterAward(account.phone, 'post', post.id)
             .then((a) => {

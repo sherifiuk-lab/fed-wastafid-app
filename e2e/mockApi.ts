@@ -182,6 +182,10 @@ export interface MockState {
   }[];
   /** Files uploaded through advertiser tickets. */
   uploads: string[];
+  /** What each upload sent (the request body), by path. */
+  uploadBodies: Record<string, Buffer>;
+  /** Link-preview pictures saved for words-only posts. */
+  sharePictures: Record<string, string>;
   stories: MockStory[];
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
@@ -545,6 +549,8 @@ export function defaultState(): MockState {
     myAds: [],
     myRewards: [],
     uploads: [],
+    uploadBodies: {},
+    sharePictures: {},
     stories: [],
     checkin: { already: true, streak: 3, awarded: 0 },
     onlineIds: [],
@@ -677,7 +683,10 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       );
     }
     if (url.pathname.startsWith('/storage/v1/object/ads/members/')) {
-      state.uploads.push(url.pathname.replace('/storage/v1/object/ads/', ''));
+      const path = url.pathname.replace('/storage/v1/object/ads/', '');
+      state.uploads.push(path);
+      const body = route.request().postDataBuffer();
+      if (body) state.uploadBodies[path] = body;
       return json(route, { Key: url.pathname.replace('/storage/v1/object/', '') });
     }
     if (url.pathname.startsWith('/storage/v1/object/public/ads/')) {
@@ -2030,6 +2039,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         if (story?.author.id === m.phone) return pgError(route, 'دي حالتك إنت');
         return json(route, null);
       }
+      case 'post_share_card':
+        return json(route, { image: state.sharePictures[String(args.p_post)] ?? '' });
+      case 'post_set_share_image':
+        state.sharePictures[String(args.p_post)] = String(args.p_url);
+        return json(route, null);
       case 'request_post_photo':
         return json(route, `members/${crypto.randomUUID()}.jpg`);
       case 'advertiser_save_ad':

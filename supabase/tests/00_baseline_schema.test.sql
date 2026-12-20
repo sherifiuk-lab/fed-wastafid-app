@@ -220,7 +220,9 @@ select functions_are('public', array[
   '_live_broadcast',
   -- «الميزانية»: the month's budget, rolled over, open to every member
   '_log_month_budget', '_month_bounds', '_month_base', '_month_converted', '_month_carried_in',
-  'budget_board'
+  'budget_board',
+  -- shared posts show the post itself
+  '_post_share_image_reset', 'post_set_share_image', 'post_share_card'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -254,7 +256,7 @@ select is(
     'advertiser_submit_coupon',
     'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3',
     'ai_image_done', 'ai_image_quota', 'ai_image_ticket', 'birthday_stats', 'block_member',
-    'budget_board',
+    'budget_board', 'post_set_share_image', 'post_share_card',
     'change_pin', 'check_phones', 'cheer_birthdays', 'claim_ai_image', 'claim_birthday_gift', 'claim_media_upload',
     'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'comment_react',
     'comment_update', 'community_stats', 'confirm_coupon_code', 'coupons_feed', 'daily_checkin',

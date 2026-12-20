@@ -8,10 +8,16 @@ import { buildPersonalLink } from '@/lib/links';
 import { openExternal, whatsAppShareUrl } from '@/lib/whatsapp';
 import { useKhawaterPoints } from '@/features/points/sources';
 import { useSession } from '@/state/session';
+import { ensureSharePicture } from './sharePicture';
 
-/** My personal link (so a sign-up counts as mine) that opens the post: …?r=…&v=2#/khawater/<id>. */
+/**
+ * My personal link (so a sign-up counts as mine) for the post: …/p/<id>?r=…&v=2. Facebook and
+ * WhatsApp read /p/<id> (functions/p/[id].ts) and show the post itself; people go on to it.
+ */
 export function postShareLink(base: string, phone: string, id: string): string {
-  return `${buildPersonalLink(base, phone)}#/khawater/${id}`;
+  const url = new URL(buildPersonalLink(base, phone));
+  url.pathname = `${url.pathname.replace(/\/?$/, '/')}p/${id}`;
+  return url.toString();
 }
 
 /** The start of the words, on one line, for the shared message. */
@@ -43,6 +49,8 @@ export function useSharePost(): (post: Post) => Promise<void> {
       return;
     }
     const url = postShareLink(base, phone, post.id);
+    // My words-only post: its picture for the preview, while the share sheet is open.
+    void ensureSharePicture(phone, post);
     const snippet = shareSnippet(post.body);
     const text = snippet
       ? t('khawater.share.text', { name: post.author.name, snippet })

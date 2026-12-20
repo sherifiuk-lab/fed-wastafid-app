@@ -87,8 +87,12 @@ describe('photoCrop', () => {
 
 describe('post sharing', () => {
   it('links to the post with my personal code', () => {
-    expect(postShareLink('https://fed.example', '01012345678', 'abc')).toMatch(
-      /^https:\/\/fed\.example\?r=[^&]+&v=2#\/khawater\/abc$/,
+    // /p/<id>: Facebook and WhatsApp see the post itself (functions/p/[id].ts).
+    expect(postShareLink('https://fed.example/', '01012345678', 'abc')).toBe(
+      'https://fed.example/p/abc?r=gqq2xa&v=2',
+    );
+    expect(postShareLink('https://x.dev/app/', '01012345678', 'abc')).toBe(
+      'https://x.dev/app/p/abc?r=gqq2xa&v=2',
     );
   });
   it('shares the start of the words on one line', () => {

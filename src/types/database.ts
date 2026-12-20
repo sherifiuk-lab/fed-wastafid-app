@@ -1663,6 +1663,7 @@ export type Database = {
           reel_poster: string;
           reel_type: string;
           reel_url: string;
+          share_image: string;
           views: number;
           visibility: string;
         };
@@ -1684,6 +1685,7 @@ export type Database = {
           reel_poster?: string;
           reel_type?: string;
           reel_url?: string;
+          share_image?: string;
           views?: number;
           visibility?: string;
         };
@@ -1704,6 +1706,7 @@ export type Database = {
           reel_poster?: string;
           reel_type?: string;
           reel_url?: string;
+          share_image?: string;
           views?: number;
           visibility?: string;
         };
@@ -3009,7 +3012,12 @@ export type Database = {
         Args: { p_comment?: string; p_phone: string; p_post?: string; p_reason?: string };
         Returns: Json;
       };
+      post_set_share_image: {
+        Args: { p_phone: string; p_post: string; p_url: string };
+        Returns: undefined;
+      };
       post_share_award: { Args: { p_phone: string; p_post: string }; Returns: Json };
+      post_share_card: { Args: { p_post: string }; Returns: Json };
       post_update: {
         Args: {
           p_bg?: string;

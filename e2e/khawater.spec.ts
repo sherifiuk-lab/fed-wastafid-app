@@ -337,7 +337,8 @@ test('«مشاركة» sends the post with my personal link; private posts have 
     () => (window as unknown as { shared?: ShareData }).shared,
   );
   const data = (await shared.jsonValue()) as ShareData;
-  expect(data.url).toMatch(/\?r=[^&#]+&v=2#\/khawater\/post-1$/);
+  // /p/<post>: Facebook and WhatsApp see the post itself, not the app's logo.
+  expect(data.url).toMatch(/\/p\/post-1\?r=[^&#]+&v=2$/);
   expect(data.text).toContain('الصبح بدري وكوباية شاي');
   expect(data.text).toContain('هالة محمود');
   await expectNoHorizontalScroll(page);
@@ -1005,4 +1006,43 @@ test('«💰 الميزانية» in «خواطر»: «اللي بتابعهم»
   await expect(page.getByText(/نصيبك/)).toHaveCount(0);
   await expectAccessible(page);
   await snap(page, info, 'budget-2-page');
+});
+
+test('a public words-only post gets its own picture for Facebook and WhatsApp previews', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  await page.getByRole('button', { name: 'بتفكر في إيه يا منى؟' }).click();
+  const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  await sheet
+    .getByRole('textbox', { name: 'الخاطرة' })
+    .fill('يارب يارب، تصوم رمضان في الحرم وتصلي التراويح في مكة 🤍');
+  await sheet.getByRole('button', { name: '🎲 لون عشوائي' }).click();
+  await sheet.getByRole('button', { name: 'انشر' }).click();
+  // Drawn on the phone, uploaded like a photo and saved on the post.
+  await expect.poll(() => Object.keys(state.sharePictures).length).toBe(1);
+  const url = Object.values(state.sharePictures)[0] ?? '';
+  const path = state.uploads.find((u) => url.endsWith(u)) ?? '';
+  expect(path in state.uploadBodies).toBe(true);
+  const body = state.uploadBodies[path];
+  // The JPEG inside the upload: 1200 × 630, the shape link previews use.
+  const start = body.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+  const jpeg = body.subarray(start, body.lastIndexOf(Buffer.from([0xff, 0xd9])) + 2);
+  expect(start).toBeGreaterThanOrEqual(0);
+  const size = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/jpeg;base64,${b64}`;
+    await img.decode();
+    return [img.naturalWidth, img.naturalHeight];
+  }, jpeg.toString('base64'));
+  expect(size).toEqual([1200, 630]);
+  // As a Facebook post shows it.
+  await page.setViewportSize({ width: 600, height: 315 });
+  await page.setContent(
+    `<body style="margin:0;background:#fff"><img style="width:600px;display:block" src="data:image/jpeg;base64,${jpeg.toString('base64')}"></body>`,
+  );
+  await snap(page, info, 'share-picture', false);
 });
