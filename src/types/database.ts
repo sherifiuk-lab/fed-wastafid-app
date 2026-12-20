@@ -2513,6 +2513,7 @@ export type Database = {
           reel_poster: string;
           reel_type: string;
           reel_url: string;
+          share_image: string;
           views: number;
           visibility: string;
         };
