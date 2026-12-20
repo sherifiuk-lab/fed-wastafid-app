@@ -1,9 +1,13 @@
+import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { FeedScope } from '@/api/posts';
 import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { MemberFace } from '@/features/follows/MemberFace';
+import { money } from '@/features/wallet/money';
+import { useBudgetBoard } from '@/features/wallet/queries';
 import { firstName } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { useComposer } from './composerState';
@@ -15,7 +19,6 @@ import { RadioPanel } from './radio/RadioPanel';
 import { ReelsListContext, type ReelsList } from './reelsList';
 import { StoriesRow } from './stories/StoriesRow';
 
-const TABS: (FeedScope | 'radio')[] = ['all', 'following', 'radio'];
 const TAB_ICON: Record<FeedScope | 'radio', string> = {
   all: '🔥',
   following: '👥',
@@ -95,6 +98,10 @@ export function KhawaterPage() {
   const radioOn = useRadio((s) => s.status === 'playing' || s.status === 'loading');
   const toggleRadio = useRadio((s) => s.toggle);
   const signedIn = Boolean(account);
+  // The chip shows what is left of this month's budget, once it is known.
+  const budgetLeft = useBudgetBoard().data?.left;
+  // «الكل ▾» names the feed picked in it.
+  const feedScope = scope === 'following' ? 'following' : 'all';
   // The radio starts with «خواطر» (the app shell stops it outside). A browser that wants a touch
   // first gets it on the next touch, key or scroll.
   useEffect(() => {
@@ -178,82 +185,137 @@ export function KhawaterPage() {
         // Stays under the header while the posts scroll beneath it.
         className="sticky top-[calc(env(safe-area-inset-top)+var(--spacing-tap))] z-20 mt-2 flex gap-1.5 overflow-x-auto border-y border-line bg-surface px-2 py-2.5 [scrollbar-width:none]"
       >
-        {/* «خواطري» shows here only while open (from my photo). */}
-        {(!radio && scope === 'mine' ? [...TABS, 'mine' as const] : TABS).map((k) => {
-          const on = k === 'radio' ? radio : !radio && scope === k;
-          const label = t(k === 'radio' ? 'khawater.radio.tab' : `khawater.scopes.${k}`);
-          if (k === 'radio')
-            return (
-              <div
-                key={k}
-                className={cn(
-                  'flex h-9 flex-none items-center rounded-pill',
-                  on ? 'bg-ink text-on-ink' : 'bg-chip text-ink',
-                )}
-              >
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={`${TAB_ICON[k]} ${label}`}
-                  onClick={() => {
-                    setRadio(true);
-                  }}
-                  className="flex h-full flex-auto items-center justify-center gap-1 rounded-pill ps-2.5 pe-1 text-[13.5px] font-extrabold whitespace-nowrap"
-                >
-                  <span aria-hidden className="max-[389px]:hidden">
-                    {TAB_ICON[k]}
-                  </span>
-                  {label}
-                  {/* On air: the green bars dance next to the speaker. */}
-                  {radioOn ? (
-                    <span aria-hidden className="fw-eq ms-0.5 flex h-3 items-end gap-[2px]">
-                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
-                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
-                      <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
-                    </span>
-                  ) : null}
-                </button>
-                {/* 🔊 / 🔇: sound on or off from anywhere in «خواطر». */}
-                <button
-                  type="button"
-                  data-radio-control
-                  aria-pressed={radioOn}
-                  aria-label={radioOn ? t('khawater.radio.mute') : t('khawater.radio.unmute')}
-                  onClick={toggleRadio}
-                  className={cn(
-                    'me-1 grid size-7 shrink-0 place-items-center rounded-full',
-                    // Gold, apart from the green bars: bright on black, deep on grey.
-                    !radioOn ? 'opacity-70' : on ? 'text-gold' : 'text-gold-ink',
-                    on ? 'hover:bg-white/15' : 'hover:bg-chip-hover',
-                  )}
-                >
-                  <SpeakerIcon on={radioOn} />
-                </button>
-              </div>
-            );
-          return (
-            <button
-              key={k}
-              type="button"
-              aria-pressed={on}
-              aria-label={`${TAB_ICON[k]} ${label}`}
-              onClick={() => {
-                setScope(k);
-                setRadio(false);
-              }}
-              className={cn(
-                'flex h-9 flex-auto shrink-0 items-center justify-center gap-1 rounded-pill px-2.5 text-[13.5px] font-extrabold whitespace-nowrap',
-                on ? 'bg-ink text-on-ink' : 'bg-chip text-ink hover:bg-chip-hover',
-              )}
+        {/* «الكل ▾»: one chip opens the two feeds, «الكل» and «اللي بتابعهم». */}
+        <Menu.Root dir="rtl" modal={false}>
+          <Menu.Trigger
+            aria-label={`${TAB_ICON[feedScope]} ${t(`khawater.scopes.${feedScope}`)}`}
+            className={cn(
+              'flex h-9 flex-auto shrink-0 items-center justify-center gap-1 rounded-pill px-2.5 text-[13.5px] font-extrabold whitespace-nowrap',
+              !radio && scope !== 'mine'
+                ? 'bg-ink text-on-ink'
+                : 'bg-chip text-ink hover:bg-chip-hover',
+            )}
+          >
+            <span aria-hidden className="max-[389px]:hidden">
+              {TAB_ICON[feedScope]}
+            </span>
+            {t(`khawater.scopes.${feedScope}`)}
+            <span aria-hidden className="text-[10px] opacity-70">
+              ▼
+            </span>
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Content
+              align="start"
+              sideOffset={6}
+              aria-label={t('khawater.scopesMenu')}
+              className="fw-fade-in z-50 min-w-48 rounded-xl bg-surface p-1.5 text-ink shadow-lg ring-1 ring-line"
             >
-              {/* Small phones: words only, so all four fit. */}
-              <span aria-hidden className="max-[389px]:hidden">
-                {TAB_ICON[k]}
+              <Menu.RadioGroup
+                value={radio || scope === 'mine' ? '' : scope}
+                onValueChange={(v) => {
+                  setScope(v === 'following' ? 'following' : 'all');
+                  setRadio(false);
+                }}
+              >
+                {(['all', 'following'] as const).map((k) => (
+                  <Menu.RadioItem
+                    key={k}
+                    value={k}
+                    className="flex min-h-tap cursor-pointer items-center gap-2 rounded-lg ps-3 pe-3 text-base font-bold outline-none select-none data-[highlighted]:bg-chip"
+                  >
+                    <span aria-hidden>{TAB_ICON[k]}</span>
+                    <span className="flex-1">{t(`khawater.scopes.${k}`)}</span>
+                    <Menu.ItemIndicator aria-hidden className="text-brand">
+                      ✓
+                    </Menu.ItemIndicator>
+                  </Menu.RadioItem>
+                ))}
+              </Menu.RadioGroup>
+            </Menu.Content>
+          </Menu.Portal>
+        </Menu.Root>
+
+        {/* «💰 الميزانية»: where this month's money for points went, and what is left. */}
+        <Link
+          to="/budget"
+          aria-label={`💰 ${t('budget.tab')}`}
+          className="flex h-9 flex-auto shrink-0 items-center justify-center gap-1 rounded-pill bg-gradient-to-br from-[#fff3cc] to-[#ffe08a] px-2.5 text-[13.5px] font-extrabold whitespace-nowrap text-[#3a2a00] shadow-[inset_0_0_0_2px_#f2b100]"
+        >
+          <span aria-hidden className="max-[389px]:hidden">
+            💰
+          </span>
+          {t('budget.tab')}
+          {budgetLeft !== undefined ? (
+            <span
+              aria-hidden
+              className="rounded-pill bg-[#008069] px-1.5 text-[11px] text-white tabular-nums max-[389px]:hidden"
+            >
+              {money(budgetLeft)} {t('budget.currency')}
+            </span>
+          ) : null}
+        </Link>
+
+        <div
+          className={cn(
+            'flex h-9 flex-none items-center rounded-pill',
+            radio ? 'bg-ink text-on-ink' : 'bg-chip text-ink',
+          )}
+        >
+          <button
+            type="button"
+            aria-pressed={radio}
+            aria-label={`${TAB_ICON.radio} ${t('khawater.radio.tab')}`}
+            onClick={() => {
+              setRadio(true);
+            }}
+            className="flex h-full flex-auto items-center justify-center gap-1 rounded-pill ps-2.5 pe-1 text-[13.5px] font-extrabold whitespace-nowrap"
+          >
+            <span aria-hidden className="max-[389px]:hidden">
+              {TAB_ICON.radio}
+            </span>
+            {t('khawater.radio.tab')}
+            {/* On air: the green bars dance next to the speaker. */}
+            {radioOn ? (
+              <span aria-hidden className="fw-eq ms-0.5 flex h-3 items-end gap-[2px]">
+                <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
+                <span className="h-3 w-[2.5px] rounded-full bg-[#25d366]" />
               </span>
-              {label}
-            </button>
-          );
-        })}
+            ) : null}
+          </button>
+          {/* 🔊 / 🔇: sound on or off from anywhere in «خواطر». */}
+          <button
+            type="button"
+            data-radio-control
+            aria-pressed={radioOn}
+            aria-label={radioOn ? t('khawater.radio.mute') : t('khawater.radio.unmute')}
+            onClick={toggleRadio}
+            className={cn(
+              'me-1 grid size-7 shrink-0 place-items-center rounded-full',
+              // Gold, apart from the green bars: bright on black, deep on grey.
+              !radioOn ? 'opacity-70' : radio ? 'text-gold' : 'text-gold-ink',
+              radio ? 'hover:bg-white/15' : 'hover:bg-chip-hover',
+            )}
+          >
+            <SpeakerIcon on={radioOn} />
+          </button>
+        </div>
+
+        {/* «خواطري» shows here only while open (from my photo). */}
+        {!radio && scope === 'mine' ? (
+          <button
+            type="button"
+            aria-pressed
+            aria-label={`${TAB_ICON.mine} ${t('khawater.scopes.mine')}`}
+            className="flex h-9 flex-auto shrink-0 items-center justify-center gap-1 rounded-pill bg-ink px-2.5 text-[13.5px] font-extrabold whitespace-nowrap text-on-ink"
+          >
+            <span aria-hidden className="max-[389px]:hidden">
+              {TAB_ICON.mine}
+            </span>
+            {t('khawater.scopes.mine')}
+          </button>
+        ) : null}
       </div>
 
       {radio ? <RadioPanel /> : scope === 'mine' ? null : <StoriesRow />}

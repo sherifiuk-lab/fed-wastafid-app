@@ -567,6 +567,7 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await expect(radio.getByText('دوس ▶ وسمّع')).toBeVisible();
   await expect.poll(sounding).toBe(false);
   await bar.getByRole('button', { name: '🔥 الكل' }).click();
+  await page.getByRole('menuitemradio', { name: 'الكل' }).click();
   await expect(radio).toHaveCount(0);
   await expect(page.getByRole('article', { name: 'خاطرة هالة محمود' })).toBeVisible();
   // Turned off by hand: it stays off next time, until 🔊.
@@ -653,8 +654,9 @@ test('the feed buttons stay at the top while the posts scroll under them', async
     .poll(async () => Math.round((await bar.boundingBox())?.y ?? -1))
     .toBe(Math.round((header?.y ?? 0) + (header?.height ?? 0)));
   // All four fit on the screen, even a small phone.
-  for (const name of ['🔥 الكل', '👥 اللي بتابعهم', '📻 إذاعاتي'])
-    await expect(bar.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  await expect(bar.getByRole('button', { name: '🔥 الكل' })).toBeInViewport({ ratio: 1 });
+  await expect(bar.getByRole('link', { name: '💰 الميزانية' })).toBeInViewport({ ratio: 1 });
+  await expect(bar.getByRole('button', { name: '📻 إذاعاتي' })).toBeInViewport({ ratio: 1 });
 });
 
 test('answer «سؤال النهارده»', async ({ page }) => {
@@ -796,7 +798,10 @@ test('a post the admin pinned shows first in «الكل», once, and not in «ا
   await expect(posts.first().getByText(/اللي بيصبر على حاجة بيحبها/)).toBeVisible();
   // Not again further down.
   await expect(page.getByText(/اللي بيصبر على حاجة بيحبها/)).toHaveCount(1);
-  await page.getByRole('button', { name: /اللي بتابعهم/ }).click();
+  // «اللي بتابعهم» is inside «الكل ▾» now.
+  await page.getByRole('button', { name: '🔥 الكل' }).click();
+  await page.getByRole('menuitemradio', { name: 'اللي بتابعهم' }).click();
+  await expect(page.getByRole('button', { name: '👥 اللي بتابعهم' })).toBeVisible();
   await expect(page.getByText('مثبّتة من الإدارة')).toHaveCount(0);
 });
 
@@ -964,4 +969,40 @@ test('reels keep the sound on while swiping; a refused one is silent alone', asy
   const half = (page.viewportSize()?.width ?? 0) / 2;
   expect(close?.x ?? 0).toBeGreaterThan(half);
   expect(speaker?.x ?? 0).toBeGreaterThan(half);
+});
+
+test('«💰 الميزانية» in «خواطر»: «اللي بتابعهم» moves into «الكل ▾», the board for every member', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
+  // Two feeds in one chip: «الكل» and «اللي بتابعهم».
+  await bar.getByRole('button', { name: '🔥 الكل' }).click();
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitemradio')).toHaveText([/الكل/, /اللي بتابعهم/]);
+  await expect(menu.getByRole('menuitemradio', { name: 'الكل' })).toBeChecked();
+  await snap(page, info, 'budget-0-all-menu', false);
+  await page.keyboard.press('Escape');
+  await snap(page, info, 'budget-1-tabs', false);
+
+  await bar.getByRole('link', { name: '💰 الميزانية' }).click();
+  await expect(page).toHaveURL(/#\/budget$/);
+  await expect(page.getByRole('heading', { name: '💰 ميزانية ديسمبر' })).toBeVisible();
+  await expect(page.getByText('5,320 ج', { exact: true })).toBeVisible();
+  await expect(page.getByText('+ 320 مرحّل من نوفمبر')).toBeVisible();
+  await expect(page.getByText('وصل لـ 38 عضو')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '⏳ المحجوز للصرف (1,200 ج)' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '📅 النهارده (يوم 20 من 31)' })).toBeVisible();
+  await expect(page.getByText('متاح للتحويل النهارده')).toBeVisible();
+  await expect(page.getByText(/383 ج هيترحّلوا لو فضلوا/)).toBeVisible();
+  await expect(page.getByText('مرحّل من ديسمبر')).toBeVisible();
+  await expect(page.getByText('لحد 2,270 ج')).toBeVisible();
+  await expect(page.getByText('سارة ع. · إنستاباي')).toBeVisible();
+  // No fixed «نصيبك»: the fair-use steps name no amount per person.
+  await expect(page.getByText(/نصيبك/)).toHaveCount(0);
+  await expectAccessible(page);
+  await snap(page, info, 'budget-2-page');
 });

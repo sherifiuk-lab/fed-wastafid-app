@@ -49,6 +49,10 @@ const walletRoute = async () => {
   const { WalletPage } = await import('@/features/wallet/WalletPage');
   return { element: <WalletPage /> };
 };
+const budgetRoute = async () => {
+  const { BudgetPage } = await import('@/features/wallet/BudgetPage');
+  return { element: <BudgetPage /> };
+};
 const khawaterRoute = async () => {
   const { KhawaterPage } = await import('@/features/khawater/KhawaterPage');
   return { element: <KhawaterPage /> };
@@ -84,6 +88,7 @@ const router = createHashRouter([
           { path: 'follow-back', lazy: followBackRoute },
           { path: 'level', lazy: levelRoute },
           { path: 'wallet', lazy: walletRoute },
+          { path: 'budget', lazy: budgetRoute },
           { path: 'khawater', lazy: khawaterRoute },
           { path: 'khawater/:id', lazy: postRoute },
           { path: 'admin', lazy: adminRoute },

@@ -1524,6 +1524,37 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           }),
           levels: LEVELS,
         });
+      case 'budget_board': {
+        if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
+        const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+        return json(route, {
+          enabled: state.wallet.enabled,
+          month: '2026-12-01',
+          base: 500_000,
+          carried_in: 32_000,
+          budget: 532_000,
+          converted: 305_000,
+          paid: 185_000,
+          pending: 40_000,
+          wallet: 80_000,
+          left: 227_000,
+          paid_members: 38,
+          pending_members: 7,
+          wallet_members: 22,
+          day: 20,
+          days: 31,
+          today_share: 17_161,
+          from_yesterday: 21_139,
+          today_left: 38_300,
+          converted_today: 0,
+          next_base: 500_000,
+          recent: [
+            { name: 'أحمد م.', method: 'vodafone', amount: 10_000, status: 'paid', at: ago(3) },
+            { name: 'سارة ع.', method: 'instapay', amount: 6_000, status: 'pending', at: ago(5) },
+            { name: 'محمود ش.', method: 'vodafone', amount: 10_000, status: 'paid', at: ago(26) },
+          ],
+        });
+      }
       case 'my_wallet':
       case 'wallet_convert':
       case 'wallet_withdraw': {

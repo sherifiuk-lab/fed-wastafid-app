@@ -34,7 +34,7 @@ select tables_are('public', array[
   -- notifications v2
   'member_notification_prefs', 'followback_reminders',
   -- «خواطر»
-  'daily_questions', 'daily_question_notices', 'one_time_notices', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
+  'daily_questions', 'daily_question_notices', 'one_time_notices', 'monetize_budget_log', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
   -- «مستواك»
   'activity_days', 'activity_devices', 'member_levels',
   -- «تحقيق الربح»
@@ -217,7 +217,10 @@ select functions_are('public', array[
   -- «حالات»: length, pins, reels
   '_story_hours', '_story_author', 'admin_story_settings', 'admin_set_story_hours', 'admin_pin_story',
   -- live updates through Realtime Broadcast
-  '_live_broadcast'
+  '_live_broadcast',
+  -- «الميزانية»: the month's budget, rolled over, open to every member
+  '_log_month_budget', '_month_bounds', '_month_base', '_month_converted', '_month_carried_in',
+  'budget_board'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -251,6 +254,7 @@ select is(
     'advertiser_submit_coupon',
     'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3',
     'ai_image_done', 'ai_image_quota', 'ai_image_ticket', 'birthday_stats', 'block_member',
+    'budget_board',
     'change_pin', 'check_phones', 'cheer_birthdays', 'claim_ai_image', 'claim_birthday_gift', 'claim_media_upload',
     'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'comment_react',
     'comment_update', 'community_stats', 'confirm_coupon_code', 'coupons_feed', 'daily_checkin',
@@ -295,7 +299,7 @@ select set_eq(
         'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus',
         'ai_images_daily_cap',
         'monetize_cooldown_days', 'monetize_max_hours', 'monetize_max_points',
-        'monetize_max_followers', 'monetize_person_month_cap',
+        'monetize_max_followers', 'monetize_person_month_cap', 'monetize_carry_from',
         'points_per_post', 'points_per_comment', 'points_per_post_share', 'khawater_daily_points_cap'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
