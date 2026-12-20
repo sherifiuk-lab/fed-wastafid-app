@@ -1371,6 +1371,25 @@ export type Database = {
           },
         ];
       };
+      monetize_budget_log: {
+        Row: {
+          at: string;
+          budget: number;
+          id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          budget: number;
+          id?: number;
+        };
+        Update: {
+          at?: string;
+          budget?: number;
+          id?: number;
+        };
+        Relationships: [];
+      };
       one_time_notices: {
         Row: {
           created_at: string;
@@ -2373,6 +2392,13 @@ export type Database = {
       _member_monetize_rules: { Args: { p_phone: string }; Returns: Json };
       _monetize_room: { Args: { p_phone: string }; Returns: Json };
       _monetize_rules: { Args: Record<PropertyKey, never>; Returns: Json };
+      _month_base: { Args: { p_month: string }; Returns: number };
+      _month_bounds: {
+        Args: { p_month: string };
+        Returns: { ends: string; starts: string }[];
+      };
+      _month_carried_in: { Args: { p_month: string }; Returns: number };
+      _month_converted: { Args: { p_month: string }; Returns: number };
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
       _next_birthday: { Args: { p_day: number; p_from: string; p_month: number }; Returns: string };
@@ -2756,6 +2782,7 @@ export type Database = {
       ai_image_ticket: { Args: { p_kind?: string; p_phone: string }; Returns: Json };
       birthday_stats: { Args: { p_phone: string }; Returns: Json };
       block_member: { Args: { p_on?: boolean; p_phone: string; p_target: string }; Returns: Json };
+      budget_board: { Args: { p_phone: string }; Returns: Json };
       change_pin: { Args: { p_new: string; p_old: string; p_phone: string }; Returns: undefined };
       check_phones: { Args: { p_phones: string[] }; Returns: string[] };
       cheer_birthdays: { Args: { p_phone: string }; Returns: Json };
