@@ -153,9 +153,11 @@ test('a photo story: picked, posted, first in the row; who saw it, then delete',
   const who = page.getByRole('dialog', { name: 'مين شاف حالتك' });
   await expect(who.getByText('هالة محمود')).toBeVisible();
   await expect(who.getByText('كريم سامي')).toBeVisible();
+  await expect(who.getByRole('button', { name: /امسح الحالة/ })).toBeVisible();
   await who.getByRole('button', { name: 'اقفل' }).click();
 
-  await viewer.getByRole('button', { name: /امسح الحالة/ }).click();
+  await viewer.getByRole('button', { name: 'خيارات الحالة' }).click();
+  await page.getByRole('menuitem', { name: /امسح الحالة/ }).click();
   await page
     .getByRole('dialog', { name: 'تمسح الحالة دي؟' })
     .getByRole('button', { name: 'امسح الحالة' })
@@ -172,7 +174,8 @@ test("report someone's story: it leaves my row", async ({ page }) => {
   await page.goto('/#/khawater');
   await page.getByRole('button', { name: /حالات عمر خالد/ }).click();
   const viewer = page.getByRole('dialog', { name: 'حالة عمر خالد' });
-  await viewer.getByRole('button', { name: /إبلاغ/ }).click();
+  await viewer.getByRole('button', { name: 'خيارات الحالة' }).click();
+  await page.getByRole('menuitem', { name: /إبلاغ/ }).click();
   await page
     .getByRole('dialog', { name: 'بتبلّغ عن الحالة دي ليه؟' })
     .getByRole('button', { name: 'إعلان أو سبام' })
