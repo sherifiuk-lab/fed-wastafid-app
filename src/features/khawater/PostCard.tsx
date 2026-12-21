@@ -100,7 +100,7 @@ export function PostCard({
             {post.mine ? (
               <span>{a.name}</span>
             ) : (
-              <Link to={`/u/${a.id}`} className="truncate">
+              <Link to={`/u/${a.id}`} className="min-w-0 [overflow-wrap:anywhere]">
                 {a.name}
               </Link>
             )}

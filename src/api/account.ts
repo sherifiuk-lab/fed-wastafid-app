@@ -207,6 +207,7 @@ const treeSchema = z.array(
   z.object({
     name: z.string(),
     phone: z.string(),
+    avatar: z.string().default(''),
     registered: z.boolean(),
     at: z.string().nullish(),
     birthday: z.boolean().default(false),
