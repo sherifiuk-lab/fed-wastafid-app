@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
 import { PhotoViewer } from '@/components/ui/PhotoViewer';
-import { clampRatio } from './photo';
+import { FeedImage } from './FeedImage';
 
 /**
- * A post's photo from edge to edge, in the feed's shape (4:5 to 1.91:1). Its box is kept
- * before the picture arrives, so the feed does not jump. Tap to see it big.
+ * A post's photo from edge to edge, in the feed's frame (see `FeedImage`). Tap to see it big.
  */
 export function PostPhoto({ post }: { post: Post }) {
   const { t } = useTranslation();
@@ -20,15 +19,13 @@ export function PostPhoto({ post }: { post: Post }) {
         onClick={() => {
           setOpen(true);
         }}
-        className="mt-3 block w-full overflow-hidden bg-chip"
-        style={{ aspectRatio: clampRatio(post.image_w, post.image_h) }}
+        className="mt-3 block w-full"
       >
-        <img
+        <FeedImage
           src={post.image}
           alt={t('khawater.photo.alt', { name })}
-          loading="lazy"
-          decoding="async"
-          className="size-full object-cover"
+          w={post.image_w}
+          h={post.image_h}
         />
       </button>
       <PhotoViewer src={post.image} name={name} open={open} onOpenChange={setOpen} whole />

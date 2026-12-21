@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bgCss, isBg, luminance, PRESETS, randomBg } from './backgrounds';
-import { clampRatio, photoCrop } from './photo';
+import { clampRatio, frameFit, photoCrop } from './photo';
 import { randomStation, GROUPS, STATIONS } from './radio/stations';
 import { postShareLink, shareSnippet } from './share';
 import { suggestEmoji, tidyText } from './tidy';
@@ -66,13 +66,13 @@ describe('photoCrop', () => {
     });
     expect(photoCrop(4000, 3000)).toMatchObject({ sx: 0, sy: 0, width: 1080, height: 810 });
   });
-  it('cuts a tall phone photo to 4:5, evenly from top and bottom', () => {
+  it('keeps a tall phone photo or flyer whole', () => {
     const c = photoCrop(1080, 1920);
-    expect(c).toMatchObject({ sx: 0, sw: 1080, sh: 1350, sy: 285, width: 1080, height: 1350 });
+    expect(c).toMatchObject({ sx: 0, sy: 0, sw: 1080, sh: 1920, width: 1080, height: 1920 });
   });
-  it('cuts a very wide photo to 1.91:1 from both sides', () => {
-    const c = photoCrop(4000, 1000);
-    expect(c).toMatchObject({ sy: 0, sh: 1000, sw: 1910, sx: 1045, width: 1080, height: 565 });
+  it('trims only a very long strip, evenly from both ends', () => {
+    expect(photoCrop(1000, 4000)).toMatchObject({ sx: 0, sw: 1000, sh: 1778, sy: 1111 });
+    expect(photoCrop(4000, 1000)).toMatchObject({ sy: 0, sh: 1000, sw: 3000, sx: 500 });
   });
   it('never makes a small photo bigger', () => {
     expect(photoCrop(600, 600)).toMatchObject({ width: 600, height: 600 });
@@ -82,6 +82,16 @@ describe('photoCrop', () => {
     expect(clampRatio(5, 1)).toBe(1.91);
     expect(clampRatio(4, 3)).toBeCloseTo(4 / 3);
     expect(clampRatio(0, 0)).toBe(1);
+  });
+  it('fills the frame when little is cut, else shows the photo whole', () => {
+    expect(frameFit(1080, 1080)).toEqual({ ratio: 1, fit: 'cover' });
+    expect(frameFit(1080, 1350)).toEqual({ ratio: 0.8, fit: 'cover' });
+    // 3:4 in a 4:5 frame: about 6% cut, still filled.
+    expect(frameFit(900, 1200).fit).toBe('cover');
+    // A 9:16 flyer in a 4:5 frame would lose 30%: shown whole.
+    expect(frameFit(1080, 1920)).toEqual({ ratio: 0.8, fit: 'contain' });
+    expect(frameFit(4000, 1000).fit).toBe('contain');
+    expect(frameFit(0, 0)).toEqual({ ratio: 1, fit: 'cover' });
   });
 });
 

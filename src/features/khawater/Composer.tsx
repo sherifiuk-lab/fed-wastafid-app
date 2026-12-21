@@ -16,7 +16,8 @@ import { bgCss, CARD_LIMIT, randomBg } from './backgrounds';
 import { useComposer, type ComposerOpen } from './composerState';
 import { MOODS } from './moods';
 import { VIS_ICON, VISIBILITIES } from './options';
-import { clampRatio, PhotoProblem, preparePostPhoto, type PreparedPhoto } from './photo';
+import { FeedImage } from './FeedImage';
+import { PhotoProblem, preparePostPhoto, type PreparedPhoto } from './photo';
 import { patchPost, postKeys } from './queries';
 import { ensureSharePicture } from './sharePicture';
 import { useStoryDraft } from './stories/storyDraft';
@@ -394,15 +395,9 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
             {t('khawater.photo.preparing')}
           </p>
         ) : image ? (
-          <div
-            className="relative mt-2 overflow-hidden rounded-2xl bg-chip"
-            style={{ aspectRatio: clampRatio(image.w, image.h) }}
-          >
-            <img
-              src={image.src}
-              alt={t('khawater.photo.preview')}
-              className="size-full object-cover"
-            />
+          <div className="relative mt-2 overflow-hidden rounded-2xl bg-chip">
+            {/* As it will look in the feed. */}
+            <FeedImage src={image.src} alt={t('khawater.photo.preview')} w={image.w} h={image.h} />
             {photo && aiOn ? (
               <button
                 type="button"

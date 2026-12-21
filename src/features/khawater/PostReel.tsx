@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
+import { FeedImage } from './FeedImage';
 import { ReelsViewer } from './ReelsViewer';
 import type { Reel } from './stories/reel';
 
 /**
- * A story posted to «خواطر», as a reel: the full width of the screen, tall (9:16) up to most
- * of the screen's height. A video plays without sound while it is on screen; a tap opens the
+ * A story posted to «خواطر»: the full width of the screen. A picture sits in the feed's frame
+ * like any post photo (see `FeedImage`); a video is a reel, tall (9:16) up to most of the
+ * screen's height. A video plays without sound while it is on screen; a tap opens the
  * reels full screen, where a swipe up goes on to the next one.
  */
 export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
@@ -39,15 +41,18 @@ export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
           video.current?.pause();
           setOpen(true);
         }}
-        className="relative block aspect-[9/16] max-h-[82dvh] w-full overflow-hidden bg-[#1d2733]"
+        className={
+          reel.type === 'image'
+            ? 'block w-full'
+            : 'relative block aspect-[9/16] max-h-[82dvh] w-full overflow-hidden bg-[#1d2733]'
+        }
       >
         {reel.type === 'image' ? (
-          <img
+          <FeedImage
             src={reel.url}
             alt={t('khawater.photo.alt', { name: post.author.name })}
-            loading="lazy"
-            decoding="async"
-            className="size-full object-cover"
+            w={post.image_w}
+            h={post.image_h}
           />
         ) : (
           <>
