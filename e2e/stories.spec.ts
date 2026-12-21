@@ -214,7 +214,7 @@ test('admin: reported stories, hide and bring back', async ({ page }) => {
   await expectAccessible(page);
 });
 
-test('a story is also a tall reel in «خواطر» that opens full screen; or story only', async ({
+test('a story is also a reel in «خواطر» that opens full screen; or story only', async ({
   page,
 }, info) => {
   const state = withStories(defaultState());
@@ -244,14 +244,20 @@ test('a story is also a tall reel in «خواطر» that opens full screen; or s
   await post('على البحر 🌊', true);
   const reel = page.getByRole('button', { name: 'افتح ريلز منى علي' });
   await expect(reel).toBeVisible();
-  // The full width of the screen (no black sides), tall up to most of the screen; no «ريلز» tag.
-  const box = await reel.boundingBox();
+  // The full width of the screen (no black sides); a picture sits in the feed's 4:5 frame like
+  // a photo post, shown whole; no «ريلز» tag.
   const feedWidth = await page
     .locator('article')
     .first()
     .evaluate((a) => a.clientWidth);
+  await expect
+    .poll(async () => {
+      const b = await reel.boundingBox();
+      return (b?.height ?? 0) / (b?.width ?? 1);
+    })
+    .toBeCloseTo(1.25, 1);
+  const box = await reel.boundingBox();
   expect(box?.width ?? 0).toBeCloseTo(feedWidth, 0);
-  expect((box?.height ?? 0) / (box?.width ?? 1)).toBeGreaterThan(1.3);
   await expect(reel.getByText('ريلز')).toHaveCount(0);
   await expectNoHorizontalScroll(page);
   await reel.scrollIntoViewIfNeeded();

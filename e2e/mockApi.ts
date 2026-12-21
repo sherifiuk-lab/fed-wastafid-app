@@ -1995,6 +1995,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             reactions: {},
             reads: [],
             comments: [],
+            // Like the database: the story's size is also the post's picture size.
+            image: { url: story.url, w: Number(args.p_w) || 0, h: Number(args.p_h) || 0 },
             reel: { url: story.url, type: story.type, poster: '' },
           });
         }

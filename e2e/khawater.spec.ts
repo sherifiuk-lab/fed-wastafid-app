@@ -158,14 +158,14 @@ async function picture(page: Page, w: number, h: number): Promise<Buffer> {
   return Buffer.from(url.split(',')[1] ?? '', 'base64');
 }
 
-test('a photo post: cut to the feed shape, published at once, opens big', async ({
+test('a photo post: kept whole, in the feed frame, published at once, opens big', async ({
   page,
 }, info) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
-  // A tall phone photo (9:16) becomes 4:5.
+  // A tall phone photo (9:16) is kept whole; the feed shows it whole in a 4:5 frame.
   const buffer = await picture(page, 1080, 1920);
   await page.getByRole('button', { name: /بتفكر في إيه/ }).click();
   const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
@@ -180,7 +180,7 @@ test('a photo post: cut to the feed shape, published at once, opens big', async 
   await expectAccessible(page);
   await sheet.getByRole('button', { name: 'انشر' }).click();
 
-  await expect.poll(() => state.posts[0]?.image?.h).toBe(1350);
+  await expect.poll(() => state.posts[0]?.image?.h).toBe(1920);
   expect(state.posts[0]?.image?.w).toBe(1080);
   expect(state.posts[0]?.body).toBe('من البلكونة ☕');
   expect(state.posts[0]?.image?.url).toMatch(/\/ads\/members\/[0-9a-f-]{36}\.jpg$/);
@@ -310,7 +310,7 @@ test('a photo with no words, picked inside the composer', async ({ page }) => {
   ).setFiles({ name: 'wide.png', mimeType: 'image/png', buffer: await picture(page, 2000, 800) });
   await sheet.getByRole('button', { name: 'انشر' }).click();
   await expect.poll(() => state.posts[0]?.image?.w).toBe(1080);
-  expect(state.posts[0]?.image?.h).toBe(565);
+  expect(state.posts[0]?.image?.h).toBe(432);
   expect(state.posts[0]?.body).toBe('');
   expect(state.posts[0]?.bg).toBeNull();
   expect(state.calls.find((c) => c.fn === 'post_create_v2')).toBeTruthy();
