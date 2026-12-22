@@ -304,7 +304,8 @@ select set_eq(
         'ai_images_daily_cap',
         'monetize_cooldown_days', 'monetize_max_hours', 'monetize_max_points',
         'monetize_max_followers', 'monetize_person_month_cap', 'monetize_carry_from',
-        'points_per_post', 'points_per_comment', 'points_per_post_share', 'khawater_daily_points_cap'],
+        'points_per_post', 'points_per_comment', 'points_per_post_share', 'khawater_daily_points_cap',
+        'khawater_daily_posts_cap'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

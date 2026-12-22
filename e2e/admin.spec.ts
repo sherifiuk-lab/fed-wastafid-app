@@ -642,3 +642,27 @@ test('«ميلادي»: switch it off, and clear a wrong birthday from the membe
     p_phone: '01010000000',
   });
 });
+
+test('«مصادر النقاط»: how many «خواطر» pay a member in a day', async ({ page }, info) => {
+  await mockApi(page);
+  const state = await mockAdmin(page);
+  await page.route('**/rest/v1/rpc/points_sources', (route) =>
+    route.fulfill({ json: [{ key: 'post', on: true, points: 15 }] }),
+  );
+  await adminSignedIn(page);
+  await page.goto('/#/admin/pointsSources');
+  const field = page.getByLabel('أقصى عدد خواطر بنقاط في اليوم');
+  await expect(field).toHaveValue('0');
+  await field.fill('3');
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page);
+  await snap(page, info, 'admin-posts-cap');
+  await page.getByRole('button', { name: 'حفظ', exact: false }).click();
+  await expect.poll(() => calls(state, 'POST', '/rest/v1/settings').length).toBe(1);
+  expect(calls(state, 'POST', '/rest/v1/settings')[0]?.body).toEqual(
+    expect.arrayContaining([
+      { key: 'khawater_daily_posts_cap', value: 3 },
+      { key: 'khawater_daily_points_cap', value: 150 },
+    ]),
+  );
+});

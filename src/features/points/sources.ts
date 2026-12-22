@@ -82,6 +82,8 @@ export function useKhawaterPoints() {
         if (phone) void queryClient.invalidateQueries({ queryKey: queryKeys.points(phone) });
       } else if (!award.on) {
         notifyPointsOff(source);
+      } else if (award.capped && award.fresh && source === 'post') {
+        toast(t('points.postsCapped'));
       }
     },
     [phone, queryClient, t],

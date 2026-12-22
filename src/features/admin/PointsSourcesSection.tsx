@@ -35,7 +35,7 @@ function Form({ initial }: { initial: AdminPointSources }) {
       className="flex flex-col gap-3 ps-4 pe-4 py-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const valid = v.sources.every((s) => ok(s.points)) && ok(v.khawaterCap);
+        const valid = v.sources.every((s) => ok(s.points)) && ok(v.khawaterCap) && ok(v.postsCap);
         setBad(!valid);
         if (valid) save.mutate(v);
       }}
@@ -84,6 +84,16 @@ function Form({ initial }: { initial: AdminPointSources }) {
           </li>
         ))}
       </ul>
+      <TextField
+        label={t('admin.pointsSources.postsCap')}
+        hint={t('admin.pointsSources.postsCapHint')}
+        inputMode="numeric"
+        dir="ltr"
+        value={String(v.postsCap)}
+        onChange={(e) => {
+          setV({ ...v, postsCap: Number(e.target.value.replace(/\D/g, '') || 0) });
+        }}
+      />
       <TextField
         label={t('admin.pointsSources.khawaterCap')}
         hint={t('admin.pointsSources.khawaterCapHint')}

@@ -367,6 +367,7 @@ export function adminState(): AdminMock {
       { key: 'streak_bonus', value: 5 },
       { key: 'points_per_share', value: 1 },
       { key: 'leaderboard_prize', value: '' },
+      { key: 'khawater_daily_points_cap', value: 150 },
     ],
     notifications: [
       {

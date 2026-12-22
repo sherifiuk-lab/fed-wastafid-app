@@ -1054,3 +1054,19 @@ test('a public words-only post gets its own picture for Facebook and WhatsApp pr
   );
   await snap(page, info, 'share-picture', false);
 });
+
+test('a post past the daily limit is published and says why it paid nothing', async ({ page }) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await page.route('**/rest/v1/rpc/my_khawater_award', (route) =>
+    route.fulfill({ json: { awarded: 0, on: true, fresh: true, capped: true } }),
+  );
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  await page.getByRole('button', { name: 'بتفكر في إيه يا منى؟' }).click();
+  const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
+  await sheet.getByRole('textbox', { name: 'الخاطرة' }).fill('خاطرة زيادة');
+  await sheet.getByRole('button', { name: 'انشر' }).click();
+  await expect.poll(() => state.posts[0]?.body).toBe('خاطرة زيادة');
+  await expect(page.getByText(/وصلت لحد نقاط الخواطر النهارده/)).toBeVisible();
+});

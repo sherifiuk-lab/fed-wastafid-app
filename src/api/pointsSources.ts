@@ -57,6 +57,8 @@ const awardSchema = z.object({
   on: z.boolean(),
   /** Paid by the call that just happened (not by an earlier comment on the same post). */
   fresh: z.boolean().default(true),
+  /** Published, but past a daily limit, so it paid nothing. */
+  capped: z.boolean().default(false),
 });
 export type KhawaterAward = z.infer<typeof awardSchema>;
 
@@ -85,19 +87,30 @@ export async function myKhawaterAward(
 // ---------------------------------------------------------------------------
 
 export const KHAWATER_CAP_KEY = 'khawater_daily_points_cap';
+/** How many posts pay a member in one day; 0 = no limit. */
+export const POSTS_CAP_KEY = 'khawater_daily_posts_cap';
 
 export interface AdminPointSources {
   sources: PointSourceState[];
   khawaterCap: number;
+  postsCap: number;
 }
 
 export async function getAdminPointSources(): Promise<AdminPointSources> {
   const [sources, rows] = await Promise.all([
     getPointsSources(),
-    call(getSupabase().from('settings').select('key, value').eq('key', KHAWATER_CAP_KEY)),
+    call(
+      getSupabase()
+        .from('settings')
+        .select('key, value')
+        .in('key', [KHAWATER_CAP_KEY, POSTS_CAP_KEY]),
+    ),
   ]);
-  const cap = Number(rows?.[0]?.value ?? 30);
-  return { sources, khawaterCap: Number.isFinite(cap) ? cap : 30 };
+  const read = (key: string, fallback: number) => {
+    const n = Number(rows?.find((r) => r.key === key)?.value ?? fallback);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  return { sources, khawaterCap: read(KHAWATER_CAP_KEY, 30), postsCap: read(POSTS_CAP_KEY, 0) };
 }
 
 export async function saveAdminPointSources(v: AdminPointSources): Promise<void> {
@@ -107,6 +120,7 @@ export async function saveAdminPointSources(v: AdminPointSources): Promise<void>
       { key: AMOUNT_KEY[s.key], value: s.points },
     ]),
     { key: KHAWATER_CAP_KEY, value: v.khawaterCap },
+    { key: POSTS_CAP_KEY, value: v.postsCap },
   ];
   await call(getSupabase().from('settings').upsert(rows, { onConflict: 'key' }));
 }
