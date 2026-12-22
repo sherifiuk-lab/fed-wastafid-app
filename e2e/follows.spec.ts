@@ -165,8 +165,7 @@ test('«شجرتي» never scrolls sideways to a white page, however long the su
   page,
 }) => {
   const state = defaultState();
-  const [first] = state.people;
-  if (!first) throw new Error('no people in the mock');
+  const first = state.people[0];
   state.people = Array.from({ length: 30 }, (_, i) => ({
     ...first,
     id: `s-${String(i)}`,
