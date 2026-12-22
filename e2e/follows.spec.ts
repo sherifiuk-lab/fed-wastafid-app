@@ -160,3 +160,28 @@ test('«أظهر إني أونلاين» in «تعديل البروفايل» is
     p_on: false,
   });
 });
+
+test('«شجرتي» never scrolls sideways to a white page, however long the suggestions list', async ({
+  page,
+}) => {
+  const state = defaultState();
+  const [first] = state.people;
+  if (!first) throw new Error('no people in the mock');
+  state.people = Array.from({ length: 30 }, (_, i) => ({
+    ...first,
+    id: `s-${String(i)}`,
+    name: `عضو ${String(i)}`,
+    following: false,
+    badge: 'sprout',
+  }));
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/tree');
+  await expect(page.getByText('عضو 29', { exact: true })).toBeAttached();
+  const sideways = await page.evaluate(() => {
+    window.scrollTo(-5000, 0);
+    const d = document.documentElement;
+    return { extra: d.scrollWidth - d.clientWidth, x: window.scrollX };
+  });
+  expect(sideways).toEqual({ extra: 0, x: 0 });
+});

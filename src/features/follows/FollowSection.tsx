@@ -157,7 +157,7 @@ export function FollowSection() {
       {people.length > 0 ? (
         <section className="ps-4 pe-4 py-3">
           <h3 className="mb-2 text-base font-bold">{t('follows.suggestionsTitle')}</h3>
-          <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+          <ul className="relative -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
             {people.map((c) => (
               <li
                 key={c.id}

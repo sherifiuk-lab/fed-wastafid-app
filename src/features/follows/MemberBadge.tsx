@@ -21,7 +21,9 @@ export function MemberBadge({
     <span
       title={label}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-pill align-middle font-bold',
+        // `relative` keeps the hidden label inside: without it, it escaped sideways lists and made
+        // the whole page thousands of pixels wide (a white page when swiped).
+        'relative inline-flex shrink-0 items-center gap-1 rounded-pill align-middle font-bold',
         full ? 'px-2.5 py-0.5 text-xs' : 'px-1.5 text-[11px]',
         className,
       )}
