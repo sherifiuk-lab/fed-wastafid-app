@@ -18,6 +18,8 @@ import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatCount } from '@/lib/format';
+import { TwoDevicesAlert } from './TwoDevicesAlert';
+import { TWO_DEVICES_KEY } from './useTwoDevices';
 
 const KEY = ['admin', 'levels'] as const;
 
@@ -37,7 +39,10 @@ export function LevelsSection() {
     setBusy(true);
     try {
       await fn();
-      await queryClient.invalidateQueries({ queryKey: KEY });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: KEY }),
+        queryClient.invalidateQueries({ queryKey: TWO_DEVICES_KEY }),
+      ]);
       toast(done);
       return true;
     } catch (e) {
@@ -56,6 +61,11 @@ export function LevelsSection() {
 
   return (
     <div className="flex flex-col gap-4 ps-4 pe-4 py-4">
+      <TwoDevicesAlert
+        onFree={(m) => {
+          setFreeing({ phone: m.phone, name: m.name });
+        }}
+      />
       <dl className="grid grid-cols-3 gap-2 text-center">
         {[
           { k: 'active', v: d.active_today },

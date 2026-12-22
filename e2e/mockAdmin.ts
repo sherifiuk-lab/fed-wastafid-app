@@ -794,6 +794,72 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           items: list.map((x, i) => ({ ...x, in_days: x.active ? i : null, answers: 0 })),
         });
       }
+      if (fn === 'admin_two_devices') {
+        const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+        const freed = state.calls
+          .filter((c) => c.path.endsWith('admin_reset_level_device'))
+          .map((c) => (c.body as { p_phone: string }).p_phone);
+        return json(
+          route,
+          [
+            {
+              phone: '01010000007',
+              name: 'هدى سمير',
+              governorate: 'القاهرة',
+              stopped: true,
+              counted_at: ago(50),
+              bound_kind: 'web',
+              other_kind: 'app',
+              other_at: ago(2),
+              until: ago(-100),
+            },
+            {
+              phone: '01010000001',
+              name: 'سعيد حسن',
+              governorate: 'أسوان',
+              stopped: false,
+              counted_at: ago(1),
+              bound_kind: 'app',
+              other_kind: 'pwa',
+              other_at: ago(5),
+              until: ago(-60),
+            },
+          ].filter((x) => !freed.includes(x.phone)),
+        );
+      }
+      if (fn === 'admin_app_usage') {
+        const at = new Date(Date.now() - 2 * 3600_000).toISOString();
+        const all = [
+          { id: 'u1', name: 'منى علي', phone: '01010000000', kinds: ['app', 'web'] },
+          { id: 'u2', name: 'سعيد حسن', phone: '01010000001', kinds: ['pwa'] },
+          { id: 'u3', name: 'هدى سمير', phone: '01010000007', kinds: ['web'] },
+        ];
+        const search = typeof args.p_search === 'string' ? args.p_search : '';
+        const kind = typeof args.p_kind === 'string' ? args.p_kind : '';
+        const rows = all.filter(
+          (m) =>
+            (!kind || m.kinds.includes(kind)) &&
+            (m.name.includes(search) || m.phone.includes(search)),
+        );
+        return json(route, {
+          members: 3,
+          kinds: {
+            app: { members: 1, visitors: 2 },
+            pwa: { members: 1, visitors: 0 },
+            web: { members: 2, visitors: 40 },
+          },
+          total: rows.length,
+          rows: rows.map(({ kinds, ...m }) => ({
+            ...m,
+            governorate: 'القاهرة',
+            uses: kinds.map((kind) => ({
+              kind,
+              last_at: at,
+              app: kind === 'app' ? '1.0.9-site' : '',
+            })),
+          })),
+        });
+      }
       if (fn === 'admin_levels')
         return json(route, {
           settings: { enabled: true, app_cap_minutes: 240, ad_cap_minutes: 120 },

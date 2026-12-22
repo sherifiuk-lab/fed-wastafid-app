@@ -2425,6 +2425,7 @@ export type Database = {
         Returns: undefined;
       };
       _online_member_ids: { Args: { p_viewer: string }; Returns: Json };
+      _platform_kind: { Args: { p_platform: string }; Returns: string };
       _points_on: { Args: { p_key: string }; Returns: boolean };
       _points_reason: { Args: { p_insert: boolean; p_new_member: boolean }; Returns: string };
       _points_sources: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -2550,6 +2551,10 @@ export type Database = {
       };
       admin_advertisers: {
         Args: { p_limit?: number; p_offset?: number; p_search?: string };
+        Returns: Json;
+      };
+      admin_app_usage: {
+        Args: { p_kind?: string; p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
       };
       admin_birthday_stats: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -2684,6 +2689,7 @@ export type Database = {
       admin_skip_question: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_stories: { Args: { p_filter?: string }; Returns: Json };
       admin_story_settings: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_two_devices: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v2: { Args: Record<PropertyKey, never>; Returns: Json };
       ads_feed_v3: { Args: Record<PropertyKey, never>; Returns: Json };

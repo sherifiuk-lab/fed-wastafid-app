@@ -5,11 +5,13 @@ import { Navigate, NavLink, useNavigate, useParams } from 'react-router';
 import { adminSignOut } from '@/api/admin';
 import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/toast';
+import { formatCount } from '@/lib/format';
 import { useAdmin } from '@/state/admin';
 import { AdsSection } from './AdsSection';
 import { AdvertisersSection } from './AdvertisersSection';
 import { BirthdaySection } from './BirthdaySection';
 import { CouponsSection } from './CouponsSection';
+import { DevicesSection } from './DevicesSection';
 import { FraudSection } from './FraudSection';
 import { KhawaterSection } from './KhawaterSection';
 import { LevelsSection } from './LevelsSection';
@@ -21,10 +23,12 @@ import { OverviewSection } from './OverviewSection';
 import { PointsSourcesSection } from './PointsSourcesSection';
 import { RegisteredSection } from './RegisteredSection';
 import { RewardsSection } from './RewardsSection';
+import { useTwoDevices } from './useTwoDevices';
 
 const SECTIONS = {
   overview: OverviewSection,
   online: OnlineSection,
+  devices: DevicesSection,
   registered: RegisteredSection,
   numbers: NumbersSection,
   ads: AdsSection,
@@ -54,6 +58,7 @@ export function AdminPage() {
   const email = useAdmin((s) => s.email);
   const openLogin = useAdmin((s) => s.openLogin);
   const setAdmin = useAdmin((s) => s.setAdmin);
+  const stopped = (useTwoDevices().data ?? []).filter((m) => m.stopped).length;
   const activeChip = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     activeChip.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -107,6 +112,12 @@ export function AdminPage() {
             }
           >
             {t(`admin.pages.${key}`)}
+            {key === 'levels' && stopped > 0 ? (
+              <span className="ms-1.5 rounded-pill bg-[#cc0000] px-1.5 text-xs font-bold text-white tabular-nums">
+                {formatCount(stopped)}
+                <span className="sr-only"> {t('admin.twoDevices.badge')}</span>
+              </span>
+            ) : null}
           </NavLink>
         ))}
       </nav>

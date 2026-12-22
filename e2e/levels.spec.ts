@@ -106,7 +106,11 @@ test('admin «المستويات»: caps, the ladder, the busiest members and fr
     .poll(() => state.calls.find((c) => c.path.endsWith('admin_save_level'))?.body)
     .toMatchObject({ p_level: 3, p_name: 'متفاعل', p_min_hours: 20, p_min_followers: 20 });
 
-  await page.getByRole('button', { name: 'فك الموبايل' }).first().click();
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'كريم' })
+    .getByRole('button', { name: 'فك الموبايل' })
+    .click();
   await page
     .getByRole('dialog', { name: /تفك موبايل كريم/ })
     .getByRole('button', { name: 'فك الموبايل' })
@@ -114,4 +118,47 @@ test('admin «المستويات»: caps, the ladder, the busiest members and fr
   await expect
     .poll(() => state.calls.find((c) => c.path.endsWith('admin_reset_level_device'))?.body)
     .toMatchObject({ p_phone: '01010000003' });
+});
+
+test('admin: members on two devices are on top of «المستويات» and leave once freed', async ({
+  page,
+}, info) => {
+  await mockApi(page);
+  const state = await mockAdmin(page);
+  await adminSignedIn(page);
+  await page.goto('/#/admin/levels');
+  const alert = page.getByRole('region', { name: /1 بيستخدموا جهازين ووقتهم واقف/ });
+  await expect(alert).toContainText('هدى سمير');
+  await expect(alert).toContainText('المربوط: الموقع · التاني: التطبيق');
+  await expect(page.getByRole('link', { name: /المستويات 1/ })).toBeVisible();
+  await page.getByText('1 بيستخدموا جهازين ووقتهم لسه بيتحسب').click();
+  await expect(page.getByText('المربوط: التطبيق · التاني: برنامج الموقع')).toBeVisible();
+  await snap(page, info, '84b-admin-two-devices');
+  await expectAccessible(page);
+  await alert.getByRole('button', { name: 'فك الموبايل' }).click();
+  await page
+    .getByRole('dialog', { name: /تفك موبايل هدى سمير/ })
+    .getByRole('button', { name: 'فك الموبايل' })
+    .click();
+  await expect(alert).toBeHidden();
+  expect(state.calls.find((c) => c.path.endsWith('admin_reset_level_device'))?.body).toMatchObject({
+    p_phone: '01010000007',
+  });
+});
+
+test('admin «التطبيق والموقع»: who uses the app, the installed site and the browser', async ({
+  page,
+}, info) => {
+  await mockApi(page);
+  await mockAdmin(page);
+  await adminSignedIn(page);
+  await page.goto('/#/admin/devices');
+  const rows = page.getByRole('main').getByRole('listitem');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText('التطبيق 1.0.9');
+  await snap(page, info, '84c-admin-devices');
+  await expectAccessible(page);
+  await page.getByRole('button', { name: /برنامج الموقع/ }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('سعيد حسن');
 });

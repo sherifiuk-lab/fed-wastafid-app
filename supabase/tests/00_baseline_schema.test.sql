@@ -222,7 +222,9 @@ select functions_are('public', array[
   '_log_month_budget', '_month_bounds', '_month_base', '_month_converted', '_month_carried_in',
   'budget_board',
   -- shared posts show the post itself
-  '_post_share_image_reset', 'post_set_share_image', 'post_share_card'
+  '_post_share_image_reset', 'post_set_share_image', 'post_share_card',
+  -- who uses the app or the site, and members on two devices
+  '_platform_kind', 'admin_app_usage', 'admin_two_devices'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
