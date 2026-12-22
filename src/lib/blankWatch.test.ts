@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BLANK_BOX_ID, describeBlank, isBlank, watchForBlankScreen } from './blankWatch';
+import { BLANK_BOX_ID, blankArea, describeBlank, isBlank, watchForBlankScreen } from './blankWatch';
 
 vi.mock('./errorLog', () => ({ reportClientError: vi.fn(() => Promise.resolve()) }));
 import { reportClientError } from './errorLog';
@@ -27,10 +27,28 @@ describe('isBlank', () => {
   });
 });
 
+describe('blankArea', () => {
+  it('tells a white page under the header from a white screen', () => {
+    const root = document.createElement('div');
+    expect(blankArea(root)).toBe('screen');
+    root.innerHTML = '<header>فيد واستفيد</header><main></main>';
+    expect(blankArea(root)).toBe('page');
+    root.innerHTML = '<header>فيد واستفيد</header><main><p>شجرتي</p></main>';
+    expect(blankArea(root)).toBeNull();
+  });
+});
+
 describe('describeBlank', () => {
   it('reports the app state but never the address query (phones)', () => {
-    const e = describeBlank({ ...details(), hash: '#/tree?r=01012345678', online: true });
-    expect(e.message).toBe('Blank screen (ready=false signedIn=true online=true sw=true)');
+    const e = describeBlank({
+      ...details(),
+      area: 'page',
+      hash: '#/tree?r=01012345678',
+      online: true,
+    });
+    expect(e.message).toBe(
+      'Blank screen (area=page ready=false signedIn=true online=true sw=true)',
+    );
     expect(e.message).not.toContain('010');
   });
 });
@@ -55,6 +73,15 @@ describe('watchForBlankScreen', () => {
     vi.advanceTimersByTime(4_000);
     expect(document.getElementById(BLANK_BOX_ID)).not.toBeNull();
     vi.advanceTimersByTime(12_000);
+    expect(reportClientError).toHaveBeenCalledTimes(1);
+    stop();
+  });
+
+  it('also catches a white page under the header', () => {
+    root.innerHTML = '<header>فيد واستفيد</header><main><div></div></main>';
+    const stop = watchForBlankScreen(root, details);
+    vi.advanceTimersByTime(12_000);
+    expect(document.getElementById(BLANK_BOX_ID)).not.toBeNull();
     expect(reportClientError).toHaveBeenCalledTimes(1);
     stop();
   });
