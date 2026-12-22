@@ -11,12 +11,26 @@ export const BLANK_BOX_ID = 'fw-blank';
 /** True when the app drew nothing a member can see in #root. */
 export function isBlank(root: HTMLElement): boolean {
   if (root.style.display === 'none') return false; // the old-browser notice is up
-  if (root.childElementCount === 0) return true;
-  if (root.textContent.trim()) return false;
-  return !root.querySelector('img, svg, video, canvas, input, button');
+  return isEmpty(root);
+}
+
+function isEmpty(el: HTMLElement): boolean {
+  if (el.childElementCount === 0 && !el.textContent.trim()) return true;
+  if (el.textContent.trim()) return false;
+  return !el.querySelector('img, svg, video, canvas, input, button');
+}
+
+/** What is white: the whole screen, only the page under the header and tabs, or nothing. */
+export function blankArea(root: HTMLElement): 'screen' | 'page' | null {
+  if (root.style.display === 'none') return null;
+  if (isBlank(root)) return 'screen';
+  // The header alone used to count as «drawn», so a white page under it was never reported.
+  const main = root.querySelector('main');
+  return main && isEmpty(main) ? 'page' : null;
 }
 
 export interface BlankDetails {
+  area: 'screen' | 'page';
   hash: string;
   ready: boolean;
   signedIn: boolean;
@@ -27,6 +41,7 @@ export interface BlankDetails {
 /** One line for client_errors: what state the app was in when the screen stayed white. */
 export function describeBlank(d: BlankDetails): Error {
   const parts = [
+    `area=${d.area}`,
     `ready=${String(d.ready)}`,
     `signedIn=${String(d.signedIn)}`,
     `online=${String(d.online)}`,
@@ -67,13 +82,13 @@ function hideRescue(): void {
 }
 
 /**
- * Watches for a white screen: the app's code runs but #root stays empty (a crash outside the
+ * Watches for a white screen: the app's code runs but #root, or the page under the header, stays empty (a crash outside the
  * pages, start-up that never finished, a page file that never arrived). Reports it once with
  * the app's state and offers «حاول تاني» instead of leaving the member on a white page.
  */
 export function watchForBlankScreen(
   root: HTMLElement,
-  details: () => Omit<BlankDetails, 'hash' | 'online'>,
+  details: () => Omit<BlankDetails, 'area' | 'hash' | 'online'>,
 ): () => void {
   let strikes = 0;
   let reported = false;
@@ -82,7 +97,8 @@ export function watchForBlankScreen(
   const check = () => {
     timer = undefined;
     if (document.hidden) return; // checked again when the app comes back
-    if (!isBlank(root)) {
+    const area = blankArea(root);
+    if (!area) {
       strikes = 0;
       hideRescue();
     } else {
@@ -94,6 +110,7 @@ export function watchForBlankScreen(
           void reportClientError(
             describeBlank({
               ...details(),
+              area,
               hash: window.location.hash,
               online: navigator.onLine,
             }),
