@@ -28,7 +28,8 @@ select post_create('01000000001', 'للمتابعين', 'followers');
 select post_create('01000000001', 'ليّا بس', 'private');
 select is(post_create('01000000001', repeat('x', 200), 'public', 'g1') ->> 'bg', null, 'long posts get no colour card');
 select post_create('01000000001', 'خامسة', 'public');
-select throws_like($$select post_create('01000000001', 'سادسة', 'public')$$, '%٥ خواطر%', '5 posts a day');
+select lives_ok($$select post_create('01000000001', 'سادسة', 'public')$$, 'no limit on posts in a day');
+delete from posts where body = 'سادسة';
 
 select pg_temp.hdr(pg_temp.t('b'));
 select is((select count(*)::int from jsonb_array_elements(posts_feed('01000000002') -> 'items') x

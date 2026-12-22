@@ -42,7 +42,6 @@ select is(my_khawater_award('01000000711', 'post', (select id from t where n = 5
 
 -- Yesterday's posts do not count today.
 update khawater_awards set created_at = now() - interval '2 days' where phone = '01000000711';
-update posts set created_at = now() - interval '2 days' where author = '01000000711'; -- 5 posts a day at most
 select pg_temp.post(6);
 select is(pg_temp.earned(), 25, 'a new day pays again');
 
