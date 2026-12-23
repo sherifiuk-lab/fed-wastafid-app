@@ -61,6 +61,38 @@ function liveManifest(): Plugin {
   };
 }
 
+/**
+ * A page loaded on demand may need only its own file besides the ones the app starts with, so
+ * `loadPage` (src/lib/chunkError.ts) can replace a file that arrived wrong. Add anything two
+ * such pages share to the `shared` group below.
+ */
+function onePageOneFile(): Plugin {
+  return {
+    name: 'fw-one-page-one-file',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).filter((f) => f.type === 'chunk');
+      const imports = new Map(chunks.map((c) => [c.fileName, c.imports]));
+      const start = new Set<string>();
+      const add = (file: string) => {
+        if (start.has(file)) return;
+        start.add(file);
+        imports.get(file)?.forEach(add);
+      };
+      chunks
+        .filter((c) => c.isEntry)
+        .forEach((c) => {
+          add(c.fileName);
+        });
+      for (const c of chunks) {
+        if (!c.isDynamicEntry || !c.name.endsWith('Page')) continue;
+        const extra = c.imports.filter((f) => !start.has(f));
+        if (extra.length) this.error(`${c.fileName} also needs ${extra.join(', ')}`);
+      }
+    },
+  };
+}
+
 // `base` is relative so the same build works on GitHub Pages (sub-path) and inside Capacitor.
 export default defineConfig({
   base: './',
@@ -69,6 +101,7 @@ export default defineConfig({
   },
   plugins: [
     liveManifest(),
+    onePageOneFile(),
     react(),
     tailwindcss(),
     VitePWA({
@@ -152,6 +185,12 @@ export default defineConfig({
             {
               name: 'react',
               test: /[\\/]node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/,
+            },
+            {
+              // Code that two on-demand pages share (≈20 KB), loaded when the app starts, so each page
+              // needs only its own file (onePageOneFile checks that).
+              name: 'shared',
+              test: /[\\/]src[\\/](features[\\/]khawater[\\/](PostCard|MoreOnScroll)|features[\\/]rewards[\\/]queries|api[\\/]draws|lib[\\/]wheel)\.tsx?$/,
             },
             { name: 'capacitor', test: /[\\/]node_modules[\\/]@capacitor[\\/]/ },
             { name: 'radix', test: /[\\/]node_modules[\\/]@radix-ui[\\/]/ },
