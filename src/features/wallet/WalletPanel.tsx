@@ -13,7 +13,7 @@ import { formatCount } from '@/lib/format';
 import { legalUrl } from '@/lib/legal';
 import { useSession } from '@/state/session';
 import { dateText, money } from './money';
-import { useWallet, walletKey } from './queries';
+import { budgetKey, useWallet, walletKey } from './queries';
 import { WithdrawSheet } from './WithdrawSheet';
 
 /** «تحقيق الربح»: qualify, turn points into money in the wallet, and withdraw it. */
@@ -42,6 +42,7 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
     try {
       queryClient.setQueryData(walletKey(phone), await convertPoints(phone));
       void queryClient.invalidateQueries({ queryKey: queryKeys.points(phone) });
+      void queryClient.invalidateQueries({ queryKey: budgetKey(phone) });
       toast(t('wallet.convert.done'));
       setConfirm(false);
     } catch (e) {

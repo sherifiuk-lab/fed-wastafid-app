@@ -10,7 +10,7 @@ import { toast } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
 import { money } from './money';
-import { walletKey } from './queries';
+import { budgetKey, walletKey } from './queries';
 
 /** «اسحب فلوسك»: Vodafone Cash or InstaPay; the first time the full name and a confirmation
  * that the wallet is in the member's name (no national ID). */
@@ -41,6 +41,7 @@ export function WithdrawSheet({
     try {
       const w = await withdraw(phone, { method, account, fullName, confirm });
       queryClient.setQueryData(walletKey(phone), w);
+      void queryClient.invalidateQueries({ queryKey: budgetKey(phone) });
       toast(t('wallet.withdraw.sent'));
       onClose();
     } catch (e) {

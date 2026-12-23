@@ -153,7 +153,7 @@ export function LevelPanel() {
                   style={{ height: `${String(((w.app - w.ad) / max) * 100)}%` }}
                 />
                 <span
-                  className="w-full bg-read"
+                  className="w-full bg-gold"
                   style={{ height: `${String((w.ad / max) * 100)}%` }}
                 />
               </span>

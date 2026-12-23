@@ -3,16 +3,16 @@ import { expectAccessible, snap } from './helpers';
 import { adminSignedIn, mockAdmin } from './mockAdmin';
 import { defaultState, mockApi, signedIn } from './mockApi';
 
-test('«مستواك»: the card on «شجرتي» and the level page', async ({ page }, info) => {
+test('«مستواك»: the chip on «شجرتي» and the level tab', async ({ page }, info) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/tree');
   const card = page.getByRole('link', { name: /مستوى 2 · نشيط/ });
   await expect(card).toBeVisible();
-  await expect(card).toContainText('للوصول لـ 🔥 متفاعل');
   await card.click();
-  await expect(page).toHaveURL(/#\/level$/);
+  await expect(page).toHaveURL(/#\/budget\?tab=level$/);
+  await expect(page.getByRole('tab', { name: 'مستواك' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('heading', { name: 'مستوى 2 · نشيط' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'للوصول لـ 🔥 متفاعل' })).toBeVisible();
   await expect(page.getByRole('progressbar', { name: 'المتابعين' })).toHaveAttribute(

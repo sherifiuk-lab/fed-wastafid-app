@@ -9,11 +9,13 @@ test('«تحقيق الربح»: qualify, turn points into money, see it locked 
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
+  // «شجرتي» no longer has the card: it is a tab of «الميزانية».
   await page.goto('/#/tree');
-  const card = page.getByRole('link', { name: /تحقيق الربح/ });
-  await expect(card).toContainText('100 ج');
-  await card.click();
-  await expect(page).toHaveURL(/#\/wallet$/);
+  await expect(page.getByRole('link', { name: /مستوى 2/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /تحقيق الربح/ })).toHaveCount(0);
+  await page.goto('/#/budget');
+  await page.getByRole('tab', { name: 'أرباحي' }).click();
+  await expect(page).toHaveURL(/#\/budget\?tab=wallet$/);
   await expect(page.getByText('مؤهل ✓')).toBeVisible();
   await expect(page.getByText('20,000 نقطة = 200 ج')).toBeVisible();
   await snap(page, info, '79-wallet');
@@ -60,6 +62,24 @@ test('withdraw: Vodafone Cash, the full name and a confirmation the first time, 
     p_confirm: true,
   });
   await expect(page.getByRole('button', { name: '⏳ طلبك بيتراجع' })).toBeDisabled();
+});
+
+test('the short conditions open the full ones; old addresses open the right tab', async ({
+  page,
+}) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/wallet');
+  await expect(page).toHaveURL(/#\/budget\?tab=wallet$/);
+  await page.getByRole('button', { name: /شروط تحقيق الربح/ }).click();
+  await expect(page.getByRole('tab', { name: 'الميزانية' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByRole('progressbar', { name: 'نقاط من نشاطك' })).toBeVisible();
+  await page.goto('/#/level');
+  await expect(page.getByRole('heading', { name: 'مستوى 2 · نشيط' })).toBeVisible();
 });
 
 test('before the admin opens it: the progress shows, converting waits', async ({ page }) => {

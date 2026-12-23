@@ -8,8 +8,8 @@ const PAGES = [
   ['#/points', 'PointsPage'],
   ['#/u/p-1', 'MemberPage'],
   ['#/follow-back', 'FollowBackPage'],
-  ['#/level', 'LevelPage'],
-  ['#/wallet', 'WalletPage'],
+  ['#/budget?tab=level', 'BudgetPage'],
+  ['#/budget?tab=wallet', 'BudgetPage'],
   ['#/budget', 'BudgetPage'],
   ['#/khawater', 'KhawaterPage'],
   ['#/khawater/post-1', 'PostPage'],
@@ -36,5 +36,5 @@ for (const [route, file] of PAGES)
     await expect.poll(() => state.clientErrors.join()).toContain('Recovered page file');
     await expect(page.locator('main')).toContainText(/\S/);
     await expect(page.getByText('الصفحة دي وقعت')).toHaveCount(0);
-    await expect(page).toHaveURL(new RegExp(route));
+    await expect(page).toHaveURL((url) => url.hash === route);
   });

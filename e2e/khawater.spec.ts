@@ -991,7 +991,8 @@ test('«💰 الميزانية» in «خواطر»: «اللي بتابعهم»
 
   await bar.getByRole('link', { name: '💰 الميزانية' }).click();
   await expect(page).toHaveURL(/#\/budget$/);
-  await expect(page.getByRole('heading', { name: '💰 ميزانية ديسمبر' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'الميزانية والأرباح' })).toBeVisible();
+  await expect(page.getByText('ميزانية ديسمبر لتحويل النقاط لفلوس')).toBeVisible();
   await expect(page.getByText('5,320 ج', { exact: true })).toBeVisible();
   await expect(page.getByText('+ 320 مرحّل من نوفمبر')).toBeVisible();
   await expect(page.getByText('وصل لـ 38 عضو')).toBeVisible();
