@@ -80,6 +80,21 @@ test('an advertiser without the prize permission is told who opens it', async ({
   await expect(sheet.getByRole('button', { name: 'قدّم طلب معلن' })).toHaveCount(0);
 });
 
+test('«اعرف المزيد» at the end of a long form scrolls to the explanation', async ({
+  page,
+}, info) => {
+  await openTree(page, (s) => {
+    s.roles.advertiser = true;
+    s.roles.rewards = true;
+  });
+  await page.getByRole('button', { name: 'أنشئ جايزة' }).click();
+  const sheet = page.getByRole('dialog', { name: 'أنشئ جايزة' });
+  await sheet.getByRole('button', { name: 'اعرف المزيد' }).click();
+  await expect(sheet.getByText(/إيه فكرة الجايزة؟/)).toBeInViewport({ ratio: 1 });
+  await expect(sheet.getByText(/السحب بيتم إزاي؟/)).toBeInViewport({ ratio: 1 });
+  await snap(page, info, '118-reward-more-in-form', false);
+});
+
 test('an advertiser edits a coupon; its words are locked while buyers wait', async ({
   page,
 }, info) => {

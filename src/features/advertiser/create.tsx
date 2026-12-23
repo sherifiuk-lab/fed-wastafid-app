@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getMyAdvertiserRequest, type MemberRoles } from '@/api/advertisers';
 import { Button } from '@/components/ui/Button';
@@ -55,12 +55,21 @@ export function CreateButtons() {
   );
 }
 
-/** «اعرف المزيد»: the idea, how it works and what everybody gains. */
+/**
+ * «اعرف المزيد»: the idea, how it works and what everybody gains. At the end of a long form it
+ * opens below the screen, so the sheet scrolls to it.
+ */
 export function LearnMore({ kind }: { kind: CreateKind }) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!shown) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    top.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  }, [shown]);
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={top} className="flex flex-col gap-3">
       <Button block aria-expanded={shown} onClick={() => setShown((x) => !x)}>
         {t(shown ? 'advertiser.create.less' : 'advertiser.create.more')}
       </Button>
