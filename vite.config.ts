@@ -21,7 +21,7 @@ const NATIVE_LEVEL = (
 ).level;
 // Site-only files the app never needs.
 const NOT_IN_APP =
-  /^(live\/|sw\.js$|workbox-|registerSW|\.well-known\/|_headers$|_redirects$|privacy\/|terms\/|delete-account\/|og-image)/;
+  /^(live\/|sw\.js$|workbox-|registerSW|\.well-known\/|_headers$|_redirects$|privacy\/|terms\/|delete-account\/|og-image|404\.html$)/;
 
 function liveManifest(): Plugin {
   let outDir = 'dist';
@@ -114,6 +114,8 @@ export default defineConfig({
           '**/AdminPage-*.js',
           // Video shrinking (≈780 KB): only for advertisers uploading a video.
           '**/mediabunny-*.js',
+          // Only the site's server answers with it.
+          '404.html',
           // Static legal pages are served by the site, never by the app shell.
           'privacy/**',
           'terms/**',
@@ -139,6 +141,10 @@ export default defineConfig({
     target: ['es2020', 'chrome80', 'safari14'],
     rolldownOptions: {
       output: {
+        // 10 characters: new names for every file, so the wrong copies saved at Cloudflare under the
+        // old 8-character names are never asked for again.
+        entryFileNames: 'assets/[name]-[hash:10].js',
+        chunkFileNames: 'assets/[name]-[hash:10].js',
         // Long-lived vendor chunks: app updates don't re-download the libraries.
         codeSplitting: {
           groups: [

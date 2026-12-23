@@ -28,7 +28,7 @@ test('a page that crashes shows «حاول تاني» under the tabs, not a whit
   await mockApi(page, state);
   await signedIn(page, state);
   // The «النقاط» page's code file is missing (as after an update): the page can't load.
-  await page.route('**/assets/PointsPage-*.js', (route) => route.abort());
+  await page.route(/\/assets\/PointsPage-/, (route) => route.abort());
   await page.addInitScript(() => {
     sessionStorage.setItem('fw_chunk_reload_at', String(Date.now()));
   });
@@ -40,4 +40,20 @@ test('a page that crashes shows «حاول تاني» under the tabs, not a whit
   // And we hear about it.
   await expect.poll(() => state.clientErrors.length).toBe(1);
   expect(state.clientErrors[0]).toMatch(/dynamically imported module|Failed to fetch/i);
+});
+
+test('a page file saved wrong on the way (the site page instead of code) heals by itself', async ({
+  page,
+}) => {
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  // What some members got from Cloudflare: 200 with HTML, at the file's plain address only.
+  await page.route(/\/assets\/RewardsPage-[\w-]+\.js$/, (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }),
+  );
+  await page.goto('/#/rewards');
+  await expect(page.getByRole('tab').first()).toBeVisible();
+  await expect(page.getByText('الصفحة دي وقعت')).toHaveCount(0);
+  await expect.poll(() => state.clientErrors.join()).toContain('Recovered page file');
 });

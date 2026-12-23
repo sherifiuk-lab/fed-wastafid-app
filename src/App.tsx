@@ -4,6 +4,7 @@ import { createHashRouter, Navigate, RouterProvider } from 'react-router';
 import { createQueryClient } from '@/app/queryClient';
 import { promptForAccount } from '@/features/auth/promptForAccount';
 import { trackIncomingOpen } from '@/features/landing/trackIncomingOpen';
+import { loadPage } from '@/lib/chunkError';
 import { launchSearch } from '@/lib/native/appLinks';
 import { startOnlinePing } from '@/features/home/online';
 import { recordVisit } from '@/api/advertisers';
@@ -18,53 +19,53 @@ import { useTree } from '@/state/tree';
 import { useSession } from '@/state/session';
 
 const rewardsRoute = (tab: 'prizes' | 'draw' | 'coupons' | 'leaders') => async () => {
-  const { RewardsPage } = await import('@/features/rewards/RewardsPage');
+  const { RewardsPage } = await loadPage(() => import('@/features/rewards/RewardsPage'));
   return { element: <RewardsPage tab={tab} /> };
 };
 
 const advertiserRoute = async () => {
-  const { AdvertiserPage } = await import('@/features/engagement/AdvertiserPage');
+  const { AdvertiserPage } = await loadPage(() => import('@/features/engagement/AdvertiserPage'));
   return { element: <AdvertiserPage /> };
 };
 
 const pointsRoute = async () => {
-  const { PointsPage } = await import('@/features/points/PointsPage');
+  const { PointsPage } = await loadPage(() => import('@/features/points/PointsPage'));
   return { element: <PointsPage /> };
 };
 
 const memberRoute = async () => {
-  const { MemberPage } = await import('@/features/follows/MemberPage');
+  const { MemberPage } = await loadPage(() => import('@/features/follows/MemberPage'));
   return { element: <MemberPage /> };
 };
 
 const followBackRoute = async () => {
-  const { FollowBackPage } = await import('@/features/follows/FollowBackPage');
+  const { FollowBackPage } = await loadPage(() => import('@/features/follows/FollowBackPage'));
   return { element: <FollowBackPage /> };
 };
 const levelRoute = async () => {
-  const { LevelPage } = await import('@/features/levels/LevelPage');
+  const { LevelPage } = await loadPage(() => import('@/features/levels/LevelPage'));
   return { element: <LevelPage /> };
 };
 const walletRoute = async () => {
-  const { WalletPage } = await import('@/features/wallet/WalletPage');
+  const { WalletPage } = await loadPage(() => import('@/features/wallet/WalletPage'));
   return { element: <WalletPage /> };
 };
 const budgetRoute = async () => {
-  const { BudgetPage } = await import('@/features/wallet/BudgetPage');
+  const { BudgetPage } = await loadPage(() => import('@/features/wallet/BudgetPage'));
   return { element: <BudgetPage /> };
 };
 const khawaterRoute = async () => {
-  const { KhawaterPage } = await import('@/features/khawater/KhawaterPage');
+  const { KhawaterPage } = await loadPage(() => import('@/features/khawater/KhawaterPage'));
   return { element: <KhawaterPage /> };
 };
 
 const postRoute = async () => {
-  const { PostPage } = await import('@/features/khawater/PostPage');
+  const { PostPage } = await loadPage(() => import('@/features/khawater/PostPage'));
   return { element: <PostPage /> };
 };
 
 const adminRoute = async () => {
-  const { AdminPage } = await import('@/features/admin/AdminPage');
+  const { AdminPage } = await loadPage(() => import('@/features/admin/AdminPage'));
   return { element: <AdminPage /> };
 };
 

@@ -29,7 +29,7 @@ export function RouteError({ full = false }: { full?: boolean }) {
       return;
     }
     // After the report is out: reloading first cancelled it.
-    void reported.then(reloadFresh);
+    void reported.then(() => reloadFresh(error));
   }, [error, chunk]);
 
   return (
@@ -42,7 +42,7 @@ export function RouteError({ full = false }: { full?: boolean }) {
       <Button
         variant="primary"
         onClick={() => {
-          if (chunk) void reloadFresh();
+          if (chunk) void reloadFresh(error);
           else window.location.reload();
         }}
       >

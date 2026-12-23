@@ -1,5 +1,7 @@
 # Cloudflare Pages response headers.
-# The app shell and service worker must always be fresh; hashed assets can be cached forever.
+# The app shell and service worker must always be fresh. Hashed assets: one hour, not «forever»: a wrong
+# answer saved at a Cloudflare location while a version goes live then heals by itself (it broke «خواطر»
+# and «الجوايز» for some members for 17 hours on 23 Dec 2026).
 /
   Cache-Control: no-cache
 /index.html
@@ -9,7 +11,7 @@
 /manifest.webmanifest
   Cache-Control: no-cache
 /assets/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=3600
 /.well-known/assetlinks.json
   Content-Type: application/json
   Access-Control-Allow-Origin: *
