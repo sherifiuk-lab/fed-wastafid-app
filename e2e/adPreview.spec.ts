@@ -14,7 +14,7 @@ async function openForm(page: Page) {
   await page.goto('/');
   await expect(page.getByText('أهلاً منى، رصيدك')).toBeVisible();
   await page.getByRole('button', { name: '+ نشر' }).click();
-  return page.getByRole('dialog', { name: 'انشر إعلان' });
+  return page.getByRole('dialog', { name: 'أنشئ إعلان' });
 }
 
 test('the ad form shows the shape sketch and previews the picked file before publishing', async ({

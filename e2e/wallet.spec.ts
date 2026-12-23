@@ -11,7 +11,7 @@ test('«تحقيق الربح»: qualify, turn points into money, see it locked 
   await signedIn(page, state);
   // «شجرتي» no longer has the card: it is a tab of «الميزانية».
   await page.goto('/#/tree');
-  await expect(page.getByRole('link', { name: /مستوى 2/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'منى علي' })).toBeVisible();
   await expect(page.getByRole('link', { name: /تحقيق الربح/ })).toHaveCount(0);
   await page.goto('/#/budget');
   await page.getByRole('tab', { name: 'أرباحي' }).click();

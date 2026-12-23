@@ -44,7 +44,7 @@ test('publishing a video uploads a poster taken from it and saves it with the ad
   await signedIn(page, state);
   await page.goto('/');
   await page.getByRole('button', { name: '+ نشر' }).click();
-  const sheet = page.getByRole('dialog', { name: 'انشر إعلان' });
+  const sheet = page.getByRole('dialog', { name: 'أنشئ إعلان' });
   await sheet.getByLabel('اختار صورة أو فيديو').setInputFiles({
     name: 'offer.webm',
     mimeType: 'video/webm',

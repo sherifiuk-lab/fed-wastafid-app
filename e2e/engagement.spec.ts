@@ -114,8 +114,7 @@ test('member rewards: points always deducted, a minimum, codes per winner, conta
   const state = await open(page, '/tree', (s) => {
     s.roles = { advertiser: false, rewards: true, needs_approval: true };
   });
-  await page.getByRole('button', { name: 'الحساب' }).click();
-  await page.getByRole('menuitem', { name: '+ أنشئ جايزة' }).click();
+  await page.getByRole('button', { name: 'أنشئ جايزة' }).click();
   const form = page.getByRole('dialog', { name: 'أنشئ جايزة' });
   await expect(form.getByText(/بيخصم النقاط دايماً، وأقل حاجة 5 نقطة/)).toBeVisible();
   await expect(form.getByRole('checkbox')).toHaveCount(0);

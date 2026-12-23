@@ -330,6 +330,9 @@ function RewardRequests({ owners }: { owners: Record<string, OwnerInfo> }) {
           return (
             <li key={r.id} className="flex flex-col gap-1 py-2.5">
               <p className="font-bold">{r.title}</p>
+              {r.reward_id ? (
+                <p className="text-xs font-semibold text-gold-ink">{t('admin.review.editTag')}</p>
+              ) : null}
               <p className="text-xs text-sub">
                 {t('admin.review.by', {
                   name: owner?.name ?? '',

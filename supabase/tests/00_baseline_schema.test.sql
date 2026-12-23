@@ -197,6 +197,9 @@ select functions_are('public', array[
   'post_views_add',
   -- «✨ صورة بالذكاء الاصطناعي»
   '_ai_images_today', 'ai_image_quota', 'ai_image_ticket', 'claim_ai_image', 'ai_image_done',
+  -- the owner edits a coupon or a prize
+  '_coupon_waiting', 'my_coupon_offers_v2', 'advertiser_edit_coupon', '_reward_has_entrants',
+  '_check_reward_edit', 'my_reward_requests_v2', 'member_edit_reward',
   -- scanning a buyer's coupon QR
   'peek_coupon_code',
   -- who handed each coupon over
@@ -252,7 +255,7 @@ select is(
   array[
     '_require_me', '_upload_ticket_ok', 'account_status', 'activity_ping', 'activity_ping_v2', 'add_members', 'ads_feed', 'ads_feed_v2',
     'ads_feed_v3', 'ads_feed_v4', 'advertiser_avatars', 'advertiser_delete_ad',
-    'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
+    'advertiser_edit_coupon', 'advertiser_grant_delegate', 'advertiser_list_delegates', 'advertiser_profile',
     'advertiser_profile_v2', 'advertiser_profile_v3', 'advertiser_revoke_delegate',
     'advertiser_save_ad', 'advertiser_save_ad_v2', 'advertiser_save_ad_v3',
     'advertiser_submit_coupon',
@@ -266,12 +269,12 @@ select is(
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
     'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
-    'mark_notifications_read', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
+    'mark_notifications_read', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
-    'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_report',
+    'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_offers_v2', 'my_coupon_report',
     'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',
     'my_notification_prefs', 'my_notifications', 'my_photo_data', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
-    'my_reward_requests', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
+    'my_reward_requests', 'my_reward_requests_v2', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
     'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_set_share_image', 'post_share_award', 'post_share_card', 'post_update', 'post_views_add', 'posts_feed', 'posts_pinned',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',

@@ -216,6 +216,28 @@ export async function submitCoupon(
   return z.object({ status: z.enum(['pending', 'published']) }).parse(raw).status;
 }
 
+/** Change my coupon; new words wait for the admin, numbers and dates apply at once. */
+export async function editCoupon(
+  phone: string,
+  id: string,
+  input: CouponInput,
+): Promise<'pending' | 'published'> {
+  const raw = await call(
+    getSupabase().rpc('advertiser_edit_coupon', {
+      p_phone: phone,
+      p_id: id,
+      p_title: input.title,
+      p_description: input.description,
+      p_points: input.points,
+      p_quantity: input.quantity,
+      p_expires_at: input.expiresAt,
+      p_ad_id: input.adId ?? null,
+      p_governorate: input.governorate ?? '',
+    } as never),
+  );
+  return z.object({ status: z.enum(['pending', 'published']) }).parse(raw).status;
+}
+
 const offerSchema = z.object({
   id: z.string(),
   title: z.string(),
@@ -227,13 +249,18 @@ const offerSchema = z.object({
   expires_at: z.string().nullable(),
   redeemed: z.coerce.number(),
   used: z.coerce.number(),
+  description: z.string().default(''),
+  ad_id: z.string().nullish(),
+  governorate: z.string().default(''),
+  /** Bought and not received yet: its words are kept for those buyers. */
+  locked: z.boolean().default(false),
 });
 export type CouponOffer = z.infer<typeof offerSchema>;
 
 export async function getMyCouponOffers(phone: string): Promise<CouponOffer[]> {
   return z
     .array(offerSchema)
-    .parse(await call(getSupabase().rpc('my_coupon_offers', { p_phone: phone })));
+    .parse(await call(getSupabase().rpc('my_coupon_offers_v2', { p_phone: phone })));
 }
 
 const scannedSchema = z.object({

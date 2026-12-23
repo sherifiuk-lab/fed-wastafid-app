@@ -2,7 +2,6 @@ import { CakeMark } from '@/features/birthday/CakeMark';
 import { FollowBadge, FollowButton } from '@/features/follows/FollowButton';
 import { MaybeMemberLink } from '@/features/follows/MemberFace';
 import { FollowSection } from '@/features/follows/FollowSection';
-import { LevelChip } from '@/features/levels/LevelChip';
 import { ShareProfileSheet } from '@/features/follows/ShareProfileSheet';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -11,11 +10,11 @@ import type { TreeMember } from '@/api/account';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { toastError } from '@/components/ui/toast';
-import { usePersonalLink, usePoints, useTree } from '@/features/account/queries';
+import { usePersonalLink, useTree } from '@/features/account/queries';
 import { firstName, formatCount } from '@/lib/format';
-import { getRank } from '@/lib/rank';
 import { openExternal, whatsAppChatUrl, whatsAppShareUrl } from '@/lib/whatsapp';
 import { getMyAds } from '@/api/advertisers';
+import { CreateButtons } from '@/features/advertiser/create';
 import { MyAdsList } from '@/features/advertiser/MyAdsList';
 import { useRoles } from '@/features/advertiser/roles';
 import { useSession } from '@/state/session';
@@ -57,11 +56,9 @@ function SignedOut() {
 export function TreePage() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
-  const points = usePoints();
   const tree = useTree();
   const link = usePersonalLink();
   const [sheet, setSheet] = useState<AccountAction | null>(null);
-  const [sharing, setSharing] = useState(false);
   const roles = useRoles();
   const [tab, setTab] = useState<'ads' | 'tree'>('ads');
   const myAds = useQuery({
@@ -80,7 +77,6 @@ export function TreePage() {
 
   if (!account) return <SignedOut />;
 
-  const rank = getRank(points);
   const members = tree.data ?? [];
   const joined = members.filter((m) => m.registered).length;
   const close = () => {
@@ -127,41 +123,7 @@ export function TreePage() {
         {extras.data ? (
           <LinkRow whatsapp={extras.data.contact_whatsapp} links={extras.data.links} />
         ) : null}
-        <button
-          type="button"
-          onClick={() => {
-            setSharing(true);
-          }}
-          className="mt-1 h-10 rounded-pill bg-brand px-5 text-sm font-extrabold text-white shadow-sm hover:opacity-90"
-        >
-          {t('follows.share.button')}
-        </button>
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <span className="rounded-pill bg-gold-soft px-3 py-1 text-sm font-bold text-gold-ink">
-            {t(`tree.rank.${rank.key}`)}
-          </span>
-          <LevelChip />
-        </div>
-        <div className="mt-1 w-full max-w-xs">
-          <div
-            role="progressbar"
-            aria-label={t('tree.rankProgress')}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={rank.progress}
-            className="flex h-1.5 overflow-hidden rounded-pill bg-chip"
-          >
-            <div
-              className="h-full rounded-pill bg-gold"
-              style={{ width: `${String(rank.progress)}%` }}
-            />
-          </div>
-          <p className="mt-1.5 text-xs text-sub">
-            {rank.next
-              ? t('tree.rankNext', { count: rank.remaining, rank: t(`tree.rank.${rank.next}`) })
-              : t('tree.rankTop')}
-          </p>
-        </div>
+        <CreateButtons />
       </section>
 
       {roles.advertiser ? (
@@ -191,7 +153,7 @@ export function TreePage() {
           aria-labelledby="tree-tab-ads"
           className="ps-4 pe-4 py-4"
         >
-          <MyAdsList />
+          <MyAdsList createButton={false} />
         </section>
       ) : (
         <div
@@ -272,12 +234,7 @@ export function TreePage() {
         </div>
       )}
 
-      <ShareProfileSheet
-        open={sharing}
-        onClose={() => {
-          setSharing(false);
-        }}
-      />
+      <ShareProfileSheet open={sheet === 'share'} onClose={close} />
       <EditProfileSheet open={sheet === 'edit'} onClose={close} />
       <ChangePinSheet open={sheet === 'pin'} onClose={close} />
       <LogoutSheet open={sheet === 'logout'} onClose={close} />

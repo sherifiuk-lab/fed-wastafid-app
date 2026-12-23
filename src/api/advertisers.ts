@@ -298,10 +298,48 @@ export async function submitMyReward(
   return z.object({ status: z.enum(['pending', 'approved']) }).parse(raw).status;
 }
 
+/** Change my prize (waiting, refused or live). A live one keeps running until the admin approves. */
+export async function editMyReward(
+  phone: string,
+  id: string,
+  input: MemberRewardInput,
+): Promise<'pending' | 'approved'> {
+  const raw = await call(
+    getSupabase().rpc('member_edit_reward', {
+      p_phone: phone,
+      p_id: id,
+      p_title: input.title,
+      p_description: input.description,
+      p_points: input.points,
+      p_min: input.min,
+      p_winners: input.winners,
+      p_countdown: input.countdownMinutes,
+      p_codes: input.codes,
+      p_link: input.link,
+      p_email: input.email,
+      p_ad_id: input.adId ?? null,
+    } as never),
+  );
+  return z.object({ status: z.enum(['pending', 'approved']) }).parse(raw).status;
+}
+
 const myRewardSchema = z.object({
   id: z.string(),
   title: z.string(),
+  description: z.string(),
   points: z.coerce.number(),
+  min: z.coerce.number(),
+  winners: z.coerce.number(),
+  /** Minutes. */
+  countdown: z.coerce.number(),
+  codes: z.string(),
+  link: z.string(),
+  email: z.string(),
+  ad_id: z.string().nullable(),
+  /** Set once it is live; a waiting row with it is an edit. */
+  reward_id: z.string().nullable(),
+  /** Members joined its draw: name, details and price are kept for them. */
+  locked: z.boolean(),
   status: z.enum(['pending', 'approved', 'rejected']),
   review_note: z.string(),
   created_at: z.string(),
@@ -311,7 +349,7 @@ export type MyRewardRequest = z.infer<typeof myRewardSchema>;
 export async function getMyRewardRequests(phone: string): Promise<MyRewardRequest[]> {
   return z
     .array(myRewardSchema)
-    .parse(await call(getSupabase().rpc('my_reward_requests', { p_phone: phone })));
+    .parse(await call(getSupabase().rpc('my_reward_requests_v2', { p_phone: phone })));
 }
 
 // ---------------------------------------------------------------------------

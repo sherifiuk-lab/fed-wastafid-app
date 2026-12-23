@@ -696,6 +696,7 @@ export type Database = {
           round: number;
           status: string;
           title: string;
+          was_published: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -713,6 +714,7 @@ export type Database = {
           round?: number;
           status?: string;
           title: string;
+          was_published?: boolean;
         };
         Update: {
           ad_id?: string | null;
@@ -729,6 +731,7 @@ export type Database = {
           round?: number;
           status?: string;
           title?: string;
+          was_published?: boolean;
         };
         Relationships: [
           {
@@ -2312,6 +2315,17 @@ export type Database = {
         Args: { p_category_id: string; p_new: string; p_phone: string };
         Returns: string;
       };
+      _check_reward_edit: {
+        Args: {
+          p_description: string;
+          p_min: number;
+          p_points: number;
+          p_reward_id: string;
+          p_title: string;
+          p_winners: number;
+        };
+        Returns: undefined;
+      };
       _claim_device: {
         Args: { p_device: string; p_kind: string; p_phone: string; p_target: string };
         Returns: undefined;
@@ -2330,6 +2344,7 @@ export type Database = {
       };
       _convertible_points: { Args: { p_phone: string }; Returns: number };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
+      _coupon_waiting: { Args: { p_id: string }; Returns: boolean };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
       _deliverer_name: { Args: { p_by: string }; Returns: string };
       _doubled: { Args: { p_base: number; p_cap: number; p_factor: number }; Returns: number };
@@ -2466,6 +2481,7 @@ export type Database = {
       _require_coupon_maker: { Args: { p_phone: string }; Returns: undefined };
       _require_me: { Args: { p_phone: string }; Returns: undefined };
       _require_own_ad: { Args: { p_ad_id: string; p_phone: string }; Returns: undefined };
+      _reward_has_entrants: { Args: { p_reward_id: string }; Returns: boolean };
       _run_draw: { Args: { p_round_id: string }; Returns: undefined };
       _session_phone: { Args: Record<PropertyKey, never>; Returns: string };
       _setting_int: { Args: { p_default: number; p_key: string }; Returns: number };
@@ -2696,6 +2712,20 @@ export type Database = {
       ads_feed_v4: { Args: Record<PropertyKey, never>; Returns: Json };
       advertiser_avatars: { Args: { p_ids: string[] }; Returns: Json };
       advertiser_delete_ad: { Args: { p_id: string; p_phone: string }; Returns: undefined };
+      advertiser_edit_coupon: {
+        Args: {
+          p_ad_id: string;
+          p_description: string;
+          p_expires_at: string;
+          p_governorate: string;
+          p_id: string;
+          p_phone: string;
+          p_points: number;
+          p_quantity: number;
+          p_title: string;
+        };
+        Returns: Json;
+      };
       advertiser_grant_delegate: {
         Args: { p_permission: string; p_phone: string; p_target: string };
         Returns: undefined;
@@ -2868,6 +2898,23 @@ export type Database = {
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       logout_session: { Args: Record<PropertyKey, never>; Returns: undefined };
       mark_notifications_read: { Args: { p_ids?: string[]; p_phone: string }; Returns: number };
+      member_edit_reward: {
+        Args: {
+          p_ad_id: string;
+          p_codes: string;
+          p_countdown: number;
+          p_description: string;
+          p_email: string;
+          p_id: string;
+          p_link: string;
+          p_min: number;
+          p_phone: string;
+          p_points: number;
+          p_title: string;
+          p_winners: number;
+        };
+        Returns: Json;
+      };
       member_follow_list: {
         Args: { p_kind: string; p_offset?: number; p_phone: string; p_target: string };
         Returns: Json;
@@ -2936,6 +2983,7 @@ export type Database = {
       my_contacts_sent: { Args: { p_phone: string }; Returns: Json };
       my_coupon_buyers: { Args: { p_coupon_id: string; p_phone: string }; Returns: Json };
       my_coupon_offers: { Args: { p_phone: string }; Returns: Json };
+      my_coupon_offers_v2: { Args: { p_phone: string }; Returns: Json };
       my_coupon_report: { Args: { p_phone: string }; Returns: Json };
       my_coupons: { Args: { p_phone: string }; Returns: Json };
       my_coupons_v2: { Args: { p_phone: string }; Returns: Json };
@@ -2959,6 +3007,7 @@ export type Database = {
       my_prize: { Args: { p_round_id: string }; Returns: Json };
       my_profile: { Args: { p_phone: string }; Returns: Json };
       my_reward_requests: { Args: { p_phone: string }; Returns: Json };
+      my_reward_requests_v2: { Args: { p_phone: string }; Returns: Json };
       my_reward_results: { Args: { p_phone: string }; Returns: Json };
       my_roles: { Args: { p_phone: string }; Returns: Json };
       my_share_card: { Args: { p_phone: string }; Returns: Json };

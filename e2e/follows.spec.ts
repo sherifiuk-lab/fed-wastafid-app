@@ -42,7 +42,8 @@ test('«شارك بروفايلك» shows my white profile card', async ({ page 
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/tree');
-  await page.getByRole('button', { name: '📤 شارك بروفايلك' }).click();
+  await page.getByRole('button', { name: 'الحساب' }).click();
+  await page.getByRole('menuitem', { name: '📤 شارك بروفايلك' }).click();
   const sheet = page.getByRole('dialog', { name: 'شارك بروفايلك' });
   await expect(sheet.getByRole('heading', { name: 'منى علي' })).toBeVisible();
   await expect(sheet).toContainText('أول ١٠ متابعين');

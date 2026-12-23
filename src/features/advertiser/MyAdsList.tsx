@@ -38,7 +38,7 @@ function sortAds(ads: readonly MyAd[], sort: Sort): MyAd[] {
 }
 
 /** The signed-in advertiser's own ads: sort, edit, delete, and each ad's views and opens. */
-export function MyAdsList() {
+export function MyAdsList({ createButton = true }: { createButton?: boolean }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
@@ -73,9 +73,11 @@ export function MyAdsList() {
   return (
     <div className="flex flex-col gap-3 pb-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="primary" onClick={() => open('ad')}>
-          + {t('home.ads.publish')}
-        </Button>
+        {createButton ? (
+          <Button variant="primary" onClick={() => open('ad')}>
+            + {t('advertiser.create.ad')}
+          </Button>
+        ) : null}
         {followers.data !== undefined ? (
           <button
             type="button"
@@ -135,7 +137,7 @@ export function MyAdsList() {
                       </p>
                     ) : null}
                     <div className="flex gap-1.5 pt-1">
-                      <Button size="sm" onClick={() => open('ad', ad)}>
+                      <Button size="sm" onClick={() => open('ad', { ad })}>
                         {t('advertiser.edit')}
                       </Button>
                       <Button size="sm" variant="danger" onClick={() => setDeleting(ad)}>

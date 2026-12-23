@@ -326,8 +326,8 @@ test('advertisers: grant the role, approve a pending ad, review a member reward'
   expect(calls(state, 'POST', '/rest/v1/rpc/admin_set_member_roles_v2').at(-1)?.body).toEqual({
     p_phone: '01010000000',
     p_advertise: true,
-    p_rewards: null,
-    p_coupons: null,
+    p_rewards: true,
+    p_coupons: true,
   });
 
   // The advertiser's ad waits in the ads section, with who sent it.

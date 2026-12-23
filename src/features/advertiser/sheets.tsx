@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  editMyReward,
   getMyRewardRequests,
   saveMyAd,
   submitMyReward,
   uploadMemberAdFile,
   type MyAd,
+  type MyRewardRequest,
 } from '@/api/advertisers';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
@@ -35,6 +37,7 @@ import { prizeCodes } from '@/lib/prizeCodes';
 import { whatsAppChatUrl } from '@/lib/whatsapp';
 import { AdPreviewSheet, type AdPreview } from './AdPreviewSheet';
 import { AdShapeGuide } from './AdShapeGuide';
+import { AboutCreating, LearnMore } from './create';
 import { CouponForm, MyCouponOffers } from './couponSheets';
 import { DeliverSheetBody, HelpersSheetBody } from './delegateSheets';
 import { useRoles } from './roles';
@@ -347,27 +350,29 @@ const toInt = (v: string, fallback: number) => {
   return Number.isNaN(n) ? fallback : n;
 };
 
-function RewardForm({ onDone }: { onDone: () => void }) {
+function RewardForm({ editing, onDone }: { editing: MyRewardRequest | null; onDone: () => void }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
   const roles = useRoles();
+  const locked = editing?.locked ?? false;
   const [d, setD] = useState(() => ({
-    title: '',
-    description: '',
-    points: String(Math.max(10, roles.minRewardPoints)),
-    min: '10',
-    winners: '1',
-    hours: '0',
-    minutes: '59',
-    codes: prizeCodes(1),
-    link: '',
-    email: '',
-    adId: '',
+    title: editing?.title ?? '',
+    description: editing?.description ?? '',
+    points: String(editing?.points ?? Math.max(10, roles.minRewardPoints)),
+    min: String(editing?.min ?? 10),
+    winners: String(editing?.winners ?? 1),
+    hours: String(Math.floor((editing?.countdown ?? 59) / 60)),
+    minutes: String((editing?.countdown ?? 59) % 60),
+    codes: editing?.codes ?? prizeCodes(1),
+    link: editing?.link ?? '',
+    email: editing?.email ?? '',
+    adId: editing?.ad_id ?? '',
   }));
-  // Codes follow the number of winners until the creator edits them by hand.
-  const [codesEdited, setCodesEdited] = useState(false);
+  // Codes follow the number of winners until the creator edits them by hand (a saved prize already
+  // has its own).
+  const [codesEdited, setCodesEdited] = useState(editing !== null);
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<typeof d>) => {
     setD((x) => {
@@ -384,7 +389,7 @@ function RewardForm({ onDone }: { onDone: () => void }) {
     mutationFn: () => {
       const h = toInt(d.hours, 0);
       const m = toInt(d.minutes, 0);
-      return submitMyReward(phone, {
+      const input = {
         title: d.title.trim(),
         description: d.description.trim(),
         points: toInt(d.points, 0),
@@ -395,10 +400,12 @@ function RewardForm({ onDone }: { onDone: () => void }) {
         link: d.link.trim(),
         email: d.email.trim(),
         adId: d.adId || null,
-      });
+      };
+      return editing ? editMyReward(phone, editing.id, input) : submitMyReward(phone, input);
     },
     onSuccess: (status) => {
-      toast(status === 'pending' ? t('advertiser.rewardSent') : t('advertiser.rewardPublished'));
+      if (editing) toast(t(`advertiser.rewardEdit.${status === 'pending' ? 'sent' : 'saved'}`));
+      else toast(t(status === 'pending' ? 'advertiser.rewardSent' : 'advertiser.rewardPublished'));
       void queryClient.invalidateQueries({ queryKey: myRewardsKey(phone) });
       onDone();
     },
@@ -436,20 +443,29 @@ function RewardForm({ onDone }: { onDone: () => void }) {
           {error}
         </p>
       ) : null}
+      {locked || editing?.reward_id ? (
+        <p className="rounded-chip bg-chip px-3 py-2 text-sm">
+          {locked ? `${t('advertiser.rewardEdit.locked')} ` : ''}
+          {roles.needsApproval ? t('advertiser.rewardEdit.liveNote') : ''}
+        </p>
+      ) : null}
       <TextField
         label={t('admin.rewards.title')}
+        disabled={locked}
         maxLength={120}
         value={d.title}
         onChange={(e) => set({ title: e.target.value })}
       />
       <TextField
         label={t('admin.rewards.description')}
+        disabled={locked}
         value={d.description}
         onChange={(e) => set({ description: e.target.value })}
       />
       <div className="grid grid-cols-3 gap-2">
         <TextField
           label={t('admin.rewards.points')}
+          disabled={locked}
           inputMode="numeric"
           value={d.points}
           onChange={(e) => set({ points: e.target.value })}
@@ -524,8 +540,11 @@ function RewardForm({ onDone }: { onDone: () => void }) {
       />
       <MyAdLinkPicker value={d.adId} onChange={(adId) => set({ adId })} />
       <Button type="submit" variant="primary" size="lg" block disabled={submit.isPending}>
-        {submit.isPending ? t('common.saving') : t('advertiser.submitReward')}
+        {submit.isPending
+          ? t('common.saving')
+          : t(editing ? 'advertiser.saveEdit' : 'advertiser.submitReward')}
       </Button>
+      {editing ? null : <LearnMore kind="reward" />}
     </form>
   );
 }
@@ -550,7 +569,7 @@ function MyRewards() {
   return (
     <div className="flex flex-col gap-3 pb-2">
       <Button variant="primary" onClick={() => open('reward')} className="self-start">
-        + {t('advertiser.createReward')}
+        + {t('advertiser.create.reward')}
       </Button>
       {(results.data ?? []).length ? (
         <section className="flex flex-col gap-2">
@@ -614,17 +633,25 @@ function MyRewards() {
                 <span
                   className={`shrink-0 rounded-chip px-2 py-0.5 text-xs font-semibold ${statusChip[r.status] ?? ''}`}
                 >
-                  {t(`advertiser.status.${r.status}`)}
+                  {r.reward_id && r.status === 'pending'
+                    ? t('advertiser.rewardEdit.pending')
+                    : t(`advertiser.status.${r.status}`)}
                 </span>
               </div>
               <p className="text-xs text-sub">
                 {t('rewards.points', { count: r.points })} • {formatDateTime(r.created_at)}
               </p>
+              {r.status === 'rejected' && r.reward_id ? (
+                <p className="text-sm text-danger">{t('advertiser.rewardEdit.rejected')}</p>
+              ) : null}
               {r.status === 'rejected' && r.review_note ? (
                 <p className="text-sm text-danger">
                   {t('advertiser.reason', { note: r.review_note })}
                 </p>
               ) : null}
+              <Button className="self-start" onClick={() => open('reward', { reward: r })}>
+                {t('advertiser.edit')}
+              </Button>
             </li>
           ))}
         </ul>
@@ -640,6 +667,7 @@ export function AdvertiserSheets() {
   const editing = useAdvertiserSheets((s) => s.editing);
   const open = useAdvertiserSheets((s) => s.open);
   const close = useAdvertiserSheets((s) => s.close);
+  const about = useAdvertiserSheets((s) => s.about);
   const roles = useRoles();
   const signedIn = useSession((s) => Boolean(s.account));
   if (!signedIn) return null;
@@ -651,10 +679,11 @@ export function AdvertiserSheets() {
       <Sheet
         open={sheet === 'ad' && roles.advertiser}
         onOpenChange={onOpenChange}
-        title={editing ? t('advertiser.editAd') : t('home.ads.publish')}
+        title={t(editing.ad ? 'advertiser.editAd' : 'advertiser.create.ad')}
         description={roles.needsApproval ? t('advertiser.reviewNote') : undefined}
       >
-        <AdForm key={editing?.id ?? 'new'} editing={editing} onDone={() => open('myAds')} />
+        <AdForm key={editing.ad?.id ?? 'new'} editing={editing.ad} onDone={() => open('myAds')} />
+        {editing.ad ? null : <LearnMore kind="ad" />}
       </Sheet>
       <Sheet
         open={sheet === 'myAds' && roles.advertiser}
@@ -666,10 +695,14 @@ export function AdvertiserSheets() {
       <Sheet
         open={sheet === 'reward' && roles.rewards}
         onOpenChange={onOpenChange}
-        title={t('advertiser.createReward')}
+        title={t(editing.reward ? 'advertiser.editReward' : 'advertiser.create.reward')}
         description={roles.needsApproval ? t('advertiser.reviewNote') : undefined}
       >
-        <RewardForm onDone={() => open('myRewards')} />
+        <RewardForm
+          key={editing.reward?.id ?? 'new'}
+          editing={editing.reward}
+          onDone={() => open('myRewards')}
+        />
       </Sheet>
       <Sheet
         open={sheet === 'myRewards' && roles.rewards}
@@ -687,12 +720,21 @@ export function AdvertiserSheets() {
         <AdvertiserRequestForm />
       </Sheet>
       <Sheet
+        open={sheet === 'about'}
+        onOpenChange={onOpenChange}
+        title={t(`advertiser.create.${about}`)}
+      >
+        <AboutCreating kind={about} />
+      </Sheet>
+      <Sheet
         open={sheet === 'coupon' && roles.coupons}
         onOpenChange={onOpenChange}
-        title={t('advertiser.coupon.new')}
-        description={roles.needsApproval ? t('advertiser.reviewNote') : undefined}
+        title={t(editing.coupon ? 'advertiser.coupon.editTitle' : 'advertiser.create.coupon')}
+        description={
+          roles.needsApproval && !editing.coupon ? t('advertiser.reviewNote') : undefined
+        }
       >
-        <CouponForm />
+        <CouponForm key={editing.coupon?.id ?? 'new'} editing={editing.coupon} />
       </Sheet>
       <Sheet
         open={sheet === 'myOffers' && roles.advertiser}

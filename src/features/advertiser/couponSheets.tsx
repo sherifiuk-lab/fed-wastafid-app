@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   deliverCoupon,
+  editCoupon,
   getMyCouponBuyers,
   getMyCouponOffers,
   getMyCouponReport,
@@ -13,6 +14,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { CouponBuyers } from './CouponBuyers';
 import { CouponScanPanel } from './CouponScan';
 import { MyAdLinkPicker } from './AdLinkPicker';
+import { LearnMore } from './create';
 import { GovernoratePicker } from './pickers';
 import { useRoles } from './roles';
 import { Button } from '@/components/ui/Button';
@@ -29,21 +31,22 @@ import { useAdvertiserSheets } from './sheetsStore';
 const offersKey = (phone: string) => ['my-coupon-offers', phone] as const;
 const toInt = (v: string) => Number.parseInt(digitsOnly(v), 10) || 0;
 
-/** «انشر كوبون»: a discount members buy with points, limited in number and time. */
-export function CouponForm() {
+/** «أنشئ كوبون» (or change one): a discount members buy with points, limited in number and time. */
+export function CouponForm({ editing }: { editing: CouponOffer | null }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
   const open = useAdvertiserSheets((s) => s.open);
+  const locked = editing?.locked ?? false;
   const [d, setD] = useState({
-    title: '',
-    description: '',
-    points: '10',
-    quantity: '20',
-    expires: toLocalInput(weeksFromNow(2)),
-    adId: '',
-    governorate: '',
+    title: editing?.title ?? '',
+    description: editing?.description ?? '',
+    points: String(editing?.points_cost ?? 10),
+    quantity: String(editing?.quantity ?? 20),
+    expires: toLocalInput(editing?.expires_at ?? weeksFromNow(2)),
+    adId: editing?.ad_id ?? '',
+    governorate: editing?.governorate ?? '',
   });
   const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<typeof d>) => {
@@ -51,8 +54,8 @@ export function CouponForm() {
     setError(null);
   };
   const save = useMutation({
-    mutationFn: () =>
-      submitCoupon(phone, {
+    mutationFn: () => {
+      const input = {
         title: d.title.trim(),
         description: d.description.trim(),
         points: toInt(d.points),
@@ -60,9 +63,15 @@ export function CouponForm() {
         expiresAt: fromLocalInput(d.expires) ?? '',
         adId: d.adId || null,
         governorate: d.governorate,
-      }),
+      };
+      return editing ? editCoupon(phone, editing.id, input) : submitCoupon(phone, input);
+    },
     onSuccess: (status) => {
-      toast(status === 'pending' ? t('advertiser.coupon.sent') : t('advertiser.coupon.published'));
+      toast(
+        status === 'pending'
+          ? t('advertiser.coupon.sent')
+          : t(editing ? 'advertiser.coupon.edited' : 'advertiser.coupon.published'),
+      );
       void queryClient.invalidateQueries({ queryKey: offersKey(phone) });
       open('myOffers');
     },
@@ -94,8 +103,14 @@ export function CouponForm() {
           {error}
         </p>
       ) : null}
+      {editing ? (
+        <p className="rounded-chip bg-chip px-3 py-2 text-sm">
+          {t(locked ? 'advertiser.coupon.lockedWords' : 'advertiser.coupon.editNote')}
+        </p>
+      ) : null}
       <TextField
         label={t('advertiser.coupon.title')}
+        disabled={locked}
         maxLength={120}
         placeholder={t('advertiser.coupon.titleExample')}
         value={d.title}
@@ -103,6 +118,7 @@ export function CouponForm() {
       />
       <TextField
         label={t('advertiser.coupon.description')}
+        disabled={locked}
         value={d.description}
         onChange={(e) => set({ description: e.target.value })}
       />
@@ -129,8 +145,11 @@ export function CouponForm() {
       <MyAdLinkPicker value={d.adId} onChange={(adId) => set({ adId })} />
       <GovernoratePicker value={d.governorate} onChange={(governorate) => set({ governorate })} />
       <Button type="submit" variant="primary" size="lg" block disabled={save.isPending}>
-        {save.isPending ? t('common.saving') : t('advertiser.coupon.submit')}
+        {save.isPending
+          ? t('common.saving')
+          : t(editing ? 'advertiser.saveEdit' : 'advertiser.coupon.submit')}
       </Button>
+      {editing ? null : <LearnMore kind="coupon" />}
     </form>
   );
 }
@@ -166,7 +185,7 @@ export function MyCouponOffers() {
       />
       {roles.coupons ? (
         <Button onClick={() => open('coupon')} className="self-start">
-          + {t('advertiser.coupon.new')}
+          + {t('advertiser.create.coupon')}
         </Button>
       ) : null}
       {q.isPending ? (
@@ -212,11 +231,18 @@ export function MyCouponOffers() {
                   {t('advertiser.reason', { note: c.review_note })}
                 </p>
               ) : null}
-              {c.redeemed > 0 ? (
-                <Button className="self-start" onClick={() => setBuyersOf(c)}>
-                  {t('admin.coupons.buyers', { count: formatCount(c.redeemed) })}
-                </Button>
-              ) : null}
+              <div className="flex flex-wrap gap-2">
+                {roles.coupons ? (
+                  <Button onClick={() => open('coupon', { coupon: c })}>
+                    {t('advertiser.edit')}
+                  </Button>
+                ) : null}
+                {c.redeemed > 0 ? (
+                  <Button onClick={() => setBuyersOf(c)}>
+                    {t('admin.coupons.buyers', { count: formatCount(c.redeemed) })}
+                  </Button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

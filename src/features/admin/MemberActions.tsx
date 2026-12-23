@@ -244,9 +244,12 @@ export function MemberActions({
               block
               onClick={() => {
                 onClose();
+                // An advertiser creates coupons and prizes too (like an approved request).
+                const on = !roles[member.phone]?.can_advertise;
                 grant.mutate({
                   phone: member.phone,
-                  advertise: !roles[member.phone]?.can_advertise,
+                  advertise: on,
+                  ...(on ? { coupons: true, rewards: true } : {}),
                 });
               }}
             >

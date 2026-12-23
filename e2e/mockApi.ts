@@ -175,11 +175,23 @@ export interface MockState {
   myRewards: {
     id: string;
     title: string;
+    description: string;
     points: number;
+    min: number;
+    winners: number;
+    countdown: number;
+    codes: string;
+    link: string;
+    email: string;
+    ad_id: string | null;
+    reward_id: string | null;
+    locked: boolean;
     status: 'pending' | 'approved' | 'rejected';
     review_note: string;
     created_at: string;
   }[];
+  /** The advertiser's own coupons (my_coupon_offers_v2). */
+  couponOffers: Record<string, unknown>[];
   /** Files uploaded through advertiser tickets. */
   uploads: string[];
   /** What each upload sent (the request body), by path. */
@@ -548,6 +560,7 @@ export function defaultState(): MockState {
     adViews: { '11111111-1111-4111-8111-111111111111': 1234 },
     myAds: [],
     myRewards: [],
+    couponOffers: [],
     uploads: [],
     uploadBodies: {},
     sharePictures: {},
@@ -1868,8 +1881,27 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           id: 'cp-new',
           status: state.roles.needs_approval ? 'pending' : 'published',
         });
-      case 'my_coupon_offers':
-        return json(route, []);
+      case 'my_coupon_offers_v2':
+        return json(route, state.couponOffers);
+      case 'advertiser_edit_coupon': {
+        const c = state.couponOffers.find((x) => x.id === args.p_id);
+        const words = c?.title !== args.p_title || c?.description !== args.p_description;
+        if (c)
+          Object.assign(c, {
+            title: args.p_title,
+            description: args.p_description,
+            points_cost: args.p_points,
+            quantity: args.p_quantity,
+            status: words ? 'pending' : 'published',
+          });
+        return json(route, { id: args.p_id, status: c?.status });
+      }
+      case 'member_edit_reward': {
+        const r = state.myRewards.find((x) => x.id === args.p_id);
+        if (r)
+          Object.assign(r, { title: args.p_title, winners: args.p_winners, status: 'pending' });
+        return json(route, { id: args.p_id, status: 'pending' });
+      }
       case 'confirm_coupon_code':
         return String(args.p_code) === 'FW-7K2D-9QXA'
           ? json(route, {
@@ -2146,14 +2178,24 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         state.myRewards.unshift({
           id: crypto.randomUUID(),
           title: String(args.p_title),
+          description: String(args.p_description),
           points: Number(args.p_points),
+          min: Number(args.p_min),
+          winners: Number(args.p_winners),
+          countdown: Number(args.p_countdown),
+          codes: String(args.p_codes),
+          link: String(args.p_link),
+          email: String(args.p_email),
+          ad_id: null,
+          reward_id: null,
+          locked: false,
           status,
           review_note: '',
           created_at: new Date().toISOString(),
         });
         return json(route, { id: 'rq', status });
       }
-      case 'my_reward_requests':
+      case 'my_reward_requests_v2':
         return json(route, state.myRewards);
       case 'community_stats':
         return json(route, { members: 999, registered: 855, visitors: 1234, online: 7 });

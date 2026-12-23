@@ -1,5 +1,9 @@
-import type { MyAd } from '@/api/advertisers';
+import type { MyAd, MyRewardRequest } from '@/api/advertisers';
+import type { CouponOffer } from '@/api/engagement';
 import { create } from 'zustand';
+
+/** What the three buttons on «شجرتي» create. */
+export type CreateKind = 'ad' | 'coupon' | 'reward';
 
 type SheetName =
   | 'ad'
@@ -9,18 +13,31 @@ type SheetName =
   | 'coupon'
   | 'myOffers'
   | 'request'
+  | 'about'
   | 'helpers'
   | 'deliver';
 
-/** Which advertiser/reward-creator sheet is open (opened from the home page and «⋮»). */
+interface Editing {
+  ad: MyAd | null;
+  coupon: CouponOffer | null;
+  reward: MyRewardRequest | null;
+}
+const NOTHING: Editing = { ad: null, coupon: null, reward: null };
+
+/** Which advertiser/reward-creator sheet is open (opened from the home page, «شجرتي» and «⋮»). */
 export const useAdvertiserSheets = create<{
   sheet: SheetName | null;
-  editing: MyAd | null;
-  open: (sheet: SheetName, editing?: MyAd | null) => void;
+  editing: Editing;
+  /** What «about» explains. */
+  about: CreateKind;
+  open: (sheet: SheetName, editing?: Partial<Editing>) => void;
+  openAbout: (kind: CreateKind) => void;
   close: () => void;
 }>()((set) => ({
   sheet: null,
-  editing: null,
-  open: (sheet, editing = null) => set({ sheet, editing }),
-  close: () => set({ sheet: null, editing: null }),
+  editing: NOTHING,
+  about: 'ad',
+  open: (sheet, editing) => set({ sheet, editing: { ...NOTHING, ...editing } }),
+  openAbout: (about) => set({ sheet: 'about', about, editing: NOTHING }),
+  close: () => set({ sheet: null, editing: NOTHING }),
 }));

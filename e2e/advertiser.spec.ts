@@ -55,10 +55,12 @@ test('an ad counts a view after 2 seconds on screen', async ({ page }) => {
 
 test('members without roles see no publishing tools', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('button', { name: /انشر إعلان/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '+ أنشئ إعلان' })).toHaveCount(0);
   await page.goto('/#/tree');
   await page.getByRole('button', { name: 'الحساب' }).click();
   await expect(page.getByRole('menuitem')).toHaveText([
+    /مستوى 2 · نشيط/,
+    '📤 شارك بروفايلك',
     'تعديل البروفايل',
     'غيّر الكود السري',
     'تسجيل الخروج',
@@ -76,7 +78,7 @@ test('an advertiser publishes an ad with a required end date, and it waits for r
     s.roles.advertiser = true;
   });
   await page.getByRole('button', { name: '+ نشر' }).click();
-  const sheet = page.getByRole('dialog', { name: 'انشر إعلان' });
+  const sheet = page.getByRole('dialog', { name: 'أنشئ إعلان' });
   await expect(sheet.getByText('الإدارة هتراجعه الأول')).toBeVisible();
   // No «من غير انتهاء» for advertisers.
   await expect(sheet.getByRole('button', { name: 'من غير انتهاء' })).toHaveCount(0);
@@ -121,7 +123,7 @@ test('an advertiser publishes an ad with a required end date, and it waits for r
   await expect(mine.getByText('مستني موافقة')).toBeVisible();
 });
 
-test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewards', async ({
+test('«⋮» keeps the lists; «أنشئ» buttons are on the page, and nothing is there twice', async ({
   page,
 }) => {
   const state = await open(page, (s) => {
@@ -130,12 +132,10 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
   await page.goto('/#/tree');
   await page.getByRole('button', { name: 'الحساب' }).click();
   await expect(page.getByRole('menuitem')).toHaveText([
-    '+ انشر إعلان',
-    'إعلاناتي',
-    '+ انشر كوبون',
+    /مستوى 2 · نشيط/,
+    '📤 شارك بروفايلك',
     'كوبوناتي (معلن)',
     'مساعدينك في التسليم',
-    '+ أنشئ جايزة',
     'جوايزي',
     'تعديل البروفايل',
     'غيّر الكود السري',
@@ -145,7 +145,9 @@ test('tools live in the «⋮» menu: publish, my ads, create a reward, my rewar
     '🔄 حدّث الموقع',
     'احذف حسابي',
   ]);
-  await page.getByRole('menuitem', { name: '+ أنشئ جايزة' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /أنشئ إعلان/ })).toHaveCount(1);
+  await page.getByRole('button', { name: 'أنشئ جايزة' }).click();
   const form = page.getByRole('dialog', { name: 'أنشئ جايزة' });
   await form.getByLabel('اسم الجايزة').fill('كارت 100');
   await form.getByLabel('ساعات').fill('1');
@@ -272,7 +274,7 @@ test('an advertiser marks a bought coupon as handed over, after confirming', asy
       },
     ];
   });
-  await page.route('**/rest/v1/rpc/my_coupon_offers', (route) =>
+  await page.route('**/rest/v1/rpc/my_coupon_offers_v2', (route) =>
     route.fulfill({
       status: 200,
       headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' },

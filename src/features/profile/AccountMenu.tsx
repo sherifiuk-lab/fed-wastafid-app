@@ -1,20 +1,65 @@
 import { Capacitor } from '@capacitor/core';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { cn } from '@/components/ui/cn';
 import { useRoles } from '@/features/advertiser/roles';
+import { usePoints } from '@/features/account/queries';
+import { useMyLevel } from '@/features/levels/queries';
 import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
+import { formatCount } from '@/lib/format';
+import { getRank } from '@/lib/rank';
 import { legalUrl } from '@/lib/legal';
 import { refreshSite } from '@/lib/refreshSite';
 import { checkNow, runningVersion } from '@/lib/liveUpdate';
 import { toast, toastError } from '@/components/ui/toast';
 
-export type AccountAction = 'edit' | 'pin' | 'logout' | 'delete';
+export type AccountAction = 'share' | 'edit' | 'pin' | 'logout' | 'delete';
 
 const item =
   'flex min-h-tap cursor-pointer items-center rounded-lg ps-3 pe-3 text-base outline-none select-none data-[highlighted]:bg-chip';
 
-/** «⋮» next to the profile photo: advertiser/reward tools (if allowed) and account settings. */
+/** The member's rank and how far the next one is. */
+function RankHeader() {
+  const { t } = useTranslation();
+  const rank = getRank(usePoints());
+  return (
+    <Menu.Label className="flex flex-col gap-1.5 ps-3 pe-3 pt-2 pb-2">
+      <span className="self-start rounded-pill bg-gold-soft px-3 py-1 text-sm font-bold text-gold-ink">
+        {t(`tree.rank.${rank.key}`)}
+      </span>
+      {/* The line below says the same in words. */}
+      <span aria-hidden className="flex h-1.5 overflow-hidden rounded-pill bg-chip">
+        <span
+          className="h-full rounded-pill bg-gold"
+          style={{ width: `${String(rank.progress)}%` }}
+        />
+      </span>
+      <span className="text-xs text-sub">
+        {rank.next
+          ? t('tree.rankNext', { count: rank.remaining, rank: t(`tree.rank.${rank.next}`) })
+          : t('tree.rankTop')}
+      </span>
+    </Menu.Label>
+  );
+}
+
+/** The member's level; opens it in «الميزانية». */
+function LevelMenuItem() {
+  const { t } = useTranslation();
+  const d = useMyLevel().data;
+  if (!d?.enabled || !d.level) return null;
+  return (
+    <Menu.Item className={cn(item, 'gap-1.5 font-semibold text-read')} asChild>
+      <Link to="/budget?tab=level">
+        <span aria-hidden>{d.level.emoji}</span>
+        {t('levels.levelN', { n: formatCount(d.level.level), name: d.level.name })}
+      </Link>
+    </Menu.Item>
+  );
+}
+
+/** «⋮» next to the profile photo: rank, level, sharing, the member's coupons/prizes, and settings. */
 export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) => void }) {
   const { t } = useTranslation();
   const roles = useRoles();
@@ -37,47 +82,33 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
         <Menu.Content
           align="start"
           sideOffset={6}
-          className="fw-fade-in z-50 min-w-56 rounded-xl bg-surface p-1.5 text-ink shadow-lg ring-1 ring-line"
+          className="fw-fade-in z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-64 overflow-y-auto rounded-xl bg-surface p-1.5 text-ink shadow-lg ring-1 ring-line"
         >
+          <RankHeader />
+          <LevelMenuItem />
+          <Menu.Item className={item} onSelect={() => onSelect('share')}>
+            {t('follows.share.button')}
+          </Menu.Item>
+          <Menu.Separator className="my-1 h-px bg-line" />
           {roles.advertiser ? (
             <>
-              <Menu.Item className={cn(item, 'font-semibold')} onSelect={() => openSheet('ad')}>
-                + {t('home.ads.publish')}
+              <Menu.Item className={item} onSelect={() => openSheet('myOffers')}>
+                {t('advertiser.coupon.mine')}
               </Menu.Item>
-              <Menu.Item className={item} onSelect={() => openSheet('myAds')}>
-                {t('advertiser.myAds')}
+              <Menu.Item className={item} onSelect={() => openSheet('helpers')}>
+                {t('advertiser.helpers.title')}
               </Menu.Item>
             </>
           ) : null}
-          {roles.coupons ? (
-            <Menu.Item className={cn(item, 'font-semibold')} onSelect={() => openSheet('coupon')}>
-              + {t('advertiser.coupon.new')}
-            </Menu.Item>
-          ) : null}
-          {roles.advertiser ? (
-            <Menu.Item className={item} onSelect={() => openSheet('myOffers')}>
-              {t('advertiser.coupon.mine')}
-            </Menu.Item>
-          ) : null}
-          {roles.advertiser ? (
-            <Menu.Item className={item} onSelect={() => openSheet('helpers')}>
-              {t('advertiser.helpers.title')}
+          {roles.rewards ? (
+            <Menu.Item className={item} onSelect={() => openSheet('myRewards')}>
+              {t('advertiser.myRewards')}
             </Menu.Item>
           ) : null}
           {roles.delegate ? (
-            <Menu.Item className={cn(item, 'font-semibold')} onSelect={() => openSheet('deliver')}>
+            <Menu.Item className={item} onSelect={() => openSheet('deliver')}>
               {t('advertiser.helpers.deliverTitle')}
             </Menu.Item>
-          ) : null}
-          {roles.rewards ? (
-            <>
-              <Menu.Item className={cn(item, 'font-semibold')} onSelect={() => openSheet('reward')}>
-                + {t('advertiser.createReward')}
-              </Menu.Item>
-              <Menu.Item className={item} onSelect={() => openSheet('myRewards')}>
-                {t('advertiser.myRewards')}
-              </Menu.Item>
-            </>
           ) : null}
           {roles.advertiser || roles.rewards || roles.delegate ? (
             <Menu.Separator className="my-1 h-px bg-line" />

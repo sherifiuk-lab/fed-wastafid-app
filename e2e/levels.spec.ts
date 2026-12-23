@@ -3,12 +3,13 @@ import { expectAccessible, snap } from './helpers';
 import { adminSignedIn, mockAdmin } from './mockAdmin';
 import { defaultState, mockApi, signedIn } from './mockApi';
 
-test('«مستواك»: the chip on «شجرتي» and the level tab', async ({ page }, info) => {
+test('«مستواك»: the line in the «⋮» menu of «شجرتي» and the level tab', async ({ page }, info) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/tree');
-  const card = page.getByRole('link', { name: /مستوى 2 · نشيط/ });
+  await page.getByRole('button', { name: 'الحساب' }).click();
+  const card = page.getByRole('menuitem', { name: /مستوى 2 · نشيط/ });
   await expect(card).toBeVisible();
   await card.click();
   await expect(page).toHaveURL(/#\/budget\?tab=level$/);
@@ -51,7 +52,7 @@ test('the app sends the time really used, and stops when the screen is left alon
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/tree');
-  await expect(page.getByRole('link', { name: /مستوى 2/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'منى علي' })).toBeVisible();
   await page.mouse.click(5, 300);
   await page.clock.runFor(125_000);
   await expect.poll(() => state.calls.filter((c) => c.fn === 'activity_ping_v2').length).toBe(1);

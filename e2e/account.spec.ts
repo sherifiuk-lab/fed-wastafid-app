@@ -55,7 +55,9 @@ test('tree page shows rank, counts and invites', async ({ page }, info) => {
   await signedIn(page, state);
   await page.goto('/#/tree');
   await expect(page.getByRole('heading', { name: 'منى علي' })).toBeVisible();
-  await expect(page.getByText('سفير فيد واستفيد')).toBeVisible();
+  await page.getByRole('button', { name: 'الحساب' }).click();
+  await expect(page.getByRole('menu').getByText('سفير فيد واستفيد')).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(page.getByText('محافظة الجيزة')).toBeVisible();
   await expect(page.getByRole('button', { name: 'ادعوه كريم عبد الرحمن السيد' })).toBeVisible();
   // Registered members of the tree get a follow button instead of «✓ سجّل».
@@ -116,6 +118,8 @@ test('settings sheets on the narrowest phone (320px)', async ({ page }, info) =>
   await page.getByRole('button', { name: 'الحساب' }).click();
   const menu = page.getByRole('menu');
   await expect(menu.getByRole('menuitem')).toHaveText([
+    /مستوى 2 · نشيط/,
+    '📤 شارك بروفايلك',
     'تعديل البروفايل',
     'غيّر الكود السري',
     'تسجيل الخروج',

@@ -9,9 +9,8 @@ import { digitsOnly } from '@/lib/phone';
 import { useSession } from '@/state/session';
 import { categoryForSave, hasCategory, NO_CATEGORY } from './category';
 import { CategoryPicker } from './pickers';
+import { requestKey } from './requestKey';
 import { useAdvertiserSheets } from './sheetsStore';
-
-const requestKey = (phone: string) => ['advertiser-request', phone] as const;
 
 function Choice({
   checked,
