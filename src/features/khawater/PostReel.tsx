@@ -9,8 +9,8 @@ import type { Reel } from './stories/reel';
 /**
  * A video story posted to «خواطر», the full width of the screen. A tall video is a reel, 9:16 up
  * to most of the screen's height; a wide or square one keeps its own shape, so its sides are
- * not cut off. It plays without sound while it is on screen; a tap opens the reels full
- * screen, where a swipe up goes on to the next one.
+ * not cut off. It plays without sound while it is on screen; a tap opens it full screen, where
+ * a swipe up goes from a reel to the next one (a wide or square video opens by itself).
  */
 export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
   const { t } = useTranslation();

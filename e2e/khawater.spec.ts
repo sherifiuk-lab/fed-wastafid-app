@@ -967,6 +967,21 @@ test('a wide video posted as a reel keeps its shape in the feed; a picture opens
   expect(await shape('فيديو بالطول')).toBeLessThan(0.75);
   await snap(page, info, '95-khawater-wide-video', false);
 
+  // Full screen, a wide video is alone; the swipe from a reel has only tall ones.
+  const viewer = page.getByRole('dialog', { name: 'ريلز', exact: true });
+  const opens = async (body: string) => {
+    await card(body)
+      .getByRole('button', { name: /^افتح ريلز/ })
+      .click();
+    await expect(viewer.getByRole('region')).toHaveCount(1);
+    await expect(viewer.getByRole('button', { name: body })).toBeInViewport();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toHaveCount(0);
+  };
+  await opens('فيديو بالعرض');
+  await opens('فيديو مربع');
+  await opens('فيديو بالطول');
+
   // The picture is a photo: it opens big by itself, not in the reels.
   const photo = card('صورة من الحالات');
   await expect(photo.getByRole('button', { name: /^افتح ريلز/ })).toHaveCount(0);

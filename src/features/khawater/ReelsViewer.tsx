@@ -38,10 +38,10 @@ const DOUBLE_TAP_MS = 280;
 export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => void }) {
   const { t } = useTranslation();
   const list = useReelsList();
-  const posts = useMemo(() => {
-    const all = list ? reelsOf(list.posts) : [];
-    return all.some((p) => p.id === first.id) ? all : [first];
-  }, [list, first]);
+  const all = useMemo(() => (list ? reelsOf(list.posts) : []), [list]);
+  // A wide video is not one of the reels: it opens by itself.
+  const listed = all.some((p) => p.id === first.id);
+  const posts = useMemo(() => (listed ? all : [first]), [listed, all, first]);
   const [activeId, setActiveId] = useState(first.id);
   const found = posts.findIndex((p) => p.id === activeId);
   const idx = found < 0 ? 0 : found;
@@ -93,7 +93,7 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
   );
 
   // Near the end: the next page of the list.
-  const more = list?.hasMore ? list.more : null;
+  const more = listed && list?.hasMore ? list.more : null;
   useEffect(() => {
     if (more && idx >= posts.length - 2) more();
   }, [more, idx, posts.length]);

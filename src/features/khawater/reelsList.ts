@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Post } from '@/api/posts';
+import { isTall } from './photo';
 
 /**
  * The reels of the list a reel was opened from (the feed, a member's page), in its order, so
@@ -17,11 +18,11 @@ export function useReelsList(): ReelsList | null {
   return useContext(ReelsListContext);
 }
 
-/** The posts that are reels, in order: videos only, a picture posted as a story is a photo. */
+/** The posts that are reels, in order: tall videos only, no pictures and no wide videos. */
 export function reelsOf(posts: Post[]): Post[] {
   const seen = new Set<string>();
   return posts.filter((p) => {
-    if (p.reel?.type !== 'video' || seen.has(p.id)) return false;
+    if (p.reel?.type !== 'video' || !isTall(p.image_w, p.image_h) || seen.has(p.id)) return false;
     seen.add(p.id);
     return true;
   });
