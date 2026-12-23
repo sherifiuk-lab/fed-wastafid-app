@@ -42,14 +42,6 @@ const followBackRoute = async () => {
   const { FollowBackPage } = await loadPage(() => import('@/features/follows/FollowBackPage'));
   return { element: <FollowBackPage /> };
 };
-const levelRoute = async () => {
-  const { LevelPage } = await loadPage(() => import('@/features/levels/LevelPage'));
-  return { element: <LevelPage /> };
-};
-const walletRoute = async () => {
-  const { WalletPage } = await loadPage(() => import('@/features/wallet/WalletPage'));
-  return { element: <WalletPage /> };
-};
 const budgetRoute = async () => {
   const { BudgetPage } = await loadPage(() => import('@/features/wallet/BudgetPage'));
   return { element: <BudgetPage /> };
@@ -87,8 +79,9 @@ const router = createHashRouter([
           { path: 'points', lazy: pointsRoute },
           { path: 'u/:id', lazy: memberRoute },
           { path: 'follow-back', lazy: followBackRoute },
-          { path: 'level', lazy: levelRoute },
-          { path: 'wallet', lazy: walletRoute },
+          // Old addresses (notifications, Home buttons): now tabs of «الميزانية».
+          { path: 'level', element: <Navigate to="/budget?tab=level" replace /> },
+          { path: 'wallet', element: <Navigate to="/budget?tab=wallet" replace /> },
           { path: 'budget', lazy: budgetRoute },
           { path: 'khawater', lazy: khawaterRoute },
           { path: 'khawater/:id', lazy: postRoute },

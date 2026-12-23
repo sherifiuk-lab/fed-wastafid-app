@@ -1,25 +1,24 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
-import { convertPoints } from '@/api/wallet';
+import { convertPoints, type Wallet } from '@/api/wallet';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { queryKeys } from '@/features/account/queries';
+import { useLiveSeconds } from '@/features/levels/tracker';
+import { pct } from '@/features/levels/trackerMath';
 import { formatCount } from '@/lib/format';
 import { legalUrl } from '@/lib/legal';
 import { useSession } from '@/state/session';
 import { dateText, money } from './money';
 import { useWallet, walletKey } from './queries';
-import { WalletConditions } from './WalletConditions';
 import { WithdrawSheet } from './WithdrawSheet';
 
 /** «تحقيق الربح»: qualify, turn points into money in the wallet, and withdraw it. */
-export function WalletPage() {
+export function WalletPanel({ onConditions }: { onConditions: () => void }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone);
@@ -53,20 +52,8 @@ export function WalletPage() {
   };
 
   return (
-    <div className="flex flex-col bg-canvas pb-6">
-      <header className="flex items-center gap-2 bg-surface px-2 py-2">
-        <button
-          type="button"
-          aria-label={t('member.back')}
-          onClick={() => void navigate(-1)}
-          className="grid size-10 place-items-center rounded-full text-2xl hover:bg-chip"
-        >
-          ›
-        </button>
-        <h1 className="text-lg font-extrabold">{t('wallet.title')}</h1>
-      </header>
-
-      <section className="bg-gradient-to-b from-[#1f2a2e] to-ink px-4 pt-6 pb-8 text-white">
+    <div className="flex flex-col">
+      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-[#1f2a2e] to-ink p-4 text-white">
         <p className="text-sm opacity-80">{t('wallet.balance')}</p>
         <p className="mt-1 text-4xl font-extrabold tabular-nums">
           {money(w.balance)} <span className="text-xl">{t('wallet.currency')}</span>
@@ -101,7 +88,7 @@ export function WalletPage() {
         </p>
       ) : null}
 
-      <WalletConditions wallet={w} />
+      <Eligibility wallet={w} onOpen={onConditions} />
 
       <section className="mx-3 mt-3 rounded-sheet bg-surface p-4 shadow-sm">
         <h2 className="text-base font-extrabold">{t('wallet.convert.title')}</h2>
@@ -257,5 +244,57 @@ export function WalletPage() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** One line: qualified, or how far each condition is; opens the full conditions. */
+function Eligibility({ wallet: w, onOpen }: { wallet: Wallet; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const extra = useLiveSeconds();
+  const r = w.rules;
+  const parts = [
+    { k: 'points' as const, p: pct(w.points, r.min_points) },
+    {
+      k: 'hours' as const,
+      p: pct((w.seconds ?? w.hours * 3600) + extra.level, r.min_hours * 3600),
+    },
+    { k: 'followers' as const, p: pct(w.followers, r.min_followers) },
+  ];
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="mx-3 mt-3 flex flex-col gap-2.5 rounded-sheet bg-surface p-4 text-start shadow-sm"
+    >
+      <span className="flex w-full items-center gap-2">
+        <span className="flex-1 text-base font-extrabold">{t('wallet.req.title')}</span>
+        <span
+          className={cn(
+            'rounded-pill px-2.5 py-0.5 text-xs font-extrabold',
+            w.eligible ? 'bg-brand text-white' : 'bg-chip text-sub',
+          )}
+        >
+          {w.eligible ? t('wallet.eligible') : t('wallet.notYet')}
+        </span>
+        <span aria-hidden className="text-sub">
+          ‹
+        </span>
+      </span>
+      <span className="grid w-full grid-cols-3 gap-3">
+        {parts.map((x) => (
+          <span key={x.k} className="flex flex-col gap-1">
+            <span className="text-xs text-sub">
+              {t(`wallet.req.${x.k}`)} <b className="text-ink">{formatCount(x.p)}٪</b>
+            </span>
+            <span className="block h-1.5 overflow-hidden rounded-pill bg-chip">
+              <span
+                className="block h-full rounded-pill bg-brand"
+                style={{ width: `${String(x.p)}%` }}
+              />
+            </span>
+          </span>
+        ))}
+      </span>
+    </button>
   );
 }

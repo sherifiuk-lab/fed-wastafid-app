@@ -1,5 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { cn } from '@/components/ui/cn';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
@@ -11,9 +10,8 @@ const DAY = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'short' });
 
 /** «مستواك»: like the creator levels on the big apps, from real time in the app and on ads. */
-export function LevelPage() {
+export function LevelPanel() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const phone = useSession((s) => s.account?.phone);
   const q = useMyLevel();
   const live = useLevelLive();
@@ -36,19 +34,7 @@ export function LevelPage() {
   const max = Math.max(60, ...d.week.map((w) => w.app));
 
   return (
-    <div className="flex flex-col bg-canvas pb-6">
-      <header className="flex items-center gap-2 bg-surface px-2 py-2">
-        <button
-          type="button"
-          aria-label={t('member.back')}
-          onClick={() => void navigate(-1)}
-          className="grid size-10 place-items-center rounded-full text-2xl hover:bg-chip"
-        >
-          ›
-        </button>
-        <h1 className="text-lg font-extrabold">{t('levels.title')}</h1>
-      </header>
-
+    <div className="flex flex-col">
       {!d.enabled ? (
         <p className="m-4 rounded-chip bg-gold-soft p-3 text-sm font-bold text-gold-ink">
           {t('levels.paused')}
@@ -63,7 +49,7 @@ export function LevelPage() {
         </p>
       ) : null}
 
-      <section className="bg-gradient-to-b from-brand to-brand-dark px-4 pt-6 pb-8 text-center text-white">
+      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-[#00a884] via-[#008069] to-[#075e54] p-4 text-center text-white">
         <span
           aria-hidden
           className="mx-auto grid size-24 place-items-center rounded-full bg-white/15 text-5xl ring-4 ring-gold"
@@ -88,7 +74,7 @@ export function LevelPage() {
         </dl>
       </section>
 
-      <section className="-mt-4 mx-3 rounded-sheet bg-surface p-4 shadow-sm">
+      <section className="mx-3 mt-3 rounded-sheet bg-surface p-4 shadow-sm">
         {next ? (
           <>
             <h3 className="text-base font-extrabold">

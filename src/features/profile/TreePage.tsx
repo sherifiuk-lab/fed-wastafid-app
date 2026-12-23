@@ -2,8 +2,7 @@ import { CakeMark } from '@/features/birthday/CakeMark';
 import { FollowBadge, FollowButton } from '@/features/follows/FollowButton';
 import { MaybeMemberLink } from '@/features/follows/MemberFace';
 import { FollowSection } from '@/features/follows/FollowSection';
-import { LevelCard } from '@/features/levels/LevelCard';
-import { EarnCard } from '@/features/wallet/EarnCard';
+import { LevelChip } from '@/features/levels/LevelChip';
 import { ShareProfileSheet } from '@/features/follows/ShareProfileSheet';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -137,9 +136,12 @@ export function TreePage() {
         >
           {t('follows.share.button')}
         </button>
-        <span className="rounded-pill bg-gold-soft px-3 py-1 text-sm font-bold text-gold-ink">
-          {t(`tree.rank.${rank.key}`)}
-        </span>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <span className="rounded-pill bg-gold-soft px-3 py-1 text-sm font-bold text-gold-ink">
+            {t(`tree.rank.${rank.key}`)}
+          </span>
+          <LevelChip />
+        </div>
         <div className="mt-1 w-full max-w-xs">
           <div
             role="progressbar"
@@ -161,8 +163,6 @@ export function TreePage() {
           </p>
         </div>
       </section>
-      <LevelCard />
-      <EarnCard />
 
       {roles.advertiser ? (
         <div role="tablist" aria-label={t('tree.tabsLabel')} className="flex gap-2 ps-4 pe-4 py-3">
