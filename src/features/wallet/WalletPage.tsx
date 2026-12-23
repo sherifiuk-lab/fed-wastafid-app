@@ -8,13 +8,12 @@ import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { queryKeys } from '@/features/account/queries';
-import { Clock, Meter } from '@/features/levels/LevelBits';
-import { useLiveSeconds } from '@/features/levels/tracker';
 import { formatCount } from '@/lib/format';
 import { legalUrl } from '@/lib/legal';
 import { useSession } from '@/state/session';
 import { dateText, money } from './money';
 import { useWallet, walletKey } from './queries';
+import { WalletConditions } from './WalletConditions';
 import { WithdrawSheet } from './WithdrawSheet';
 
 /** «تحقيق الربح»: qualify, turn points into money in the wallet, and withdraw it. */
@@ -25,7 +24,6 @@ export function WalletPage() {
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone);
   const q = useWallet();
-  const extra = useLiveSeconds();
   const [confirm, setConfirm] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -35,8 +33,6 @@ export function WalletPage() {
   const w = q.data;
   if (!w) return <p className="py-10 text-center text-sm text-sub">{errorText(q.error)}</p>;
   const r = w.rules;
-  // The 30 days in seconds plus what this device counted since: ticks without asking the server.
-  const seconds = (w.seconds ?? w.hours * 3600) + extra.level;
   const convertPts = w.blocks * r.block_points;
   const convertMoney = w.blocks * r.block_piasters;
   const canConvert = r.enabled && w.eligible && w.blocks > 0;
@@ -105,50 +101,7 @@ export function WalletPage() {
         </p>
       ) : null}
 
-      <section className="mx-3 mt-3 rounded-sheet bg-surface p-4 shadow-sm">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-extrabold">{t('wallet.req.title')}</h2>
-          <span
-            className={cn(
-              'rounded-pill px-2.5 py-0.5 text-xs font-extrabold',
-              w.eligible ? 'bg-brand text-white' : 'bg-chip text-sub',
-            )}
-          >
-            {w.eligible ? t('wallet.eligible') : t('wallet.notYet')}
-          </span>
-        </div>
-        <div className="mt-3 flex flex-col gap-3">
-          <Meter
-            label={t('wallet.req.pointsLong')}
-            value={w.points}
-            goal={r.min_points}
-            tone="gold"
-            text={t('wallet.of', { v: formatCount(w.points), goal: formatCount(r.min_points) })}
-          />
-          <Meter
-            label={t('wallet.req.hoursLong')}
-            value={seconds / 3600}
-            goal={r.min_hours}
-            text={
-              <>
-                <Clock seconds={seconds} ticking={extra.counting} />{' '}
-                {t('wallet.ofGoalHours', { goal: formatCount(r.min_hours) })}
-              </>
-            }
-          />
-          <Meter
-            label={t('wallet.req.followers')}
-            value={w.followers}
-            goal={r.min_followers}
-            tone="read"
-            text={t('wallet.of', {
-              v: formatCount(w.followers),
-              goal: formatCount(r.min_followers),
-            })}
-          />
-        </div>
-        <p className="mt-3 text-xs text-sub">{t('wallet.req.hint')}</p>
-      </section>
+      <WalletConditions wallet={w} />
 
       <section className="mx-3 mt-3 rounded-sheet bg-surface p-4 shadow-sm">
         <h2 className="text-base font-extrabold">{t('wallet.convert.title')}</h2>

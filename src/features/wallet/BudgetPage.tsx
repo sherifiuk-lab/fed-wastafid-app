@@ -5,7 +5,8 @@ import { cn } from '@/components/ui/cn';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
 import { money } from './money';
-import { useBudgetBoard } from './queries';
+import { useBudgetBoard, useWallet } from './queries';
+import { WalletConditions } from './WalletConditions';
 
 /** «ديسمبر» from «2026-12-01», a month or more after it. */
 const monthName = (first: string, add = 0) => {
@@ -53,7 +54,7 @@ const STEPS = [
 
 /**
  * «الميزانية»: this month's money for turning points into cash, open to every member: how much,
- * where it went (paid, held for its owners, left), today's share and what rolls over.
+ * where it went (paid, held for its owners, left), how close this member is to earning, today's share and what rolls over.
  */
 export function BudgetPage() {
   const { t } = useTranslation();
@@ -61,6 +62,7 @@ export function BudgetPage() {
   const errorText = useErrorText();
   const phone = useSession((s) => s.account?.phone);
   const q = useBudgetBoard();
+  const wallet = useWallet().data;
   if (!phone) return <p className="py-10 text-center text-sm text-sub">{t('member.signIn')}</p>;
   if (q.isPending)
     return <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>;
@@ -160,6 +162,8 @@ export function BudgetPage() {
           </div>
         ))}
       </dl>
+
+      {wallet ? <WalletConditions wallet={wallet} /> : null}
 
       <Card title={t('budget.held.title', { m: money(held) })}>
         <Row label={t('budget.held.requests')}>

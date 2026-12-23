@@ -1013,6 +1013,8 @@ test('«💰 الميزانية» in «خواطر»: «اللي بتابعهم»
   ]);
   await expect(message.getByText(/نعلن لنفيد، ونتعاون لنستفيد/)).toBeVisible();
   await expectAccessible(page);
+  // The member's own conditions, right under the month's tiles.
+  await expect(page.getByRole('heading', { name: 'شروط تحقيق الربح' })).toBeVisible();
   await snap(page, info, 'budget-2-page');
 });
 
