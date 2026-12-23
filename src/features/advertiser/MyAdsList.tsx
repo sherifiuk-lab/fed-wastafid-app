@@ -72,41 +72,38 @@ export function MyAdsList({ createButton = true }: { createButton?: boolean }) {
   const ads = sortAds(q.data ?? [], sort);
   return (
     <div className="flex flex-col gap-3 pb-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {createButton ? (
-          <Button variant="primary" onClick={() => open('ad')}>
-            + {t('advertiser.create.ad')}
-          </Button>
-        ) : null}
+      {createButton ? (
+        <Button variant="primary" onClick={() => open('ad')} className="self-start">
+          + {t('advertiser.create.ad')}
+        </Button>
+      ) : null}
+      {/* Followers and the sort choices share one line (it scrolls sideways on phones). */}
+      <div className="-mx-4 flex [scrollbar-width:none] items-center gap-1.5 overflow-x-auto px-4 py-1">
         {followers.data !== undefined ? (
           <button
             type="button"
             onClick={() => setShowFollowers(true)}
-            className="rounded-pill bg-chip px-3 py-1.5 text-sm font-semibold hover:bg-chip-hover"
+            className="h-8 shrink-0 rounded-pill bg-read-soft px-3 text-sm font-semibold text-read hover:opacity-90"
           >
             {t('advertiser.followersBadge', { count: formatCompact(followers.data) })} ›
           </button>
         ) : null}
+        {ads.length > 1 ? (
+          <div role="group" aria-label={t('advertiser.sort.label')} className="contents">
+            {SORTS.map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={sort === s}
+                onClick={() => setSort(s)}
+                className="h-8 shrink-0 rounded-pill bg-chip px-3 text-sm font-semibold ring-offset-2 ring-offset-surface aria-pressed:bg-ink aria-pressed:text-on-ink"
+              >
+                {t(`advertiser.sort.${s}`)}
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
-      {ads.length > 1 ? (
-        <div
-          role="group"
-          aria-label={t('advertiser.sort.label')}
-          className="flex flex-wrap gap-1.5"
-        >
-          {SORTS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={sort === s}
-              onClick={() => setSort(s)}
-              className="h-8 rounded-pill bg-chip px-3 text-sm font-semibold ring-offset-2 ring-offset-surface aria-pressed:bg-ink aria-pressed:text-on-ink"
-            >
-              {t(`advertiser.sort.${s}`)}
-            </button>
-          ))}
-        </div>
-      ) : null}
       {q.isPending ? (
         <p className="py-6 text-center text-sm text-sub">{t('common.loading')}</p>
       ) : ads.length === 0 ? (
