@@ -7,20 +7,26 @@ import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { getAppFlavor } from '@/lib/appFlavor';
 import { openExternal } from '@/lib/whatsapp';
+import { APP_OFFER_AFTER_MS, DAY_MS, dialogOpen, quietUntil, stayQuiet } from './promptQuiet';
 
-const SEEN_KEY = 'fw-update-later';
+const KEY = 'fw-app-update-until';
 
 /** Only the Android app downloaded from the site: Google Play updates its own copy. */
 const checksForUpdates = async () =>
   Capacitor.getPlatform() === 'android' &&
   ((await getAppFlavor()).channel === 'site' || import.meta.env.VITE_ANDROID_CHANNEL === 'site');
 
-/** "A new version is out" in the Android app downloaded from rontab.com. */
+/**
+ * "A new version is out" in the Android app downloaded from rontab.com: seconds after it opens,
+ * at most once a day until the phone has the newest one.
+ */
 export function AppUpdateSheet() {
   const { t } = useTranslation();
   const [update, setUpdate] = useState<LatestAndroidApp | null>(null);
 
   useEffect(() => {
+    if (quietUntil(KEY) >= Date.now()) return;
+    let timer = 0;
     const run = { cancelled: false };
     void (async () => {
       if (!(await checksForUpdates())) return;
@@ -29,27 +35,21 @@ export function AppUpdateSheet() {
         getLatestAndroidApp(),
       ]);
       if (run.cancelled || !info || !latest) return;
-      let later = '';
-      try {
-        later = localStorage.getItem(SEEN_KEY) ?? '';
-      } catch {
-        // storage blocked: ask every time
-      }
-      if (latest.versionCode > Number(info.build) && later !== String(latest.versionCode)) {
-        setUpdate(latest);
-      }
+      if (latest.versionCode <= Number(info.build)) return;
+      const show = () => {
+        if (dialogOpen()) timer = window.setTimeout(show, 3000);
+        else setUpdate(latest);
+      };
+      timer = window.setTimeout(show, APP_OFFER_AFTER_MS);
     })();
     return () => {
       run.cancelled = true;
+      window.clearTimeout(timer);
     };
   }, []);
 
   const later = () => {
-    try {
-      if (update) localStorage.setItem(SEEN_KEY, String(update.versionCode));
-    } catch {
-      // nothing to remember
-    }
+    stayQuiet(KEY, DAY_MS);
     setUpdate(null);
   };
 
@@ -68,7 +68,7 @@ export function AppUpdateSheet() {
           className="flex-1"
           onClick={() => {
             if (update) openExternal(update.url);
-            setUpdate(null);
+            later();
           }}
         >
           {t('update.download')}

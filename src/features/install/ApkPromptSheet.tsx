@@ -1,45 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getLatestAndroidApp, megabytes } from '@/api/appRelease';
+import { apkButtonText, getLatestAndroidApp } from '@/api/appRelease';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { refreshSite } from '@/lib/refreshSite';
-import { isAndroidWeb, useInstall } from './installState';
+import { isAndroidWeb, isStandalone, useInstall } from './installState';
+import { APP_OFFER_AFTER_MS, DAY_MS, dialogOpen, quietUntil, stayQuiet } from './promptQuiet';
 
-/** The first suggestion comes this long after the site opens (owner's choice). */
-export const APK_PROMPT_AFTER_MS = 60_000;
-/** The second one, after the first was closed. */
-export const APK_PROMPT_REPEAT_MS = 120_000;
-/** Times per visit. The next visit starts again from zero. */
-const SHOWS_PER_VISIT = 2;
-const AFTER_DOWNLOAD_MS = 30 * 86_400_000;
+/** Browsers other than Android's: the install steps come this long after the site opens… */
+export const STEPS_PROMPT_AFTER_MS = 60_000;
+/** …and once more, after the first was closed. */
+export const STEPS_PROMPT_REPEAT_MS = 120_000;
+const AFTER_DOWNLOAD_MS = 30 * DAY_MS;
 const KEY = 'fw-apk-prompt-until';
 
-function quietUntil(): number {
-  try {
-    return Number(localStorage.getItem(KEY) ?? '0') || 0;
-  } catch {
-    return 0;
-  }
-}
-
-function stayQuiet(ms: number): void {
-  try {
-    localStorage.setItem(KEY, String(Date.now() + ms));
-  } catch {
-    // storage blocked: it may ask again next visit
-  }
-}
-
-/** Another sheet (sign-up, ad page…) is open: wait for it to close. */
-const dialogOpen = () => Boolean(document.querySelector('[role="dialog"]'));
-
 /**
- * Visitors who have not installed the app: every visit, twice (a minute after the site opens,
- * then 2 minutes after that one is closed). Android phones get the Android app (with
- * «ثبّت من الموقع» and «حدّث الموقع» under it); other browsers get the install steps.
- * Downloading the app keeps it away for 30 days; installing it, for good.
+ * The app offer for people on the site. Android phones, in the browser or from the home screen:
+ * the Android app, seconds after the site opens, once a visit and at most once a day; tapping the
+ * download keeps it away for 30 days (the site can't see whether the app was installed). Other
+ * browsers get the install steps, twice a visit; the Android app does not run there.
  */
 export function ApkPromptSheet() {
   const { t } = useTranslation();
@@ -51,8 +31,8 @@ export function ApkPromptSheet() {
   const [shown, setShown] = useState(0);
   // Decided once when the site opens.
   const [android] = useState(() => isAndroidWeb());
-  const [quiet, setQuiet] = useState(() => quietUntil() >= Date.now());
-  const eligible = available && !quiet && shown < SHOWS_PER_VISIT;
+  const [quiet, setQuiet] = useState(() => quietUntil(KEY) >= Date.now());
+  const eligible = (android || available) && !quiet && shown < (android ? 1 : 2);
   const helpOwned = useRef(false);
   const app = useQuery({
     queryKey: ['android-app', 'latest'],
@@ -67,18 +47,18 @@ export function ApkPromptSheet() {
       () => {
         setDue(true);
       },
-      shown === 0 ? APK_PROMPT_AFTER_MS : APK_PROMPT_REPEAT_MS,
+      android ? APP_OFFER_AFTER_MS : shown === 0 ? STEPS_PROMPT_AFTER_MS : STEPS_PROMPT_REPEAT_MS,
     );
     return () => {
       window.clearTimeout(timer);
     };
-  }, [eligible, due, shown]);
+  }, [android, eligible, due, shown]);
 
   // Once due, show it as soon as no other sheet is open (Android: only if an app is published).
   useEffect(() => {
     if (!due || !eligible || open || (android && !app.data)) return;
     const tryOpen = () => {
-      if (helpOwned.current || dialogOpen() || quietUntil() >= Date.now()) return;
+      if (helpOwned.current || dialogOpen() || quietUntil(KEY) >= Date.now()) return;
       if (android) {
         setOpen(true);
       } else {
@@ -107,6 +87,7 @@ export function ApkPromptSheet() {
   );
 
   const close = () => {
+    stayQuiet(KEY, DAY_MS);
     setOpen(false);
     setDue(false);
     setShown((n) => n + 1);
@@ -125,27 +106,29 @@ export function ApkPromptSheet() {
           href={app.data.url}
           download="fed-wastafid.apk"
           onClick={() => {
-            stayQuiet(AFTER_DOWNLOAD_MS);
+            stayQuiet(KEY, AFTER_DOWNLOAD_MS);
             setQuiet(true);
             setOpen(false);
             setDue(false);
           }}
           className="relative inline-flex h-11 w-full items-center justify-center rounded-pill bg-ink px-5 text-base font-semibold text-on-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
-          {t('install.apkButton', { size: megabytes(app.data.bytes) })}
+          {apkButtonText(t, app.data.bytes)}
         </a>
         <p className="text-sm text-sub">{t('install.apkStep2')}</p>
-        <Button
-          size="lg"
-          block
-          onClick={() => {
-            close();
-            if (canPrompt) void promptBrowser();
-            else useInstall.getState().setHelpOpen(true);
-          }}
-        >
-          {t('install.fromSite')}
-        </Button>
+        {isStandalone() ? null : (
+          <Button
+            size="lg"
+            block
+            onClick={() => {
+              close();
+              if (canPrompt) void promptBrowser();
+              else useInstall.getState().setHelpOpen(true);
+            }}
+          >
+            {t('install.fromSite')}
+          </Button>
+        )}
         <Button size="lg" block variant="ghost" onClick={() => void refreshSite()}>
           {t('install.refreshSite')}
         </Button>

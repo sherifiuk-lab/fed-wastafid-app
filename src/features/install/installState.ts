@@ -19,7 +19,8 @@ interface InstallState {
   setHelpOpen: (open: boolean) => void;
 }
 
-function isStandalone(): boolean {
+/** Opened from the home screen (the site added as an app). */
+export function isStandalone(): boolean {
   try {
     return (
       window.matchMedia('(display-mode: standalone)').matches ||

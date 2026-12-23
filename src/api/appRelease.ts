@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { z } from 'zod';
 
 /** The newest Android app on the site (functions/api/app/latest.ts). */
@@ -42,3 +43,7 @@ export async function getLatestAndroidApp(): Promise<LatestAndroidApp | null> {
 
 /** "4.2 ميجا" */
 export const megabytes = (bytes: number) => (bytes / 1_048_576).toFixed(1);
+
+/** «نزّل تطبيق أندرويد (8.5 ميجا)», without the size when it isn't known. */
+export const apkButtonText = (t: TFunction, bytes: number) =>
+  bytes > 0 ? t('install.apkButton', { size: megabytes(bytes) }) : t('install.apkButtonPlain');

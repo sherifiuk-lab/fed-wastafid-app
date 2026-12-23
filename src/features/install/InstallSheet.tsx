@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { getLatestAndroidApp, megabytes } from '@/api/appRelease';
+import { apkButtonText, getLatestAndroidApp } from '@/api/appRelease';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { refreshSite } from '@/lib/refreshSite';
@@ -60,7 +60,7 @@ export function InstallSheet() {
             download="fed-wastafid.apk"
             className="relative inline-flex h-11 w-full items-center justify-center rounded-pill bg-ink px-5 text-base font-semibold text-on-ink hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
-            {t('install.apkButton', { size: megabytes(app.bytes) })}
+            {apkButtonText(t, app.bytes)}
           </a>
           <Steps steps={[t('install.apkStep1'), t('install.apkStep2')]} />
           <p className="mt-2 text-sm font-semibold text-sub">{t('install.orBrowser')}</p>

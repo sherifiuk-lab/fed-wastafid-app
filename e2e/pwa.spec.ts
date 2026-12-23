@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, snap } from './helpers';
-import { mockApi } from './mockApi';
+import { defaultState, mockApi, signedIn } from './mockApi';
 
 test('the web app is installable and shares with the new preview image', async ({
   page,
@@ -82,7 +82,7 @@ test('Android phones can download the Android app from the site', async ({ page 
   await expectAccessible(page);
 });
 
-test('a minute after opening the site, Android phones are offered the app; «بعدين» waits', async ({
+test('seconds after opening the site, Android phones are offered the app; «بعدين» waits a day', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'iphone-15', 'Android only');
@@ -104,9 +104,9 @@ test('a minute after opening the site, Android phones are offered the app; «ب�
   const signup = page.getByRole('dialog');
   if (await signup.isVisible()) await page.keyboard.press('Escape');
   const prompt = page.getByRole('dialog', { name: 'نزّل تطبيق فيد واستفيد 📲' });
-  await page.clock.runFor(30_000);
+  await page.clock.runFor(3_000);
   await expect(prompt).toHaveCount(0);
-  await page.clock.runFor(35_000);
+  await page.clock.runFor(6_000);
   await expect(prompt).toBeVisible();
   await expect(prompt.getByRole('link', { name: 'نزّل تطبيق أندرويد (8.1 ميجا)' })).toHaveAttribute(
     'href',
@@ -118,18 +118,54 @@ test('a minute after opening the site, Android phones are offered the app; «ب�
   await prompt.getByRole('button', { name: 'بعدين' }).click();
   await expect(prompt).toBeHidden();
 
-  // Twice per visit: again 2 minutes after the first was closed, then not any more.
-  await page.clock.runFor(100_000);
-  await expect(prompt).toHaveCount(0);
-  await page.clock.runFor(30_000);
-  await expect(prompt).toBeVisible();
-  await prompt.getByRole('button', { name: 'بعدين' }).click();
+  // Once a visit, and not again the same day.
   await page.clock.runFor(600_000);
   await expect(prompt).toHaveCount(0);
-
-  // Every new visit starts again.
   await page.reload();
   if (await signup.isVisible()) await page.keyboard.press('Escape');
   await page.clock.runFor(70_000);
+  await expect(prompt).toHaveCount(0);
+
+  // The next day it is back.
+  await page.clock.fastForward('24:00:00');
+  await page.reload();
+  if (await signup.isVisible()) await page.keyboard.press('Escape');
+  await page.clock.runFor(10_000);
   await expect(prompt).toBeVisible();
+});
+
+test('the site opened from the home screen is offered the Android app too', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name === 'iphone-15', 'Android only');
+  await page.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    window.matchMedia = (q: string) => {
+      const list = real(q);
+      if (q.includes('standalone')) Object.defineProperty(list, 'matches', { value: true });
+      return list;
+    };
+  });
+  const state = defaultState();
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.route('https://fed.e2e.test/api/app/latest', (route) =>
+    route.fulfill({
+      json: {
+        available: true,
+        versionCode: 10,
+        versionName: '1.0.9',
+        notes: '',
+        bytes: 0,
+        url: 'https://rontab.com/app.apk',
+      },
+    }),
+  );
+  await page.goto('/#/tree');
+  const prompt = page.getByRole('dialog', { name: 'نزّل تطبيق فيد واستفيد 📲' });
+  await expect(prompt).toBeVisible({ timeout: 12_000 });
+  await expect(prompt.getByRole('link', { name: 'نزّل تطبيق أندرويد', exact: true })).toBeVisible();
+  // Already on the home screen: no «ثبّت من الموقع».
+  await expect(prompt.getByRole('button', { name: 'ثبّت من الموقع' })).toHaveCount(0);
+  await snap(page, info, 'app-offer', false);
 });
