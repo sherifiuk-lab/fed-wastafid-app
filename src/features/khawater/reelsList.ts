@@ -17,11 +17,11 @@ export function useReelsList(): ReelsList | null {
   return useContext(ReelsListContext);
 }
 
-/** The posts that are reels, in order. */
+/** The posts that are reels, in order: videos only, a picture posted as a story is a photo. */
 export function reelsOf(posts: Post[]): Post[] {
   const seen = new Set<string>();
   return posts.filter((p) => {
-    if (!p.reel || seen.has(p.id)) return false;
+    if (p.reel?.type !== 'video' || seen.has(p.id)) return false;
     seen.add(p.id);
     return true;
   });

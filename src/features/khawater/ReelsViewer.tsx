@@ -18,6 +18,7 @@ import { MemberFace } from '@/features/follows/MemberFace';
 import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
 import { CommentsPanel } from './CommentsPanel';
+import { isTall } from './photo';
 import { PostMenu } from './PostMenu';
 import { useRadio } from './radio/player';
 import { reactionOf } from './reactions';
@@ -238,7 +239,7 @@ function ReelSlide({
   const lastTap = useRef(0);
   const [paused, setPaused] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [wide, setWide] = useState(false);
+  const [wide, setWide] = useState(!isTall(post.image_w, post.image_h));
   const [open, setOpen] = useState(false);
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
   // Back on screen: it plays again from the start.
@@ -252,7 +253,6 @@ function ReelSlide({
   }
 
   const reel = post.reel;
-  const isVideo = reel?.type === 'video';
 
   useEffect(() => {
     const v = video.current;
@@ -328,7 +328,7 @@ function ReelSlide({
     lastTap.current = now;
     tapTimer.current = window.setTimeout(() => {
       tapTimer.current = null;
-      if (isVideo) setPaused((p) => !p);
+      setPaused((p) => !p);
     }, DOUBLE_TAP_MS);
   };
 
@@ -338,17 +338,7 @@ function ReelSlide({
       aria-label={t('khawater.reel.of', { name })}
       className="relative h-dvh w-full snap-start snap-always overflow-hidden bg-black"
     >
-      {reel.type === 'image' ? (
-        <img
-          src={reel.url}
-          alt={post.body || t('khawater.photo.alt', { name })}
-          decoding="async"
-          onLoad={(e) => {
-            setWide(e.currentTarget.naturalWidth > e.currentTarget.naturalHeight);
-          }}
-          className={cn('absolute inset-0 size-full', fit)}
-        />
-      ) : near ? (
+      {near ? (
         <video
           ref={video}
           src={reel.url}
@@ -359,7 +349,7 @@ function ReelSlide({
           preload={active ? 'auto' : 'metadata'}
           aria-label={post.body || t('khawater.reel.of', { name })}
           onLoadedMetadata={(e) => {
-            setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight);
+            setWide(!isTall(e.currentTarget.videoWidth, e.currentTarget.videoHeight));
           }}
           onTimeUpdate={(e) => {
             const v = e.currentTarget;
@@ -378,12 +368,12 @@ function ReelSlide({
 
       <button
         type="button"
-        aria-label={isVideo ? (paused ? t('khawater.reel.play') : t('khawater.reel.pause')) : name}
+        aria-label={paused ? t('khawater.reel.play') : t('khawater.reel.pause')}
         onClick={onTap}
         className="absolute inset-0 [-webkit-tap-highlight-color:transparent]"
       />
 
-      {isVideo && paused ? (
+      {paused ? (
         <span
           aria-hidden
           className="fw-fade-in pointer-events-none absolute inset-0 m-auto grid size-20 place-items-center rounded-full bg-black/35 backdrop-blur-sm"
@@ -487,17 +477,15 @@ function ReelSlide({
         </div>
       </div>
 
-      {isVideo ? (
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-[env(safe-area-inset-bottom)] h-[2px] bg-white/20"
+      >
         <span
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-[env(safe-area-inset-bottom)] h-[2px] bg-white/20"
-        >
-          <span
-            className="block h-full bg-white transition-[width] duration-200 ease-linear"
-            style={{ width: `${String(Math.round(progress * 1000) / 10)}%` }}
-          />
-        </span>
-      ) : null}
+          className="block h-full bg-white transition-[width] duration-200 ease-linear"
+          style={{ width: `${String(Math.round(progress * 1000) / 10)}%` }}
+        />
+      </span>
     </section>
   );
 }

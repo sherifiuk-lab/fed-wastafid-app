@@ -36,6 +36,12 @@ export function frameFit(w: number, h: number): FrameFit {
   return { ratio, fit: cut <= MAX_CUT ? 'cover' : 'contain' };
 }
 
+/** Narrower than this (width ÷ height) a video is a real reel, shown tall. */
+export const TALL_RATIO = 0.7;
+
+/** A tall (9:16-like) video. Unknown sizes count as tall until the video says otherwise. */
+export const isTall = (w: number, h: number): boolean => !(w > 0 && h > 0) || w / h < TALL_RATIO;
+
 export interface PhotoCrop {
   /** Part of the source to keep. */
   sx: number;

@@ -146,8 +146,10 @@ export function PostCard({
       ) : null}
 
       {post.body ? <PostBody post={post} full={inThread} /> : null}
-      {post.reel ? (
+      {post.reel?.type === 'video' ? (
         <PostReel post={post} reel={post.reel} />
+      ) : post.reel ? (
+        <PostPhoto post={post} src={post.reel.url} />
       ) : post.image ? (
         <PostPhoto post={post} />
       ) : null}

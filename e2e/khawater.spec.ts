@@ -870,10 +870,15 @@ test('reels open full screen and a swipe up goes on to the next reel', async ({ 
     reactions: {},
     reads: [],
     comments: [],
-    reel: { url: `https://cdn.e2e.test/${id}.svg`, type: 'image' as const, poster: '' },
+    reel: { url: `https://cdn.e2e.test/${id}.mp4`, type: 'video' as const, poster: '' },
   });
   state.posts.unshift(
     reel('reel-a', 'p-3', 'أول ريل 🌅', 1),
+    // A picture between them: the swipe goes past it.
+    {
+      ...reel('reel-pic', 'p-3', 'صورة بين الريلز', 1.5),
+      reel: { url: 'https://cdn.e2e.test/reel-pic.svg', type: 'image' as const, poster: '' },
+    },
     reel('reel-b', 'p-2', 'تاني ريل 🌊', 2),
   );
   await mockApi(page, state);
@@ -883,6 +888,8 @@ test('reels open full screen and a swipe up goes on to the next reel', async ({ 
   await first.click();
   const viewer = page.getByRole('dialog', { name: 'ريلز', exact: true });
   await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).toBeInViewport();
+  await expect(viewer.getByRole('region')).toHaveCount(2);
+  await expect(viewer.getByText('صورة بين الريلز')).toHaveCount(0);
   // A finger swipe up: the next reel fills the screen (not the next post of the feed).
   const feedAt = await page.evaluate(() => window.scrollY);
   const cdp = await page.context().newCDPSession(page);
@@ -900,7 +907,72 @@ test('reels open full screen and a swipe up goes on to the next reel', async ({ 
   await snap(page, info, '94-khawater-reels-next', false);
   await page.keyboard.press('ArrowUp');
   await expect(viewer.getByRole('button', { name: 'أول ريل 🌅' })).toBeInViewport();
+  // One reel per screen, with its menu; the ❤️ on the side gives it a reaction.
+  const slide = viewer.getByRole('region').first();
+  const size = await slide.boundingBox();
+  expect(size?.height ?? 0).toBeCloseTo(page.viewportSize()?.height ?? 0, 0);
+  await expect(slide.getByRole('button', { name: 'خيارات الخاطرة' })).toBeVisible();
+  await slide.getByRole('button', { name: 'عجبني' }).click();
+  await expect(slide.getByRole('button', { name: /عجبني/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expectAccessible(page);
+});
+
+test('a wide video posted as a reel keeps its shape in the feed; a picture opens as a photo', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  const post = (id: string, body: string, minutesAgo: number, w: number, h: number) => ({
+    id,
+    author: 'p-3',
+    body,
+    bg: null,
+    mood: null,
+    visibility: 'public' as const,
+    minutesAgo,
+    reactions: {},
+    reads: [],
+    comments: [],
+    image: { url: `https://cdn.e2e.test/${id}.svg`, w, h },
+    reel: {
+      url: `https://cdn.e2e.test/${id}.mp4`,
+      type: 'video' as const,
+      poster: `https://cdn.e2e.test/${id}.svg`,
+    },
+  });
+  const pic = 'https://cdn.e2e.test/pic.svg';
+  state.posts.unshift(
+    post('wide', 'فيديو بالعرض', 1, 1024, 576),
+    post('square', 'فيديو مربع', 2, 1080, 1080),
+    post('tall', 'فيديو بالطول', 3, 720, 1280),
+    {
+      ...post('pic', 'صورة من الحالات', 4, 1080, 540),
+      reel: { url: pic, type: 'image' as const, poster: '' },
+    },
+  );
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const card = (body: string) => page.locator('article').filter({ hasText: body });
+  const shape = async (body: string) => {
+    const b = await card(body)
+      .getByRole('button', { name: /^افتح ريلز/ })
+      .boundingBox();
+    return (b?.width ?? 0) / (b?.height ?? 1);
+  };
+  await expect.poll(() => shape('فيديو بالعرض')).toBeCloseTo(16 / 9, 1);
+  expect(await shape('فيديو مربع')).toBeCloseTo(1, 1);
+  expect(await shape('فيديو بالطول')).toBeLessThan(0.75);
+  await snap(page, info, '95-khawater-wide-video', false);
+
+  // The picture is a photo: it opens big by itself, not in the reels.
+  const photo = card('صورة من الحالات');
+  await expect(photo.getByRole('button', { name: /^افتح ريلز/ })).toHaveCount(0);
+  await photo.getByRole('img', { name: /^صورة/ }).click();
+  await expect(page.getByRole('dialog', { name: 'ريلز', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('dialog').locator(`img[src="${pic}"]`)).toBeVisible();
 });
 
 test('reels keep the sound on while swiping; a refused one is silent alone', async ({ page }) => {

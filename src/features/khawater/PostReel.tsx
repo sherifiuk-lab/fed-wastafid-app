@@ -1,20 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
-import { FeedImage } from './FeedImage';
+import { cn } from '@/components/ui/cn';
+import { frameFit, isTall } from './photo';
 import { ReelsViewer } from './ReelsViewer';
 import type { Reel } from './stories/reel';
 
 /**
- * A story posted to «خواطر»: the full width of the screen. A picture sits in the feed's frame
- * like any post photo (see `FeedImage`); a video is a reel, tall (9:16) up to most of the
- * screen's height. A video plays without sound while it is on screen; a tap opens the
- * reels full screen, where a swipe up goes on to the next one.
+ * A video story posted to «خواطر», the full width of the screen. A tall video is a reel, 9:16 up
+ * to most of the screen's height; a wide or square one keeps its own shape, so its sides are
+ * not cut off. It plays without sound while it is on screen; a tap opens the reels full
+ * screen, where a swipe up goes on to the next one.
  */
 export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  // Older posts have no size saved: the video's own, once it is known.
+  const [own, setOwn] = useState<{ w: number; h: number } | null>(null);
+  const size = post.image_w > 0 && post.image_h > 0 ? { w: post.image_w, h: post.image_h } : own;
+  const tall = isTall(size?.w ?? 0, size?.h ?? 0);
+  const frame = frameFit(size?.w ?? 0, size?.h ?? 0);
 
   useEffect(() => {
     const v = video.current;
@@ -41,52 +47,48 @@ export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
           video.current?.pause();
           setOpen(true);
         }}
-        className={
-          reel.type === 'image'
-            ? 'block w-full'
-            : 'relative block aspect-[9/16] max-h-[82dvh] w-full overflow-hidden bg-[#1d2733]'
-        }
-      >
-        {reel.type === 'image' ? (
-          <FeedImage
-            src={reel.url}
-            alt={t('khawater.photo.alt', { name: post.author.name })}
-            w={post.image_w}
-            h={post.image_h}
-          />
-        ) : (
-          <>
-            <video
-              ref={video}
-              src={reel.url}
-              poster={reel.poster || undefined}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              className="pointer-events-none size-full object-cover"
-            />
-            {/* Silent in the feed: the sound comes full screen. */}
-            <span
-              aria-hidden
-              className="absolute end-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/50 text-white"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="17"
-                height="17"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
-                <path d="m16 9.5 5 5m0-5-5 5" />
-              </svg>
-            </span>
-          </>
+        className={cn(
+          'relative block w-full overflow-hidden bg-[#1d2733]',
+          tall && 'aspect-[9/16] max-h-[82dvh]',
         )}
+        style={tall ? undefined : { aspectRatio: frame.ratio }}
+      >
+        <video
+          ref={video}
+          src={reel.url}
+          poster={reel.poster || undefined}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          onLoadedMetadata={(e) => {
+            const v = e.currentTarget;
+            if (v.videoWidth > 0) setOwn({ w: v.videoWidth, h: v.videoHeight });
+          }}
+          className={cn(
+            'pointer-events-none size-full',
+            !tall && frame.fit === 'contain' ? 'object-contain' : 'object-cover',
+          )}
+        />
+        {/* Silent in the feed: the sound comes full screen. */}
+        <span
+          aria-hidden
+          className="absolute end-3 bottom-3 grid size-8 place-items-center rounded-full bg-black/50 text-white"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="17"
+            height="17"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+            <path d="m16 9.5 5 5m0-5-5 5" />
+          </svg>
+        </span>
       </button>
       {open ? (
         <ReelsViewer

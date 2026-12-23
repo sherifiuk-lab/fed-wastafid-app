@@ -214,7 +214,7 @@ test('admin: reported stories, hide and bring back', async ({ page }) => {
   await expectAccessible(page);
 });
 
-test('a story is also a reel in «خواطر» that opens full screen; or story only', async ({
+test('a picture story is also a photo in «خواطر» that opens big; or story only', async ({
   page,
 }, info) => {
   const state = withStories(defaultState());
@@ -242,7 +242,7 @@ test('a story is also a reel in «خواطر» that opens full screen; or story 
   };
 
   await post('على البحر 🌊', true);
-  const reel = page.getByRole('button', { name: 'افتح ريلز منى علي' });
+  const reel = page.getByRole('button', { name: 'افتح صورة منى علي' });
   await expect(reel).toBeVisible();
   // The full width of the screen (no black sides); a picture sits in the feed's 4:5 frame like
   // a photo post, shown whole; no «ريلز» tag.
@@ -262,22 +262,12 @@ test('a story is also a reel in «خواطر» that opens full screen; or story 
   await expectNoHorizontalScroll(page);
   await reel.scrollIntoViewIfNeeded();
   await snap(page, info, '92-khawater-reel-post', false);
-  // A tap opens the reels full screen (not the stories viewer): one reel per screen.
+  // A tap opens the picture big: pictures are not among the reels.
   await reel.click();
-  const viewer = page.getByRole('dialog', { name: 'ريلز', exact: true });
-  const slide = viewer.getByRole('region', { name: 'ريلز منى علي' });
-  await expect(slide.getByRole('button', { name: 'على البحر 🌊' })).toBeVisible();
-  const size = await slide.boundingBox();
-  expect(size?.height ?? 0).toBeCloseTo(page.viewportSize()?.height ?? 0, 0);
-  await expect(viewer.getByRole('button', { name: /امسح الحالة/ })).toHaveCount(0);
-  await expect(slide.getByRole('button', { name: 'خيارات الخاطرة' })).toBeVisible();
-  await snap(page, info, '93-khawater-reels-viewer', false);
-  // The ❤️ on the side gives it a reaction.
-  await slide.getByRole('button', { name: 'عجبني' }).click();
-  await expect(slide.getByRole('button', { name: /عجبني/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('dialog', { name: 'ريلز', exact: true })).toHaveCount(0);
+  const viewer = page.getByRole('dialog', { name: /منى علي/ });
+  await expect(viewer.getByRole('img')).toBeVisible();
+  await snap(page, info, '93-khawater-story-photo', false);
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
 
@@ -286,7 +276,7 @@ test('a story is also a reel in «خواطر» that opens full screen; or story 
     true,
     false,
   ]);
-  await expect(page.getByRole('button', { name: 'افتح ريلز منى علي' })).toHaveCount(1);
+  await expect(reel).toHaveCount(1);
 });
 
 test('a story the admin pinned comes first in the row, marked 📌', async ({ page }) => {

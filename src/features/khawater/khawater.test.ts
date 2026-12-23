@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bgCss, isBg, luminance, PRESETS, randomBg } from './backgrounds';
-import { clampRatio, frameFit, photoCrop } from './photo';
+import { clampRatio, frameFit, isTall, photoCrop } from './photo';
 import { randomStation, GROUPS, STATIONS } from './radio/stations';
 import { postShareLink, shareSnippet } from './share';
 import { suggestEmoji, tidyText } from './tidy';
@@ -92,6 +92,16 @@ describe('photoCrop', () => {
     expect(frameFit(1080, 1920)).toEqual({ ratio: 0.8, fit: 'contain' });
     expect(frameFit(4000, 1000).fit).toBe('contain');
     expect(frameFit(0, 0)).toEqual({ ratio: 1, fit: 'cover' });
+  });
+});
+
+describe('isTall', () => {
+  it('tells a reel from a wide or square video', () => {
+    expect(isTall(720, 1280)).toBe(true);
+    expect(isTall(1024, 576)).toBe(false);
+    expect(isTall(1080, 1080)).toBe(false);
+    expect(isTall(900, 1200)).toBe(false);
+    expect(isTall(0, 0)).toBe(true);
   });
 });
 
