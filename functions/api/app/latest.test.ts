@@ -7,16 +7,16 @@ const github = (body: unknown, status = 200) =>
 describe('latest Android app', () => {
   it('reads the newest release: version, notes, size and the site download link', async () => {
     const fetcher = github({
-      tag_name: 'app-7',
-      name: 'فيد واستفيد 1.0.6',
+      tag_name: 'app-70',
+      name: 'فيد واستفيد 1.0.69',
       body: 'سحوبات أسرع',
       assets: [{ name: 'fed-wastafid.apk', size: 4_200_000 }],
     });
     const res = await latestApp(fetcher);
     await expect(res.json()).resolves.toEqual({
       available: true,
-      versionCode: 7,
-      versionName: '1.0.6',
+      versionCode: 70,
+      versionName: '1.0.69',
       notes: 'سحوبات أسرع',
       bytes: 4_200_000,
       url: 'https://rontab.com/app.apk',
@@ -24,39 +24,26 @@ describe('latest Android app', () => {
     expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });
 
-  it('says nothing is available before the first release, or when GitHub fails', async () => {
-    await expect((await latestApp(github({ message: 'Not Found' }, 404))).json()).resolves.toEqual({
-      available: false,
-    });
-    await expect((await latestApp(github({ tag_name: 'v1', assets: [] }))).json()).resolves.toEqual(
-      { available: false },
-    );
+  const known = { versionCode: 10, versionName: '1.0.9', notes: 'جديد', bytes: 8_940_033 };
+  const answer = { available: true, ...known, url: 'https://rontab.com/app.apk' };
+
+  it('answers the known release when GitHub refuses, fails or says something else', async () => {
+    const refused = await latestApp(github({ message: 'rate limit' }, 403), known);
+    await expect(refused.json()).resolves.toEqual(answer);
+    expect(refused.headers.get('Cache-Control')).toBe('public, max-age=60');
+    const other = await latestApp(github({ tag_name: 'v1', assets: [] }), known);
+    await expect(other.json()).resolves.toEqual(answer);
     const offline = vi.fn(() => Promise.reject(new Error('offline')));
-    await expect((await latestApp(offline)).json()).resolves.toEqual({ available: false });
+    await expect((await latestApp(offline, known)).json()).resolves.toEqual(answer);
   });
 
-  it('reads the public release page when the API refuses (its hourly limit)', async () => {
-    const fetcher = vi.fn((input: RequestInfo | URL) => {
-      const url = String(input instanceof Request ? input.url : input);
-      if (url.includes('api.github.com'))
-        return Promise.resolve(new Response('{}', { status: 403 }));
-      if (url.endsWith('.apk'))
-        return Promise.resolve(
-          new Response('P', { status: 206, headers: { 'Content-Range': 'bytes 0-0/8940033' } }),
-        );
-      const page = new Response('<title>Release فيد واستفيد 1.0.9 · GitHub</title>');
-      Object.defineProperty(page, 'url', {
-        value: 'https://github.com/sherifiuk-lab/fed-wastafid-app/releases/tag/app-10',
-      });
-      return Promise.resolve(page);
+  it('never goes back to an older release than the known one', async () => {
+    const older = github({
+      tag_name: 'app-9',
+      name: 'فيد واستفيد 1.0.8',
+      body: '',
+      assets: [{ name: 'fed-wastafid.apk', size: 1 }],
     });
-    await expect((await latestApp(fetcher)).json()).resolves.toEqual({
-      available: true,
-      versionCode: 10,
-      versionName: '1.0.9',
-      notes: '',
-      bytes: 8_940_033,
-      url: 'https://rontab.com/app.apk',
-    });
+    await expect((await latestApp(older, known)).json()).resolves.toEqual(answer);
   });
 });

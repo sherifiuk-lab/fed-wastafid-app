@@ -6,8 +6,9 @@
  * the download, and the downloaded app to say a newer version is out. Public data only.
  */
 
+import { KNOWN_RELEASE } from './knownRelease';
+
 const RELEASES = 'https://api.github.com/repos/sherifiuk-lab/fed-wastafid-app/releases/latest';
-const RELEASE_PAGE = 'https://github.com/sherifiuk-lab/fed-wastafid-app/releases';
 export const DOWNLOAD_URL = 'https://rontab.com/app.apk';
 
 const HEADERS = {
@@ -31,12 +32,11 @@ interface Latest {
 
 const codeOf = (tag: string) => Number(/^app-(\d+)$/.exec(tag)?.[1] ?? 0);
 const nameOf = (title: string) => /(\d+\.\d+\.\d+)/.exec(title)?.[1] ?? '';
-const AGENT = { 'User-Agent': 'rontab-app-check' };
 
 /** GitHub's API: everything about the release, but few anonymous calls an hour per address. */
 async function fromApi(fetcher: typeof fetch): Promise<Latest | null> {
   const res = await fetcher(RELEASES, {
-    headers: { Accept: 'application/vnd.github+json', ...AGENT },
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'rontab-app-check' },
   });
   if (!res.ok) return null;
   const release = (await res.json()) as Release;
@@ -51,42 +51,17 @@ async function fromApi(fetcher: typeof fetch): Promise<Latest | null> {
   };
 }
 
-/**
- * The public release page, which has no such limit. Cloudflare's addresses are shared with many
- * sites, so the API refused us for days and nobody was told about a newer app (23 Dec 2026).
- */
-async function fromPage(fetcher: typeof fetch): Promise<Latest | null> {
-  const res = await fetcher(`${RELEASE_PAGE}/latest`, { headers: AGENT });
-  const versionCode = codeOf(/\/releases\/tag\/([^/?#]+)/.exec(res.url)?.[1] ?? '');
-  if (!res.ok || !versionCode) return null;
-  const title = /<title>([^<]*)<\/title>/.exec(await res.text())?.[1] ?? '';
-  // The size is only for the button's words: ask for one byte, the answer says how many there are.
-  let bytes = 0;
-  try {
-    const apk = await fetcher(`${RELEASE_PAGE}/latest/download/fed-wastafid.apk`, {
-      headers: { Range: 'bytes=0-0', ...AGENT },
-    });
-    if (apk.status === 404) return null;
-    bytes = Number(/\/(\d+)$/.exec(apk.headers.get('Content-Range') ?? '')?.[1] ?? 0);
-    await apk.body?.cancel();
-  } catch {
-    // The button goes without the size.
-  }
-  return { versionCode, versionName: nameOf(title), notes: '', bytes };
-}
-
-export async function latestApp(fetcher: typeof fetch = fetch): Promise<Response> {
-  const latest =
-    (await fromApi(fetcher).catch(() => null)) ?? (await fromPage(fetcher).catch(() => null));
-  return new Response(
-    JSON.stringify(
-      latest ? { available: true, ...latest, url: DOWNLOAD_URL } : { available: false },
-    ),
-    {
-      status: 200,
-      headers: { ...HEADERS, 'Cache-Control': `public, max-age=${latest ? '600' : '60'}` },
-    },
-  );
+export async function latestApp(
+  fetcher: typeof fetch = fetch,
+  known: Latest = KNOWN_RELEASE,
+): Promise<Response> {
+  const found = await fromApi(fetcher).catch(() => null);
+  const latest = found && found.versionCode >= known.versionCode ? found : known;
+  return new Response(JSON.stringify({ available: true, ...latest, url: DOWNLOAD_URL }), {
+    status: 200,
+    // GitHub said nothing: ask it again soon.
+    headers: { ...HEADERS, 'Cache-Control': `public, max-age=${found ? '600' : '60'}` },
+  });
 }
 
 interface EdgeCache {
