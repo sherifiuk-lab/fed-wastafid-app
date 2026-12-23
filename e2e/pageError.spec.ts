@@ -53,7 +53,7 @@ test('a page file saved wrong on the way (the site page instead of code) heals b
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }),
   );
   await page.goto('/#/rewards');
-  await expect(page.getByRole('tab').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'قسيمة خصم 100 جنيه' })).toBeVisible();
   await expect(page.getByText('الصفحة دي وقعت')).toHaveCount(0);
   await expect.poll(() => state.clientErrors.join()).toContain('Recovered page file');
 });
