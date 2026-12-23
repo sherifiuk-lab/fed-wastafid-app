@@ -22,17 +22,14 @@ const statusChip: Record<string, string> = {
   rejected: 'bg-chip text-danger',
 };
 
-type Sort = 'newest' | 'views' | 'opens' | 'status';
-const SORTS: readonly Sort[] = ['newest', 'views', 'opens', 'status'];
-const STATUS_RANK: Record<string, number> = { pending: 0, published: 1, rejected: 2 };
+type Sort = 'newest' | 'views' | 'opens';
+const SORTS: readonly Sort[] = ['newest', 'views', 'opens'];
 
 function sortAds(ads: readonly MyAd[], sort: Sort): MyAd[] {
   const byNewest = (a: MyAd, b: MyAd) => Date.parse(b.created_at) - Date.parse(a.created_at);
   return [...ads].sort((a, b) => {
     if (sort === 'views') return b.views - a.views || byNewest(a, b);
     if (sort === 'opens') return b.opens - a.opens || byNewest(a, b);
-    if (sort === 'status')
-      return (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9) || byNewest(a, b);
     return byNewest(a, b);
   });
 }

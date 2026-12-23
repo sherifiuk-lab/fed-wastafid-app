@@ -73,6 +73,11 @@ test('«شجرتي» of an advertiser: «إعلاناتي (N)» first and active
   await expect(first).toHaveAttribute('aria-selected', 'true');
   await expect(tabs.getByRole('tab').nth(1)).toHaveText(/^شجرتي/);
 
+  await expect(page.getByRole('group', { name: 'ترتيب إعلاناتي' }).getByRole('button')).toHaveText([
+    'الأحدث',
+    'الأكتر مشاهدة',
+    'الأكتر فتحًا',
+  ]);
   // Newest first, then by views, then by opens.
   const titles = () =>
     page.getByRole('tabpanel').getByRole('listitem').getByRole('heading', { level: 4 });
