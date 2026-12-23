@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
 import { cn } from '@/components/ui/cn';
 import { frameFit, isTall } from './photo';
+import { allowReelSound } from './reelVideos';
 import { ReelsViewer } from './ReelsViewer';
 import type { Reel } from './stories/reel';
 
@@ -45,6 +46,7 @@ export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
         aria-label={t('khawater.reel.open', { name: post.author.name })}
         onClick={() => {
           video.current?.pause();
+          allowReelSound();
           setOpen(true);
         }}
         className={cn(

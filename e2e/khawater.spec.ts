@@ -1059,6 +1059,80 @@ test('reels keep the sound on while swiping; a refused one is silent alone', asy
   expect(speaker?.x ?? 0).toBeGreaterThan(half);
 });
 
+test('reels keep their sound on a phone that wants a touch on each video', async ({ page }) => {
+  const state = defaultState();
+  state.posts.unshift(
+    ...[1, 2, 3, 4, 5, 6].map((n) => ({
+      id: `reel-${String(n)}`,
+      author: 'p-3',
+      body: `فيديو رقم ${String(n)}`,
+      bg: null,
+      mood: null,
+      visibility: 'public' as const,
+      minutesAgo: n,
+      reactions: {},
+      reads: [],
+      comments: [],
+      reel: {
+        url: `https://cdn.e2e.test/reel-${String(n)}.mp4`,
+        type: 'video' as const,
+        poster: '',
+      },
+    })),
+  );
+  // Like an iPhone: sound only for an element that was loaded or played during a tap.
+  await page.addInitScript(() => {
+    let tapping = false;
+    const allowed = new WeakSet<HTMLMediaElement>();
+    window.addEventListener(
+      'click',
+      () => {
+        tapping = true;
+        setTimeout(() => (tapping = false), 0);
+      },
+      true,
+    );
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called on the element below
+    const load = HTMLMediaElement.prototype.load;
+    HTMLMediaElement.prototype.load = function (this: HTMLMediaElement) {
+      if (tapping) allowed.add(this);
+      load.call(this);
+    };
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (tapping) allowed.add(this);
+      if (!this.muted && !allowed.has(this))
+        return Promise.reject(new DOMException('no touch', 'NotAllowedError'));
+      this.dataset.played = this.muted ? 'silent' : 'sound';
+      return Promise.resolve();
+    };
+  });
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  await page
+    .getByRole('button', { name: /^افتح ريلز/ })
+    .first()
+    .click();
+  const viewer = page.getByRole('dialog', { name: 'ريلز', exact: true });
+  const check = async (n: number) => {
+    await expect(viewer.getByRole('button', { name: `فيديو رقم ${String(n)}` })).toBeInViewport();
+    await expect(viewer.locator(`video[src$="reel-${String(n)}.mp4"]`)).toHaveAttribute(
+      'data-played',
+      'sound',
+    );
+    await expect(viewer.getByRole('button', { name: 'اكتم الصوت' })).toBeVisible();
+  };
+  await check(1);
+  for (const n of [2, 3, 4, 5, 6]) {
+    await page.keyboard.press('ArrowDown');
+    await check(n);
+  }
+  for (const n of [5, 4]) {
+    await page.keyboard.press('ArrowUp');
+    await check(n);
+  }
+});
+
 test('«💰 الميزانية» in «خواطر»: «اللي بتابعهم» moves into «الكل ▾», the board for every member', async ({
   page,
 }, info) => {

@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,6 +23,7 @@ import { isTall } from './photo';
 import { PostMenu } from './PostMenu';
 import { useRadio } from './radio/player';
 import { reactionOf } from './reactions';
+import { releaseReelVideo, takeReelVideo } from './reelVideos';
 import { reelsOf, useReelsList } from './reelsList';
 import { useSharePost } from './share';
 import { usePostActions } from './usePostActions';
@@ -234,7 +236,8 @@ function ReelSlide({
   const { t } = useTranslation();
   const { react } = usePostActions(post);
   const share = useSharePost();
-  const video = useRef<HTMLVideoElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement | null>(null);
   const tapTimer = useRef<number | null>(null);
   const lastTap = useRef(0);
   const [paused, setPaused] = useState(false);
@@ -253,6 +256,43 @@ function ReelSlide({
   }
 
   const reel = post.reel;
+  const url = reel?.url ?? '';
+  const poster = reel?.poster ?? '';
+  const label = post.body || t('khawater.reel.of', { name: post.author.name });
+
+  // One of the shared video elements, while this reel is on screen or next to it.
+  useLayoutEffect(() => {
+    const box = host.current;
+    if (!near || !url || !box) return;
+    const v = takeReelVideo(post.id);
+    const onSize = () => {
+      if (v.videoWidth > 0) setWide(!isTall(v.videoWidth, v.videoHeight));
+    };
+    const onTime = () => {
+      if (!v.paused && v.duration > 0) setProgress(v.currentTime / v.duration);
+    };
+    v.addEventListener('loadedmetadata', onSize);
+    v.addEventListener('timeupdate', onTime);
+    if (poster) v.poster = poster;
+    v.preload = 'metadata';
+    v.src = url;
+    box.append(v);
+    video.current = v;
+    return () => {
+      v.removeEventListener('loadedmetadata', onSize);
+      v.removeEventListener('timeupdate', onTime);
+      video.current = null;
+      releaseReelVideo(post.id);
+    };
+  }, [near, url, poster, post.id]);
+
+  useLayoutEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    v.className = cn('size-full', wide ? 'object-contain' : 'object-cover');
+    v.setAttribute('aria-label', label);
+    if (active) v.preload = 'auto';
+  }, [near, url, wide, label, active]);
 
   useEffect(() => {
     const v = video.current;
@@ -290,7 +330,7 @@ function ReelSlide({
     return () => {
       live = false;
     };
-  }, [active, paused, held, quiet, onSilenced, post.id]);
+  }, [active, paused, held, quiet, onSilenced, post.id, url]);
 
   // Each time it comes on screen counts a view (not for my own).
   useEffect(() => {
@@ -339,24 +379,7 @@ function ReelSlide({
       className="relative h-dvh w-full snap-start snap-always overflow-hidden bg-black"
     >
       {near ? (
-        <video
-          ref={video}
-          src={reel.url}
-          poster={reel.poster || undefined}
-          loop
-          playsInline
-          muted={quiet}
-          preload={active ? 'auto' : 'metadata'}
-          aria-label={post.body || t('khawater.reel.of', { name })}
-          onLoadedMetadata={(e) => {
-            setWide(!isTall(e.currentTarget.videoWidth, e.currentTarget.videoHeight));
-          }}
-          onTimeUpdate={(e) => {
-            const v = e.currentTarget;
-            if (active && v.duration > 0) setProgress(v.currentTime / v.duration);
-          }}
-          className={cn('absolute inset-0 size-full', fit)}
-        />
+        <div ref={host} className="absolute inset-0" />
       ) : reel.poster ? (
         <img
           src={reel.poster}
