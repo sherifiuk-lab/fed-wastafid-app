@@ -33,14 +33,14 @@ const open = async () => {
 describe('AppUpdateSheet', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    localStorage.clear();
+    sessionStorage.clear();
     phone.build = '6';
   });
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('tells an old app about the new one, at most once a day', async () => {
+  it('tells an old app about the new one, once every opening', async () => {
     const first = await open();
     expect(screen.getByRole('dialog')).toHaveTextContent('1.0.9');
     act(() => {
@@ -48,11 +48,13 @@ describe('AppUpdateSheet', () => {
     });
     first.unmount();
 
+    // A reload is not a new opening.
     const again = await open();
     expect(screen.queryByRole('dialog')).toBeNull();
     again.unmount();
 
-    vi.setSystemTime(Date.now() + 86_400_000);
+    // Closed and opened again.
+    sessionStorage.clear();
     await open();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });

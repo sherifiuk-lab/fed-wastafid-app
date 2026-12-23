@@ -6,7 +6,15 @@ import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { refreshSite } from '@/lib/refreshSite';
 import { isAndroidWeb, isStandalone, useInstall } from './installState';
-import { APP_OFFER_AFTER_MS, DAY_MS, dialogOpen, quietUntil, stayQuiet } from './promptQuiet';
+import {
+  APP_OFFER_AFTER_MS,
+  DAY_MS,
+  dialogOpen,
+  markShown,
+  quietUntil,
+  shownThisOpening,
+  stayQuiet,
+} from './promptQuiet';
 
 /** Browsers other than Android's: the install steps come this long after the site opens… */
 export const STEPS_PROMPT_AFTER_MS = 60_000;
@@ -14,10 +22,11 @@ export const STEPS_PROMPT_AFTER_MS = 60_000;
 export const STEPS_PROMPT_REPEAT_MS = 120_000;
 const AFTER_DOWNLOAD_MS = 30 * DAY_MS;
 const KEY = 'fw-apk-prompt-until';
+const SHOWN_KEY = 'fw-apk-prompt-shown';
 
 /**
  * The app offer for people on the site. Android phones, in the browser or from the home screen:
- * the Android app, seconds after the site opens, once a visit and at most once a day; tapping the
+ * the Android app, seconds after the site opens, once every opening; tapping the
  * download keeps it away for 30 days (the site can't see whether the app was installed). Other
  * browsers get the install steps, twice a visit; the Android app does not run there.
  */
@@ -31,7 +40,9 @@ export function ApkPromptSheet() {
   const [shown, setShown] = useState(0);
   // Decided once when the site opens.
   const [android] = useState(() => isAndroidWeb());
-  const [quiet, setQuiet] = useState(() => quietUntil(KEY) >= Date.now());
+  const [quiet, setQuiet] = useState(
+    () => quietUntil(KEY) >= Date.now() || (isAndroidWeb() && shownThisOpening(SHOWN_KEY)),
+  );
   const eligible = (android || available) && !quiet && shown < (android ? 1 : 2);
   const helpOwned = useRef(false);
   const app = useQuery({
@@ -60,6 +71,7 @@ export function ApkPromptSheet() {
     const tryOpen = () => {
       if (helpOwned.current || dialogOpen() || quietUntil(KEY) >= Date.now()) return;
       if (android) {
+        markShown(SHOWN_KEY);
         setOpen(true);
       } else {
         helpOwned.current = true;
@@ -87,7 +99,6 @@ export function ApkPromptSheet() {
   );
 
   const close = () => {
-    stayQuiet(KEY, DAY_MS);
     setOpen(false);
     setDue(false);
     setShown((n) => n + 1);

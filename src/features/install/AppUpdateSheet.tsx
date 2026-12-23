@@ -7,9 +7,9 @@ import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { getAppFlavor } from '@/lib/appFlavor';
 import { openExternal } from '@/lib/whatsapp';
-import { APP_OFFER_AFTER_MS, DAY_MS, dialogOpen, quietUntil, stayQuiet } from './promptQuiet';
+import { APP_OFFER_AFTER_MS, dialogOpen, markShown, shownThisOpening } from './promptQuiet';
 
-const KEY = 'fw-app-update-until';
+const KEY = 'fw-app-update-shown';
 
 /** Only the Android app downloaded from the site: Google Play updates its own copy. */
 const checksForUpdates = async () =>
@@ -18,14 +18,14 @@ const checksForUpdates = async () =>
 
 /**
  * "A new version is out" in the Android app downloaded from rontab.com: seconds after it opens,
- * at most once a day until the phone has the newest one.
+ * once every opening until the phone has the newest one.
  */
 export function AppUpdateSheet() {
   const { t } = useTranslation();
   const [update, setUpdate] = useState<LatestAndroidApp | null>(null);
 
   useEffect(() => {
-    if (quietUntil(KEY) >= Date.now()) return;
+    if (shownThisOpening(KEY)) return;
     let timer = 0;
     const run = { cancelled: false };
     void (async () => {
@@ -38,7 +38,10 @@ export function AppUpdateSheet() {
       if (latest.versionCode <= Number(info.build)) return;
       const show = () => {
         if (dialogOpen()) timer = window.setTimeout(show, 3000);
-        else setUpdate(latest);
+        else {
+          markShown(KEY);
+          setUpdate(latest);
+        }
       };
       timer = window.setTimeout(show, APP_OFFER_AFTER_MS);
     })();
@@ -49,7 +52,6 @@ export function AppUpdateSheet() {
   }, []);
 
   const later = () => {
-    stayQuiet(KEY, DAY_MS);
     setUpdate(null);
   };
 

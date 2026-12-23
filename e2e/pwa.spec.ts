@@ -82,7 +82,7 @@ test('Android phones can download the Android app from the site', async ({ page 
   await expectAccessible(page);
 });
 
-test('seconds after opening the site, Android phones are offered the app; «بعدين» waits a day', async ({
+test('seconds after opening the site, Android phones are offered the app; «بعدين» closes it until the next opening', async ({
   page,
 }, info) => {
   test.skip(info.project.name === 'iphone-15', 'Android only');
@@ -118,7 +118,7 @@ test('seconds after opening the site, Android phones are offered the app; «بع
   await prompt.getByRole('button', { name: 'بعدين' }).click();
   await expect(prompt).toBeHidden();
 
-  // Once a visit, and not again the same day.
+  // Once an opening: a reload does not bring it back.
   await page.clock.runFor(600_000);
   await expect(prompt).toHaveCount(0);
   await page.reload();
@@ -126,8 +126,10 @@ test('seconds after opening the site, Android phones are offered the app; «بع
   await page.clock.runFor(70_000);
   await expect(prompt).toHaveCount(0);
 
-  // The next day it is back.
-  await page.clock.fastForward('24:00:00');
+  // Opened again (a new tab has its own session): it is back.
+  await page.evaluate(() => {
+    sessionStorage.clear();
+  });
   await page.reload();
   if (await signup.isVisible()) await page.keyboard.press('Escape');
   await page.clock.runFor(10_000);

@@ -19,5 +19,25 @@ export function stayQuiet(key: string, ms: number): void {
   }
 }
 
+/**
+ * Whether a prompt was already shown since the site or the app was opened. Kept through a reload
+ * («حدّث الموقع», a new version), which is not a new opening.
+ */
+export function shownThisOpening(key: string): boolean {
+  try {
+    return sessionStorage.getItem(key) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function markShown(key: string): void {
+  try {
+    sessionStorage.setItem(key, '1');
+  } catch {
+    // storage blocked: a reload may show it again
+  }
+}
+
 /** Another sheet (sign-up, ad page…) is open: wait for it to close. */
 export const dialogOpen = () => Boolean(document.querySelector('[role="dialog"]'));
