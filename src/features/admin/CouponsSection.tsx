@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   adminDeliverCoupon,
+  adminDeliverCoupons,
   createCouponAdmin,
   deleteCouponAdmin,
   getCouponStats,
@@ -182,6 +183,7 @@ function Buyers({ coupon, round }: { coupon: CouponRow; round: number }) {
         }));
       }}
       deliver={adminDeliverCoupon}
+      deliverMany={adminDeliverCoupons}
       onDelivered={() =>
         void queryClient.invalidateQueries({ queryKey: ['admin', 'coupon-stats'] })
       }
@@ -245,7 +247,6 @@ function NewRoundForm({ coupon, onDone }: { coupon: CouponRow; onDone: () => voi
 export function CouponsSection() {
   const { t } = useTranslation();
   const q = useQuery({ queryKey: ['admin', 'coupons'], queryFn: listCouponsAdmin });
-  const [now] = useState(() => Date.now());
   const stats = useQuery({ queryKey: ['admin', 'coupon-stats'], queryFn: getCouponStats });
   const rows = q.data ?? [];
   const ownerPhones = rows.flatMap((c) => (c.owner_phone ? [c.owner_phone] : []));
@@ -257,11 +258,12 @@ export function CouponsSection() {
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CouponRow | null>(null);
   const [deleting, setDeleting] = useState<CouponRow | null>(null);
+  const [refund, setRefund] = useState(true);
   const [buyersOf, setBuyersOf] = useState<CouponRow | null>(null);
   const [stopping, setStopping] = useState<CouponRow | null>(null);
   const [roundOf, setRoundOf] = useState<CouponRow | null>(null);
   const remove = useAdminMutation(
-    (id: string) => deleteCouponAdmin(id),
+    (v: { id: string; refund: boolean | undefined }) => deleteCouponAdmin(v.id, v.refund),
     t('admin.coupons.deleted'),
   );
   const [rejecting, setRejecting] = useState<CouponRow | null>(null);
@@ -271,6 +273,7 @@ export function CouponsSection() {
     (v) => (v.approve ? t('admin.review.approved') : t('admin.review.rejected')),
   );
   const stop = useAdminMutation((id: string) => stopCoupon(id), t('admin.coupons.stopped'));
+  const deletingWaiting = deleting ? (stats.data?.[deleting.id]?.pending_all ?? 0) : 0;
   const pending = rows.filter((c) => c.status === 'pending').length;
 
   return (
@@ -294,12 +297,7 @@ export function CouponsSection() {
             const bought = st?.bought ?? 0;
             // Nobody still waits for their coupon (every round).
             const settled = st !== undefined && st.pending_all === 0;
-            const ended =
-              c.remaining === 0 || Boolean(c.expires_at && Date.parse(c.expires_at) <= now);
             const canNewRound = settled && bought > 0 && c.status === 'published';
-            const canDelete =
-              settled &&
-              (bought > 0 || ended || c.remaining === c.quantity || c.status !== 'published');
             return (
               <li key={c.id} className="flex flex-col gap-1 py-3">
                 <p className="font-bold">{c.title}</p>
@@ -389,9 +387,15 @@ export function CouponsSection() {
                   {c.status === 'published' && c.remaining > 0 ? (
                     <Button onClick={() => setStopping(c)}>{t('admin.coupons.stop')}</Button>
                   ) : null}
-                  {/* Only when nobody still waits for their coupon (the database checks too). */}
-                  {canDelete ? (
-                    <Button variant="danger" onClick={() => setDeleting(c)}>
+                  {/* Always, once we know how many still wait: the admin is told before deleting. */}
+                  {st ? (
+                    <Button
+                      variant="danger"
+                      onClick={() => {
+                        setRefund(true);
+                        setDeleting(c);
+                      }}
+                    >
                       {t('admin.coupons.delete')}
                     </Button>
                   ) : null}
@@ -453,14 +457,34 @@ export function CouponsSection() {
         open={deleting !== null}
         danger
         title={t('admin.coupons.deleteTitle', { title: deleting?.title ?? '' })}
-        body={t('admin.coupons.deleteBody')}
+        body={
+          deletingWaiting
+            ? t('admin.coupons.deleteWaiting', { count: formatCount(deletingWaiting) })
+            : t('admin.coupons.deleteBody')
+        }
         confirmLabel={t('admin.coupons.delete')}
         busy={remove.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={() => {
-          if (deleting) remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) });
+          if (deleting)
+            remove.mutate(
+              { id: deleting.id, refund: deletingWaiting ? refund : undefined },
+              { onSuccess: () => setDeleting(null) },
+            );
         }}
-      />
+      >
+        {deletingWaiting ? (
+          <label className="flex min-h-tap items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              className="size-5 accent-ink"
+              checked={refund}
+              onChange={(e) => setRefund(e.target.checked)}
+            />
+            {t('admin.coupons.refund')}
+          </label>
+        ) : null}
+      </ConfirmSheet>
       <ConfirmSheet
         open={rejecting !== null}
         danger

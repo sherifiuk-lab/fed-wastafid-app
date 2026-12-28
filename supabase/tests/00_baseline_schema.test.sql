@@ -145,7 +145,7 @@ select functions_are('public', array[
   '_category_color', '_category_for', '_ads_activate_category', 'advertiser_save_ad_v2', 'my_ads_v2',
   'ads_feed_v3', 'request_advertiser', 'my_advertiser_request', 'admin_review_advertiser_request',
   '_require_coupon_maker', 'admin_set_member_roles_v2', '_deliver_redemption', 'admin_deliver_coupon',
-  'deliver_coupon', 'my_coupon_buyers',
+  'deliver_coupon', 'my_coupon_buyers', 'admin_delete_coupon_v2', 'admin_deliver_coupons',
   -- coupon rounds, links to ads
   'admin_coupon_stats', 'admin_coupon_new_round', 'admin_delete_coupon', '_reward_request_link_ad',
   '_require_own_ad', 'advertiser_submit_coupon_v2', 'member_submit_reward_v2', 'ads_feed_v4',

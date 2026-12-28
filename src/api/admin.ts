@@ -832,9 +832,16 @@ export async function updateCouponAdmin(
   );
 }
 
-/** Delete a coupon: the database refuses while any buyer still waits for theirs. */
-export async function deleteCouponAdmin(id: string): Promise<void> {
-  await call(getSupabase().rpc('admin_delete_coupon', { p_id: id }));
+/**
+ * Delete a coupon. `refund` is set when buyers still wait for theirs: true gives them their points
+ * back. Left out, the database refuses if somebody bought it in the meantime.
+ */
+export async function deleteCouponAdmin(id: string, refund?: boolean): Promise<void> {
+  await call(
+    refund === undefined
+      ? getSupabase().rpc('admin_delete_coupon', { p_id: id })
+      : getSupabase().rpc('admin_delete_coupon_v2', { p_id: id, p_refund: refund }),
+  );
 }
 
 const couponStatsSchema = z.array(
@@ -892,6 +899,11 @@ export async function listCouponBuyers(couponId: string, round: number): Promise
 /** The admin hands over a bought coupon («تم التسليم»). */
 export async function adminDeliverCoupon(redemptionId: string): Promise<void> {
   await call(getSupabase().rpc('admin_deliver_coupon', { p_redemption_id: redemptionId }));
+}
+
+/** Hands over many codes at once (the ones already handed over are skipped). */
+export async function adminDeliverCoupons(redemptionIds: string[]): Promise<void> {
+  await call(getSupabase().rpc('admin_deliver_coupons', { p_redemption_ids: redemptionIds }));
 }
 
 /** Stop selling a coupon now (codes already bought stay valid). */
