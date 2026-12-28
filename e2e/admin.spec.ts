@@ -391,12 +391,10 @@ test('coupons and fraud signals: approve an advertiser coupon, open a suspicious
   await expect(page.getByLabel('دوّر بالاسم أو الرقم')).toHaveValue('01010000003');
 });
 
-test('coupons: the admin edits any coupon and deletes the ones nobody bought', async ({ page }) => {
+test('coupons: the admin edits any coupon and deletes any of them', async ({ page }, info) => {
   const state = await openAdmin(page, '/#/admin/coupons');
-  // 2 of 50 were sold and one buyer still waits: it can be edited and stopped, not deleted,
-  // and no new round yet.
+  // 2 of 50 were sold and one buyer still waits: no new round yet.
   const sold = page.getByRole('listitem').filter({ hasText: 'كارت شحن ٥٠' });
-  await expect(sold.getByRole('button', { name: 'حذف' })).toHaveCount(0);
   await expect(sold.getByRole('button', { name: 'جولة جديدة' })).toHaveCount(0);
   await sold.getByRole('button', { name: 'تعديل' }).click();
   const form = page.getByRole('dialog', { name: 'تعديل الكوبون' });
@@ -419,6 +417,42 @@ test('coupons: the admin edits any coupon and deletes the ones nobody bought', a
   await expect(page.getByText('اتحذف الكوبون ✓')).toBeVisible();
   expect(calls(state, 'POST', '/rest/v1/rpc/admin_delete_coupon').at(-1)?.body).toEqual({
     p_id: 'cp-9',
+  });
+
+  // A buyer still waits for this one: the admin is told, and may give the points back.
+  await sold.getByRole('button', { name: 'حذف' }).click();
+  const confirm = page.getByRole('dialog', { name: /حذف/ });
+  await expect(confirm.getByText(/مشترين لسه ما استلموش/)).toBeVisible();
+  await expect(confirm.getByRole('checkbox', { name: /رجّع النقاط/ })).toBeChecked();
+  await snap(page, info, '47-admin-coupon-delete-waiting');
+  await expectAccessible(page);
+  await confirm.getByRole('button', { name: 'حذف' }).click();
+  await expect(sold).toHaveCount(0);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_delete_coupon_v2').at(-1)?.body).toEqual({
+    p_id: 'cp-8',
+    p_refund: true,
+  });
+});
+
+test('coupon buyers: tick all and hand over together', async ({ page }, info) => {
+  const state = await openAdmin(page, '/#/admin/coupons');
+  state.redemptions.push({ ...state.redemptions[1], id: 'rd-3', code: 'FW-EF56' });
+  await page.getByRole('button', { name: /المشترين/ }).click();
+  const buyers = page.getByRole('dialog', { name: /مين اشترى/ });
+  await buyers.getByRole('checkbox', { name: /FW-CD34/ }).check();
+  await expect(buyers.getByRole('button', { name: /تم التسليم للمحدد/ })).toBeVisible();
+  await buyers.getByRole('checkbox', { name: 'حدّد الكل' }).check();
+  await snap(page, info, '48-admin-coupon-deliver-all');
+  await expectAccessible(page);
+  await buyers.getByRole('button', { name: /تم التسليم للكل/ }).click();
+  await page
+    .getByRole('dialog', { name: /تأكيد تسليم/ })
+    .getByRole('button', { name: 'تم التسليم' })
+    .click();
+  await expect(buyers.getByText('اتسلّم ✓')).toHaveCount(3);
+  await expect(buyers.getByRole('checkbox')).toHaveCount(0);
+  expect(calls(state, 'POST', '/rest/v1/rpc/admin_deliver_coupons').at(-1)?.body).toEqual({
+    p_redemption_ids: ['rd-2', 'rd-3'],
   });
 });
 

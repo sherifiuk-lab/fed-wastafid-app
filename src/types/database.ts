@@ -2602,9 +2602,11 @@ export type Database = {
         Returns: Json;
       };
       admin_delete_coupon: { Args: { p_id: string }; Returns: Json };
+      admin_delete_coupon_v2: { Args: { p_id: string; p_refund: boolean }; Returns: Json };
       admin_delete_level: { Args: { p_level: number }; Returns: undefined };
       admin_delete_question: { Args: { p_id: string }; Returns: Json };
       admin_deliver_coupon: { Args: { p_redemption_id: string }; Returns: Json };
+      admin_deliver_coupons: { Args: { p_redemption_ids: string[] }; Returns: Json };
       admin_draw_action: { Args: { p_action: string; p_reward_id: string }; Returns: Json };
       admin_draws: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_fraud_signals: { Args: Record<PropertyKey, never>; Returns: Json };

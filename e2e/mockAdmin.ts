@@ -624,7 +624,13 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
             };
           }),
         );
-      if (fn === 'admin_delete_coupon') {
+      if (fn === 'admin_deliver_coupons') {
+        const ids = args.p_redemption_ids as string[];
+        for (const r of state.redemptions)
+          if (ids.includes(String(r.id)) && !r.used_at) r.used_at = new Date().toISOString();
+        return json(route, { ok: true, delivered: ids.length });
+      }
+      if (fn === 'admin_delete_coupon' || fn === 'admin_delete_coupon_v2') {
         state.coupons = state.coupons.filter((c) => c.id !== args.p_id);
         return json(route, { ok: true });
       }
