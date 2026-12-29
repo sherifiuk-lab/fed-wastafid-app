@@ -62,6 +62,10 @@ const awardSchema = z.object({
 });
 export type KhawaterAward = z.infer<typeof awardSchema>;
 
+/** Where a post was shared. Only the Android app can tell; a browser never does ('unknown'). */
+export type ShareApp =
+  'whatsapp' | 'facebook' | 'messenger' | 'instagram' | 'telegram' | 'other' | 'unknown';
+
 const shareAwardSchema = awardSchema.extend({
   /** How many members shared the post, me included. */
   shares: z.coerce.number().optional(),
@@ -71,9 +75,12 @@ const shareAwardSchema = awardSchema.extend({
 export async function sharePostAward(
   phone: string,
   post: string,
+  app: ShareApp,
 ): Promise<z.infer<typeof shareAwardSchema>> {
   return shareAwardSchema.parse(
-    await call(getSupabase().rpc('post_share_award', { p_phone: phone, p_post: post })),
+    await call(
+      getSupabase().rpc('post_share_award_v2', { p_phone: phone, p_post: post, p_app: app }),
+    ),
   );
 }
 

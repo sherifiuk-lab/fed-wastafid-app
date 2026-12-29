@@ -100,6 +100,10 @@ export const FEED_PAGE = 20;
 const personSchema = authorSchema.omit({ advertiser: true }).extend({
   me: z.boolean().default(false),
   kinds: z.array(z.string()).default([]),
+  /** Sharers: how many times, the last one, and with which apps (null = not mine to see). */
+  times: z.coerce.number().default(0),
+  last_at: z.string().nullable().default(null),
+  apps: z.record(z.string(), z.coerce.number()).nullable().default(null),
 });
 export type PostPerson = z.infer<typeof personSchema>;
 
@@ -294,7 +298,7 @@ export async function updateComment(phone: string, id: string, body: string): Pr
 export async function getPostPeople(
   phone: string,
   id: string,
-  kind: 'reactions' | 'reads',
+  kind: 'reactions' | 'reads' | 'shares',
 ): Promise<PostPerson[]> {
   return z
     .array(personSchema)
