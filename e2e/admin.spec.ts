@@ -688,6 +688,9 @@ test('«مصادر النقاط»: how many «خواطر» pay a member in a day
   const field = page.getByLabel('أقصى عدد خواطر بنقاط في اليوم');
   await expect(field).toHaveValue('0');
   await field.fill('3');
+  // The broadcast's rules, in the same place.
+  await page.getByLabel(/كام نقرة تفاعل/).fill('50');
+  await page.getByLabel('أقصى نقاط من البث في اليوم').fill('25');
   await expectNoHorizontalScroll(page);
   await expectAccessible(page);
   await snap(page, info, 'admin-posts-cap');
@@ -697,6 +700,9 @@ test('«مصادر النقاط»: how many «خواطر» pay a member in a day
     expect.arrayContaining([
       { key: 'khawater_daily_posts_cap', value: 3 },
       { key: 'khawater_daily_points_cap', value: 150 },
+      { key: 'live_taps_per_point', value: 50 },
+      { key: 'live_watch_minutes', value: 10 },
+      { key: 'live_daily_points_cap', value: 25 },
     ]),
   );
 });

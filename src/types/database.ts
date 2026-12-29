@@ -1299,6 +1299,49 @@ export type Database = {
           },
         ];
       };
+      live_speakers: {
+        Row: {
+          phone: string;
+          rev: number;
+          sfu_session: string;
+          status: string;
+          stream_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          phone: string;
+          rev?: number;
+          sfu_session?: string;
+          status: string;
+          stream_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          phone?: string;
+          rev?: number;
+          sfu_session?: string;
+          status?: string;
+          stream_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_speakers_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'live_speakers_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       live_streams: {
         Row: {
           clips: number;
@@ -1380,6 +1423,7 @@ export type Database = {
           expires_at: string;
           id: string;
           kind: string;
+          phone: string | null;
           stream_id: string;
           used_at: string | null;
         };
@@ -1388,6 +1432,7 @@ export type Database = {
           expires_at?: string;
           id?: string;
           kind: string;
+          phone?: string | null;
           stream_id: string;
           used_at?: string | null;
         };
@@ -1395,10 +1440,18 @@ export type Database = {
           expires_at?: string;
           id?: string;
           kind?: string;
+          phone?: string | null;
           stream_id?: string;
           used_at?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'live_tickets_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
           {
             foreignKeyName: 'live_tickets_stream_id_fkey';
             columns: ['stream_id'];
@@ -1414,9 +1467,13 @@ export type Database = {
           kicked: boolean;
           last_at: string;
           phone: string;
+          points: number;
           reacted_at: string | null;
           seconds: number;
           stream_id: string;
+          tap_steps: number;
+          taps: number;
+          watch_steps: number;
         };
         ComputedFields: never;
         Insert: {
@@ -1424,18 +1481,26 @@ export type Database = {
           kicked?: boolean;
           last_at?: string;
           phone: string;
+          points?: number;
           reacted_at?: string | null;
           seconds?: number;
           stream_id: string;
+          tap_steps?: number;
+          taps?: number;
+          watch_steps?: number;
         };
         Update: {
           joined_at?: string;
           kicked?: boolean;
           last_at?: string;
           phone?: string;
+          points?: number;
           reacted_at?: string | null;
           seconds?: number;
           stream_id?: string;
+          tap_steps?: number;
+          taps?: number;
+          watch_steps?: number;
         };
         Relationships: [
           {
@@ -2773,12 +2838,21 @@ export type Database = {
       _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
       _live_can_host: { Args: { p_phone: string }; Returns: boolean };
       _live_count: { Args: { p_stream: string }; Returns: number };
+      _live_here: { Args: { p_phone: string; p_stream: string }; Returns: boolean };
       _live_me: { Args: { p_phone: string }; Returns: undefined };
       _live_month_used: { Args: Record<PropertyKey, never>; Returns: number };
+      _live_pay: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       _live_plans: { Args: { p_me: string }; Returns: Json };
+      _live_points_today: { Args: { p_phone: string }; Returns: number };
+      _live_speak_room: { Args: { p_but: string; p_stream: string }; Returns: undefined };
       _live_sweep: { Args: Record<PropertyKey, never>; Returns: undefined };
       _live_ticket: { Args: { p_kind: string; p_stream: string }; Returns: string };
+      _live_top: { Args: { p_limit: number; p_me: string; p_stream: string }; Returns: Json };
       _live_visible: { Args: { p_host: string; p_me: string }; Returns: boolean };
+      _live_voice_ticket: {
+        Args: { p_kind: string; p_phone: string; p_stream: string };
+        Returns: string;
+      };
       _make_friends: { Args: { p_a: string; p_b: string }; Returns: undefined };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
@@ -3282,6 +3356,11 @@ export type Database = {
         Returns: undefined;
       };
       live_end: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
+      live_fans: { Args: { p_phone: string; p_stream: string }; Returns: Json };
+      live_hear_ticket: {
+        Args: { p_member: string; p_phone: string; p_stream: string };
+        Returns: string;
+      };
       live_hide_comment: { Args: { p_comment: number; p_phone: string }; Returns: undefined };
       live_host_ticket: { Args: { p_phone: string; p_stream: string }; Returns: string };
       live_join: { Args: { p_phone: string; p_stream: string }; Returns: Json };
@@ -3317,6 +3396,17 @@ export type Database = {
         Returns: undefined;
       };
       live_share_card: { Args: { p_stream: string }; Returns: Json };
+      live_speak_ask: {
+        Args: { p_on: boolean; p_phone: string; p_stream: string };
+        Returns: undefined;
+      };
+      live_speak_host: {
+        Args: { p_member: string; p_phone: string; p_stream: string; p_yes: boolean };
+        Returns: undefined;
+      };
+      live_speak_list: { Args: { p_phone: string; p_stream: string }; Returns: Json };
+      live_speak_ticket: { Args: { p_phone: string; p_stream: string }; Returns: string };
+      live_spoke: { Args: { p_session: string; p_ticket: string }; Returns: undefined };
       live_start: { Args: { p_phone: string; p_title: string }; Returns: Json };
       live_state: { Args: { p_after?: number; p_phone: string; p_stream: string }; Returns: Json };
       log_app_open: {

@@ -19,3 +19,11 @@ export function newReactions(
     return n > 0 ? [{ kind, n }] : [];
   });
 }
+
+const FAR = 60;
+
+/** Sideways and far enough: to the right hides the comments, to the left brings them back. */
+export function swipeOf(dx: number, dy: number): 'hide' | 'show' | null {
+  if (Math.abs(dx) < FAR || Math.abs(dx) < Math.abs(dy) * 1.5) return null;
+  return dx > 0 ? 'hide' : 'show';
+}

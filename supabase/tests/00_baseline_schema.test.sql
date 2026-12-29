@@ -59,7 +59,7 @@ select tables_are('public', array[
   'stories', 'story_views', 'story_reports',
   -- «البث المباشر»
   'live_streams', 'live_viewers', 'live_comments', 'live_reports', 'live_tickets',
-  'live_reactions', 'live_plans', 'live_plan_reminders'
+  'live_reactions', 'live_plans', 'live_plan_reminders', 'live_speakers'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -234,6 +234,8 @@ select functions_are('public', array[
   -- who uses the app or the site, and members on two devices
   '_platform_kind', 'admin_app_usage', 'admin_two_devices',
   -- «البث المباشر»
+  '_live_points_today', '_live_pay', '_live_top', '_live_here', '_live_speak_room', '_live_voice_ticket',
+  'live_fans', 'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_hear_ticket', 'live_spoke',
   '_live_me', '_live_can_host', '_live_month_used', '_live_count', '_live_sweep', '_live_visible', '_live_ticket',
   'send_live_reminders', '_live_plans', '_live_started', 'live_now', 'live_start', 'live_host_ticket', 'live_join', 'live_state', 'live_clip', 'live_comment', 'live_hide_comment',
   'live_kick', 'live_report', 'live_share_card', 'live_react', 'live_pin_note', 'live_pin_coupon', 'live_plan_create', 'live_plan_cancel', 'live_remind', 'live_end', 'claim_live_ticket', 'live_published',
@@ -278,9 +280,10 @@ select is(
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
-    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_clip', 'live_comment', 'live_end', 'live_hide_comment', 'live_host_ticket', 'live_join', 'live_kick', 'live_now',
+    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_clip', 'live_comment', 'live_end', 'live_fans', 'live_hear_ticket', 'live_hide_comment', 'live_host_ticket', 'live_join', 'live_kick', 'live_now',
     'live_pin_coupon', 'live_pin_note', 'live_plan_cancel', 'live_plan_create',
-    'live_published', 'live_react', 'live_remind', 'live_report', 'live_share_card', 'live_start', 'live_state', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
+    'live_published', 'live_react', 'live_remind', 'live_report', 'live_share_card',
+    'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_spoke', 'live_start', 'live_state', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
     'mark_notifications_read', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_offers_v2', 'my_coupon_report',
@@ -321,7 +324,9 @@ select set_eq(
         'monetize_max_followers', 'monetize_person_month_cap', 'monetize_carry_from',
         'points_per_post', 'points_per_comment', 'points_per_post_share', 'khawater_daily_points_cap',
         'khawater_daily_posts_cap',
-        'live_on', 'live_minutes', 'live_viewers', 'live_month_minutes'],
+        'live_on', 'live_minutes', 'live_viewers', 'live_month_minutes',
+        'live_speakers', 'points_per_live_like', 'live_taps_per_point', 'points_per_live_watch', 'live_watch_minutes',
+        'live_daily_points_cap'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

@@ -35,7 +35,11 @@ function Form({ initial }: { initial: AdminPointSources }) {
       className="flex flex-col gap-3 ps-4 pe-4 py-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const valid = v.sources.every((s) => ok(s.points)) && ok(v.khawaterCap) && ok(v.postsCap);
+        const valid =
+          v.sources.every((s) => ok(s.points)) &&
+          ok(v.khawaterCap) &&
+          ok(v.postsCap) &&
+          Object.values(v.live).every(ok);
         setBad(!valid);
         if (valid) save.mutate(v);
       }}
@@ -104,6 +108,20 @@ function Form({ initial }: { initial: AdminPointSources }) {
           setV({ ...v, khawaterCap: Number(e.target.value.replace(/\D/g, '') || 0) });
         }}
       />
+      {(['taps', 'minutes', 'cap'] as const).map((k) => (
+        <TextField
+          key={k}
+          label={t(`admin.pointsSources.live.${k}`)}
+          hint={t(`admin.pointsSources.live.${k}Hint`)}
+          inputMode="numeric"
+          dir="ltr"
+          value={String(v.live[k])}
+          onChange={(e) => {
+            const n = Number(e.target.value.replace(/\D/g, '') || 0);
+            setV({ ...v, live: { ...v.live, [k]: n } });
+          }}
+        />
+      ))}
       {bad ? (
         <p className="text-sm font-bold text-danger">
           {t('admin.settings.errors.number', { max: MAX })}

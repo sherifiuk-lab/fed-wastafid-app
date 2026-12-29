@@ -100,6 +100,25 @@ describe('live function', () => {
     expect((await post('watch', { ticket: TICKET })).status).toBe(502);
   });
 
+  it("takes a viewer's microphone, sound only, and gives it to the others", async () => {
+    kind = 'speak';
+    const r = await post('speak', { ticket: TICKET, sdp: 'v=0 mic', tracks });
+    expect(r).toEqual({ status: 200, body: { sdp: OFFER.sdp } });
+    expect(calls.find((c) => c.url.endsWith('/tracks/new'))?.body?.tracks).toEqual([
+      { location: 'local', mid: '0', trackName: 'audio' },
+    ]);
+    expect(calls.at(-1)?.url).toMatch(/live_spoke$/);
+    expect(calls.at(-1)?.body).toEqual({ p_ticket: TICKET, p_session: 'new-session' });
+    // The microphone's ticket opens nothing else.
+    expect((await post('publish', { ticket: TICKET, sdp: 'v=0', tracks })).status).toBe(403);
+    expect((await post('hear', { ticket: TICKET })).status).toBe(403);
+    kind = 'hear';
+    expect((await post('hear', { ticket: TICKET })).status).toBe(200);
+    expect(calls.at(-1)?.body?.tracks).toEqual([
+      { location: 'remote', sessionId: 'host-session', trackName: 'audio' },
+    ]);
+  });
+
   it('cuts a broadcast for the admin', async () => {
     kind = 'close';
     expect((await post('close', { ticket: TICKET })).status).toBe(200);

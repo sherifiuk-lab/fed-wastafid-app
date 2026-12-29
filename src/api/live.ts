@@ -82,6 +82,14 @@ const commentSchema = z.object({
 });
 export type LiveComment = z.infer<typeof commentSchema>;
 
+const fanSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  avatar: z.string().default(''),
+  taps: z.coerce.number(),
+  mine: z.boolean(),
+});
+
 const stateSchema = z.object({
   status: z.enum(['preparing', 'live', 'ended', 'kicked']),
   ended_by: z.enum(['host', 'admin', 'limit', 'lost']).nullish(),
@@ -104,6 +112,29 @@ const stateSchema = z.object({
       mine: z.boolean(),
     })
     .nullish(),
+  /** Who tapped most: the first three. */
+  fans: z.array(fanSchema).default([]),
+  /** My taps, and the points this broadcast paid me. */
+  mine: z
+    .object({ taps: z.coerce.number(), points: z.coerce.number() })
+    .default({ taps: 0, points: 0 }),
+  /** How many viewers may talk with the host at once; 0 = none. */
+  speak_max: z.coerce.number().default(0),
+  /** Where I am with the microphone; none: I did not ask and was not invited. */
+  speak: z.enum(['asked', 'allowed', 'invited', 'on']).nullish(),
+  /** For the host: how many are asking to talk. */
+  asks: z.coerce.number().default(0),
+  speakers: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        avatar: z.string().default(''),
+        rev: z.coerce.number(),
+        mine: z.boolean(),
+      }),
+    )
+    .default([]),
   comments: z.array(commentSchema).default([]),
   hidden: z.array(z.coerce.number()).default([]),
 });
@@ -128,6 +159,54 @@ export async function reportLive(phone: string, id: string, reason: string): Pro
 }
 export async function endLive(phone: string, id: string): Promise<void> {
   await rpc('live_end', { p_phone: phone, p_stream: id });
+}
+
+export type LiveSpeaker = LiveState['speakers'][number];
+
+const fansSchema = z.object({
+  fans: z.array(fanSchema),
+  taps: z.coerce.number(),
+  points: z.coerce.number(),
+  /** Points from broadcasts today, and the most a day pays. */
+  today: z.coerce.number(),
+  cap: z.coerce.number(),
+  /** Points for every per_taps taps and every per_minutes minutes; 0 = off. */
+  like: z.coerce.number(),
+  per_taps: z.coerce.number(),
+  watch: z.coerce.number(),
+  per_minutes: z.coerce.number(),
+});
+export async function getLiveFans(phone: string, id: string) {
+  return fansSchema.parse(await rpc('live_fans', { p_phone: phone, p_stream: id }));
+}
+
+/** true asks the host to let me talk; false: never mind, no thanks, or I am done. */
+export async function askToSpeak(phone: string, id: string, on: boolean): Promise<void> {
+  await rpc('live_speak_ask', { p_phone: phone, p_stream: id, p_on: on });
+}
+/** The host lets somebody talk (or invites them), or takes the microphone away. */
+export async function letSpeak(phone: string, id: string, member: string, yes: boolean) {
+  await rpc('live_speak_host', { p_phone: phone, p_stream: id, p_member: member, p_yes: yes });
+}
+export async function speakTicket(phone: string, id: string): Promise<string> {
+  return z.string().parse(await rpc('live_speak_ticket', { p_phone: phone, p_stream: id }));
+}
+export async function hearTicket(phone: string, id: string, member: string): Promise<string> {
+  return z
+    .string()
+    .parse(await rpc('live_hear_ticket', { p_phone: phone, p_stream: id, p_member: member }));
+}
+const peopleSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    avatar: z.string().default(''),
+    status: z.enum(['asked', 'allowed', 'invited', 'on', 'off']),
+  }),
+);
+/** For the host: who asked to talk, then who else is watching now. */
+export async function getSpeakList(phone: string, id: string) {
+  return peopleSchema.parse(await rpc('live_speak_list', { p_phone: phone, p_stream: id }));
 }
 
 export type LiveCoupon = NonNullable<LiveState['coupon']>;
@@ -171,7 +250,7 @@ export async function createLiveClip(
 
 /** One call to functions/api/live, next to the upload endpoint (the app is on another origin). */
 export async function liveCall(
-  action: 'publish' | 'watch' | 'answer' | 'close' | 'status',
+  action: 'publish' | 'watch' | 'speak' | 'hear' | 'answer' | 'close' | 'status',
   body?: unknown,
 ): Promise<Record<string, unknown>> {
   const url = new URL(`/api/live/${action}`, mediaUploadUrl() || window.location.origin);
@@ -217,10 +296,26 @@ const adminSchema = z.object({
   ),
 });
 export type AdminLive = z.infer<typeof adminSchema>;
-export async function getAdminLive(): Promise<AdminLive> {
-  return adminSchema.parse(await call(getSupabase().rpc('admin_live')));
+const SPEAKERS_KEY = 'live_speakers';
+export async function getAdminLive(): Promise<AdminLive & { speakers: number }> {
+  const [live, rows] = await Promise.all([
+    call(getSupabase().rpc('admin_live')),
+    call(getSupabase().from('settings').select('key, value').in('key', [SPEAKERS_KEY])),
+  ]);
+  const n = Number(rows?.find((r) => r.key === SPEAKERS_KEY)?.value ?? 2);
+  return { ...adminSchema.parse(live), speakers: Number.isFinite(n) ? n : 2 };
 }
-export async function setAdminLive(on: boolean, minutes: number, viewers: number): Promise<void> {
+export async function setAdminLive(
+  on: boolean,
+  minutes: number,
+  viewers: number,
+  speakers: number,
+): Promise<void> {
+  await call(
+    getSupabase()
+      .from('settings')
+      .upsert([{ key: SPEAKERS_KEY, value: speakers }], { onConflict: 'key' }),
+  );
   await rpc('admin_live_set', { p_on: on, p_minutes: minutes, p_viewers: viewers });
 }
 /** Ends it for everyone, then cuts the video at Cloudflare (best effort: it is over anyway). */

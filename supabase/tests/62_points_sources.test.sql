@@ -26,7 +26,7 @@ select pg_temp.keep('a', register_account('كاتب', '01000000621', null, '1111
 select pg_temp.keep('b', register_account('قارئ', '01000000622', null, '2222', null));
 
 select is((select count(*)::int from jsonb_array_elements(points_sources()) x where (x ->> 'on')::boolean),
-  11, 'every source is on to start');
+  13, 'every source is on to start');
 
 -- A post others can see: +5. A private one: nothing.
 select pg_temp.as_('a');

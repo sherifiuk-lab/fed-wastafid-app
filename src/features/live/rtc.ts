@@ -35,7 +35,12 @@ function gathered(pc: RTCPeerConnection): Promise<string> {
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
-export async function publish(media: MediaStream, ticket: string): Promise<RTCPeerConnection> {
+/** The host's camera and microphone, or (speak) a viewer's microphone. */
+export async function publish(
+  media: MediaStream,
+  ticket: string,
+  as: 'publish' | 'speak' = 'publish',
+): Promise<RTCPeerConnection> {
   const pc = newConnection();
   try {
     const sent = media.getTracks().map((track) =>
@@ -46,7 +51,7 @@ export async function publish(media: MediaStream, ticket: string): Promise<RTCPe
     );
     await pc.setLocalDescription(await pc.createOffer());
     const sdp = await gathered(pc);
-    const answer = await liveCall('publish', {
+    const answer = await liveCall(as, {
       ticket,
       sdp,
       tracks: sent.map((x) => ({ mid: x.mid, kind: x.sender.track?.kind })),
@@ -59,9 +64,11 @@ export async function publish(media: MediaStream, ticket: string): Promise<RTCPe
   }
 }
 
+/** The host's video, or (hear) the voice of a viewer who talks with them. */
 export async function watch(
   ticket: string,
   onMedia: (media: MediaStream) => void,
+  as: 'watch' | 'hear' = 'watch',
 ): Promise<RTCPeerConnection> {
   const pc = newConnection();
   const media = new MediaStream();
@@ -70,7 +77,7 @@ export async function watch(
     onMedia(media);
   });
   try {
-    const offer = await liveCall('watch', { ticket });
+    const offer = await liveCall(as, { ticket });
     await pc.setRemoteDescription({ type: 'offer', sdp: text(offer.sdp) });
     await pc.setLocalDescription(await pc.createAnswer());
     await liveCall('answer', { session: offer.session, sdp: await gathered(pc) });
@@ -100,6 +107,14 @@ export function onLost(pc: RTCPeerConnection, lost: () => void): void {
 
 export type Facing = 'user' | 'environment';
 
+const SOUND = { echoCancellation: true, noiseSuppression: true };
+
+export function openMic(): Promise<MediaStream> {
+  const devices = navigator.mediaDevices as MediaDevices | undefined;
+  if (!devices) return Promise.reject(new Error('no microphone api'));
+  return devices.getUserMedia({ audio: SOUND });
+}
+
 export function openCamera(facing: Facing): Promise<MediaStream> {
   // Missing on old browsers and on pages without https.
   const devices = navigator.mediaDevices as MediaDevices | undefined;
@@ -111,6 +126,6 @@ export function openCamera(facing: Facing): Promise<MediaStream> {
       height: { ideal: 720 },
       frameRate: { ideal: 24, max: 30 },
     },
-    audio: { echoCancellation: true, noiseSuppression: true },
+    audio: SOUND,
   });
 }

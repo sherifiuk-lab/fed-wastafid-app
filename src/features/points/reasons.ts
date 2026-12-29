@@ -12,6 +12,8 @@ export const REASON_COLOR = {
   post: '#EB2F96',
   comment: '#2F54EB',
   post_share: '#FA8C16',
+  live_like: '#D6002B',
+  live_watch: '#A8071A',
   draw_join: '#D84343',
   draw_refund: '#52C41A',
   coupon: '#C2410C',
