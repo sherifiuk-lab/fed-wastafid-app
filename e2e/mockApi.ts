@@ -114,6 +114,8 @@ export interface MockPost {
   reel?: { url: string; type: 'image' | 'video'; poster: string };
   /** «شاهدها». */
   views?: number;
+  /** How many members shared it. */
+  shares?: number;
   /** Pinned by the admin: minutes since the pin (smaller = newer pin). */
   pinnedAgo?: number;
   comments: {
@@ -904,6 +906,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           ],
         });
       }
+      case 'post_share_award': {
+        const p = state.posts.find((x) => x.id === args.p_post);
+        if (p) p.shares = (p.shares ?? 0) + 1;
+        return json(route, { awarded: 0, on: true, shares: p?.shares ?? 0 });
+      }
       case 'post_views_add': {
         const out: Record<string, number> = {};
         for (const [id, n] of Object.entries(args.p_views as Record<string, number>)) {
@@ -974,6 +981,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             visibility: p.visibility,
             image: p.image?.url ?? '',
             views: p.views ?? 0,
+            shares: p.shares ?? 0,
             image_w: p.image?.w ?? 0,
             image_h: p.image?.h ?? 0,
             reel: p.reel ?? null,

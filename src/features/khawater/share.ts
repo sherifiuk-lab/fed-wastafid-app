@@ -1,4 +1,5 @@
 import { Share } from '@capacitor/share';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
 import { sharePostAward } from '@/api/pointsSources';
@@ -8,6 +9,7 @@ import { buildPersonalLink } from '@/lib/links';
 import { openExternal, whatsAppShareUrl } from '@/lib/whatsapp';
 import { useKhawaterPoints } from '@/features/points/sources';
 import { useSession } from '@/state/session';
+import { patchPost } from './queries';
 import { ensureSharePicture } from './sharePicture';
 
 /**
@@ -32,13 +34,15 @@ export function shareSnippet(body: string, max = 100): string {
  */
 export function useSharePost(): (post: Post) => Promise<void> {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
   const base = usePublicBase();
   const khawaterPoints = useKhawaterPoints();
-  // Sharing a public post pays once per post.
+  // Sharing a public post counts, and pays, once per post.
   const award = (id: string) => {
     void sharePostAward(phone, id)
       .then((a) => {
+        if (a.shares !== undefined) patchPost(queryClient, { id, shares: a.shares });
         khawaterPoints('post_share', a);
       })
       .catch(() => undefined);

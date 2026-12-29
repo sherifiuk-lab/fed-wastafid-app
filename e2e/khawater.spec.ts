@@ -318,6 +318,8 @@ test('a photo with no words, picked inside the composer', async ({ page }) => {
 
 test('«مشاركة» sends the post with my personal link; private posts have none', async ({ page }) => {
   const state = defaultState();
+  const first = state.posts.find((p) => p.id === 'post-1');
+  if (first) first.shares = 4;
   await mockApi(page, state);
   await signedIn(page, state);
   // The phone's share sheet.
@@ -341,6 +343,8 @@ test('«مشاركة» sends the post with my personal link; private posts have 
   expect(data.url).toMatch(/\/p\/post-1\?r=[^&#]+&v=2$/);
   expect(data.text).toContain('الصبح بدري وكوباية شاي');
   expect(data.text).toContain('هالة محمود');
+  // The number under the post goes up.
+  await expect(post.getByText('5 مشاركة')).toBeVisible();
   await expectNoHorizontalScroll(page);
 
   await page.getByRole('button', { name: 'خواطري', exact: true }).click();
@@ -787,15 +791,21 @@ test('admin: reported posts can be hidden', async ({ page }) => {
 
 test('a post the admin pinned shows first in «الكل», once, and not in «اللي بتابعهم»', async ({
   page,
-}) => {
+}, info) => {
   const state = defaultState();
   const older = state.posts.find((p) => p.id === 'post-2');
   if (older) older.pinnedAgo = 5;
+  // One with a colour card too: its pin is on the card.
+  const colour = state.posts.find((p) => p.id === 'post-1');
+  if (colour) Object.assign(colour, { pinnedAgo: 9, bg: 'g2', shares: 4 });
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
   const posts = page.getByRole('article');
-  await expect(posts.first().getByText('مثبّتة من الإدارة')).toBeVisible();
+  await expect(posts.first().getByRole('img', { name: 'مثبّتة من الإدارة' })).toBeVisible();
+  await expect(posts.nth(1).getByRole('img', { name: 'مثبّتة من الإدارة' })).toBeVisible();
+  await posts.nth(1).scrollIntoViewIfNeeded();
+  await snap(page, info, '87-khawater-pinned', false);
   await expect(posts.first().getByText(/اللي بيصبر على حاجة بيحبها/)).toBeVisible();
   // Not again further down.
   await expect(page.getByText(/اللي بيصبر على حاجة بيحبها/)).toHaveCount(1);
@@ -803,7 +813,7 @@ test('a post the admin pinned shows first in «الكل», once, and not in «ا
   await page.getByRole('button', { name: '🔥 الكل' }).click();
   await page.getByRole('menuitemradio', { name: 'اللي بتابعهم' }).click();
   await expect(page.getByRole('button', { name: '👥 اللي بتابعهم' })).toBeVisible();
-  await expect(page.getByText('مثبّتة من الإدارة')).toHaveCount(0);
+  await expect(page.getByRole('img', { name: 'مثبّتة من الإدارة' })).toHaveCount(0);
 });
 
 test('admin: pin up to 3 posts to the top, see them and unpin', async ({ page }) => {

@@ -9,10 +9,12 @@ import { MemberFace } from '@/features/follows/MemberFace';
 import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
+import { bgCss } from './backgrounds';
 import { CommentsPanel } from './CommentsPanel';
 import { moodOf } from './moods';
 import { VIS_ICON } from './options';
 import { PeopleSheet } from './PeopleSheet';
+import { PinIcon } from './PinIcon';
 import { PostBody } from './PostBody';
 import { PostMenu } from './PostMenu';
 import { PostPhoto } from './PostPhoto';
@@ -52,6 +54,10 @@ export function PostCard({
   const friends = a.following && a.follows_me;
   const mood = moodOf(post.mood);
   const line = reactionLine(post, t);
+  const card = Boolean(post.body && bgCss(post.bg));
+  const media = Boolean(post.reel ?? post.image);
+  /** The pin sits on the colour card or the picture; words alone have it next to «⋮». */
+  const pinOn = !pinned ? null : card ? 'card' : media ? 'media' : 'header';
   const href = `/khawater/${post.id}`;
   const [comments, setComments] = useState(inThread);
   const [focus, setFocus] = useState(0);
@@ -71,12 +77,6 @@ export function PostCard({
       aria-label={t('khawater.postBy', { name: a.name })}
       className="border-y border-line bg-surface"
     >
-      {pinned ? (
-        <p className="flex items-center gap-1.5 border-b border-line bg-gold-soft ps-4 pe-4 py-1.5 text-xs font-extrabold text-gold-ink">
-          <span aria-hidden>📌</span>
-          {t('khawater.pinned')}
-        </p>
-      ) : null}
       <header className="flex items-center gap-3 ps-4 pe-2 pt-3">
         {post.mine ? (
           <MemberFace card={a} size={42} />
@@ -136,6 +136,11 @@ export function PostCard({
           </p>
         </div>
         {!post.mine && !a.following ? <FollowButton member={a} small /> : null}
+        {pinOn === 'header' ? (
+          <span role="img" aria-label={t('khawater.pinned')} className="text-gold-ink">
+            <PinIcon on size={18} />
+          </span>
+        ) : null}
         <PostMenu post={post} />
       </header>
 
@@ -145,16 +150,26 @@ export function PostCard({
         </p>
       ) : null}
 
-      {post.body ? <PostBody post={post} full={inThread} /> : null}
-      {post.reel?.type === 'video' ? (
-        <PostReel post={post} reel={post.reel} />
-      ) : post.reel ? (
-        <PostPhoto post={post} src={post.reel.url} />
-      ) : post.image ? (
-        <PostPhoto post={post} />
+      {post.body ? (
+        <div className="relative">
+          <PostBody post={post} full={inThread} />
+          {pinOn === 'card' ? <PinBadge /> : null}
+        </div>
+      ) : null}
+      {media ? (
+        <div className="relative">
+          {post.reel?.type === 'video' ? (
+            <PostReel post={post} reel={post.reel} />
+          ) : post.reel ? (
+            <PostPhoto post={post} src={post.reel.url} />
+          ) : (
+            <PostPhoto post={post} />
+          )}
+          {pinOn === 'media' ? <PinBadge /> : null}
+        </div>
       ) : null}
 
-      {line || post.comments > 0 || post.views > 0 ? (
+      {line || post.comments > 0 || post.shares > 0 || post.views > 0 ? (
         <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2 text-[14px] text-sub">
           {line ? (
             <button
@@ -181,7 +196,13 @@ export function PostCard({
                 {t('khawater.commentsShort', { n: formatCount(post.comments) })}
               </button>
             ) : null}
-            {post.comments > 0 && post.views > 0 ? <span aria-hidden>·</span> : null}
+            {post.comments > 0 && post.shares > 0 ? <span aria-hidden>·</span> : null}
+            {post.shares > 0 ? (
+              <span>{t('khawater.sharesCount', { n: formatCount(post.shares) })}</span>
+            ) : null}
+            {(post.comments > 0 || post.shares > 0) && post.views > 0 ? (
+              <span aria-hidden>·</span>
+            ) : null}
             {post.views > 0 ? (
               <span>{t('khawater.viewsCount', { n: formatCount(post.views) })}</span>
             ) : null}
@@ -224,6 +245,20 @@ export function PostCard({
         }}
       />
     </article>
+  );
+}
+
+/** «مثبّتة»: a small white pin in the picture's far top corner, readable on any picture. */
+function PinBadge() {
+  const { t } = useTranslation();
+  return (
+    <span
+      role="img"
+      aria-label={t('khawater.pinned')}
+      className="pointer-events-none absolute end-3 top-6 z-10 grid size-8 place-items-center rounded-full bg-black/45 text-white"
+    >
+      <PinIcon on size={18} />
+    </span>
   );
 }
 

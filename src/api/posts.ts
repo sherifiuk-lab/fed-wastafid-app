@@ -47,6 +47,8 @@ const postSchema = z.object({
   reads: z.coerce.number(),
   /** «شاهدها»: every time the post came into view on someone's screen. */
   views: z.coerce.number().default(0),
+  /** How many members shared it. */
+  shares: z.coerce.number().default(0),
   comments: z.coerce.number(),
   liked: z.boolean(),
   loved: z.boolean(),

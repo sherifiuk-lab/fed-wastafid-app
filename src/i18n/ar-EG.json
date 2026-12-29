@@ -2189,6 +2189,7 @@
     "name_others": "{{name}} و{{n}} غيرهم",
     "commentsShort": "{{n}} تعليق",
     "readsCount": "{{n}} قرأها",
+    "sharesCount": "{{n}} مشاركة",
     "viewsCount": "{{n}} شاهدها",
     "stats": {
       "title": "التفاعلات",
