@@ -13,6 +13,7 @@ import { useSession } from '@/state/session';
 import { Fans } from './Fans';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { clipType, createRecorder, postClip, type Recorder } from './clips';
+import { filmDraw, type Film, type Scene } from './film';
 import { createMix, type Mix } from './mix';
 import { GiftPicker, NoteEditor, PinnedNote } from './LivePins';
 import { DrawScreen, PrizeOffer } from './LivePrize';
@@ -85,6 +86,8 @@ export function HostPage() {
   const [clips, setClips] = useState({ waiting: 0, saved: 0, failed: 0 });
   const recorder = useRef<Recorder | null>(null);
   const mix = useRef<Mix | null>(null);
+  const scene = useRef<Scene | null>(null);
+  const film = useRef<Film | null>(null);
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [id, setId] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export function HostPage() {
   const { state, comments, refresh, drop } = useLiveState(stage === 'live' ? id : null);
   const { floats } = useReactions(stage === 'live' ? id : null, state?.reactions);
   const [sheet, setSheet] = useState<'note' | 'coupon' | 'plan' | 'guests' | null>(null);
-  const prize = useLivePrize(stage === 'live' ? state : null);
+  const prize = useLivePrize(id, stage === 'live' ? state : null);
   const drawing = prize?.show ? prize : null;
   const {
     chat,
@@ -120,6 +123,29 @@ export function HostPage() {
     if (video.current) video.current.srcObject = m;
   }, []);
 
+  /** Records what is on now, camera or draw, as a new piece. */
+  const roll = useCallback(() => {
+    const m = media.current;
+    if (m) recorder.current?.start(mix.current?.record(m, film.current?.picture) ?? m);
+  }, []);
+  // The wheel and the winners go in a piece of their own, so the reel says who won.
+  const filming = stage === 'live' && drawing !== null;
+  useEffect(() => {
+    if (!filming || !recorder.current) return;
+    film.current = filmDraw(
+      () => scene.current,
+      () => video.current,
+    );
+    if (film.current) roll();
+    return () => {
+      const f = film.current;
+      film.current = null;
+      if (f) roll();
+      f?.stop();
+      scene.current = null;
+    };
+  }, [filming, roll]);
+
   // The pieces go up one after the other, on their own: leaving the page doesn't stop them.
   const record = (stream: string) => {
     if (!keep || !canKeep || !media.current) return;
@@ -138,7 +164,7 @@ export function HostPage() {
           },
         );
     });
-    recorder.current.start(mix.current?.record(media.current) ?? media.current);
+    roll();
   };
 
   const shutDown = useCallback(() => {
@@ -246,7 +272,7 @@ export function HostPage() {
         x.stop();
       });
       show(m);
-      recorder.current?.start(mix.current?.record(m) ?? m);
+      roll();
       setFacing(f);
     };
     try {
@@ -365,7 +391,7 @@ export function HostPage() {
       ) : null}
       {step === 'live' ? <Floating items={floats} /> : null}
       {step === 'live' && id && drawing ? (
-        <DrawScreen prize={drawing} host={{ id, refresh }} />
+        <DrawScreen prize={drawing} host={{ id, refresh }} sceneRef={scene} />
       ) : null}
 
       <div

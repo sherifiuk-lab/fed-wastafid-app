@@ -58,7 +58,7 @@ export interface DrawItem {
   winners: { rank: number; name: string; phoneHint: string; key: string; me: boolean }[];
 }
 
-function toItem(raw: unknown): DrawItem {
+export function toItem(raw: unknown): DrawItem {
   const i = itemSchema.parse(raw);
   return {
     rewardId: i.reward_id,

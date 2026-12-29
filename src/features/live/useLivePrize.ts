@@ -1,8 +1,9 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import type { DrawItem } from '@/api/draws';
-import type { LiveState } from '@/api/live';
+import { getLiveDraw, type LiveState } from '@/api/live';
 import { cn } from '@/components/ui/cn';
-import { useDrawsOverview, useServerNow } from '@/features/rewards/queries';
+import { useServerNow } from '@/features/rewards/queries';
 import { useSession } from '@/state/session';
 
 export interface LivePrizeView {
@@ -13,16 +14,31 @@ export interface LivePrizeView {
   ready: boolean;
   /** The host put the draw on everyone's screen. */
   show: boolean;
+  /** The last ones who joined, the newest first. */
+  newest: string[];
 }
 
 /** The prize pinned to this broadcast, from the same data as «السحب». */
-export function useLivePrize(state: LiveState | null): LivePrizeView | null {
+export function useLivePrize(id: string | null, state: LiveState | null): LivePrizeView | null {
   const prize = state?.status === 'live' ? state.prize : null;
-  const query = useDrawsOverview(Boolean(prize));
+  const phone = useSession((s) => s.account?.phone ?? '');
+  const query = useQuery({
+    // Under «draws»: joining, and the database's own signal, refresh it too.
+    queryKey: ['draws', 'live', phone, id, prize?.id],
+    queryFn: () => getLiveDraw(phone, id ?? ''),
+    enabled: Boolean(prize && id),
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      const late =
+        d?.item.status === 'counting' &&
+        Date.parse(d.item.drawAt ?? '') <= Date.now() + d.clockOffset;
+      return late ? 3000 : 30_000;
+    },
+  });
   const { refetch } = query;
   const now = useServerNow(query.data?.clockOffset ?? 0);
   const points = useSession((s) => s.account?.points ?? 0);
-  const item = query.data?.items.find((i) => i.rewardId === prize?.id);
+  const item = query.data?.item;
   // Everyone waits for the same second: ask for the result then, not at the next round of asking.
   const due = item?.status === 'counting' ? Date.parse(item.drawAt ?? '') : 0;
   const offset = query.data?.clockOffset ?? 0;
@@ -34,8 +50,8 @@ export function useLivePrize(state: LiveState | null): LivePrizeView | null {
       clearTimeout(timer);
     };
   }, [due, offset, refetch]);
-  // It got a time, or went on the screen: the numbers here may be half a minute old.
-  const step = `${String(prize?.ready)} ${String(prize?.show)}`;
+  // Somebody joined, or the draw moved: the wheel fills up in front of everyone.
+  const step = prize?.mark ?? '';
   const seen = useRef(step);
   useEffect(() => {
     if (seen.current === step) return;
@@ -48,7 +64,8 @@ export function useLivePrize(state: LiveState | null): LivePrizeView | null {
     now,
     balance: query.data?.points ?? points,
     ready: prize.ready,
-    show: prize.show && prize.ready,
+    show: prize.show,
+    newest: query.data?.newest ?? [],
   };
 }
 

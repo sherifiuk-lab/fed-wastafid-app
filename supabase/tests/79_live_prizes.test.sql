@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(14);
+select plan(22);
 
 create function pg_temp.as_(p_who text) returns void language plpgsql as $$
 begin
@@ -26,8 +26,9 @@ select is(jsonb_array_length(live_my_rewards('01000000791')), 1, 'the host picks
 select throws_ok($$select live_pin_reward('01000000791', (select id from s), '00000000-0000-0000-0000-000000000792')$$,
   'P0001', null, 'not from others''');
 select live_pin_reward('01000000791', (select id from s), '00000000-0000-0000-0000-000000000791');
-select throws_ok($$select live_show_draw('01000000791', (select id from s), true)$$, 'P0001', null,
-  'no draw on the screen before it has a time');
+select throws_ok($$select live_draw_now('01000000791', (select id from s))$$, 'P0001', 'مفيش مشتركين لسه', 'nobody to draw');
+select live_show_draw('01000000791', (select id from s), true);
+select is(live_state('01000000791', (select id from s)) -> 'prize' ->> 'show', 'true', 'the wheel shows before the draw has a time');
 
 select pg_temp.as_('a');
 select live_join('01000000792', (select id from s)) is not null;
@@ -38,21 +39,34 @@ select is(draw_join('01000000792', '00000000-0000-0000-0000-000000000791') ->> '
 select is(live_state('01000000792', (select id from s)) -> 'prize' ->> 'ready', 'true', 'its draw falls inside the broadcast');
 select throws_ok($$select live_show_draw('01000000792', (select id from s), true)$$, 'P0001', null, 'only the host shows it');
 
+select is(live_draw('01000000792', (select id from s)) -> 'newest' ->> 0, 'منى علي', 'who joined last');
+select is(live_draw('01000000792', (select id from s)) -> 'item' ->> 'me_joined', 'true', 'the draw as I see it');
+select throws_ok($$select live_draw_now('01000000792', (select id from s))$$, 'P0001', null, 'a viewer cannot start it');
+
 select pg_temp.as_('h');
-update draw_rounds set draw_at = now() + interval '3 hours';
-select throws_ok($$select live_show_draw('01000000791', (select id from s), true)$$, 'P0001', null,
-  'not a draw after the broadcast');
-update draw_rounds set draw_at = now() + interval '5 minutes';
-select live_show_draw('01000000791', (select id from s), true);
-select is(live_state('01000000791', (select id from s)) -> 'prize' ->> 'show', 'true', 'on the screen');
+create temp table mark as select live_state('01000000791', (select id from s)) -> 'prize' ->> 'mark' as m;
+update draw_rounds set status = 'open', draw_at = null;
+select throws_ok($$select live_draw_now('01000000791', (select id from s))$$, 'P0001', 'العدد لسه ما اكتملش',
+  'an advertiser waits for the number');
+update draw_rounds set status = 'counting', draw_at = now() + interval '3 hours';
+select live_draw_now('01000000791', (select id from s));
+select is((select draw_at from draw_rounds), now() + interval '10 seconds', 'then ten seconds, not three hours');
+select live_draw_now('01000000791', (select id from s));
+select isnt(live_state('01000000791', (select id from s)) -> 'prize' ->> 'mark', (select m from mark), 'the apps are told');
 update draw_rounds set draw_at = now();
-select run_due_draws() is not null;
+select is(live_draw('01000000791', (select id from s)) -> 'item' -> 'winners' -> 0 ->> 'name', 'منى علي',
+  'the first to ask when it is time runs the draw');
 select is(live_state('01000000791', (select id from s)) -> 'prize' ->> 'ready', 'true', 'and it stays for the result');
+select throws_ok($$select live_draw_now('01000000791', (select id from s))$$, 'P0001', 'الجولة دي اتسحبت خلاص', 'once only');
 select live_pin_reward('01000000791', (select id from s), '00000000-0000-0000-0000-000000000791');
 select is((select draw_on from live_streams), true, 'the same prize again changes nothing');
 select live_pin_reward('01000000791', (select id from s), null);
 select is(live_state('01000000791', (select id from s)) -> 'prize', 'null'::jsonb, 'taken off');
 select is((select draw_on from live_streams), false, 'with its draw');
+
+update draw_rounds set drawn_at = now() - interval '1 hour';
+select live_pin_reward('01000000791', (select id from s), '00000000-0000-0000-0000-000000000791');
+select throws_ok($$select live_show_draw('01000000791', (select id from s), true)$$, 'P0001', null, 'not an old result');
 
 select * from finish();
 rollback;

@@ -8,8 +8,9 @@
 --     live_watch_minutes minutes, together at most live_daily_points_cap a Cairo day. They convert
 --     to money like the other earned points.
 --   * the host pins one of their prizes (live_pin_reward) and viewers join its draw while
---     watching; a draw that falls inside the broadcast can take the whole screen (live_show_draw).
---     The draw itself is untouched: same wheel, same winners chosen by _run_draw().
+--     watching; its wheel can take the whole screen (live_show_draw), filling up as they join, and
+--     the host can start the draw (live_draw_now) without waiting for its time. The draw itself is
+--     untouched: same rounds, same winners chosen by _run_draw().
 -- Re-runnable.
 
 insert into public.settings (key, value) values
@@ -523,10 +524,83 @@ begin
   if v_s.id is null then
     raise exception 'البث ده خلص';
   end if;
-  if coalesce(p_on, false) and not public._live_draw_ready(v_s) then
-    raise exception 'السحب ده ميعاده مش أثناء البث';
+  if coalesce(p_on, false) then
+    if v_s.reward_id is null then
+      raise exception 'ثبّت جايزة الأول';
+    end if;
+    -- The result stays for days: an old one is not this broadcast's draw.
+    if (public._ensure_round(v_s.reward_id)).drawn_at < v_s.started_at then
+      raise exception 'الجايزة دي اتسحبت قبل البث، استنى الجولة الجاية';
+    end if;
   end if;
   update public.live_streams set draw_on = coalesce(p_on, false) where id = p_stream;
+end;
+$$;
+
+-- «اسحب دلوقتي» from the broadcast: everyone sees ten seconds, then the wheel. The admin at any
+-- time (like admin_draw_action); an advertiser only once their prize has its number of entrants.
+create or replace function public.live_draw_now(p_phone text, p_stream uuid)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare
+  v_s public.live_streams;
+  v_r public.draw_rounds;
+begin
+  perform public._live_me(p_phone);
+  select * into v_s from public.live_streams where id = p_stream and host = p_phone and status = 'live' for update;
+  if v_s.id is null then
+    raise exception 'البث ده خلص';
+  end if;
+  if v_s.reward_id is null or not public._live_own_reward(p_phone, v_s.reward_id) then
+    raise exception 'الجايزة دي مش متاحة';
+  end if;
+  v_r := public._ensure_round(v_s.reward_id);
+  select * into v_r from public.draw_rounds r where r.id = v_r.id for update;
+  if v_r.status not in ('open', 'counting') then
+    raise exception 'الجولة دي اتسحبت خلاص';
+  end if;
+  if not exists (select 1 from public.draw_entries e where e.round_id = v_r.id) then
+    raise exception 'مفيش مشتركين لسه';
+  end if;
+  if v_r.status = 'open' then
+    if not public.is_admin() then
+      raise exception 'العدد لسه ما اكتملش';
+    end if;
+    -- now() here, the ten seconds after: a later time would start the full countdown and its notice.
+    update public.draw_rounds set status = 'counting', draw_at = now() where id = v_r.id;
+    v_r.draw_at := null;
+  end if;
+  if v_r.draw_at is null or v_r.draw_at > now() + interval '10 seconds' then
+    update public.draw_rounds set draw_at = now() + interval '10 seconds' where id = v_r.id;
+  end if;
+  update public.live_streams set draw_on = true where id = p_stream;
+end;
+$$;
+
+-- The pinned prize alone, as draws_overview() gives it, and who joined last. Runs a draw that is due.
+create or replace function public.live_draw(p_phone text, p_stream uuid)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  v_reward uuid;
+  v_r public.draw_rounds;
+begin
+  perform public._live_me(p_phone);
+  select s.reward_id into v_reward from public.live_streams s where s.id = p_stream and s.status <> 'ended';
+  if v_reward is null then
+    return null;
+  end if;
+  v_r := public._ensure_round(v_reward);
+  if v_r.status = 'counting' and v_r.draw_at <= now() then
+    perform public._run_draw(v_r.id);
+    select * into v_r from public.draw_rounds r where r.id = v_r.id;
+  end if;
+  return jsonb_build_object(
+    'now', now(),
+    'item', public._draw_item(v_r, p_phone),
+    'points', (select m.points from public.members m where m.phone = p_phone),
+    'newest', coalesce((
+      select jsonb_agg(array_to_string((regexp_split_to_array(trim(e.name), '\s+'))[1:2], ' ') order by e.joined_at desc)
+        from (select x.name, x.joined_at from public.draw_entries x
+               where x.round_id = v_r.id order by x.joined_at desc limit 3) e), '[]'::jsonb));
 end;
 $$;
 
@@ -572,7 +646,13 @@ begin
     'reactions', coalesce((select jsonb_object_agg(r.kind, r.n) from public.live_reactions r
                             where r.stream_id = p_stream), '{}'::jsonb),
     'prize', case when v_s.reward_id is null then null else jsonb_build_object(
-               'id', v_s.reward_id, 'show', v_s.draw_on, 'ready', public._live_draw_ready(v_s)) end,
+               'id', v_s.reward_id, 'show', v_s.draw_on, 'ready', public._live_draw_ready(v_s),
+               -- Changes when somebody joins or the draw moves: the app asks live_draw() again.
+               'mark', (select r.id::text || r.status || coalesce(extract(epoch from r.draw_at)::bigint, 0)
+                               || '/' || (select count(*) from public.draw_entries e where e.round_id = r.id)
+                          from public.draw_rounds r
+                         where r.reward_id = v_s.reward_id and r.status <> 'cancelled'
+                         order by r.created_at desc limit 1)) end,
     'fans', public._live_top(p_phone, p_stream, 3),
     'mine', coalesce((select jsonb_build_object('taps', v.taps, 'points', v.points) from public.live_viewers v
                        where v.stream_id = p_stream and v.phone = p_phone), '{"taps": 0, "points": 0}'::jsonb),
@@ -621,7 +701,8 @@ begin
               and p.proname in ('_live_points_today', '_live_pay', '_live_top', '_live_here', '_live_speak_room',
                 '_live_voice_ticket', 'live_fans', 'live_speak_ask', 'live_speak_host', 'live_speak_list',
                 'live_speak_ticket', 'live_hear_ticket', 'live_spoke', '_live_draw_ready', '_live_own_reward',
-                'live_my_rewards', 'live_pin_reward', 'live_show_draw') loop
+                'live_my_rewards', 'live_pin_reward', 'live_show_draw',
+                'live_draw_now', 'live_draw') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     if f::text like 'live%' then
       execute format('grant execute on function %s to anon, authenticated', f);

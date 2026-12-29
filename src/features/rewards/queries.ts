@@ -10,14 +10,13 @@ export const drawKeys = {
 };
 
 /** All rewards with their round. Refreshes often while a countdown is due. */
-export function useDrawsOverview(enabled = true) {
+export function useDrawsOverview() {
   const phone = useSession((s) => s.account?.phone ?? '');
   const update = useSession((s) => s.update);
   const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: drawKeys.overview(phone),
     queryFn: getDrawsOverview,
-    enabled,
     staleTime: 10_000,
     refetchInterval: (q) => {
       const data = q.state.data;

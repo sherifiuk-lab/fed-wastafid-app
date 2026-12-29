@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getMyLiveRewards, pinLiveReward, showLiveDraw } from '@/api/live';
+import { getMyLiveRewards, pinLiveReward, showLiveDraw, startLiveDraw } from '@/api/live';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { JoinSheet } from '@/features/rewards/JoinSheet';
@@ -11,7 +12,9 @@ import { useReveal, wasSeen } from '@/features/rewards/useReveal';
 import { Wheel } from '@/features/rewards/Wheel';
 import { formatCount } from '@/lib/format';
 import { buildSegments, formatClock } from '@/lib/wheel';
+import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
+import type { Scene } from './film';
 import type { LivePrizeView } from './useLivePrize';
 
 /** «انضم» while watching. */
@@ -113,7 +116,7 @@ export function PrizeOffer({
         </p>
       </div>
       {host ? (
-        prize.ready ? (
+        prize.item.status !== 'drawn' || prize.ready ? (
           <ShowButton host={host} />
         ) : null
       ) : prize.show && onOpen ? (
@@ -128,6 +131,54 @@ export function PrizeOffer({
         <JoinButton prize={prize} />
       )}
     </section>
+  );
+}
+
+/** «اسحب دلوقتي»: the admin at any time, an advertiser once enough have joined. */
+function DrawNow({ prize: { item, now }, host }: { prize: LivePrizeView; host: Host }) {
+  const { t } = useTranslation();
+  const errorText = useErrorText();
+  const phone = useSession((s) => s.account?.phone ?? '');
+  const isAdmin = useAdmin((s) => s.status === 'admin');
+  const [asking, setAsking] = useState(false);
+  const start = useMutation({
+    mutationFn: () => startLiveDraw(phone, host.id),
+    onSuccess: () => host.refresh(),
+    onError: (e) => {
+      toastError(errorText(e));
+    },
+  });
+  const can =
+    item.status === 'counting'
+      ? Date.parse(item.drawAt ?? '') - now > 10_000
+      : item.status === 'open' && isAdmin && item.joined > 0;
+  if (!can) return null;
+  return (
+    <>
+      <button
+        type="button"
+        disabled={start.isPending}
+        onClick={() => {
+          setAsking(true);
+        }}
+        className="h-11 rounded-pill bg-[#ffd54a] px-5 font-extrabold text-[#2a2000]"
+      >
+        🎡 {t('live.drawNow')}
+      </button>
+      <ConfirmSheet
+        open={asking}
+        title={t('live.drawNowTitle')}
+        body={t('live.drawNowBody', { n: formatCount(item.joined) })}
+        confirmLabel={t('live.drawNow')}
+        onConfirm={() => {
+          setAsking(false);
+          start.mutate();
+        }}
+        onClose={() => {
+          setAsking(false);
+        }}
+      />
+    </>
   );
 }
 
@@ -155,11 +206,14 @@ export function DrawScreen({
   prize,
   host,
   onSmall,
+  sceneRef,
 }: {
   prize: LivePrizeView;
   host?: Host;
   /** For a viewer: the video back on the whole screen, only for them. */
   onSmall?: () => void;
+  /** What the saved broadcast paints (film.ts), kept up to date while this is on the screen. */
+  sceneRef?: { current: Scene | null };
 }) {
   const { t } = useTranslation();
   const { item, now } = prize;
@@ -179,8 +233,25 @@ export function DrawScreen({
   const winners =
     item.status !== 'drawn' ? [] : state.playing ? state.shown : first ? [] : item.winners;
   const counting = item.status === 'counting' && !isDrawing(item, now);
+  const clock = counting ? formatClock(Date.parse(item.drawAt ?? '') - now) : '';
+  const stage = useRef<HTMLElement>(null);
+  const drawingNow = item.status === 'drawn' && item.winners.length > 0;
+  const line =
+    clock || (winners.length ? '🎉' : drawingNow ? t('rewards.draw.drawingNow') : status);
+  useEffect(() => {
+    if (!sceneRef) return;
+    sceneRef.current = {
+      title: item.title,
+      line,
+      winners: winners.map((w) => `${MEDALS[w.rank - 1] ?? String(w.rank)} ${w.name}`),
+      segments,
+      winnerIndex: state.winnerIndex,
+      wheel: stage.current?.querySelector('[data-wheel]') ?? null,
+    };
+  });
   return (
     <section
+      ref={stage}
       aria-label={t('live.draw')}
       className="relative flex min-h-0 flex-1 flex-col items-center gap-2 overflow-y-auto p-3 text-center [scrollbar-width:none]"
     >
@@ -192,11 +263,11 @@ export function DrawScreen({
           dir="ltr"
           className="text-4xl leading-none font-extrabold tabular-nums"
         >
-          {formatClock(Date.parse(item.drawAt ?? '') - now)}
+          {clock}
         </p>
       ) : winners.length ? null : (
         <p role="status" className="text-base font-bold">
-          {item.status === 'drawn' && item.winners.length ? t('rewards.draw.drawingNow') : status}
+          {line}
         </p>
       )}
       <div className="w-[min(76vw,38dvh)] shrink-0 pt-2">
@@ -208,6 +279,16 @@ export function DrawScreen({
           label={t('rewards.draw.wheelLabel', { count: item.joined })}
         />
       </div>
+      {item.status !== 'drawn' && prize.newest[0] ? (
+        // A new key each time somebody joins, so the name pops again.
+        <p
+          key={item.joined}
+          role="status"
+          className="fw-pop max-w-full truncate rounded-pill bg-white/15 px-4 py-1.5 text-sm font-bold"
+        >
+          {t('live.drawNewest', { name: prize.newest[0], n: formatCount(item.joined) })}
+        </p>
+      ) : null}
       <ul aria-live="polite" aria-label={t('live.winners')} className="flex flex-col gap-1">
         {winners.map((w) => (
           <li
@@ -230,6 +311,7 @@ export function DrawScreen({
             {t('rewards.draw.claim')}
           </button>
         ) : null}
+        {host ? <DrawNow prize={prize} host={host} /> : null}
         {host ? (
           <button
             type="button"

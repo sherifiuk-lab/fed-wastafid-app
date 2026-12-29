@@ -75,7 +75,7 @@ function Watch({ id }: { id: string }) {
     }
   });
   const { floats, tap } = useReactions(info ? id : null, state?.reactions);
-  const prize = useLivePrize(state);
+  const prize = useLivePrize(id, state);
   // The round whose draw this viewer made small.
   const [small, setSmall] = useState('');
   const drawing = prize?.show && small !== prize.item.roundId ? prize : null;

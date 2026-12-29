@@ -3,8 +3,11 @@
  * one track (a recorder takes one). Only for the recording: nothing here is sent or played.
  */
 export interface Mix {
-  /** The host's camera with the mixed sound; the camera as it is when mixing is not possible. */
-  record: (camera: MediaStream) => MediaStream;
+  /**
+   * This picture (the camera's own when there is none) with the mixed sound; the camera's sound
+   * alone when mixing is not possible.
+   */
+  record: (camera: MediaStream, picture?: MediaStreamTrack) => MediaStream;
   /** Somebody's voice came (or came back after a cut); null: it went. */
   voice: (member: string, sound: MediaStream | null) => void;
   close: () => void;
@@ -36,11 +39,13 @@ export function createMix(): Mix {
     return node;
   };
   return {
-    record: (camera) => {
-      if (!ctx || !out || ctx.state !== 'running') return camera;
+    record: (camera, picture) => {
+      const video = picture ? [picture] : camera.getVideoTracks();
+      if (!ctx || !out || ctx.state !== 'running')
+        return new MediaStream([...video, ...camera.getAudioTracks()]);
       host?.disconnect();
       host = join(camera);
-      return new MediaStream([...camera.getVideoTracks(), ...out.stream.getAudioTracks()]);
+      return new MediaStream([...video, ...out.stream.getAudioTracks()]);
     },
     voice: (member, sound) => {
       guests.get(member)?.disconnect();

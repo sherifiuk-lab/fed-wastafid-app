@@ -3379,6 +3379,8 @@ export type Database = {
         Args: { p_body: string; p_phone: string; p_stream: string };
         Returns: undefined;
       };
+      live_draw: { Args: { p_phone: string; p_stream: string }; Returns: Json };
+      live_draw_now: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_end: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_fans: { Args: { p_phone: string; p_stream: string }; Returns: Json };
       live_hear_ticket: {

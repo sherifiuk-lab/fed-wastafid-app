@@ -214,6 +214,7 @@ export interface MockState {
     reactions?: Record<string, number>;
     coupon?: Record<string, unknown> | null;
     prize?: { id: string; show: boolean; ready: boolean } | null;
+    newest?: string[];
     plans?: { id: string; name: string; title: string; reminded: boolean; mine: boolean }[];
     fans?: { id: string; name: string; taps: number; mine: boolean }[];
     mine?: { taps: number; points: number };
@@ -2020,7 +2021,14 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           note: state.live?.note ?? '',
           reactions: { ...state.live?.reactions },
           coupon: state.live?.coupon ?? null,
-          prize: state.live?.prize ?? null,
+          prize: state.live?.prize
+            ? {
+                ...state.live.prize,
+                mark: state.draws
+                  .filter((d) => d.reward_id === state.live?.prize?.id)
+                  .map((d) => `${d.status} ${String(d.joined)} ${String(d.drawAtMin)}`)[0],
+              }
+            : null,
           fans: (state.live?.fans ?? []).slice(0, 3),
           mine: state.live?.mine ?? { taps: 0, points: 0 },
           speak_max: 2,
@@ -2067,6 +2075,24 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           state.live.prize = d
             ? { id: d.reward_id, show: false, ready: d.status === 'counting' }
             : null;
+        return json(route, null);
+      }
+      case 'live_draw': {
+        const d = state.draws.find((x) => x.reward_id === state.live?.prize?.id);
+        if (!d) return json(route, null);
+        const { drawAtMin, drawnAtMin, ...rest } = d;
+        const at = (min: number | null) =>
+          min === null ? null : new Date(Date.now() + min * 60_000).toISOString();
+        return json(route, {
+          now: new Date().toISOString(),
+          points: state.member.points,
+          newest: state.live?.newest ?? [],
+          item: { ...rest, draw_at: at(drawAtMin), drawn_at: at(drawnAtMin), results_until: null },
+        });
+      }
+      case 'live_draw_now': {
+        const d = state.draws.find((x) => x.reward_id === state.live?.prize?.id);
+        if (d) Object.assign(d, { status: 'counting', drawAtMin: 1 / 6 });
         return json(route, null);
       }
       case 'live_show_draw':

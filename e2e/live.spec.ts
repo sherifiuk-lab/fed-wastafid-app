@@ -715,6 +715,7 @@ test('a viewer joins the prize and sees its draw on the whole screen', async ({ 
 });
 
 test('the host pins a prize and puts its draw on the screen', async ({ page }, info) => {
+  test.slow();
   const state = defaultState();
   state.live = { canHost: true, streams: [], comments: [], status: 'live', viewers: 7 };
   await fakeSfu(page);
@@ -737,6 +738,61 @@ test('the host pins a prize and puts its draw on the screen', async ({ page }, i
   await expectAccessible(page);
   await expectNoHorizontalScroll(page);
   await snap(page, info, '112-live-host-draw', false);
+  // «اسحب دلوقتي»: ten seconds instead of ten minutes.
+  await stage.getByRole('button', { name: 'اسحب دلوقتي' }).click();
+  await sheet.getByRole('button', { name: 'اسحب دلوقتي' }).click();
+  await expect(stage.getByRole('timer')).toHaveText(/^00:/);
+  await expect(stage.getByRole('button', { name: 'اسحب دلوقتي' })).toHaveCount(0);
+  // The reel of the draw: the wheel is in it, not the camera alone.
+  const vip = state.draws[1];
+  Object.assign(vip, {
+    status: 'drawn',
+    drawnAtMin: 0,
+    winners: [{ rank: 1, name: 'مشترك 3', phone_hint: '010•••••333', k: 'v2', me: false }],
+  });
+  await expect(stage.getByRole('list', { name: 'الفايزين' })).toContainText('مشترك 3', {
+    timeout: 25_000,
+  });
+  await page.waitForTimeout(1500);
   await stage.getByRole('button', { name: 'ارجع للبث' }).click();
   await expect(stage).toHaveCount(0);
+  await expect
+    .poll(
+      () =>
+        state.calls.filter((c) => c.fn === 'live_clip' && c.args.p_w === 720 && c.args.p_h === 1280)
+          .length,
+      { timeout: 20_000 },
+    )
+    .toBe(1);
+});
+
+test('the wheel is shown before its time and fills up as people join', async ({ page }, info) => {
+  const state = defaultState();
+  const draw = state.draws[0];
+  state.live = {
+    canHost: true,
+    streams: [],
+    comments: [],
+    status: 'live',
+    viewers: 7,
+    prize: { id: draw.reward_id, show: false, ready: false },
+    newest: ['هالة'],
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/new');
+  await page.getByRole('button', { name: /ابدأ البث/ }).click();
+  await page.getByRole('button', { name: 'اعرض السحب' }).click();
+  const stage = page.getByRole('region', { name: 'السحب المباشر' });
+  await expect(stage.getByText('انضم 4 من 10')).toBeVisible();
+  await expect(stage.getByRole('button', { name: 'اسحب دلوقتي' })).toHaveCount(0);
+  draw.joined = 5;
+  draw.wheel = [...draw.wheel, { n: 'منى علي', k: 'a5' }];
+  state.live.newest = ['منى علي', 'هالة'];
+  // Within one round of asking, not half a minute later.
+  await expect(stage.getByText('انضم 5 من 10')).toBeVisible({ timeout: 8000 });
+  await expect(stage.getByText(/آخر واحد انضم: منى علي/)).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '113-live-wheel-fills', false);
 });

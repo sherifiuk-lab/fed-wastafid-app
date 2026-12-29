@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { call } from './call';
+import { toItem } from './draws';
 import { getSupabase } from './client';
 import { ApiError } from './errors';
 import { mediaUploadUrl } from './media';
@@ -112,8 +113,11 @@ const stateSchema = z.object({
       mine: z.boolean(),
     })
     .nullish(),
-  /** The prize viewers can join; ready: its draw falls inside this broadcast. */
-  prize: z.object({ id: z.string(), show: z.boolean(), ready: z.boolean() }).nullish(),
+  /** The prize viewers can join; ready: its draw falls inside this broadcast;
+   *  mark: another one means somebody joined or the draw moved. */
+  prize: z
+    .object({ id: z.string(), show: z.boolean(), ready: z.boolean(), mark: z.string().nullish() })
+    .nullish(),
   /** Who tapped most: the first three. */
   fans: z.array(fanSchema).default([]),
   /** My taps, and the points this broadcast paid me. */
@@ -243,6 +247,31 @@ export async function pinLiveReward(phone: string, id: string, reward: string | 
 /** The draw on everyone's screen, with the video small in a corner. */
 export async function showLiveDraw(phone: string, id: string, on: boolean): Promise<void> {
   await rpc('live_show_draw', { p_phone: phone, p_stream: id, p_on: on });
+}
+/** The host starts the draw now: ten seconds on everyone's screen, then the wheel. */
+export async function startLiveDraw(phone: string, id: string): Promise<void> {
+  await rpc('live_draw_now', { p_phone: phone, p_stream: id });
+}
+const liveDrawSchema = z.object({
+  now: z.string(),
+  item: z.unknown(),
+  points: z.coerce.number().nullish(),
+  /** The last three who joined, the newest first. */
+  newest: z.array(z.string()),
+});
+/** The pinned prize as it is now; also runs its draw when its time has come. */
+export async function getLiveDraw(phone: string, id: string) {
+  const raw = liveDrawSchema
+    .nullable()
+    .parse(await rpc('live_draw', { p_phone: phone, p_stream: id }));
+  return (
+    raw && {
+      clockOffset: Date.parse(raw.now) - Date.now(),
+      item: toItem(raw.item),
+      points: raw.points ?? null,
+      newest: raw.newest,
+    }
+  );
 }
 export async function planLive(phone: string, title: string, at: string): Promise<void> {
   await rpc('live_plan_create', { p_phone: phone, p_title: title, p_at: at });
