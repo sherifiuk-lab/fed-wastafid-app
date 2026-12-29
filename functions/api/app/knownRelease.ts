@@ -4,9 +4,9 @@
  * until then a newer one is still found whenever GitHub answers.
  */
 export const KNOWN_RELEASE = {
-  versionCode: 10,
-  versionName: '1.0.9',
+  versionCode: 11,
+  versionName: '1.0.10',
   notes:
-    'التعليقات بقت تفتح تحت الخاطرة زي الفيسبوك، ونقاط جديدة على الخواطر والتعليقات والمشاركة، والمحفظة بتوريك آخر رصيد على طول',
-  bytes: 8_940_033,
+    'البث المباشر بقى يشتغل من جوه التطبيق للمعلنين (الكاميرا والميكروفون)، ومعاه تفاعلات وكوبونات جوه البث وتذكير بمواعيده',
+  bytes: 8_981_023,
 };
