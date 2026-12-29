@@ -58,7 +58,8 @@ select tables_are('public', array[
   -- «حالات»
   'stories', 'story_views', 'story_reports',
   -- «البث المباشر»
-  'live_streams', 'live_viewers', 'live_comments', 'live_reports', 'live_tickets'
+  'live_streams', 'live_viewers', 'live_comments', 'live_reports', 'live_tickets',
+  'live_reactions', 'live_plans', 'live_plan_reminders'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -234,8 +235,8 @@ select functions_are('public', array[
   '_platform_kind', 'admin_app_usage', 'admin_two_devices',
   -- «البث المباشر»
   '_live_me', '_live_can_host', '_live_month_used', '_live_count', '_live_sweep', '_live_visible', '_live_ticket',
-  'live_now', 'live_start', 'live_host_ticket', 'live_join', 'live_state', 'live_comment', 'live_hide_comment',
-  'live_kick', 'live_report', 'live_end', 'claim_live_ticket', 'live_published',
+  'send_live_reminders', '_live_plans', '_live_started', 'live_now', 'live_start', 'live_host_ticket', 'live_join', 'live_state', 'live_clip', 'live_comment', 'live_hide_comment',
+  'live_kick', 'live_report', 'live_share_card', 'live_react', 'live_pin_note', 'live_pin_coupon', 'live_plan_create', 'live_plan_cancel', 'live_remind', 'live_end', 'claim_live_ticket', 'live_published',
   'admin_live', 'admin_live_set', 'admin_live_stop'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
@@ -277,8 +278,9 @@ select is(
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
-    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_comment', 'live_end', 'live_hide_comment', 'live_host_ticket', 'live_join', 'live_kick', 'live_now',
-    'live_published', 'live_report', 'live_start', 'live_state', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
+    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_clip', 'live_comment', 'live_end', 'live_hide_comment', 'live_host_ticket', 'live_join', 'live_kick', 'live_now',
+    'live_pin_coupon', 'live_pin_note', 'live_plan_cancel', 'live_plan_create',
+    'live_published', 'live_react', 'live_remind', 'live_report', 'live_share_card', 'live_start', 'live_state', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
     'mark_notifications_read', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_offers_v2', 'my_coupon_report',

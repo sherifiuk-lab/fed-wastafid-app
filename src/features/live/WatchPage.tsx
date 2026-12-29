@@ -11,7 +11,11 @@ import { REPORT_REASONS } from '@/features/khawater/options';
 import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
 import { LiveBadge, LiveChat } from './LiveChat';
+import { CouponOffer, PinnedNote } from './LivePins';
+import { Floating, ReactionBar } from './LiveReactions';
+import { useReactions } from './useReactions';
 import { onLost, watch } from './rtc';
+import { useShareLive } from './shareLive';
 import { useAwake, useLiveState, useVisibleBox } from './useLive';
 
 /** One broadcast, full screen, with its comments over it. */
@@ -43,6 +47,7 @@ function Watch({ id }: { id: string }) {
   const navigate = useNavigate();
   const box = useVisibleBox();
   const qc = useQueryClient();
+  const share = useShareLive();
   const phone = useSession((s) => s.account?.phone ?? '');
   const isAdmin = useAdmin((s) => s.status === 'admin');
   const [info, setInfo] = useState<LiveJoin | null>(null);
@@ -61,6 +66,7 @@ function Watch({ id }: { id: string }) {
       setAttempt((n) => n + 1);
     }
   });
+  const { floats, tap } = useReactions(info ? id : null, state?.reactions);
   const over = state?.status === 'ended' || state?.status === 'kicked';
   useAwake(info !== null && !over);
 
@@ -193,6 +199,15 @@ function Watch({ id }: { id: string }) {
             {info ? (
               <button
                 type="button"
+                onClick={() => void share({ id, title: info.title, name: info.host.name })}
+                className="h-9 rounded-pill bg-black/60 px-3 text-xs font-bold hover:bg-black/80"
+              >
+                ↗ {t('live.share')}
+              </button>
+            ) : null}
+            {info ? (
+              <button
+                type="button"
                 onClick={() => {
                   setReporting(true);
                 }}
@@ -202,6 +217,8 @@ function Watch({ id }: { id: string }) {
               </button>
             ) : null}
           </div>
+          <PinnedNote text={state?.note} />
+          <Floating items={floats} />
           {!playing ? (
             <p
               role="status"
@@ -223,6 +240,10 @@ function Watch({ id }: { id: string }) {
                 🔊 {t('live.unmute')}
               </button>
             ) : null}
+            {state?.coupon ? (
+              <CouponOffer coupon={state.coupon} onBought={() => void refresh()} />
+            ) : null}
+            {info ? <ReactionBar onTap={tap} /> : null}
             {info ? (
               <LiveChat
                 id={id}

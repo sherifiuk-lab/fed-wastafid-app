@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { cardKey, type StoryCard } from '@/api/stories';
 import { cn } from '@/components/ui/cn';
 import { MemberFace } from '@/features/follows/MemberFace';
+import { GoLiveCard, LiveCard } from '@/features/live/LiveCards';
+import { useLiveNow } from '@/features/live/useLive';
 import { useSession } from '@/state/session';
 import { firstUnseen, useStories } from './queries';
 import { StoryViewer } from './StoryViewer';
@@ -12,13 +14,14 @@ import { useStoryDraft } from './storyDraft';
 const CARD = 'relative h-[188px] w-[106px] shrink-0 snap-start overflow-hidden rounded-2xl';
 
 /**
- * «حالات»: right under the «الكل / اللي بتابعهم» bar. «أضف حالة» first, then one card per
+ * «حالات»: right under the «الكل / اللي بتابعهم» bar. Who is live now, «أضف حالة», then one card per
  * member (mine, then the ones not seen yet, then the rest).
  */
 export function StoriesRow() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
   const q = useStories(true);
+  const live = useLiveNow().data;
   const [open, setOpen] = useState<{ card: number; item: number } | null>(null);
   const pick = useStoryDraft((s) => s.pick);
   const picker = useRef<HTMLInputElement>(null);
@@ -27,6 +30,11 @@ export function StoriesRow() {
   return (
     <section aria-label={t('khawater.stories.label')} className="border-b border-line bg-surface">
       <ul className="flex snap-x gap-2 overflow-x-auto px-3 py-2.5 [scrollbar-width:none]">
+        {live?.streams.map((s) => (
+          <li key={s.id} className="shrink-0">
+            <LiveCard stream={s} className={CARD} />
+          </li>
+        ))}
         <li className="shrink-0">
           <button
             type="button"
@@ -62,6 +70,11 @@ export function StoriesRow() {
             }}
           />
         </li>
+        {live?.can_host ? (
+          <li className="shrink-0">
+            <GoLiveCard className={CARD} />
+          </li>
+        ) : null}
         {cards.map((c, i) => (
           <li key={cardKey(c)} className="shrink-0">
             <Thumb

@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +11,13 @@ import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
 import { LiveBadge, LiveChat } from './LiveChat';
+import { clipType, createRecorder, postClip, type Recorder } from './clips';
+import { CouponPicker, NoteEditor, PinnedNote } from './LivePins';
+import { Floating } from './LiveReactions';
+import { PlanSheet } from './PlanSheet';
+import { useReactions } from './useReactions';
 import { onLost, openCamera, publish, type Facing } from './rtc';
+import { useShareLive } from './shareLive';
 import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
 
 const ROUND =
@@ -57,6 +64,8 @@ export function HostPage() {
   const navigate = useNavigate();
   const box = useVisibleBox();
   const phone = useSession((s) => s.account?.phone ?? '');
+  const name = useSession((s) => s.account?.name ?? '');
+  const share = useShareLive();
   const now = useLiveNow();
   const allowed = now.data?.can_host === true;
   const [facing, setFacing] = useState<Facing>('user');
@@ -64,6 +73,11 @@ export function HostPage() {
   const [title, setTitle] = useState('');
   const [stage, setStep] = useState<'ready' | 'starting' | 'live' | 'over'>('ready');
   const [muted, setMuted] = useState(false);
+  const canKeep = clipType() !== null;
+  const [keep, setKeep] = useState(true);
+  const [clips, setClips] = useState({ waiting: 0, saved: 0, failed: 0 });
+  const recorder = useRef<Recorder | null>(null);
+  const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [id, setId] = useState<string | null>(null);
   const media = useRef<MediaStream | null>(null);
@@ -73,6 +87,11 @@ export function HostPage() {
   const live = useRef<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const { state, comments, refresh, drop } = useLiveState(stage === 'live' ? id : null);
+  const { floats } = useReactions(stage === 'live' ? id : null, state?.reactions);
+  const [sheet, setSheet] = useState<'note' | 'coupon' | 'plan' | null>(null);
+  const closeSheet = () => {
+    setSheet(null);
+  };
   // The admin stopped it, or the time ran out.
   const ended = stage === 'live' && state?.status === 'ended';
   const step = ended ? 'over' : stage;
@@ -83,7 +102,30 @@ export function HostPage() {
     if (video.current) video.current.srcObject = m;
   }, []);
 
+  // The pieces go up one after the other, on their own: leaving the page doesn't stop them.
+  const record = (stream: string) => {
+    if (!keep || !canKeep || !media.current) return;
+    let last = Promise.resolve();
+    recorder.current = createRecorder((piece) => {
+      setClips((c) => ({ ...c, waiting: c.waiting + 1 }));
+      last = last
+        .then(() => postClip(phone, stream, piece))
+        .then(
+          () => {
+            setClips((c) => ({ ...c, waiting: c.waiting - 1, saved: c.saved + 1 }));
+            void qc.invalidateQueries({ queryKey: ['posts'] });
+          },
+          () => {
+            setClips((c) => ({ ...c, waiting: c.waiting - 1, failed: c.failed + 1 }));
+          },
+        );
+    });
+    recorder.current.start(media.current);
+  };
+
   const shutDown = useCallback(() => {
+    recorder.current?.stop();
+    recorder.current = null;
     pc.current?.close();
     pc.current = null;
     media.current?.getTracks().forEach((x) => {
@@ -137,6 +179,8 @@ export function HostPage() {
       if (live.current !== s.id) return;
       setId(s.id);
       setStep('live');
+      setClips({ waiting: 0, saved: 0, failed: 0 });
+      record(s.id);
     } catch (e) {
       if (live.current) void endLive(phone, live.current).catch(() => undefined);
       live.current = null;
@@ -164,6 +208,7 @@ export function HostPage() {
     const to: Facing = facing === 'user' ? 'environment' : 'user';
     // Phones open one camera at a time: the old one goes off first.
     const old = media.current;
+    recorder.current?.stop();
     old?.getVideoTracks().forEach((x) => {
       x.stop();
     });
@@ -180,6 +225,7 @@ export function HostPage() {
         x.stop();
       });
       show(m);
+      recorder.current?.start(m);
       setFacing(f);
     };
     try {
@@ -237,6 +283,16 @@ export function HostPage() {
           {step === 'live' ? t('live.end') : <span aria-hidden>×</span>}
         </button>
       </header>
+      {now.data?.open === false && allowed && step !== 'over' ? (
+        <p
+          role="status"
+          className="relative mx-3 rounded-xl bg-[#ffd54a] px-3 py-2 text-sm font-bold text-[#2a2000]"
+        >
+          ⚠️ {t('live.closed')}
+        </p>
+      ) : null}
+      {step === 'live' ? <PinnedNote text={state?.note} /> : null}
+      {step === 'live' ? <Floating items={floats} /> : null}
 
       <div className="relative flex flex-1 flex-col justify-end gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         {now.isError || (now.data && !allowed) ? (
@@ -254,6 +310,15 @@ export function HostPage() {
                   : null}
             </p>
             <p className="font-bold">{t('live.peak', { n: state?.peak ?? 0 })}</p>
+            {clips.waiting + clips.saved + clips.failed > 0 ? (
+              <p role="status" className="max-w-xs text-sm">
+                {clips.waiting > 0
+                  ? t('live.clipSaving')
+                  : clips.failed > 0
+                    ? t('live.clipFailed', { n: clips.failed })
+                    : t('live.clipSaved', { n: clips.saved })}
+              </p>
+            ) : null}
             <button
               type="button"
               onClick={leave}
@@ -308,6 +373,40 @@ export function HostPage() {
               >
                 <span aria-hidden>{muted ? '🔇' : '🎙️'}</span>
               </button>
+              {step === 'live' && id ? (
+                <button
+                  type="button"
+                  className={ROUND}
+                  aria-label={t('live.share')}
+                  onClick={() => void share({ id, title: title.trim(), name })}
+                >
+                  <span aria-hidden>↗</span>
+                </button>
+              ) : null}
+              {step === 'live' && id ? (
+                <>
+                  <button
+                    type="button"
+                    className={ROUND}
+                    aria-label={t('live.noteTitle')}
+                    onClick={() => {
+                      setSheet('note');
+                    }}
+                  >
+                    <span aria-hidden>📌</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={cn(ROUND, state?.coupon && 'ring-2 ring-[#ffd54a]')}
+                    aria-label={t('live.couponTitle')}
+                    onClick={() => {
+                      setSheet('coupon');
+                    }}
+                  >
+                    <span aria-hidden>🎟️</span>
+                  </button>
+                </>
+              ) : null}
             </div>
             {step !== 'live' ? (
               <form
@@ -327,6 +426,20 @@ export function HostPage() {
                   }}
                   className="h-12 rounded-xl border border-white/40 bg-black/50 px-3 text-base text-white outline-none placeholder:text-white/80 focus:border-white"
                 />
+                {canKeep ? (
+                  <label className="flex min-h-11 items-center gap-3 px-1 text-sm font-bold">
+                    <input
+                      type="checkbox"
+                      checked={keep}
+                      disabled={step !== 'ready'}
+                      onChange={(e) => {
+                        setKeep(e.target.checked);
+                      }}
+                      className="size-5 shrink-0 accent-[#d6002b]"
+                    />
+                    {t('live.keep')}
+                  </label>
+                ) : null}
                 <button
                   type="submit"
                   disabled={step !== 'ready' || camera !== 'on'}
@@ -338,6 +451,16 @@ export function HostPage() {
                       ? t('live.opening')
                       : t('live.go')}
                 </button>
+                <button
+                  type="button"
+                  disabled={step !== 'ready'}
+                  onClick={() => {
+                    setSheet('plan');
+                  }}
+                  className="h-11 rounded-pill border border-white/60 text-sm font-bold"
+                >
+                  📅 {t('live.plan')}
+                </button>
                 <p className="text-center text-xs text-white/90">
                   {t('live.rules', { n: now.data?.minutes ?? 60 })}
                 </p>
@@ -346,6 +469,26 @@ export function HostPage() {
           </>
         )}
       </div>
+      <PlanSheet open={sheet === 'plan'} title={title} onClose={closeSheet} />
+      {id && step === 'live' ? (
+        <>
+          <NoteEditor
+            key={state?.note}
+            id={id}
+            open={sheet === 'note'}
+            text={state?.note ?? ''}
+            onClose={closeSheet}
+            onDone={() => void refresh()}
+          />
+          <CouponPicker
+            id={id}
+            open={sheet === 'coupon'}
+            current={state?.coupon?.id ?? null}
+            onClose={closeSheet}
+            onDone={() => void refresh()}
+          />
+        </>
+      ) : null}
       <ConfirmSheet
         open={asking && step === 'live'}
         title={t('live.endTitle')}

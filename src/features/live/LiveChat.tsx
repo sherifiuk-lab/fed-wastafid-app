@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { hideLiveComment, kickFromLive, sendLiveComment, type LiveComment } from '@/api/live';
+import {
+  hideLiveComment,
+  kickFromLive,
+  pinLiveNote,
+  sendLiveComment,
+  type LiveComment,
+} from '@/api/live';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -126,6 +132,26 @@ export function LiveChat({
         description={picked?.body}
       >
         <div className="flex flex-col gap-2 pb-4">
+          {manage ? (
+            <button
+              type="button"
+              disabled={busy}
+              className={ACTION}
+              onClick={() => {
+                if (!picked) return;
+                const text = picked.host ? picked.body : `${picked.name}: ${picked.body}`;
+                void run(
+                  () => pinLiveNote(phone, id, text),
+                  () => {
+                    setPicked(null);
+                    void refresh();
+                  },
+                );
+              }}
+            >
+              📌 {t('live.pinComment')}
+            </button>
+          ) : null}
           <button
             type="button"
             disabled={busy}
