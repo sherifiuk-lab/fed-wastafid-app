@@ -112,7 +112,15 @@ describe('live function', () => {
   it('says so while the secrets are not set', async () => {
     const off: Env = { SUPABASE_URL: env.SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY: 'pub' };
     expect((await post('watch', { ticket: TICKET }, off)).status).toBe(503);
-    expect((await post('status', {}, off)).body).toEqual({ ready: false });
+    expect((await post('status', {}, off)).body).toEqual({
+      ready: false,
+      missing: ['LIVE_APP_ID', 'LIVE_APP_SECRET'],
+    });
+    const half: Env = { ...off, LIVE_APP_ID: ' app\n' };
+    expect((await post('status', {}, half)).body).toEqual({
+      ready: false,
+      missing: ['LIVE_APP_SECRET'],
+    });
     expect(calls).toHaveLength(0);
   });
 });

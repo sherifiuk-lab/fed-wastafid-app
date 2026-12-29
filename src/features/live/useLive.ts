@@ -107,3 +107,35 @@ export function useAwake(on: boolean) {
     };
   }, [on]);
 }
+
+interface Box {
+  top: number;
+  height: number;
+}
+
+/**
+ * The part of the screen that is really visible. The iPhone's keyboard slides fixed layers up
+ * and sometimes leaves them there: following this keeps «×» and the comment box in sight.
+ */
+export function useVisibleBox(): Box | undefined {
+  const [box, setBox] = useState<Box>();
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const read = () => {
+      // Pinched in: leave the layer alone.
+      if (vv.scale > 1.01) return;
+      const top = Math.max(0, Math.round(vv.offsetTop));
+      const height = Math.round(vv.height);
+      setBox((b) => (b?.top === top && b.height === height ? b : { top, height }));
+    };
+    read();
+    vv.addEventListener('resize', read);
+    vv.addEventListener('scroll', read);
+    return () => {
+      vv.removeEventListener('resize', read);
+      vv.removeEventListener('scroll', read);
+    };
+  }, []);
+  return box;
+}

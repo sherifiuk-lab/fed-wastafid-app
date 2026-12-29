@@ -157,6 +157,8 @@ export async function stopLive(id: string): Promise<void> {
   const ticket = z.string().parse(await rpc('admin_live_stop', { p_stream: id }));
   await liveCall('close', { ticket }).catch(() => undefined);
 }
-export async function liveReady(): Promise<boolean> {
-  return (await liveCall('status')).ready === true;
+/** The Cloudflare secrets that are not set yet, by name; empty when all is well. */
+export async function liveMissing(): Promise<string[]> {
+  return z.object({ missing: z.array(z.string()).default([]) }).parse(await liveCall('status'))
+    .missing;
 }

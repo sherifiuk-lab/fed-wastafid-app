@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getAdminLive, liveReady, setAdminLive, stopLive, type AdminLive } from '@/api/live';
+import { getAdminLive, liveMissing, setAdminLive, stopLive, type AdminLive } from '@/api/live';
 import { Button } from '@/components/ui/Button';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { cn } from '@/components/ui/cn';
@@ -17,16 +17,16 @@ export function LiveAdmin() {
     queryFn: getAdminLive,
     refetchInterval: 15_000,
   });
-  const ready = useQuery({ queryKey: ['admin', 'live', 'ready'], queryFn: liveReady });
+  const missing = useQuery({ queryKey: ['admin', 'live', 'missing'], queryFn: liveMissing });
   const [stopping, setStopping] = useState<AdminLive['streams'][number] | null>(null);
   const stop = useAdminMutation((id: string) => stopLive(id), t('admin.live.stopped'));
   if (!q.data) return <p className="py-8 text-center text-sm text-sub">{t('common.loading')}</p>;
   const d = q.data;
   return (
     <section aria-label={t('admin.live.title')}>
-      {ready.data === false ? (
+      {missing.data?.length ? (
         <p className="mx-4 mb-3 rounded-chip bg-gold-soft p-3 text-sm font-bold text-gold-ink">
-          {t('admin.live.notReady')}
+          {t('admin.live.notReady', { names: missing.data.join('، ') })}
         </p>
       ) : null}
       <Settings key={`${String(d.on)}-${String(d.minutes)}-${String(d.viewers)}`} data={d} />

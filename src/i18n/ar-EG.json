@@ -1193,7 +1193,7 @@
       "stopTitle": "توقّف بث «{{name}}»؟",
       "stopNow": "وقّف البث",
       "stopped": "وقف البث ✓",
-      "notReady": "البث لسه مش متوصل: ناقص مفتاح Cloudflare (LIVE_APP_ID وLIVE_APP_SECRET)."
+      "notReady": "البث لسه مش متوصل: ناقص في Cloudflare: {{names}}. ضيفه واعمل Retry deployment."
     }
   },
   "share": {
