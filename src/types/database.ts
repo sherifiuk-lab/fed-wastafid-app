@@ -1204,6 +1204,7 @@ export type Database = {
       };
       live_streams: {
         Row: {
+          clips: number;
           created_at: string;
           ended_at: string | null;
           ended_by: string | null;
@@ -1220,6 +1221,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          clips?: number;
           created_at?: string;
           ended_at?: string | null;
           ended_by?: string | null;
@@ -1235,6 +1237,7 @@ export type Database = {
           title?: string;
         };
         Update: {
+          clips?: number;
           created_at?: string;
           ended_at?: string | null;
           ended_by?: string | null;
@@ -3149,6 +3152,17 @@ export type Database = {
       live_comment: {
         Args: { p_body: string; p_phone: string; p_stream: string };
         Returns: undefined;
+      };
+      live_clip: {
+        Args: {
+          p_h: number;
+          p_phone: string;
+          p_poster?: string;
+          p_stream: string;
+          p_url: string;
+          p_w: number;
+        };
+        Returns: string;
       };
       live_end: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_hide_comment: { Args: { p_comment: number; p_phone: string }; Returns: undefined };

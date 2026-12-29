@@ -234,7 +234,7 @@ select functions_are('public', array[
   '_platform_kind', 'admin_app_usage', 'admin_two_devices',
   -- «البث المباشر»
   '_live_me', '_live_can_host', '_live_month_used', '_live_count', '_live_sweep', '_live_visible', '_live_ticket',
-  'live_now', 'live_start', 'live_host_ticket', 'live_join', 'live_state', 'live_comment', 'live_hide_comment',
+  'live_now', 'live_start', 'live_host_ticket', 'live_join', 'live_state', 'live_clip', 'live_comment', 'live_hide_comment',
   'live_kick', 'live_report', 'live_end', 'claim_live_ticket', 'live_published',
   'admin_live', 'admin_live_set', 'admin_live_stop'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
@@ -277,7 +277,7 @@ select is(
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
-    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_comment', 'live_end', 'live_hide_comment', 'live_host_ticket', 'live_join', 'live_kick', 'live_now',
+    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_clip', 'live_comment', 'live_end', 'live_hide_comment', 'live_host_ticket', 'live_join', 'live_kick', 'live_now',
     'live_published', 'live_report', 'live_start', 'live_state', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
     'mark_notifications_read', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',

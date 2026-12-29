@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,7 @@ import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
 import { LiveBadge, LiveChat } from './LiveChat';
+import { clipType, createRecorder, postClip, type Recorder } from './clips';
 import { onLost, openCamera, publish, type Facing } from './rtc';
 import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
 
@@ -64,6 +66,11 @@ export function HostPage() {
   const [title, setTitle] = useState('');
   const [stage, setStep] = useState<'ready' | 'starting' | 'live' | 'over'>('ready');
   const [muted, setMuted] = useState(false);
+  const canKeep = clipType() !== null;
+  const [keep, setKeep] = useState(true);
+  const [clips, setClips] = useState({ waiting: 0, saved: 0, failed: 0 });
+  const recorder = useRef<Recorder | null>(null);
+  const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [id, setId] = useState<string | null>(null);
   const media = useRef<MediaStream | null>(null);
@@ -83,7 +90,30 @@ export function HostPage() {
     if (video.current) video.current.srcObject = m;
   }, []);
 
+  // The pieces go up one after the other, on their own: leaving the page doesn't stop them.
+  const record = (stream: string) => {
+    if (!keep || !canKeep || !media.current) return;
+    let last = Promise.resolve();
+    recorder.current = createRecorder((piece) => {
+      setClips((c) => ({ ...c, waiting: c.waiting + 1 }));
+      last = last
+        .then(() => postClip(phone, stream, piece))
+        .then(
+          () => {
+            setClips((c) => ({ ...c, waiting: c.waiting - 1, saved: c.saved + 1 }));
+            void qc.invalidateQueries({ queryKey: ['posts'] });
+          },
+          () => {
+            setClips((c) => ({ ...c, waiting: c.waiting - 1, failed: c.failed + 1 }));
+          },
+        );
+    });
+    recorder.current.start(media.current);
+  };
+
   const shutDown = useCallback(() => {
+    recorder.current?.stop();
+    recorder.current = null;
     pc.current?.close();
     pc.current = null;
     media.current?.getTracks().forEach((x) => {
@@ -137,6 +167,8 @@ export function HostPage() {
       if (live.current !== s.id) return;
       setId(s.id);
       setStep('live');
+      setClips({ waiting: 0, saved: 0, failed: 0 });
+      record(s.id);
     } catch (e) {
       if (live.current) void endLive(phone, live.current).catch(() => undefined);
       live.current = null;
@@ -164,6 +196,7 @@ export function HostPage() {
     const to: Facing = facing === 'user' ? 'environment' : 'user';
     // Phones open one camera at a time: the old one goes off first.
     const old = media.current;
+    recorder.current?.stop();
     old?.getVideoTracks().forEach((x) => {
       x.stop();
     });
@@ -180,6 +213,7 @@ export function HostPage() {
         x.stop();
       });
       show(m);
+      recorder.current?.start(m);
       setFacing(f);
     };
     try {
@@ -254,6 +288,15 @@ export function HostPage() {
                   : null}
             </p>
             <p className="font-bold">{t('live.peak', { n: state?.peak ?? 0 })}</p>
+            {clips.waiting + clips.saved + clips.failed > 0 ? (
+              <p role="status" className="max-w-xs text-sm">
+                {clips.waiting > 0
+                  ? t('live.clipSaving')
+                  : clips.failed > 0
+                    ? t('live.clipFailed', { n: clips.failed })
+                    : t('live.clipSaved', { n: clips.saved })}
+              </p>
+            ) : null}
             <button
               type="button"
               onClick={leave}
@@ -327,6 +370,20 @@ export function HostPage() {
                   }}
                   className="h-12 rounded-xl border border-white/40 bg-black/50 px-3 text-base text-white outline-none placeholder:text-white/80 focus:border-white"
                 />
+                {canKeep ? (
+                  <label className="flex min-h-11 items-center gap-3 px-1 text-sm font-bold">
+                    <input
+                      type="checkbox"
+                      checked={keep}
+                      disabled={step !== 'ready'}
+                      onChange={(e) => {
+                        setKeep(e.target.checked);
+                      }}
+                      className="size-5 shrink-0 accent-[#d6002b]"
+                    />
+                    {t('live.keep')}
+                  </label>
+                ) : null}
                 <button
                   type="submit"
                   disabled={step !== 'ready' || camera !== 'on'}

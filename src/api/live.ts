@@ -98,6 +98,22 @@ export async function endLive(phone: string, id: string): Promise<void> {
   await rpc('live_end', { p_phone: phone, p_stream: id });
 }
 
+/** Posts one recorded piece of my broadcast to «خواطر» as a reel. */
+export async function createLiveClip(
+  phone: string,
+  id: string,
+  clip: { url: string; poster: string; width: number; height: number },
+): Promise<void> {
+  await rpc('live_clip', {
+    p_phone: phone,
+    p_stream: id,
+    p_url: clip.url,
+    p_w: clip.width,
+    p_h: clip.height,
+    p_poster: clip.poster,
+  });
+}
+
 /** One call to functions/api/live, next to the upload endpoint (the app is on another origin). */
 export async function liveCall(
   action: 'publish' | 'watch' | 'answer' | 'close' | 'status',

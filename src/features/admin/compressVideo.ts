@@ -104,6 +104,8 @@ export interface CompressOptions {
   /** 0..1 while re-encoding. */
   onProgress?: (fraction: number) => void;
   signal?: AbortSignal;
+  /** Only move the index to the start; null for a file that would need re-encoding. */
+  remuxOnly?: boolean;
 }
 
 export interface CompressResult {
@@ -117,7 +119,7 @@ export interface CompressResult {
  */
 export async function compressVideo(
   file: Blob,
-  { onProgress, signal }: CompressOptions = {},
+  { onProgress, signal, remuxOnly }: CompressOptions = {},
 ): Promise<CompressResult | null> {
   if (typeof VideoEncoder === 'undefined' || typeof VideoDecoder === 'undefined') return null;
   if (signal?.aborted) throw new CompressCanceled();
@@ -142,6 +144,7 @@ export async function compressVideo(
     facts.fastStart = facts.mp4 ? await isFastStart(file) : false;
     const plan = planVideo(facts);
     if (plan === 'keep') return { blob: file, plan };
+    if (plan === 'transcode' && remuxOnly) return null;
 
     const size = targetSize(facts.width, facts.height);
     const videoQuality = new mb.Quality({ bitrate: TARGET_VIDEO_BITRATE, bitrateMode: 'variable' });

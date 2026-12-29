@@ -17,7 +17,6 @@ import { useDailyQuestion, useFeed, useFeedHead, usePinnedPosts } from './querie
 import { retryBlockedRadio, startRadio, useRadio } from './radio/player';
 import { RadioPanel } from './radio/RadioPanel';
 import { ReelsListContext, type ReelsList } from './reelsList';
-import { LiveRow } from '@/features/live/LiveRow';
 import { StoriesRow } from './stories/StoriesRow';
 
 const TAB_ICON: Record<FeedScope | 'radio', string> = {
@@ -319,7 +318,6 @@ export function KhawaterPage() {
         ) : null}
       </div>
 
-      {radio || scope === 'mine' ? null : <LiveRow />}
       {radio ? <RadioPanel /> : scope === 'mine' ? null : <StoriesRow />}
 
       {!radio && fresh ? (

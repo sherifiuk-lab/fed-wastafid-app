@@ -2008,6 +2008,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           mine: true,
         });
         return json(route, null);
+      case 'live_clip':
+        return json(route, 'post-clip');
       case 'live_kick':
       case 'live_hide_comment':
       case 'live_report':

@@ -130,6 +130,39 @@ test('an advertiser goes live: camera, title, viewers, comments, end', async ({ 
   await expect.poll(() => state.calls.some((c) => c.fn === 'live_end')).toBe(true);
 });
 
+test('the broadcast is saved as a reel, unless the host says no', async ({ page }, info) => {
+  const state = defaultState();
+  state.live = { canHost: true, streams: [], comments: [], status: 'live', viewers: 0 };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  const broadcast = async (ms: number) => {
+    await page.getByRole('button', { name: /ابدأ البث/ }).click();
+    await expect(page.getByText('مباشر', { exact: true })).toBeVisible();
+    // Real recording: only time makes the piece long enough.
+    await page.waitForTimeout(ms);
+    await page.getByRole('button', { name: 'أنهي البث' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'أنهي البث' }).click();
+    await expect(page.getByText('البث خلص')).toBeVisible();
+  };
+  await page.goto('/#/live/new');
+  await broadcast(6500);
+  await expect(page.getByText('اتحفظ في خواطر: 1 مقطع ✓')).toBeVisible({ timeout: 20_000 });
+  await snap(page, info, '99-live-saved', false);
+  const clip = state.calls.find((c) => c.fn === 'live_clip')?.args;
+  expect(String(clip?.p_url)).toMatch(/\.(mp4|webm)$/);
+  expect(Number(clip?.p_w)).toBeGreaterThan(0);
+  const file = state.uploads.find((x) => String(clip?.p_url).endsWith(x)) ?? '';
+  expect(state.uploadBodies[file].length).toBeGreaterThan(10_000);
+
+  await page.getByRole('button', { name: 'ارجع لخواطر' }).click();
+  await page.getByRole('link', { name: 'ابدأ بث مباشر' }).click();
+  await page.getByRole('checkbox', { name: /احفظ البث/ }).uncheck();
+  await broadcast(5500);
+  await page.waitForTimeout(1500);
+  expect(state.calls.filter((c) => c.fn === 'live_clip')).toHaveLength(1);
+});
+
 test('leaving the page ends the broadcast', async ({ page }) => {
   const state = defaultState();
   state.live = { canHost: true, streams: [], comments: [], status: 'live', viewers: 0 };
@@ -157,9 +190,11 @@ test('a member watches: the video plays, comments, and it ends', async ({ page }
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
-  const row = page.getByRole('region', { name: 'البث المباشر' });
+  const row = page.getByRole('region', { name: 'حالات' });
   await expect(row.getByRole('link', { name: 'ابدأ بث مباشر' })).toHaveCount(0);
-  await expect(row.getByRole('link', { name: /متجر النور/ })).toBeVisible();
+  await expect(row.getByRole('listitem').first().getByRole('link')).toHaveAccessibleName(
+    /متجر النور/,
+  );
   await snap(page, info, '96-live-row', false);
   await expectNoHorizontalScroll(page);
   await row.getByRole('link', { name: /متجر النور/ }).click();
@@ -192,7 +227,7 @@ test('nothing shows for members while nobody is live', async ({ page }) => {
   await page.goto('/#/khawater');
   await expect(page.getByRole('region', { name: 'حالات' })).toBeVisible();
   await expect.poll(() => state.calls.some((c) => c.fn === 'live_now')).toBe(true);
-  await expect(page.getByRole('region', { name: 'البث المباشر' })).toHaveCount(0);
+  await expect(page.locator('a[href*="/live/"]')).toHaveCount(0);
 });
 
 test('the admin turns it on and stops a broadcast', async ({ page }, info) => {
