@@ -2,7 +2,7 @@ import { Share } from '@capacitor/share';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
-import { sharePostAward } from '@/api/pointsSources';
+import { sharePostAward, type ShareApp } from '@/api/pointsSources';
 import { toastError } from '@/components/ui/toast';
 import { usePublicBase } from '@/features/account/queries';
 import { buildPersonalLink } from '@/lib/links';
@@ -22,6 +22,22 @@ export function postShareLink(base: string, phone: string, id: string): string {
   return url.toString();
 }
 
+const APPS: Record<string, ShareApp> = {
+  'com.whatsapp': 'whatsapp',
+  'com.whatsapp.w4b': 'whatsapp',
+  'com.facebook.katana': 'facebook',
+  'com.facebook.lite': 'facebook',
+  'com.facebook.orca': 'messenger',
+  'com.facebook.mlite': 'messenger',
+  'com.instagram.android': 'instagram',
+  'org.telegram.messenger': 'telegram',
+};
+
+/** The app picked in Android's share sheet, from its package name; browsers give none. */
+export function shareApp(activity: string | undefined): ShareApp {
+  return activity ? (APPS[activity] ?? 'other') : 'unknown';
+}
+
 /** The start of the words, on one line, for the shared message. */
 export function shareSnippet(body: string, max = 100): string {
   const line = body.replace(/\s+/g, ' ').trim();
@@ -39,10 +55,11 @@ export function useSharePost(): (post: Post) => Promise<void> {
   const base = usePublicBase();
   const khawaterPoints = useKhawaterPoints();
   // Sharing a public post counts, and pays, once per post.
-  const award = (id: string) => {
-    void sharePostAward(phone, id)
+  const award = (id: string, app: ShareApp) => {
+    void sharePostAward(phone, id, app)
       .then((a) => {
         if (a.shares !== undefined) patchPost(queryClient, { id, shares: a.shares });
+        void queryClient.invalidateQueries({ queryKey: ['posts', 'people'] });
         khawaterPoints('post_share', a);
       })
       .catch(() => undefined);
@@ -61,8 +78,8 @@ export function useSharePost(): (post: Post) => Promise<void> {
       : t('khawater.share.photo', { name: post.author.name });
     try {
       if ((await Share.canShare()).value) {
-        await Share.share({ title: t('khawater.share.title'), text, url });
-        award(post.id);
+        const done = await Share.share({ title: t('khawater.share.title'), text, url });
+        award(post.id, shareApp((done as { activityType?: string } | undefined)?.activityType));
         return;
       }
     } catch (e) {
@@ -70,6 +87,6 @@ export function useSharePost(): (post: Post) => Promise<void> {
       if (e instanceof Error && /cancel|abort/i.test(e.message)) return;
     }
     openExternal(whatsAppShareUrl(`${text}\n${url}`));
-    award(post.id);
+    award(post.id, 'whatsapp');
   };
 }

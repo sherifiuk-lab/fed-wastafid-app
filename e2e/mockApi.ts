@@ -906,7 +906,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           ],
         });
       }
-      case 'post_share_award': {
+      case 'post_share_award_v2': {
         const p = state.posts.find((x) => x.id === args.p_post);
         if (p) p.shares = (p.shares ?? 0) + 1;
         return json(route, { awarded: 0, on: true, shares: p?.shares ?? 0 });
@@ -1164,6 +1164,17 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             if (p.author !== me) return pgError(route, 'قايمة اللي قرأوا بيشوفها صاحب الخاطرة بس');
             return json(route, p.reads.map(who));
           }
+          if (args.p_kind === 'shares')
+            return json(
+              route,
+              state.people.slice(0, p.shares ?? 0).map((x) => ({
+                ...who(x.id),
+                me: false,
+                times: 3,
+                last_at: new Date().toISOString(),
+                apps: { whatsapp: 2, unknown: 1 },
+              })),
+            );
           return json(
             route,
             Object.entries(p.reactions).map(([x, k]) => ({ ...who(x), me: x === me, kinds: [k] })),

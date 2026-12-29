@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bgCss, isBg, luminance, PRESETS, randomBg } from './backgrounds';
 import { clampRatio, frameFit, isTall, photoCrop } from './photo';
 import { randomStation, GROUPS, STATIONS } from './radio/stations';
-import { postShareLink, shareSnippet } from './share';
+import { postShareLink, shareApp, shareSnippet } from './share';
 import { suggestEmoji, tidyText } from './tidy';
 
 describe('tidyText', () => {
@@ -119,6 +119,12 @@ describe('post sharing', () => {
     expect(shareSnippet('  سطر أول\n\nسطر تاني  ')).toBe('سطر أول سطر تاني');
     expect(shareSnippet('ا'.repeat(150))).toBe(`${'ا'.repeat(100)}…`);
     expect(shareSnippet('')).toBe('');
+  });
+  it('knows the app picked on Android, and says so when it does not', () => {
+    expect(shareApp('com.whatsapp.w4b')).toBe('whatsapp');
+    expect(shareApp('com.example.notes')).toBe('other');
+    expect(shareApp('')).toBe('unknown');
+    expect(shareApp(undefined)).toBe('unknown');
   });
 });
 

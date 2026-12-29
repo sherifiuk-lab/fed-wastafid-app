@@ -316,7 +316,9 @@ test('a photo with no words, picked inside the composer', async ({ page }) => {
   expect(state.calls.find((c) => c.fn === 'post_create_v2')).toBeTruthy();
 });
 
-test('«مشاركة» sends the post with my personal link; private posts have none', async ({ page }) => {
+test('«مشاركة» sends the post with my personal link; private posts have none', async ({
+  page,
+}, info) => {
   const state = defaultState();
   const first = state.posts.find((p) => p.id === 'post-1');
   if (first) first.shares = 4;
@@ -334,7 +336,7 @@ test('«مشاركة» sends the post with my personal link; private posts have 
   });
   await page.goto('/#/khawater');
   const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
-  await post.getByRole('button', { name: 'مشاركة' }).click();
+  await post.getByRole('button', { name: 'مشاركة', exact: true }).click();
   const shared = await page.waitForFunction(
     () => (window as unknown as { shared?: ShareData }).shared,
   );
@@ -344,7 +346,24 @@ test('«مشاركة» sends the post with my personal link; private posts have 
   expect(data.text).toContain('الصبح بدري وكوباية شاي');
   expect(data.text).toContain('هالة محمود');
   // The number under the post goes up.
-  await expect(post.getByText('5 مشاركة')).toBeVisible();
+  await post.getByRole('button', { name: '5 مشاركة' }).click();
+  // Who shared it, next to who reacted.
+  const people = page.getByRole('dialog', { name: 'التفاعلات' });
+  await expect(people.getByRole('tab', { name: '5 مشاركة' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(people.getByRole('listitem')).toHaveCount(Math.min(5, state.people.length));
+  await people
+    .getByRole('button', { name: /مرات المشاركة: 3/ })
+    .first()
+    .click();
+  await expect(people.getByText('واتساب')).toBeVisible();
+  await snap(page, info, '88-khawater-sharers', false);
+  await expectAccessible(page);
+  await people.getByRole('tab', { name: /الكل/ }).click();
+  await expect(people.getByRole('listitem')).toHaveCount(2);
+  await page.keyboard.press('Escape');
   await expectNoHorizontalScroll(page);
 
   await page.getByRole('button', { name: 'خواطري', exact: true }).click();

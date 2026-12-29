@@ -1650,20 +1650,29 @@ export type Database = {
       };
       post_shares: {
         Row: {
+          apps: NonNullable<Json>;
           created_at: string;
+          last_at: string;
           phone: string;
           post_id: string;
+          times: number;
         };
         ComputedFields: never;
         Insert: {
+          apps?: NonNullable<Json>;
           created_at?: string;
+          last_at?: string;
           phone: string;
           post_id: string;
+          times?: number;
         };
         Update: {
+          apps?: NonNullable<Json>;
           created_at?: string;
+          last_at?: string;
           phone?: string;
           post_id?: string;
+          times?: number;
         };
         Relationships: [
           {
@@ -3102,6 +3111,10 @@ export type Database = {
         Returns: undefined;
       };
       post_share_award: { Args: { p_phone: string; p_post: string }; Returns: Json };
+      post_share_award_v2: {
+        Args: { p_app: string; p_phone: string; p_post: string };
+        Returns: Json;
+      };
       post_share_card: { Args: { p_post: string }; Returns: Json };
       post_update: {
         Args: {

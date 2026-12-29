@@ -49,7 +49,7 @@ export function PostCard({
   useCountViews(box, post.id, phone, queryClient, post.mine);
   // Only posts every member may see can be shared.
   const shareable = post.visibility === 'public';
-  const [people, setPeople] = useState<'reactions' | null>(null);
+  const [people, setPeople] = useState<'reactions' | 'shares' | null>(null);
   const a = post.author;
   const friends = a.following && a.follows_me;
   const mood = moodOf(post.mood);
@@ -198,7 +198,15 @@ export function PostCard({
             ) : null}
             {post.comments > 0 && post.shares > 0 ? <span aria-hidden>·</span> : null}
             {post.shares > 0 ? (
-              <span>{t('khawater.sharesCount', { n: formatCount(post.shares) })}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPeople('shares');
+                }}
+                className="hover:underline"
+              >
+                {t('khawater.sharesCount', { n: formatCount(post.shares) })}
+              </button>
             ) : null}
             {(post.comments > 0 || post.shares > 0) && post.views > 0 ? (
               <span aria-hidden>·</span>

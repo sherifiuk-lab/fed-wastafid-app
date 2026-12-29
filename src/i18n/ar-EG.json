@@ -2190,6 +2190,20 @@
     "commentsShort": "{{n}} تعليق",
     "readsCount": "{{n}} قرأها",
     "sharesCount": "{{n}} مشاركة",
+    "sharer": {
+      "times": "مرات المشاركة: {{n}}",
+      "last": "آخر مشاركة: {{when}}",
+      "page": "افتح صفحته",
+      "apps": {
+        "whatsapp": "واتساب",
+        "facebook": "فيسبوك",
+        "messenger": "ماسنجر",
+        "instagram": "إنستجرام",
+        "telegram": "تليجرام",
+        "other": "برنامج تاني",
+        "unknown": "المكان مش معروف"
+      }
+    },
     "viewsCount": "{{n}} شاهدها",
     "stats": {
       "title": "التفاعلات",
