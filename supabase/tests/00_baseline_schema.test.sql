@@ -56,7 +56,9 @@ select tables_are('public', array[
   -- who shared each «خاطرة»
   'post_shares',
   -- «حالات»
-  'stories', 'story_views', 'story_reports'
+  'stories', 'story_views', 'story_reports',
+  -- «البث المباشر»
+  'live_streams', 'live_viewers', 'live_comments', 'live_reports', 'live_tickets'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -229,7 +231,12 @@ select functions_are('public', array[
   -- shared posts show the post itself
   '_post_share_image_reset', 'post_set_share_image', 'post_share_card',
   -- who uses the app or the site, and members on two devices
-  '_platform_kind', 'admin_app_usage', 'admin_two_devices'
+  '_platform_kind', 'admin_app_usage', 'admin_two_devices',
+  -- «البث المباشر»
+  '_live_me', '_live_can_host', '_live_month_used', '_live_count', '_live_sweep', '_live_visible', '_live_ticket',
+  'live_now', 'live_start', 'live_host_ticket', 'live_join', 'live_state', 'live_comment', 'live_hide_comment',
+  'live_kick', 'live_report', 'live_end', 'claim_live_ticket', 'live_published',
+  'admin_live', 'admin_live_set', 'admin_live_stop'
 ], 'public functions match HANDOFF §6.2 (+ run_due_draws)');
 
 -- RPC signatures used by old clients must never change (HANDOFF §0 rule 6).
@@ -264,13 +271,14 @@ select is(
     'advertiser_submit_coupon_v2', 'advertiser_submit_coupon_v3',
     'ai_image_done', 'ai_image_quota', 'ai_image_ticket', 'birthday_stats', 'block_member',
     'budget_board',
-    'change_pin', 'check_phones', 'cheer_birthdays', 'claim_ai_image', 'claim_birthday_gift', 'claim_media_upload',
+    'change_pin', 'check_phones', 'cheer_birthdays', 'claim_ai_image', 'claim_birthday_gift', 'claim_live_ticket', 'claim_media_upload',
     'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'comment_react',
     'comment_update', 'community_stats', 'confirm_coupon_code', 'coupons_feed', 'daily_checkin',
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
-    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
+    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_comment', 'live_end', 'live_hide_comment', 'live_host_ticket', 'live_join', 'live_kick', 'live_now',
+    'live_published', 'live_report', 'live_start', 'live_state', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
     'mark_notifications_read', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_offers_v2', 'my_coupon_report',
@@ -310,7 +318,8 @@ select set_eq(
         'monetize_cooldown_days', 'monetize_max_hours', 'monetize_max_points',
         'monetize_max_followers', 'monetize_person_month_cap', 'monetize_carry_from',
         'points_per_post', 'points_per_comment', 'points_per_post_share', 'khawater_daily_points_cap',
-        'khawater_daily_posts_cap'],
+        'khawater_daily_posts_cap',
+        'live_on', 'live_minutes', 'live_viewers', 'live_month_minutes'],
   'default settings keys (HANDOFF §4)');
 select is((select value from public.settings where key = 'daily_points_cap'), '20'::jsonb,
   'daily cap defaults to 20');

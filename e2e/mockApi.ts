@@ -201,6 +201,15 @@ export interface MockState {
   /** Link-preview pictures saved for words-only posts. */
   sharePictures: Record<string, string>;
   stories: MockStory[];
+  /** «البث المباشر»: who is on air and what this member may do. */
+  live?: {
+    canHost: boolean;
+    streams: { id: string; name: string; title: string }[];
+    comments: { id: number; body: string; name: string; mine?: boolean }[];
+    status: 'live' | 'ended' | 'kicked';
+    viewers: number;
+    rev?: number;
+  };
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean; frozen?: boolean };
@@ -1954,6 +1963,56 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         });
       case 'request_ad_upload':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
+      case 'live_now':
+        return json(route, {
+          can_host: state.live?.canHost ?? false,
+          minutes: 60,
+          streams: (state.live?.streams ?? []).map((s) => ({
+            id: s.id,
+            title: s.title,
+            viewers: state.live?.viewers ?? 0,
+            host: { id: 'p-20', name: s.name, avatar: '' },
+          })),
+        });
+      case 'live_start':
+        return json(route, { id: 'live-9', ticket: 'ticket-host' });
+      case 'live_host_ticket':
+        return json(route, 'ticket-host');
+      case 'live_join': {
+        const s = state.live?.streams[0];
+        if (!s) return pgError(route, 'البث ده خلص');
+        return json(route, {
+          ticket: 'ticket-watch',
+          title: s.title,
+          rev: state.live?.rev ?? 1,
+          host: { id: 'p-20', name: s.name, avatar: '' },
+        });
+      }
+      case 'live_state':
+        return json(route, {
+          status: state.live?.status ?? 'ended',
+          rev: state.live?.rev ?? 1,
+          viewers: state.live?.viewers ?? 0,
+          peak: state.live?.viewers ?? 0,
+          left: 3540,
+          comments: (state.live?.comments ?? [])
+            .filter((c) => c.id > Number(args.p_after))
+            .map((c) => ({ member: `m-${c.name}`, host: false, mine: false, ...c })),
+          hidden: [],
+        });
+      case 'live_comment':
+        state.live?.comments.push({
+          id: 100 + state.live.comments.length,
+          body: String(args.p_body),
+          name: m.name,
+          mine: true,
+        });
+        return json(route, null);
+      case 'live_kick':
+      case 'live_hide_comment':
+      case 'live_report':
+      case 'live_end':
+        return json(route, null);
       case 'stories_feed': {
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');
         const item = (x: MockStory) => {

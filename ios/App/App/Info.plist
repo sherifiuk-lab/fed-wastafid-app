@@ -11,7 +11,9 @@
 	<key>NSContactsUsageDescription</key>
 	<string>علشان تختار أرقام من جهات اتصالك وتبعتها للإدارة وتكسب نقاط. مش بنقرا أي حاجة غير اللي إنت بتختاره.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>علشان تمسح باركود كوبون المشتري وتسلّمه. الكاميرا بتشتغل بس لما تدوس «امسح باركود المشتري».</string>
+	<string>علشان تمسح باركود كوبون المشتري وتسلّمه، أو تعمل بث مباشر. الكاميرا بتشتغل بس لما تفتح واحدة منهم بنفسك.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>علشان اللي بيتفرجوا على البث المباشر بتاعك يسمعوك. الميكروفون بيشتغل بس لما تفتح البث بنفسك.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>CFBundleDisplayName</key>

@@ -1,0 +1,359 @@
+import { Capacitor } from '@capacitor/core';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router';
+import { endLive, hostTicket, startLive } from '@/api/live';
+import { Button } from '@/components/ui/Button';
+import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
+import { cn } from '@/components/ui/cn';
+import { toastError } from '@/components/ui/toast';
+import { useErrorText } from '@/features/account/useErrorText';
+import { useSession } from '@/state/session';
+import { LiveBadge, LiveChat } from './LiveChat';
+import { onLost, openCamera, publish, type Facing } from './rtc';
+import { useAwake, useLiveNow, useLiveState } from './useLive';
+
+const ROUND =
+  'grid size-11 shrink-0 place-items-center rounded-full bg-black/60 text-xl text-white hover:bg-black/80';
+
+const clock = (s: number) =>
+  `${String(Math.floor(s / 60))}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+interface Link {
+  media: { current: MediaStream | null };
+  pc: { current: RTCPeerConnection | null };
+  /** The broadcast that is on; null once it is over or the page is closed. */
+  live: { current: string | null };
+}
+
+/** Sends the camera up. After a cut: a new connection for the same broadcast, until one works. */
+async function connect(link: Link, phone: string, stream: string, ticket: string): Promise<void> {
+  if (!link.media.current) throw new Error('no camera');
+  const next = await publish(link.media.current, ticket);
+  if (link.live.current !== stream) {
+    next.close();
+    return;
+  }
+  link.pc.current?.close();
+  link.pc.current = next;
+  onLost(next, () => {
+    void (async () => {
+      for (let n = 0; n < 10 && link.live.current === stream; n++) {
+        try {
+          await connect(link, phone, stream, await hostTicket(phone, stream));
+          return;
+        } catch {
+          await new Promise((r) => setTimeout(r, 3000));
+        }
+      }
+    })();
+  });
+}
+
+/** «ابدأ بث مباشر»: the camera first, then the title and «ابدأ», then the broadcast itself. */
+export function HostPage() {
+  const { t } = useTranslation();
+  const errorText = useErrorText();
+  const navigate = useNavigate();
+  const phone = useSession((s) => s.account?.phone ?? '');
+  const now = useLiveNow();
+  const allowed = now.data?.can_host === true;
+  const [facing, setFacing] = useState<Facing>('user');
+  const [camera, setCamera] = useState<'asking' | 'on' | 'refused'>('asking');
+  const [title, setTitle] = useState('');
+  const [stage, setStep] = useState<'ready' | 'starting' | 'live' | 'over'>('ready');
+  const [muted, setMuted] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [id, setId] = useState<string | null>(null);
+  const media = useRef<MediaStream | null>(null);
+  const pc = useRef<RTCPeerConnection | null>(null);
+  // Set on leaving: nothing that is still on its way may turn the camera back on.
+  const gone = useRef(false);
+  const live = useRef<string | null>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const { state, comments, refresh, drop } = useLiveState(stage === 'live' ? id : null);
+  // The admin stopped it, or the time ran out.
+  const ended = stage === 'live' && state?.status === 'ended';
+  const step = ended ? 'over' : stage;
+  useAwake(step === 'live');
+
+  const show = useCallback((m: MediaStream) => {
+    media.current = m;
+    if (video.current) video.current.srcObject = m;
+  }, []);
+
+  const shutDown = useCallback(() => {
+    pc.current?.close();
+    pc.current = null;
+    media.current?.getTracks().forEach((x) => {
+      x.stop();
+    });
+    media.current = null;
+  }, []);
+
+  const start = useCallback(() => {
+    openCamera('user').then(
+      (m) => {
+        if (gone.current) {
+          m.getTracks().forEach((x) => {
+            x.stop();
+          });
+          return;
+        }
+        show(m);
+        setCamera('on');
+      },
+      () => {
+        setCamera('refused');
+      },
+    );
+  }, [show]);
+
+  useEffect(() => {
+    if (!allowed) return;
+    gone.current = false;
+    start();
+    return () => {
+      gone.current = true;
+      shutDown();
+      if (live.current) void endLive(phone, live.current).catch(() => undefined);
+      live.current = null;
+    };
+  }, [allowed, phone, start, shutDown]);
+
+  const go = async () => {
+    setStep('starting');
+    try {
+      const s = await startLive(phone, title);
+      // Left while it was starting.
+      if (gone.current) {
+        await endLive(phone, s.id);
+        return;
+      }
+      live.current = s.id;
+      await connect({ media, pc, live }, phone, s.id, s.ticket);
+      // The page was closed meanwhile: it already ended the broadcast.
+      if (live.current !== s.id) return;
+      setId(s.id);
+      setStep('live');
+    } catch (e) {
+      if (live.current) void endLive(phone, live.current).catch(() => undefined);
+      live.current = null;
+      setStep('ready');
+      toastError(errorText(e));
+    }
+  };
+
+  const finish = () => {
+    shutDown();
+    const was = live.current;
+    live.current = null;
+    if (was) void endLive(phone, was).catch(() => undefined);
+    setAsking(false);
+    setStep('over');
+  };
+
+  useEffect(() => {
+    if (!ended) return;
+    live.current = null;
+    shutDown();
+  }, [ended, shutDown]);
+
+  const flip = async () => {
+    const to: Facing = facing === 'user' ? 'environment' : 'user';
+    // Phones open one camera at a time: the old one goes off first.
+    const old = media.current;
+    old?.getVideoTracks().forEach((x) => {
+      x.stop();
+    });
+    const take = async (f: Facing) => {
+      const m = await openCamera(f);
+      m.getAudioTracks().forEach((x) => {
+        x.enabled = !muted;
+      });
+      for (const s of pc.current?.getSenders() ?? []) {
+        const track = m.getTracks().find((x) => x.kind === s.track?.kind);
+        if (track) await s.replaceTrack(track);
+      }
+      old?.getTracks().forEach((x) => {
+        x.stop();
+      });
+      show(m);
+      setFacing(f);
+    };
+    try {
+      await take(to);
+    } catch {
+      await take(facing).catch(() => {
+        toastError(t('live.cameraLost'));
+      });
+    }
+  };
+
+  const leave = () => {
+    if (step === 'live') setAsking(true);
+    else void navigate('/khawater', { replace: true });
+  };
+
+  return (
+    <section
+      aria-label={t('live.start')}
+      className="fixed inset-0 z-40 flex flex-col bg-black text-white"
+    >
+      <video
+        ref={video}
+        autoPlay
+        muted
+        playsInline
+        aria-label={t('live.preview')}
+        className={cn(
+          'absolute inset-0 size-full object-cover',
+          facing === 'user' && '-scale-x-100',
+          step === 'over' && 'hidden',
+        )}
+      />
+      <header className="relative flex items-center gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
+        {step === 'live' && state ? (
+          <>
+            <LiveBadge viewers={state.viewers} />
+            <span className="rounded-md bg-black/60 px-2 py-1 text-xs font-bold tabular-nums">
+              {t('live.left', { time: clock(state.left) })}
+            </span>
+          </>
+        ) : null}
+        <span className="flex-1" />
+        <button
+          type="button"
+          onClick={leave}
+          aria-label={step === 'live' ? t('live.end') : t('common.close')}
+          className={
+            step === 'live'
+              ? 'h-11 rounded-pill bg-[#d6002b] px-5 text-sm font-extrabold text-white'
+              : ROUND
+          }
+        >
+          {step === 'live' ? t('live.end') : <span aria-hidden>×</span>}
+        </button>
+      </header>
+
+      <div className="relative flex flex-1 flex-col justify-end gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+        {now.isError || (now.data && !allowed) ? (
+          <p className="m-auto rounded-2xl bg-black/60 p-4 text-center font-bold">
+            {now.isError ? errorText(now.error) : t('live.notAllowed')}
+          </p>
+        ) : step === 'over' ? (
+          <div className="m-auto flex flex-col items-center gap-3 text-center">
+            <h2 className="text-2xl font-extrabold">{t('live.over')}</h2>
+            <p>
+              {state?.ended_by === 'admin'
+                ? t('live.byAdmin')
+                : state?.ended_by === 'limit'
+                  ? t('live.byLimit')
+                  : null}
+            </p>
+            <p className="font-bold">{t('live.peak', { n: state?.peak ?? 0 })}</p>
+            <button
+              type="button"
+              onClick={leave}
+              className="h-11 rounded-pill bg-white px-6 font-extrabold text-black"
+            >
+              {t('live.back')}
+            </button>
+          </div>
+        ) : camera === 'refused' ? (
+          <div className="m-auto flex max-w-xs flex-col items-center gap-3 rounded-2xl bg-black/60 p-4 text-center">
+            <p className="font-bold">{t('live.cameraRefused')}</p>
+            {Capacitor.isNativePlatform() ? (
+              <p className="text-sm">{t('live.cameraInApp')}</p>
+            ) : null}
+            <Button
+              size="lg"
+              onClick={() => {
+                setCamera('asking');
+                start();
+              }}
+            >
+              {t('live.again')}
+            </Button>
+          </div>
+        ) : (
+          <>
+            {step === 'live' && id ? (
+              <LiveChat id={id} comments={comments} manage refresh={refresh} drop={drop} />
+            ) : null}
+            <div className="flex justify-center gap-3">
+              <button
+                type="button"
+                className={ROUND}
+                aria-label={t('live.flip')}
+                disabled={camera !== 'on'}
+                onClick={() => void flip()}
+              >
+                <span aria-hidden>🔄</span>
+              </button>
+              <button
+                type="button"
+                className={ROUND}
+                aria-pressed={muted}
+                aria-label={t('live.mute')}
+                disabled={camera !== 'on'}
+                onClick={() => {
+                  media.current?.getAudioTracks().forEach((x) => {
+                    x.enabled = muted;
+                  });
+                  setMuted(!muted);
+                }}
+              >
+                <span aria-hidden>{muted ? '🔇' : '🎙️'}</span>
+              </button>
+            </div>
+            {step !== 'live' ? (
+              <form
+                className="flex flex-col gap-2 rounded-2xl bg-black/60 p-3"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (step === 'ready' && camera === 'on') void go();
+                }}
+              >
+                <input
+                  value={title}
+                  maxLength={80}
+                  aria-label={t('live.title')}
+                  placeholder={t('live.title')}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                  }}
+                  className="h-12 rounded-xl border border-white/40 bg-black/50 px-3 text-base text-white outline-none placeholder:text-white/80 focus:border-white"
+                />
+                <button
+                  type="submit"
+                  disabled={step !== 'ready' || camera !== 'on'}
+                  className="h-12 rounded-pill bg-[#d6002b] font-extrabold text-white"
+                >
+                  {step === 'starting'
+                    ? t('live.starting')
+                    : camera === 'asking'
+                      ? t('live.opening')
+                      : t('live.go')}
+                </button>
+                <p className="text-center text-xs text-white/90">
+                  {t('live.rules', { n: now.data?.minutes ?? 60 })}
+                </p>
+              </form>
+            ) : null}
+          </>
+        )}
+      </div>
+      <ConfirmSheet
+        open={asking && step === 'live'}
+        title={t('live.endTitle')}
+        confirmLabel={t('live.end')}
+        danger
+        onConfirm={finish}
+        onClose={() => {
+          setAsking(false);
+        }}
+      />
+    </section>
+  );
+}

@@ -51,6 +51,7 @@ export interface AdminMock {
   hiddenStories?: string[];
   pinnedStories?: string[];
   storyHours?: number;
+  live?: { on: boolean; stopped?: string };
   /** Authenticator apps per auth user id (the admin starts without one). */
   factors: Partial<Record<string, MockFactor[]>>;
   calls: { method: string; path: string; query: string; body: unknown }[];
@@ -749,6 +750,38 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         pinned: (state.pinnedStories ?? []).length,
         max_pinned: 3,
       });
+      if (fn === 'admin_live') {
+        const live = (state.live ??= { on: false });
+        return json(route, {
+          on: live.on,
+          minutes: 60,
+          viewers: 100,
+          month_used: 1240,
+          month_max: 100_000,
+          streams: [
+            {
+              id: 'live-1',
+              title: 'عروض النهارده',
+              host: 'متجر النور',
+              phone: '01099999999',
+              status: live.stopped ? 'ended' : 'live',
+              created_at: new Date(Date.now() - 12 * 60_000).toISOString(),
+              viewers: 24,
+              peak: 31,
+              length: 12,
+              reports: 1,
+            },
+          ],
+        });
+      }
+      if (fn === 'admin_live_set') {
+        state.live = { ...state.live, on: args.p_on === true };
+        return json(route, null);
+      }
+      if (fn === 'admin_live_stop') {
+        state.live = { on: state.live?.on ?? false, stopped: args.p_stream as string };
+        return json(route, 'ticket-close');
+      }
       if (fn === 'admin_story_settings') return json(route, storySettings());
       if (fn === 'admin_set_story_hours') {
         const h = Number(args.p_hours);
