@@ -36,7 +36,7 @@ async function fakeSfu(page: Page) {
       if (!action) return real(input, init);
       const body = (init?.body ? JSON.parse(init.body as string) : {}) as { sdp: string };
       const ok = (x: unknown) => new Response(JSON.stringify(x), { status: 200 });
-      if (action === 'status') return ok({ ready: true });
+      if (action === 'status') return ok({ ready: false, missing: ['LIVE_APP_SECRET'] });
       if (action === 'publish') {
         const pc = new RTCPeerConnection();
         w.sfu.peer = pc;
@@ -82,6 +82,18 @@ test('an advertiser goes live: camera, title, viewers, comments, end', async ({ 
   const room = page.getByRole('region', { name: 'ابدأ بث مباشر' });
   await room.getByRole('textbox', { name: /عنوان البث/ }).fill('عروض النهارده');
   await expect(room.getByRole('button', { name: /ابدأ البث/ })).toBeEnabled();
+  // The iPhone's keyboard moves the visible part down inside the page: the layer follows it.
+  const slide = (top: number) =>
+    page.evaluate((y) => {
+      const vv = window.visualViewport;
+      if (!vv) return;
+      Object.defineProperty(vv, 'offsetTop', { configurable: true, get: () => y });
+      vv.dispatchEvent(new Event('scroll'));
+    }, top);
+  await slide(50);
+  await expect.poll(async () => (await room.boundingBox())?.y).toBe(50);
+  await slide(0);
+  await expect.poll(async () => (await room.boundingBox())?.y).toBe(0);
   await expect.poll(() => shown(page), { timeout: 10_000 }).toBeGreaterThan(0);
   await snap(page, info, '95-live-ready', false);
   await expectAccessible(page);
@@ -191,6 +203,7 @@ test('the admin turns it on and stops a broadcast', async ({ page }, info) => {
   await adminSignedIn(page);
   await page.goto('/#/admin/khawater');
   await page.getByRole('button', { name: '🔴 البث المباشر' }).click();
+  await expect(page.getByText(/ناقص في Cloudflare: LIVE_APP_SECRET/)).toBeVisible();
   await page.getByRole('switch', { name: 'المعلنين يقدروا يبثوا' }).click();
   await page.getByRole('button', { name: 'احفظ', exact: true }).click();
   await expect(page.getByText('اتحفظ ✓')).toBeVisible();

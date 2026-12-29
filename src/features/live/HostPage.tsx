@@ -11,7 +11,7 @@ import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { onLost, openCamera, publish, type Facing } from './rtc';
-import { useAwake, useLiveNow, useLiveState } from './useLive';
+import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
 
 const ROUND =
   'grid size-11 shrink-0 place-items-center rounded-full bg-black/60 text-xl text-white hover:bg-black/80';
@@ -55,6 +55,7 @@ export function HostPage() {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const navigate = useNavigate();
+  const box = useVisibleBox();
   const phone = useSession((s) => s.account?.phone ?? '');
   const now = useLiveNow();
   const allowed = now.data?.can_host === true;
@@ -198,7 +199,8 @@ export function HostPage() {
   return (
     <section
       aria-label={t('live.start')}
-      className="fixed inset-0 z-40 flex flex-col bg-black text-white"
+      style={box}
+      className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col bg-black text-white"
     >
       <video
         ref={video}

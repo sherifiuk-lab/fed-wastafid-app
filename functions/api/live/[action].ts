@@ -8,7 +8,7 @@
  *   watch    {ticket}                              the host's video for a viewer    -> {sdp, session}
  *   answer   {session, sdp}                        the viewer's answer to that offer
  *   close    {ticket}                              the admin cuts a broadcast
- *   status                                         are the two secrets set?
+ *   status                                         which of the two secrets is not set (names only)
  *
  * LIVE_APP_ID and LIVE_APP_SECRET are encrypted secrets in the Pages project's settings (made
  * under Realtime > Serverless SFU). Never put them in wrangler.toml.
@@ -208,8 +208,15 @@ const ACTIONS: Record<string, (env: Env, body: Body) => Promise<Record<string, u
 
 export async function handleLive(request: Request, env: Env, action: string): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
-  const ready = Boolean(env.LIVE_APP_ID && env.LIVE_APP_SECRET);
-  if (action === 'status') return reply(200, { ready });
+  // A pasted value often brings a space or a line break with it.
+  env = {
+    ...env,
+    LIVE_APP_ID: env.LIVE_APP_ID?.trim() ?? '',
+    LIVE_APP_SECRET: env.LIVE_APP_SECRET?.trim() ?? '',
+  };
+  const missing = (['LIVE_APP_ID', 'LIVE_APP_SECRET'] as const).filter((k) => !env[k]);
+  const ready = missing.length === 0;
+  if (action === 'status') return reply(200, { ready, missing });
   const run = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : undefined;
   if (!run) return reply(404, { error: 'not found' });
   if (request.method !== 'POST') return reply(405, { error: 'method not allowed' });

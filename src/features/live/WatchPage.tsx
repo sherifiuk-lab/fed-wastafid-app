@@ -12,7 +12,7 @@ import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { onLost, watch } from './rtc';
-import { useAwake, useLiveState } from './useLive';
+import { useAwake, useLiveState, useVisibleBox } from './useLive';
 
 /** One broadcast, full screen, with its comments over it. */
 export function WatchPage({ id }: { id: string }) {
@@ -41,6 +41,7 @@ function Watch({ id }: { id: string }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const navigate = useNavigate();
+  const box = useVisibleBox();
   const qc = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
   const isAdmin = useAdmin((s) => s.status === 'admin');
@@ -134,7 +135,8 @@ function Watch({ id }: { id: string }) {
   return (
     <section
       aria-label={t('live.of', { name: info?.host.name ?? '' })}
-      className="fixed inset-0 z-40 flex flex-col bg-black text-white"
+      style={box}
+      className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col bg-black text-white"
     >
       {message === null ? (
         <video
