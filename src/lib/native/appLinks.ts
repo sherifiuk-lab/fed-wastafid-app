@@ -10,11 +10,12 @@ export function linkSearch(url: string | null | undefined): string {
   }
 }
 
+const SHARED_LIVE = /^\/l\/([0-9a-f-]{36})\/?$/i;
 const SHARED_POST = /^\/p\/([0-9a-f-]{36})\/?$/i;
 
 /**
  * Where in the app a shared link points: «/khawater/<id>» for a shared post (…/p/<id>?r=…),
- * the route after «#» for older links, or '' for the home page.
+ * «/live/<id>» for a shared broadcast (…/l/<id>?r=…), the route after «#» for older links, or '' for the home page.
  */
 export function linkRoute(url: string | null | undefined): string {
   if (!url) return '';
@@ -22,6 +23,8 @@ export function linkRoute(url: string | null | undefined): string {
     const u = new URL(url);
     const post = SHARED_POST.exec(u.pathname)?.[1];
     if (post) return `/khawater/${post}`;
+    const live = SHARED_LIVE.exec(u.pathname)?.[1];
+    if (live) return `/live/${live}`;
     return u.hash.startsWith('#/') ? u.hash.slice(1) : '';
   } catch {
     return '';

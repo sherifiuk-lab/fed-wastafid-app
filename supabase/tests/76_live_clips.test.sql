@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(11);
+select plan(15);
 
 create function pg_temp.as_(p_who text) returns void language plpgsql as $$
 begin
@@ -50,6 +50,18 @@ update live_streams set ended_at = now() - interval '2 hours';
 select throws_ok($$select pg_temp.clip('01000000761', 'two')$$, 'P0001', null, 'not hours later');
 update live_streams set ended_at = now(), ended_by = 'admin';
 select throws_ok($$select pg_temp.clip('01000000761', 'two')$$, 'P0001', null, 'nor when the admin stopped it');
+
+update live_streams set status = 'live', ended_at = null, ended_by = null, last_seen_at = now();
+update settings set value = '0'::jsonb where key = 'live_on';
+select is(live_share_card('00000000-0000-4000-8000-000000000761'), null, 'a trial by the admin is not shown to strangers');
+update settings set value = '1'::jsonb where key = 'live_on';
+select is(live_share_card('00000000-0000-4000-8000-000000000761') - 'image',
+  '{"id": "00000000-0000-4000-8000-000000000761", "name": "متجر النور", "title": "عروض", "live": true}'::jsonb,
+  'a shared link shows who and what, and nothing private');
+update live_streams set status = 'ended', ended_by = 'host';
+select is(live_share_card('00000000-0000-4000-8000-000000000761') ->> 'live', 'false', 'then that it is over');
+update live_streams set ended_by = 'admin';
+select is(live_share_card('00000000-0000-4000-8000-000000000761'), null, 'and nothing once the admin stopped it');
 
 select * from finish();
 rollback;

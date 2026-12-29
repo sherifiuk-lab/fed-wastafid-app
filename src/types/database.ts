@@ -3181,6 +3181,7 @@ export type Database = {
         Args: { p_phone: string; p_reason: string; p_stream: string };
         Returns: undefined;
       };
+      live_share_card: { Args: { p_stream: string }; Returns: Json };
       live_start: { Args: { p_phone: string; p_title: string }; Returns: Json };
       live_state: { Args: { p_after?: number; p_phone: string; p_stream: string }; Returns: Json };
       log_app_open: {

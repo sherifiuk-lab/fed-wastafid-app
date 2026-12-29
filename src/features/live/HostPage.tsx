@@ -13,6 +13,7 @@ import { useSession } from '@/state/session';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { clipType, createRecorder, postClip, type Recorder } from './clips';
 import { onLost, openCamera, publish, type Facing } from './rtc';
+import { useShareLive } from './shareLive';
 import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
 
 const ROUND =
@@ -59,6 +60,8 @@ export function HostPage() {
   const navigate = useNavigate();
   const box = useVisibleBox();
   const phone = useSession((s) => s.account?.phone ?? '');
+  const name = useSession((s) => s.account?.name ?? '');
+  const share = useShareLive();
   const now = useLiveNow();
   const allowed = now.data?.can_host === true;
   const [facing, setFacing] = useState<Facing>('user');
@@ -351,6 +354,16 @@ export function HostPage() {
               >
                 <span aria-hidden>{muted ? '🔇' : '🎙️'}</span>
               </button>
+              {step === 'live' && id ? (
+                <button
+                  type="button"
+                  className={ROUND}
+                  aria-label={t('live.share')}
+                  onClick={() => void share({ id, title: title.trim(), name })}
+                >
+                  <span aria-hidden>↗</span>
+                </button>
+              ) : null}
             </div>
             {step !== 'live' ? (
               <form

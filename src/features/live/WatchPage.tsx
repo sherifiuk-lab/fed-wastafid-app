@@ -12,6 +12,7 @@ import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { onLost, watch } from './rtc';
+import { useShareLive } from './shareLive';
 import { useAwake, useLiveState, useVisibleBox } from './useLive';
 
 /** One broadcast, full screen, with its comments over it. */
@@ -43,6 +44,7 @@ function Watch({ id }: { id: string }) {
   const navigate = useNavigate();
   const box = useVisibleBox();
   const qc = useQueryClient();
+  const share = useShareLive();
   const phone = useSession((s) => s.account?.phone ?? '');
   const isAdmin = useAdmin((s) => s.status === 'admin');
   const [info, setInfo] = useState<LiveJoin | null>(null);
@@ -190,6 +192,15 @@ function Watch({ id }: { id: string }) {
           <div className="relative flex items-center gap-2 px-3">
             {state ? <LiveBadge viewers={state.viewers} /> : null}
             <span className="flex-1" />
+            {info ? (
+              <button
+                type="button"
+                onClick={() => void share({ id, title: info.title, name: info.host.name })}
+                className="h-9 rounded-pill bg-black/60 px-3 text-xs font-bold hover:bg-black/80"
+              >
+                ↗ {t('live.share')}
+              </button>
+            ) : null}
             {info ? (
               <button
                 type="button"

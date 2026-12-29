@@ -158,6 +158,8 @@ export default defineConfig({
         // Cloudflare Functions and App Links files are never the app shell.
         navigateFallbackDenylist: [
           /^\/api\//,
+          // Shared links: the installed copy opened them as an empty page.
+          /^\/(p|l)\//,
           /^\/\.well-known\//,
           /^\/(privacy|terms|delete-account)(\/|$)/,
           /^\/app\.apk$/,
@@ -190,7 +192,7 @@ export default defineConfig({
               // Code that two on-demand pages share (≈20 KB), loaded when the app starts, so each page
               // needs only its own file (onePageOneFile checks that).
               name: 'shared',
-              test: /[\\/]src[\\/](features[\\/]khawater[\\/](PostCard|MoreOnScroll)|features[\\/]rewards[\\/]queries|features[\\/]wallet[\\/]money|features[\\/]live[\\/]useLive|api[\\/](draws|live)|lib[\\/]wheel)\.tsx?$/,
+              test: /[\\/]src[\\/](features[\\/]khawater[\\/](PostCard|MoreOnScroll)|features[\\/]rewards[\\/]queries|features[\\/]wallet[\\/]money|features[\\/]live[\\/](useLive|shareLive)|api[\\/](draws|live)|lib[\\/]wheel)\.tsx?$/,
             },
             { name: 'capacitor', test: /[\\/]node_modules[\\/]@capacitor[\\/]/ },
             { name: 'radix', test: /[\\/]node_modules[\\/]@radix-ui[\\/]/ },

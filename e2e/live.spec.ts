@@ -195,6 +195,28 @@ test('a member watches: the video plays, comments, and it ends', async ({ page }
   await expect(row.getByRole('listitem').first().getByRole('link')).toHaveAccessibleName(
     /متجر النور/,
   );
+  // Also the first post, above the pinned ones, with its own share button.
+  const post = page.getByRole('article').first();
+  await expect(post.getByText('🔴 بث مباشر دلوقتي')).toBeVisible();
+  await expect(post.getByRole('link', { name: /اتفرج دلوقتي/ })).toHaveAttribute(
+    'href',
+    /\/live\/live-1$/,
+  );
+  await page.evaluate(() => {
+    const w = window as unknown as { shared: ShareData[] };
+    w.shared = [];
+    const share = (d: ShareData) => {
+      w.shared.push(d);
+      return Promise.resolve();
+    };
+    Object.defineProperty(navigator, 'share', { configurable: true, value: share });
+  });
+  const shared = () =>
+    page.evaluate(() => (window as unknown as { shared: ShareData[] }).shared.at(-1));
+  await post.getByRole('button', { name: 'شارك البث' }).click();
+  await expect.poll(async () => (await shared())?.url).toMatch(/\/l\/live-1\?r=/);
+  expect((await shared())?.text).toContain('متجر النور');
+  await expectAccessible(page);
   await snap(page, info, '96-live-row', false);
   await expectNoHorizontalScroll(page);
   await row.getByRole('link', { name: /متجر النور/ }).click();
@@ -203,6 +225,7 @@ test('a member watches: the video plays, comments, and it ends', async ({ page }
   await expect(room.getByText('منورين يا جماعة')).toBeVisible();
   await expect(room.getByText('بنوصّلك بالبث…')).toHaveCount(0, { timeout: 15_000 });
   await expect.poll(() => shown(page)).toBeGreaterThan(0);
+  await room.getByRole('button', { name: 'شارك البث' }).click();
   await room.getByRole('textbox', { name: /اكتب تعليق/ }).fill('السلام عليكم');
   await room.getByRole('button', { name: 'ابعت' }).click();
   await expect(room.getByText('السلام عليكم')).toBeVisible();
