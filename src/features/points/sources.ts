@@ -42,6 +42,8 @@ export const SOURCE_ROUTE: Partial<Record<PointSource, string>> = {
   post: '/khawater',
   comment: '/khawater',
   post_share: '/khawater',
+  live_like: '/khawater',
+  live_watch: '/khawater',
 };
 
 /** The source a member just used and that pays nothing now (shows «اجمع نقاط من…»). */

@@ -78,12 +78,17 @@ export function labelTransform(
   i: number,
   n: number,
   radius: number,
-): { transform: string; flipped: boolean } {
+): { transform: string; flipped: boolean; angle: number; x: number } {
   const mid = (i + 0.5) * (360 / n);
-  const r = (radius * 0.58).toFixed(1);
-  if (mid <= 180)
-    return { transform: `rotate(${(mid - 90).toFixed(2)}) translate(${r},0)`, flipped: false };
-  return { transform: `rotate(${(mid + 90).toFixed(2)}) translate(-${r},0)`, flipped: true };
+  const flipped = mid > 180;
+  const angle = flipped ? mid + 90 : mid - 90;
+  const x = (flipped ? -1 : 1) * radius * 0.58;
+  return {
+    transform: `rotate(${angle.toFixed(2)}) translate(${x.toFixed(1)},0)`,
+    flipped,
+    angle,
+    x,
+  };
 }
 
 const mod = (x: number, m: number) => ((x % m) + m) % m;

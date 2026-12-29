@@ -37,6 +37,7 @@ export function Wheel({ segments, rotation, durationMs, winnerIndex, label }: Wh
         />
       </svg>
       <div
+        data-wheel
         className="size-full rounded-full will-change-transform"
         style={{
           transform: `rotate(${String(rotation)}deg)`,

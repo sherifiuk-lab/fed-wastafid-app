@@ -213,7 +213,14 @@ export interface MockState {
     note?: string;
     reactions?: Record<string, number>;
     coupon?: Record<string, unknown> | null;
+    prize?: { id: string; show: boolean; ready: boolean } | null;
+    newest?: string[];
     plans?: { id: string; name: string; title: string; reminded: boolean; mine: boolean }[];
+    fans?: { id: string; name: string; taps: number; mine: boolean }[];
+    mine?: { taps: number; points: number };
+    speak?: 'asked' | 'allowed' | 'invited' | 'on' | null;
+    speakers?: { id: string; name: string; rev: number; mine: boolean }[];
+    guests?: { id: string; name: string; status: string }[];
   };
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
@@ -2014,6 +2021,20 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           note: state.live?.note ?? '',
           reactions: { ...state.live?.reactions },
           coupon: state.live?.coupon ?? null,
+          prize: state.live?.prize
+            ? {
+                ...state.live.prize,
+                mark: state.draws
+                  .filter((d) => d.reward_id === state.live?.prize?.id)
+                  .map((d) => `${d.status} ${String(d.joined)} ${String(d.drawAtMin)}`)[0],
+              }
+            : null,
+          fans: (state.live?.fans ?? []).slice(0, 3),
+          mine: state.live?.mine ?? { taps: 0, points: 0 },
+          speak_max: 2,
+          speak: state.live?.speak ?? null,
+          speakers: state.live?.speakers ?? [],
+          asks: (state.live?.guests ?? []).filter((g) => g.status === 'asked').length,
           comments: (state.live?.comments ?? [])
             .filter((c) => c.id > Number(args.p_after))
             .map((c) => ({ member: `m-${c.name}`, host: false, mine: false, ...c })),
@@ -2035,6 +2056,48 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         if (state.live) state.live.coupon = c ? { ...c, mine: false } : null;
         return json(route, null);
       }
+      case 'live_my_rewards':
+        return json(
+          route,
+          state.draws.slice(0, 2).map((d) => ({
+            id: d.reward_id,
+            title: d.title,
+            points: d.points,
+            status: d.status,
+            joined: d.joined,
+            min: d.min,
+            draw_at: null,
+          })),
+        );
+      case 'live_pin_reward': {
+        const d = state.draws.find((x) => x.reward_id === args.p_reward);
+        if (state.live)
+          state.live.prize = d
+            ? { id: d.reward_id, show: false, ready: d.status === 'counting' }
+            : null;
+        return json(route, null);
+      }
+      case 'live_draw': {
+        const d = state.draws.find((x) => x.reward_id === state.live?.prize?.id);
+        if (!d) return json(route, null);
+        const { drawAtMin, drawnAtMin, ...rest } = d;
+        const at = (min: number | null) =>
+          min === null ? null : new Date(Date.now() + min * 60_000).toISOString();
+        return json(route, {
+          now: new Date().toISOString(),
+          points: state.member.points,
+          newest: state.live?.newest ?? [],
+          item: { ...rest, draw_at: at(drawAtMin), drawn_at: at(drawnAtMin), results_until: null },
+        });
+      }
+      case 'live_draw_now': {
+        const d = state.draws.find((x) => x.reward_id === state.live?.prize?.id);
+        if (d) Object.assign(d, { status: 'counting', drawAtMin: 1 / 6 });
+        return json(route, null);
+      }
+      case 'live_show_draw':
+        if (state.live?.prize) state.live.prize.show = args.p_on === true;
+        return json(route, null);
       case 'live_plan_create':
         state.live?.plans?.push({
           id: 'plan-9',
@@ -2052,6 +2115,45 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           if (p.id === args.p_plan) p.reminded = args.p_on === true;
         });
         return json(route, null);
+      case 'live_fans':
+        return json(route, {
+          fans: state.live?.fans ?? [],
+          ...(state.live?.mine ?? { taps: 0, points: 0 }),
+          today: state.live?.mine?.points ?? 0,
+          cap: 10,
+          like: 1,
+          per_taps: 100,
+          watch: 1,
+          per_minutes: 10,
+        });
+      case 'live_speak_ask':
+        if (state.live) {
+          state.live.speak = args.p_on === true ? 'asked' : null;
+          state.live.speakers = state.live.speakers?.filter((s) => !s.mine) ?? [];
+        }
+        return json(route, null);
+      case 'live_speak_list':
+        return json(route, state.live?.guests ?? []);
+      case 'live_speak_host': {
+        const g = state.live?.guests?.find((x) => x.id === args.p_member);
+        if (g)
+          g.status = args.p_yes !== true ? 'off' : g.status === 'asked' ? 'allowed' : 'invited';
+        if (state.live && args.p_yes !== true)
+          state.live.speakers = state.live.speakers?.filter((s) => s.id !== args.p_member) ?? [];
+        return json(route, null);
+      }
+      case 'live_speak_ticket':
+        // The function would tell the database; the fake one can't.
+        if (state.live) {
+          state.live.speak = 'on';
+          state.live.speakers = [
+            ...(state.live.speakers ?? []),
+            { id: 'me', name: m.name, rev: 1, mine: true },
+          ];
+        }
+        return json(route, 'ticket-speak');
+      case 'live_hear_ticket':
+        return json(route, 'ticket-hear');
       case 'live_react':
         return json(route, null);
       case 'live_clip':

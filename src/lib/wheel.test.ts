@@ -58,7 +58,7 @@ describe('geometry', () => {
     expect(labelTransform(0, 8, 100).flipped).toBe(false);
     expect(labelTransform(3, 8, 100).flipped).toBe(false);
     expect(labelTransform(4, 8, 100).flipped).toBe(true);
-    expect(labelTransform(7, 8, 100)).toEqual({
+    expect(labelTransform(7, 8, 100)).toMatchObject({
       transform: 'rotate(427.50) translate(-58.0,0)',
       flipped: true,
     });

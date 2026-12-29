@@ -15,6 +15,8 @@ export const POINT_SOURCES = [
   'post',
   'comment',
   'post_share',
+  'live_like',
+  'live_watch',
 ] as const;
 export type PointSource = (typeof POINT_SOURCES)[number];
 
@@ -31,6 +33,8 @@ export const AMOUNT_KEY: Record<PointSource, string> = {
   post: 'points_per_post',
   comment: 'points_per_comment',
   post_share: 'points_per_post_share',
+  live_like: 'points_per_live_like',
+  live_watch: 'points_per_live_watch',
 };
 
 const sourceSchema = z.object({
@@ -105,7 +109,15 @@ export const KHAWATER_CAP_KEY = 'khawater_daily_points_cap';
 /** How many posts pay a member in one day; 0 = no limit. */
 export const POSTS_CAP_KEY = 'khawater_daily_posts_cap';
 
+/** The rules of points from broadcasts, with what the database takes when one is missing. */
+const LIVE_KEYS = {
+  taps: ['live_taps_per_point', 100],
+  minutes: ['live_watch_minutes', 10],
+  cap: ['live_daily_points_cap', 10],
+} as const;
+
 export interface AdminPointSources {
+  live: Record<keyof typeof LIVE_KEYS, number>;
   sources: PointSourceState[];
   khawaterCap: number;
   postsCap: number;
@@ -118,14 +130,23 @@ export async function getAdminPointSources(): Promise<AdminPointSources> {
       getSupabase()
         .from('settings')
         .select('key, value')
-        .in('key', [KHAWATER_CAP_KEY, POSTS_CAP_KEY]),
+        .in('key', [KHAWATER_CAP_KEY, POSTS_CAP_KEY, ...Object.values(LIVE_KEYS).map((k) => k[0])]),
     ),
   ]);
   const read = (key: string, fallback: number) => {
     const n = Number(rows?.find((r) => r.key === key)?.value ?? fallback);
     return Number.isFinite(n) ? n : fallback;
   };
-  return { sources, khawaterCap: read(KHAWATER_CAP_KEY, 30), postsCap: read(POSTS_CAP_KEY, 0) };
+  return {
+    sources,
+    khawaterCap: read(KHAWATER_CAP_KEY, 30),
+    postsCap: read(POSTS_CAP_KEY, 0),
+    live: {
+      taps: read(...LIVE_KEYS.taps),
+      minutes: read(...LIVE_KEYS.minutes),
+      cap: read(...LIVE_KEYS.cap),
+    },
+  };
 }
 
 export async function saveAdminPointSources(v: AdminPointSources): Promise<void> {
@@ -136,6 +157,9 @@ export async function saveAdminPointSources(v: AdminPointSources): Promise<void>
     ]),
     { key: KHAWATER_CAP_KEY, value: v.khawaterCap },
     { key: POSTS_CAP_KEY, value: v.postsCap },
+    { key: LIVE_KEYS.taps[0], value: v.live.taps },
+    { key: LIVE_KEYS.minutes[0], value: v.live.minutes },
+    { key: LIVE_KEYS.cap[0], value: v.live.cap },
   ];
   await call(getSupabase().from('settings').upsert(rows, { onConflict: 'key' }));
 }

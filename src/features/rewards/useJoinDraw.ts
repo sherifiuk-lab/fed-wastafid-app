@@ -9,8 +9,8 @@ import { useSession } from '@/state/session';
 import { tap } from './celebrate';
 import { drawKeys } from './queries';
 
-/** draw_join, then show that draw (HANDOFF §3.5). */
-export function useJoinDraw() {
+/** draw_join, then show that draw (HANDOFF §3.5), unless joined from a broadcast (stay). */
+export function useJoinDraw(stay = false) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const navigate = useNavigate();
@@ -35,7 +35,7 @@ export function useJoinDraw() {
       void queryClient.invalidateQueries({ queryKey: ['my-draws'] });
       tap();
       toast(t('rewards.confirm.joined'));
-      void navigate(`/rewards/draw/${item.rewardId}`);
+      if (!stay) void navigate(`/rewards/draw/${item.rewardId}`);
     },
     onError: (e) => {
       toastError(errorText(e));

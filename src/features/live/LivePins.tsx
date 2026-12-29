@@ -10,6 +10,7 @@ import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
+import { PrizeChoices } from './LivePrize';
 
 /** The line the host pinned, under the top of the video. */
 export function PinnedNote({ text }: { text: string | undefined }) {
@@ -180,7 +181,10 @@ export function NoteEditor(props: HostSheet & { text: string }) {
   );
 }
 
-export function CouponPicker(props: HostSheet & { current: string | null }) {
+/** What viewers can take during the broadcast: a prize's draw, a coupon. */
+export function GiftPicker(
+  props: HostSheet & { current: string | null; currentPrize: string | null },
+) {
   const { t } = useTranslation();
   const phone = useSession((s) => s.account?.phone ?? '');
   const [now] = useState(() => Date.now());
@@ -202,10 +206,20 @@ export function CouponPicker(props: HostSheet & { current: string | null }) {
       onOpenChange={(o) => {
         if (!o) props.onClose();
       }}
-      title={t('live.couponTitle')}
-      description={t('live.couponHint')}
+      title={t('live.giftTitle')}
     >
-      <div className="flex flex-col gap-2 pb-2">
+      <PrizeChoices
+        id={props.id}
+        open={props.open}
+        current={props.currentPrize}
+        onDone={() => {
+          props.onClose();
+          props.onDone();
+        }}
+      />
+      <section aria-label={t('live.coupons')} className="flex flex-col gap-2 pb-2">
+        <h3 className="font-bold">🎟️ {t('live.coupons')}</h3>
+        <p className="text-sm text-sub">{t('live.couponHint')}</p>
         {list.map((c) => (
           <button
             key={c.id}
@@ -242,7 +256,7 @@ export function CouponPicker(props: HostSheet & { current: string | null }) {
             {t('live.couponOff')}
           </Button>
         ) : null}
-      </div>
+      </section>
     </Sheet>
   );
 }

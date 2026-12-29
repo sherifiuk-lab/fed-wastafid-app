@@ -29,7 +29,10 @@ export function LiveAdmin() {
           {t('admin.live.notReady', { names: missing.data.join('، ') })}
         </p>
       ) : null}
-      <Settings key={`${String(d.on)}-${String(d.minutes)}-${String(d.viewers)}`} data={d} />
+      <Settings
+        key={`${String(d.on)}-${String(d.minutes)}-${String(d.viewers)}-${String(d.speakers)}`}
+        data={d}
+      />
       <p className="border-t border-line px-4 py-3 text-sm text-sub">
         {t('admin.live.month', { used: formatCount(d.month_used), max: formatCount(d.month_max) })}
       </p>
@@ -90,13 +93,14 @@ export function LiveAdmin() {
   );
 }
 
-function Settings({ data }: { data: AdminLive }) {
+function Settings({ data }: { data: AdminLive & { speakers: number } }) {
   const { t } = useTranslation();
   const [on, setOn] = useState(data.on);
   const [minutes, setMinutes] = useState(String(data.minutes));
   const [viewers, setViewers] = useState(String(data.viewers));
+  const [speakers, setSpeakers] = useState(data.speakers);
   const save = useAdminMutation(
-    () => setAdminLive(on, Math.round(Number(minutes)), Math.round(Number(viewers))),
+    () => setAdminLive(on, Math.round(Number(minutes)), Math.round(Number(viewers)), speakers),
     t('admin.live.saved'),
   );
   const number = (label: string, value: string, set: (v: string) => void) => (
@@ -141,6 +145,20 @@ function Settings({ data }: { data: AdminLive }) {
       </div>
       {number(t('admin.live.minutes'), minutes, setMinutes)}
       {number(t('admin.live.viewers'), viewers, setViewers)}
+      <label className="flex items-center justify-between gap-3 text-sm font-bold">
+        {t('admin.live.speakers')}
+        <select
+          value={speakers}
+          onChange={(e) => {
+            setSpeakers(Number(e.target.value));
+          }}
+          className="h-11 w-24 rounded-chip border border-line bg-surface px-3 text-center"
+        >
+          <option value={0}>{t('admin.live.speakersOff')}</option>
+          <option value={1}>1</option>
+          <option value={2}>2</option>
+        </select>
+      </label>
       <Button type="submit" variant="primary" size="lg" disabled={save.isPending}>
         {t('admin.live.save')}
       </Button>

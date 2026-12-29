@@ -3,25 +3,33 @@ import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { endLive, hostTicket, startLive } from '@/api/live';
+import { endLive, hostTicket, letSpeak, startLive } from '@/api/live';
 import { Button } from '@/components/ui/Button';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { cn } from '@/components/ui/cn';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
+import { Fans } from './Fans';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { clipType, createRecorder, postClip, type Recorder } from './clips';
-import { CouponPicker, NoteEditor, PinnedNote } from './LivePins';
-import { Floating } from './LiveReactions';
+import { filmDraw, type Film, type Scene } from './film';
+import { createMix, type Mix } from './mix';
+import { GiftPicker, NoteEditor, PinnedNote } from './LivePins';
+import { DrawScreen, PrizeOffer } from './LivePrize';
+import { pip, useLivePrize } from './useLivePrize';
+import { ChatToggle, Floating } from './LiveReactions';
 import { PlanSheet } from './PlanSheet';
+import { GuestsSheet } from './Speak';
+import { useChatHide } from './useChatHide';
 import { useReactions } from './useReactions';
+import { VoiceStrips } from './Voice';
 import { onLost, openCamera, publish, type Facing } from './rtc';
 import { useShareLive } from './shareLive';
 import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
 
 const ROUND =
-  'grid size-11 shrink-0 place-items-center rounded-full bg-black/60 text-xl text-white hover:bg-black/80';
+  'relative grid h-11 w-11 min-w-0 place-items-center rounded-full bg-black/60 text-xl text-white hover:bg-black/80';
 
 const clock = (s: number) =>
   `${String(Math.floor(s / 60))}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -77,6 +85,9 @@ export function HostPage() {
   const [keep, setKeep] = useState(true);
   const [clips, setClips] = useState({ waiting: 0, saved: 0, failed: 0 });
   const recorder = useRef<Recorder | null>(null);
+  const mix = useRef<Mix | null>(null);
+  const scene = useRef<Scene | null>(null);
+  const film = useRef<Film | null>(null);
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [id, setId] = useState<string | null>(null);
@@ -88,7 +99,17 @@ export function HostPage() {
   const video = useRef<HTMLVideoElement>(null);
   const { state, comments, refresh, drop } = useLiveState(stage === 'live' ? id : null);
   const { floats } = useReactions(stage === 'live' ? id : null, state?.reactions);
-  const [sheet, setSheet] = useState<'note' | 'coupon' | 'plan' | null>(null);
+  const [sheet, setSheet] = useState<'note' | 'coupon' | 'plan' | 'guests' | null>(null);
+  const prize = useLivePrize(id, stage === 'live' ? state : null);
+  const drawing = prize?.show ? prize : null;
+  const {
+    chat,
+    layer,
+    hidden,
+    unread,
+    toggle: toggleChat,
+  } = useChatHide(comments, drawing !== null);
+  const [silent, setSilent] = useState(false);
   const closeSheet = () => {
     setSheet(null);
   };
@@ -101,6 +122,29 @@ export function HostPage() {
     media.current = m;
     if (video.current) video.current.srcObject = m;
   }, []);
+
+  /** Records what is on now, camera or draw, as a new piece. */
+  const roll = useCallback(() => {
+    const m = media.current;
+    if (m) recorder.current?.start(mix.current?.record(m, film.current?.picture) ?? m);
+  }, []);
+  // The wheel and the winners go in a piece of their own, so the reel says who won.
+  const filming = stage === 'live' && drawing !== null;
+  useEffect(() => {
+    if (!filming || !recorder.current) return;
+    film.current = filmDraw(
+      () => scene.current,
+      () => video.current,
+    );
+    if (film.current) roll();
+    return () => {
+      const f = film.current;
+      film.current = null;
+      if (f) roll();
+      f?.stop();
+      scene.current = null;
+    };
+  }, [filming, roll]);
 
   // The pieces go up one after the other, on their own: leaving the page doesn't stop them.
   const record = (stream: string) => {
@@ -120,12 +164,14 @@ export function HostPage() {
           },
         );
     });
-    recorder.current.start(media.current);
+    roll();
   };
 
   const shutDown = useCallback(() => {
     recorder.current?.stop();
     recorder.current = null;
+    mix.current?.close();
+    mix.current = null;
     pc.current?.close();
     pc.current = null;
     media.current?.getTracks().forEach((x) => {
@@ -166,6 +212,7 @@ export function HostPage() {
 
   const go = async () => {
     setStep('starting');
+    if (keep && canKeep) mix.current ??= createMix();
     try {
       const s = await startLive(phone, title);
       // Left while it was starting.
@@ -225,7 +272,7 @@ export function HostPage() {
         x.stop();
       });
       show(m);
-      recorder.current?.start(m);
+      roll();
       setFacing(f);
     };
     try {
@@ -246,7 +293,8 @@ export function HostPage() {
     <section
       aria-label={t('live.start')}
       style={box}
-      className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col bg-black text-white"
+      {...layer}
+      className="fixed inset-x-0 top-0 z-40 flex h-dvh touch-pan-y flex-col overflow-hidden bg-black text-white"
     >
       <video
         ref={video}
@@ -255,7 +303,7 @@ export function HostPage() {
         playsInline
         aria-label={t('live.preview')}
         className={cn(
-          'absolute inset-0 size-full object-cover',
+          step === 'live' && drawing ? pip(!hidden) : 'absolute inset-0 size-full object-cover',
           facing === 'user' && '-scale-x-100',
           step === 'over' && 'hidden',
         )}
@@ -292,9 +340,66 @@ export function HostPage() {
         </p>
       ) : null}
       {step === 'live' ? <PinnedNote text={state?.note} /> : null}
+      {step === 'live' && id && state ? (
+        <>
+          <div className="relative mx-3 mt-2 flex items-center gap-2">
+            <Fans id={id} state={state} />
+            {state.asks > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSheet('guests');
+                }}
+                className="h-9 rounded-pill bg-[#ffd54a] px-3 text-xs font-extrabold text-[#2a2000]"
+              >
+                {t('live.guestAsks', { n: state.asks })}
+              </button>
+            ) : null}
+          </div>
+          <VoiceStrips
+            stream={id}
+            speakers={state.speakers}
+            mic={undefined}
+            onVoice={(member, sound) => {
+              mix.current?.voice(member, sound);
+            }}
+            silent={silent}
+            onSilent={() => {
+              setSilent(true);
+            }}
+            onRemove={(s) => {
+              letSpeak(phone, id, s.id, false).then(
+                () => void refresh(),
+                (e: unknown) => {
+                  toastError(errorText(e));
+                },
+              );
+            }}
+          />
+          {silent ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSilent(false);
+              }}
+              className="relative mt-2 h-11 self-center rounded-pill bg-white px-5 font-extrabold text-black"
+            >
+              🔊 {t('live.unmute')}
+            </button>
+          ) : null}
+        </>
+      ) : null}
       {step === 'live' ? <Floating items={floats} /> : null}
+      {step === 'live' && id && drawing ? (
+        <DrawScreen prize={drawing} host={{ id, refresh }} sceneRef={scene} />
+      ) : null}
 
-      <div className="relative flex flex-1 flex-col justify-end gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+      <div
+        className={cn(
+          'relative flex flex-col justify-end gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]',
+          !(step === 'live' && drawing) && 'flex-1',
+        )}
+      >
         {now.isError || (now.data && !allowed) ? (
           <p className="m-auto rounded-2xl bg-black/60 p-4 text-center font-bold">
             {now.isError ? errorText(now.error) : t('live.notAllowed')}
@@ -345,10 +450,15 @@ export function HostPage() {
           </div>
         ) : (
           <>
-            {step === 'live' && id ? (
-              <LiveChat id={id} comments={comments} manage refresh={refresh} drop={drop} />
+            {step === 'live' && id && prize && !drawing ? (
+              <PrizeOffer prize={prize} host={{ id, refresh }} />
             ) : null}
-            <div className="flex justify-center gap-3">
+            {step === 'live' && id ? (
+              <div ref={chat} hidden={hidden}>
+                <LiveChat id={id} comments={comments} manage refresh={refresh} drop={drop} />
+              </div>
+            ) : null}
+            <div className="flex justify-center gap-1.5">
               <button
                 type="button"
                 className={ROUND}
@@ -397,14 +507,34 @@ export function HostPage() {
                   </button>
                   <button
                     type="button"
-                    className={cn(ROUND, state?.coupon && 'ring-2 ring-[#ffd54a]')}
-                    aria-label={t('live.couponTitle')}
+                    className={cn(
+                      ROUND,
+                      (state?.coupon ?? state?.prize) && 'ring-2 ring-[#ffd54a]',
+                    )}
+                    aria-label={t('live.giftTitle')}
                     onClick={() => {
                       setSheet('coupon');
                     }}
                   >
-                    <span aria-hidden>🎟️</span>
+                    <span aria-hidden>🎁</span>
                   </button>
+                  {state && state.speak_max > 0 ? (
+                    <button
+                      type="button"
+                      className={cn(ROUND, state.asks > 0 && 'ring-2 ring-[#ffd54a]')}
+                      aria-label={
+                        state.asks > 0 ? t('live.guestsAsk', { n: state.asks }) : t('live.guests')
+                      }
+                      onClick={() => {
+                        setSheet('guests');
+                      }}
+                    >
+                      <span aria-hidden>🙋</span>
+                    </button>
+                  ) : null}
+                  <span className="flex w-11 min-w-0">
+                    <ChatToggle hidden={hidden} unread={unread} onClick={toggleChat} />
+                  </span>
                 </>
               ) : null}
             </div>
@@ -480,10 +610,18 @@ export function HostPage() {
             onClose={closeSheet}
             onDone={() => void refresh()}
           />
-          <CouponPicker
+          <GuestsSheet
+            id={id}
+            open={sheet === 'guests'}
+            max={state?.speak_max ?? 2}
+            onClose={closeSheet}
+            onDone={() => void refresh()}
+          />
+          <GiftPicker
             id={id}
             open={sheet === 'coupon'}
             current={state?.coupon?.id ?? null}
+            currentPrize={state?.prize?.id ?? null}
             onClose={closeSheet}
             onDone={() => void refresh()}
           />

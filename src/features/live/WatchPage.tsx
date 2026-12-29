@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { joinLive, reportLive, type LiveJoin } from '@/api/live';
+import { joinLive, letSpeak, reportLive, type LiveJoin } from '@/api/live';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -10,10 +10,18 @@ import { MemberFace } from '@/features/follows/MemberFace';
 import { REPORT_REASONS } from '@/features/khawater/options';
 import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
+import { Fans } from './Fans';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { CouponOffer, PinnedNote } from './LivePins';
-import { Floating, ReactionBar } from './LiveReactions';
+import { DrawScreen, PrizeOffer } from './LivePrize';
+import { pip, useLivePrize } from './useLivePrize';
+import { ChatToggle, Floating, ReactionBar } from './LiveReactions';
+import { AskButton, SpeakSheet } from './Speak';
+import { useChatHide } from './useChatHide';
+import { useLivePoints } from './useLivePoints';
+import { useMic } from './useMic';
 import { useReactions } from './useReactions';
+import { VoiceStrips } from './Voice';
 import { onLost, watch } from './rtc';
 import { useShareLive } from './shareLive';
 import { useAwake, useLiveState, useVisibleBox } from './useLive';
@@ -67,6 +75,19 @@ function Watch({ id }: { id: string }) {
     }
   });
   const { floats, tap } = useReactions(info ? id : null, state?.reactions);
+  const prize = useLivePrize(id, state);
+  // The round whose draw this viewer made small.
+  const [small, setSmall] = useState('');
+  const drawing = prize?.show && small !== prize.item.roundId ? prize : null;
+  const {
+    chat,
+    layer,
+    hidden,
+    unread,
+    toggle: toggleChat,
+  } = useChatHide(comments, drawing !== null);
+  const mic = useMic(id, state, refresh);
+  useLivePoints(state);
   const over = state?.status === 'ended' || state?.status === 'kicked';
   useAwake(info !== null && !over);
 
@@ -142,7 +163,8 @@ function Watch({ id }: { id: string }) {
     <section
       aria-label={t('live.of', { name: info?.host.name ?? '' })}
       style={box}
-      className="fixed inset-x-0 top-0 z-40 flex h-dvh flex-col bg-black text-white"
+      {...layer}
+      className="fixed inset-x-0 top-0 z-40 flex h-dvh touch-pan-y flex-col overflow-hidden bg-black text-white"
     >
       {message === null ? (
         <video
@@ -150,13 +172,18 @@ function Watch({ id }: { id: string }) {
           autoPlay
           playsInline
           aria-label={t('live.video')}
+          // A tap on the picture is a heart, or brings it back over a draw; buttons do the same.
+          onClick={() => {
+            if (drawing) setSmall(drawing.item.roundId);
+            else if (info) tap('heart');
+          }}
           onPlaying={() => {
             setPlaying(true);
           }}
           onWaiting={() => {
             setPlaying(false);
           }}
-          className="absolute inset-0 size-full object-contain"
+          className={drawing ? pip(!hidden) : 'absolute inset-0 size-full object-contain'}
         />
       ) : null}
       <header className="relative flex items-center gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
@@ -196,13 +223,15 @@ function Watch({ id }: { id: string }) {
           <div className="relative flex items-center gap-2 px-3">
             {state ? <LiveBadge viewers={state.viewers} /> : null}
             <span className="flex-1" />
+            {info && state ? <Fans id={id} state={state} /> : null}
             {info ? (
               <button
                 type="button"
                 onClick={() => void share({ id, title: info.title, name: info.host.name })}
-                className="h-9 rounded-pill bg-black/60 px-3 text-xs font-bold hover:bg-black/80"
+                aria-label={t('live.share')}
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-black/60 text-base font-bold hover:bg-black/80"
               >
-                ↗ {t('live.share')}
+                <span aria-hidden>↗</span>
               </button>
             ) : null}
             {info ? (
@@ -211,15 +240,45 @@ function Watch({ id }: { id: string }) {
                 onClick={() => {
                   setReporting(true);
                 }}
-                className="h-9 rounded-pill bg-black/60 px-3 text-xs font-bold hover:bg-black/80"
+                aria-label={t('live.report')}
+                className="grid size-9 shrink-0 place-items-center rounded-full bg-black/60 text-base hover:bg-black/80"
               >
-                {t('live.report')}
+                <span aria-hidden>🚩</span>
               </button>
             ) : null}
           </div>
           <PinnedNote text={state?.note} />
+          <VoiceStrips
+            stream={id}
+            speakers={state?.speakers}
+            silent={silent}
+            onSilent={() => {
+              setSilent(true);
+            }}
+            mic={mic.step === 'on' ? mic : undefined}
+            onRemove={
+              isAdmin
+                ? (s) => {
+                    letSpeak(phone, id, s.id, false).then(
+                      () => void refresh(),
+                      (e: unknown) => {
+                        toastError(errorText(e));
+                      },
+                    );
+                  }
+                : undefined
+            }
+          />
           <Floating items={floats} />
-          {!playing ? (
+          {drawing ? (
+            <DrawScreen
+              prize={drawing}
+              onSmall={() => {
+                setSmall(drawing.item.roundId);
+              }}
+            />
+          ) : null}
+          {!playing && !drawing ? (
             <p
               role="status"
               className="relative m-auto rounded-2xl bg-black/60 px-4 py-2 font-bold"
@@ -240,22 +299,38 @@ function Watch({ id }: { id: string }) {
                 🔊 {t('live.unmute')}
               </button>
             ) : null}
-            {state?.coupon ? (
+            {prize && !drawing ? (
+              <PrizeOffer
+                prize={prize}
+                onOpen={() => {
+                  setSmall('');
+                }}
+              />
+            ) : null}
+            {state?.coupon && !drawing ? (
               <CouponOffer coupon={state.coupon} onBought={() => void refresh()} />
             ) : null}
-            {info ? <ReactionBar onTap={tap} /> : null}
             {info ? (
-              <LiveChat
-                id={id}
-                comments={comments}
-                manage={isAdmin}
-                refresh={refresh}
-                drop={drop}
-              />
+              <ReactionBar onTap={tap}>
+                {state ? <AskButton id={id} state={state} refresh={refresh} /> : null}
+                <ChatToggle hidden={hidden} unread={unread} onClick={toggleChat} />
+              </ReactionBar>
+            ) : null}
+            {info ? (
+              <div ref={chat} hidden={hidden}>
+                <LiveChat
+                  id={id}
+                  comments={comments}
+                  manage={isAdmin}
+                  refresh={refresh}
+                  drop={drop}
+                />
+              </div>
             ) : null}
           </div>
         </>
       )}
+      <SpeakSheet state={state} mic={mic} />
       <Sheet open={reporting} onOpenChange={setReporting} title={t('live.reportTitle')}>
         <div className="flex flex-col gap-2 pb-4">
           {REPORT_REASONS.map((r) => (

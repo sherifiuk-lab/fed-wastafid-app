@@ -1,11 +1,13 @@
 /**
- * POST /api/live/{publish|watch|answer|close}, GET /api/live/status  (Cloudflare Pages Function)
+ * POST /api/live/{publish|watch|speak|hear|answer|close}, GET /api/live/status  (Cloudflare Pages Function)
  *
  * «البث المباشر» through Cloudflare Realtime (SFU). The browser never sees the app's secret:
  * it sends a one-time ticket from the database, and this function talks to the SFU.
  *
  *   publish  {ticket, sdp, tracks: [{mid, kind}]}  the host's camera and microphone -> {sdp}
  *   watch    {ticket}                              the host's video for a viewer    -> {sdp, session}
+ *   speak    {ticket, sdp, tracks}                  a viewer's microphone           -> {sdp}
+ *   hear     {ticket}                              that viewer's voice for others  -> {sdp, session}
  *   answer   {session, sdp}                        the viewer's answer to that offer
  *   close    {ticket}                              the admin cuts a broadcast
  *   status                                         which of the two secrets is not set (names only)
@@ -146,13 +148,24 @@ function goodSdp(sdp: unknown): string {
 /** The track names are fixed by kind; mids are kept in this order: audio, then video. */
 const KINDS = ['audio', 'video'] as const;
 
-function midsByKind(tracks: unknown): string[] {
+type Kind = (typeof KINDS)[number];
+
+function midsByKind(tracks: unknown, kinds: readonly Kind[] = KINDS): string[] {
   const list = Array.isArray(tracks) ? (tracks as { mid?: unknown; kind?: unknown }[]) : [];
-  return KINDS.map((k) => {
+  return kinds.map((k) => {
     const mid = list.find((x) => x.kind === k)?.mid;
     if (typeof mid !== 'string' || !MID_RE.test(mid)) throw new Refused(400, FAILED);
     return mid;
   });
+}
+
+/** Somebody's sound (and picture) for one listener, in a connection of its own. */
+async function pull(env: Env, from: string, kinds: readonly Kind[]) {
+  const session = await newSession(env);
+  const out = await sfu(env, 'POST', `${session}/tracks/new`, {
+    tracks: kinds.map((trackName) => ({ location: 'remote', sessionId: from, trackName })),
+  });
+  return { sdp: sdpOf(out), session: await sign(env, session) };
 }
 
 type Body = Record<string, unknown>;
@@ -173,15 +186,25 @@ const ACTIONS: Record<string, (env: Env, body: Body) => Promise<Record<string, u
 
   async watch(env, body) {
     const host = await claim(env, body.ticket, 'watch');
+    return pull(env, host.session, KINDS);
+  },
+
+  async speak(env, body) {
+    const sdp = goodSdp(body.sdp);
+    const [mid] = midsByKind(body.tracks, ['audio']);
+    const { ticket } = await claim(env, body.ticket, 'speak');
     const session = await newSession(env);
     const out = await sfu(env, 'POST', `${session}/tracks/new`, {
-      tracks: KINDS.map((trackName) => ({
-        location: 'remote',
-        sessionId: host.session,
-        trackName,
-      })),
+      sessionDescription: { type: 'offer', sdp },
+      tracks: [{ location: 'local', mid, trackName: 'audio' }],
     });
-    return { sdp: sdpOf(out), session: await sign(env, session) };
+    await rpc(env, 'live_spoke', { p_ticket: ticket, p_session: session });
+    return { sdp: sdpOf(out) };
+  },
+
+  async hear(env, body) {
+    const speaker = await claim(env, body.ticket, 'hear');
+    return pull(env, speaker.session, ['audio']);
   },
 
   async answer(env, body) {

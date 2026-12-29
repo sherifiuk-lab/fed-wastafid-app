@@ -18,8 +18,11 @@ test.use({
 async function fakeSfu(page: Page) {
   await page.addInitScript(() => {
     const real = window.fetch.bind(window);
-    const w = window as unknown as { sfu: { got: string[]; peer: RTCPeerConnection | null } };
-    w.sfu = { got: [], peer: null };
+    const w = window as unknown as {
+      sfu: { got: string[]; spoke: string[]; peer: RTCPeerConnection | null };
+    };
+    w.sfu = { got: [], spoke: [], peer: null };
+    const voices = new Map<string, RTCPeerConnection>();
     const gathered = async (pc: RTCPeerConnection) => {
       await new Promise<void>((r) => {
         if (pc.iceGatheringState === 'complete') r();
@@ -34,7 +37,10 @@ async function fakeSfu(page: Page) {
       const url = input instanceof Request ? input.url : String(input);
       const action = /\/api\/live\/(\w+)/.exec(url)?.[1];
       if (!action) return real(input, init);
-      const body = (init?.body ? JSON.parse(init.body as string) : {}) as { sdp: string };
+      const body = (init?.body ? JSON.parse(init.body as string) : {}) as {
+        sdp: string;
+        session: string;
+      };
       const ok = (x: unknown) => new Response(JSON.stringify(x), { status: 200 });
       if (action === 'status') return ok({ ready: false, missing: ['LIVE_APP_SECRET'] });
       if (action === 'publish') {
@@ -55,8 +61,29 @@ async function fakeSfu(page: Page) {
         await pc.setLocalDescription(await pc.createOffer());
         return ok({ sdp: await gathered(pc), session: 's.sig' });
       }
+      if (action === 'speak') {
+        const pc = new RTCPeerConnection();
+        pc.addEventListener('track', (e) => {
+          w.sfu.spoke.push(e.track.kind);
+        });
+        await pc.setRemoteDescription({ type: 'offer', sdp: body.sdp });
+        await pc.setLocalDescription(await pc.createAnswer());
+        return ok({ sdp: await gathered(pc) });
+      }
+      if (action === 'hear') {
+        const pc = new RTCPeerConnection();
+        const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+        for (const track of media.getTracks()) pc.addTransceiver(track, { direction: 'sendonly' });
+        await pc.setLocalDescription(await pc.createOffer());
+        const session = `voice-${String(voices.size)}`;
+        voices.set(session, pc);
+        return ok({ sdp: await gathered(pc), session });
+      }
       if (action === 'answer') {
-        await w.sfu.peer?.setRemoteDescription({ type: 'answer', sdp: body.sdp });
+        await (voices.get(body.session) ?? w.sfu.peer)?.setRemoteDescription({
+          type: 'answer',
+          sdp: body.sdp,
+        });
         return ok({ ok: true });
       }
       return ok({});
@@ -324,7 +351,7 @@ test('the host pins a line and a coupon, and is told when members cannot see it'
   await sheet.getByRole('textbox').fill('السعر 200 جنيه');
   await sheet.getByRole('button', { name: 'ثبّت', exact: true }).click();
   await expect(page.getByRole('note')).toContainText('السعر 200 جنيه');
-  await page.getByRole('button', { name: 'ثبّت كوبون في البث' }).click();
+  await page.getByRole('button', { name: 'ثبّت جايزة أو كوبون' }).click();
   await sheet.getByRole('button', { name: /خصم 20%/ }).click();
   await expect(sheet).toHaveCount(0);
   expect(state.live.coupon?.id).toBe('c-1');
@@ -401,4 +428,371 @@ test('an announced broadcast: «فكّرني» for members, cancel for its host'
   await mine.getByRole('button', { name: 'الغي الميعاد' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'الغي الميعاد' }).click();
   await expect(mine).toHaveCount(0);
+});
+
+/** Sideways over the picture with one finger. */
+const swipe = (page: Page, dx: number) =>
+  page.locator('video').evaluate((v, d) => {
+    const at = (type: string, x: number) =>
+      v.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          isPrimary: true,
+          pointerType: 'touch',
+          clientX: x,
+          clientY: 300,
+        }),
+      );
+    at('pointerdown', 180);
+    at('pointermove', 180 + d / 2);
+    at('pointerup', 180 + d);
+  }, dx);
+
+test('a viewer swipes the comments away, sees the top fans, and talks with the host', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  state.live = {
+    canHost: false,
+    streams: [{ id: 'live-1', name: 'متجر النور', title: 'عروض النهارده' }],
+    comments: [{ id: 1, body: 'مساء الخير', name: 'هالة محمود' }],
+    status: 'live',
+    viewers: 24,
+    reactions: { heart: 1200 },
+    fans: [
+      { id: 'f-1', name: 'كريم سعد', taps: 640, mine: false },
+      { id: 'f-2', name: 'منى علي', taps: 210, mine: true },
+    ],
+    mine: { taps: 210, points: 2 },
+    speakers: [{ id: 'g-1', name: 'هالة محمود', rev: 1, mine: false }],
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/live-1');
+  const box = page.getByRole('textbox', { name: 'اكتب تعليق…' });
+  const heart = page.getByRole('button', { name: 'قلب' });
+  await expect(page.getByText('مساء الخير')).toBeVisible();
+
+  // Somebody already talks: their voice really arrives.
+  const strips = page.getByRole('list', { name: 'بيتكلم مع صاحب البث' });
+  await expect(strips.getByText('هالة محمود')).toBeVisible();
+  await expect
+    .poll(
+      () => page.locator('audio').evaluate((a: HTMLAudioElement) => (a.paused ? 0 : a.currentTime)),
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(0);
+
+  // Away to the right: the reactions go down to the bottom.
+  const high = (await heart.boundingBox())?.y ?? 0;
+  await swipe(page, 120);
+  await expect(box).toBeHidden();
+  await expect.poll(async () => (await heart.boundingBox())?.y ?? 0).toBeGreaterThan(high + 60);
+  state.live.comments.push({ id: 2, body: 'لسه واصل', name: 'كريم سعد' });
+  await expect(page.getByRole('button', { name: 'اظهر التعليقات' })).toContainText('1', {
+    timeout: 8000,
+  });
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '103-live-chat-hidden', false);
+  await swipe(page, -120);
+  await expect(box).toBeVisible();
+
+  // A tap on the picture is a heart.
+  await page.locator('video').click({ position: { x: 180, y: 300 } });
+  await expect
+    .poll(() => state.calls.find((c) => c.fn === 'live_react')?.args)
+    .toMatchObject({ p_kind: 'heart', p_n: 1 });
+
+  await page.getByRole('button', { name: /اعرض الأعلى تفاعلًا/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('listitem')).toHaveCount(2);
+  await expect(sheet.getByText(/كسبت من البث ده/)).toBeVisible();
+  await expect(sheet.getByText(/كل 100 تفاعل = 1 نقطة/)).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '104-live-fans', false);
+  await page.keyboard.press('Escape');
+
+  // Paid while watching.
+  state.live.mine = { taps: 300, points: 3 };
+  await expect(page.getByText(/نقطة ✓/)).toBeVisible({ timeout: 8000 });
+
+  // Ask, get a yes, open the microphone, mute, stop.
+  await page.getByRole('button', { name: 'اطلب تتكلم' }).click();
+  await expect(page.getByRole('button', { name: /طلبت تتكلم/ })).toBeVisible();
+  const spoke = () =>
+    page.evaluate(() => (window as unknown as { sfu: { spoke: string[] } }).sfu.spoke.join('+'));
+  state.live.speak = 'allowed';
+  await expect(sheet.getByText('صاحب البث وافق تتكلم')).toBeVisible({ timeout: 8000 });
+  expect(await spoke()).toBe('');
+  await expectAccessible(page);
+  await sheet.getByRole('button', { name: /افتح الميكروفون/ }).click();
+  await expect(strips.getByText('إنت على الهوا')).toBeVisible();
+  expect(await spoke()).toBe('audio');
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '105-live-speaking', false);
+  await strips.getByRole('button', { name: 'اقفل ميكروفونك' }).click();
+  await expect(strips.getByText('الميكروفون مقفول مؤقتًا')).toBeVisible();
+  await strips.getByRole('button', { name: 'خلّصت كلام' }).click();
+  await expect(strips.getByRole('listitem')).toHaveCount(1);
+  await expect(sheet).toHaveCount(0);
+});
+
+test('an invited viewer says no; one the host silences is told', async ({ page }) => {
+  const state = defaultState();
+  state.live = {
+    canHost: false,
+    streams: [{ id: 'live-1', name: 'متجر النور', title: '' }],
+    comments: [],
+    status: 'live',
+    viewers: 3,
+    speak: 'invited',
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/live-1');
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText('صاحب البث بيدعيك تتكلم معاه')).toBeVisible();
+  await sheet.getByRole('button', { name: 'مش دلوقتي' }).click();
+  await expect(sheet).toHaveCount(0);
+  expect(state.calls.find((c) => c.fn === 'live_speak_ask')?.args.p_on).toBe(false);
+  expect(state.calls.some((c) => c.fn === 'live_speak_ticket')).toBe(false);
+  // Closed just now, the sheet waits a few seconds before another invitation.
+  state.live.speak = 'invited';
+  await sheet.getByRole('button', { name: /افتح الميكروفون/ }).click({ timeout: 15_000 });
+  await expect(page.getByText('إنت على الهوا')).toBeVisible();
+  await page.waitForTimeout(500);
+  state.live.speak = null;
+  state.live.speakers = [];
+  await expect(page.getByText('الميكروفون اتقفل')).toBeVisible({ timeout: 8000 });
+});
+
+test('the host lets one talk, invites another, and takes the microphone back', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  state.live = {
+    canHost: true,
+    streams: [],
+    comments: [{ id: 1, body: 'ممكن أسأل؟', name: 'هالة محمود' }],
+    status: 'live',
+    viewers: 7,
+    reactions: { heart: 40 },
+    fans: [{ id: 'g-1', name: 'هالة محمود', taps: 40, mine: false }],
+    guests: [
+      { id: 'g-1', name: 'هالة محمود', status: 'asked' },
+      { id: 'g-2', name: 'كريم سعد', status: 'off' },
+    ],
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/new');
+  await page.getByRole('button', { name: /ابدأ البث/ }).click();
+  await page.getByRole('button', { name: /عايز يتكلم/ }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByText('طالب يتكلم')).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '106-live-guests', false);
+  await sheet.getByRole('button', { name: 'وافق هالة محمود' }).click();
+  await expect(sheet.getByText('مستنيين يفتح الميكروفون')).toBeVisible();
+  await sheet.getByRole('button', { name: 'ادعيه كريم سعد' }).click();
+  await expect(sheet.getByText('مستنيين يفتح الميكروفون')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  state.live.speakers = [
+    { id: 'g-1', name: 'هالة محمود', rev: 1, mine: false },
+    { id: 'g-2', name: 'كريم سعد', rev: 1, mine: false },
+  ];
+  await expect(page.locator('audio')).toHaveCount(2, { timeout: 8000 });
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '107-live-host-voices', false);
+  await page.getByRole('button', { name: 'اقفل ميكروفون كريم سعد' }).click();
+  await expect(page.locator('audio')).toHaveCount(1);
+  await page.getByRole('button', { name: 'اخفي التعليقات' }).click();
+  await expect(page.getByText('ممكن أسأل؟')).toBeHidden();
+});
+
+test('a guest is heard in the saved reel, even while the host is muted', async ({ page }) => {
+  const state = defaultState();
+  state.live = {
+    canHost: true,
+    streams: [],
+    comments: [],
+    status: 'live',
+    viewers: 1,
+    speakers: [{ id: 'g-1', name: 'هالة محمود', rev: 1, mine: false }],
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/new');
+  await page.getByRole('button', { name: 'اقفل الميكروفون' }).click();
+  await page.getByRole('button', { name: /ابدأ البث/ }).click();
+  await expect(page.locator('audio')).toHaveCount(1);
+  await page.waitForTimeout(8000);
+  await page.getByRole('button', { name: 'أنهي البث' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'أنهي البث' }).click();
+  await expect(page.getByText('اتحفظ في خواطر: 1 مقطع ✓')).toBeVisible({ timeout: 20_000 });
+  const url = String(state.calls.find((c) => c.fn === 'live_clip')?.args.p_url);
+  const file = state.uploads.find((x) => url.endsWith(x)) ?? '';
+  // The file alone, without the upload form around it.
+  const form = state.uploadBodies[file];
+  const clip = form.subarray(form.indexOf('ftyp') - 4, form.lastIndexOf('\r\n------'));
+  const loudest = await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer);
+    return sound.getChannelData(0).reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+  }, clip.toString('base64'));
+  expect(loudest).toBeGreaterThan(0.02);
+});
+
+test('a viewer joins the prize and sees its draw on the whole screen', async ({ page }, info) => {
+  test.slow();
+  const state = defaultState();
+  const draw = state.draws[0];
+  state.member.points = 50;
+  state.live = {
+    canHost: false,
+    streams: [{ id: 'live-1', name: 'متجر النور', title: 'سحب النهارده' }],
+    comments: [{ id: 1, body: 'يا رب أكسب', name: 'هالة محمود' }],
+    status: 'live',
+    viewers: 21,
+    prize: { id: draw.reward_id, show: false, ready: false },
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/live-1');
+  const prize = page.getByRole('region', { name: 'جايزة البث' });
+  await expect(prize.getByText('4 من 10')).toBeVisible();
+  await expect.poll(() => shown(page), { timeout: 15_000 }).toBeGreaterThan(0);
+  await expectAccessible(page);
+  await snap(page, info, '108-live-prize', false);
+  await prize.getByRole('button', { name: 'انضم بـ 5 نقطة' }).click();
+  const sheet = page.getByRole('dialog');
+  // The photo is asked for once, here as on the prizes page.
+  const next = sheet.getByRole('button', { name: 'كمّل' });
+  if (await next.isVisible()) await next.click();
+  await sheet.getByRole('button', { name: /انضم/ }).click();
+  await expect(prize.getByText('إنت في السحب ✓')).toBeVisible();
+  expect(page.url()).toContain('/live/live-1');
+
+  const big = await page.locator('video').boundingBox();
+  Object.assign(draw, { status: 'counting', drawAtMin: 0.2, joined: 10 });
+  state.live.prize = { id: draw.reward_id, show: true, ready: true };
+  const stage = page.getByRole('region', { name: 'السحب المباشر' });
+  await expect(stage).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('يا رب أكسب')).toBeHidden();
+  const small = await page.locator('video').boundingBox();
+  expect(small?.width).toBeLessThan((big?.width ?? 0) / 3);
+  await expect(stage.getByRole('timer')).toBeVisible({ timeout: 10_000 });
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '109-live-draw', false);
+
+  // The time comes: the wheel spins to the winner the server chose.
+  Object.assign(draw, {
+    status: 'drawn',
+    drawnAtMin: 0,
+    winners: [{ rank: 1, name: 'منى علي', phone_hint: '010•••••678', k: 'me', me: true }],
+  });
+  const winners = stage.getByRole('list', { name: 'الفايزين' });
+  await expect(winners.getByText(/منى علي/)).toBeVisible({ timeout: 45_000 });
+  await expect(stage.getByRole('button', { name: /جايزت/ })).toBeVisible({ timeout: 10_000 });
+  await expectAccessible(page);
+  await snap(page, info, '110-live-winner', false);
+
+  // The video back, for this viewer only, and the draw again.
+  await stage.getByRole('button', { name: 'كبّر البث' }).click();
+  await expect(stage).toHaveCount(0);
+  await expect(page.getByText('يا رب أكسب')).toBeVisible();
+  await prize.getByRole('button', { name: 'السحب' }).click();
+  await expect(winners.getByText(/منى علي/)).toBeVisible();
+});
+
+test('the host pins a prize and puts its draw on the screen', async ({ page }, info) => {
+  test.slow();
+  const state = defaultState();
+  state.live = { canHost: true, streams: [], comments: [], status: 'live', viewers: 7 };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/new');
+  await page.getByRole('button', { name: /ابدأ البث/ }).click();
+  await page.getByRole('button', { name: 'ثبّت جايزة أو كوبون' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('button', { name: /قسيمة خصم/ })).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '111-live-gifts', false);
+  await sheet.getByRole('button', { name: /باقة عروض VIP/ }).click();
+  await page.getByRole('button', { name: 'اعرض السحب' }).click();
+  const stage = page.getByRole('region', { name: 'السحب المباشر' });
+  await expect(stage.getByRole('timer')).toBeVisible();
+  await expect
+    .poll(async () => (await page.locator('video').boundingBox())?.width)
+    .toBeLessThan(110);
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '112-live-host-draw', false);
+  // «اسحب دلوقتي»: ten seconds instead of ten minutes.
+  await stage.getByRole('button', { name: 'اسحب دلوقتي' }).click();
+  await sheet.getByRole('button', { name: 'اسحب دلوقتي' }).click();
+  await expect(stage.getByRole('timer')).toHaveText(/^00:/);
+  await expect(stage.getByRole('button', { name: 'اسحب دلوقتي' })).toHaveCount(0);
+  // The reel of the draw: the wheel is in it, not the camera alone.
+  const vip = state.draws[1];
+  Object.assign(vip, {
+    status: 'drawn',
+    drawnAtMin: 0,
+    winners: [{ rank: 1, name: 'مشترك 3', phone_hint: '010•••••333', k: 'v2', me: false }],
+  });
+  await expect(stage.getByRole('list', { name: 'الفايزين' })).toContainText('مشترك 3', {
+    timeout: 25_000,
+  });
+  await page.waitForTimeout(1500);
+  await stage.getByRole('button', { name: 'ارجع للبث' }).click();
+  await expect(stage).toHaveCount(0);
+  await expect
+    .poll(
+      () =>
+        state.calls.filter((c) => c.fn === 'live_clip' && c.args.p_w === 720 && c.args.p_h === 1280)
+          .length,
+      { timeout: 20_000 },
+    )
+    .toBe(1);
+});
+
+test('the wheel is shown before its time and fills up as people join', async ({ page }, info) => {
+  const state = defaultState();
+  const draw = state.draws[0];
+  state.live = {
+    canHost: true,
+    streams: [],
+    comments: [],
+    status: 'live',
+    viewers: 7,
+    prize: { id: draw.reward_id, show: false, ready: false },
+    newest: ['هالة'],
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/new');
+  await page.getByRole('button', { name: /ابدأ البث/ }).click();
+  await page.getByRole('button', { name: 'اعرض السحب' }).click();
+  const stage = page.getByRole('region', { name: 'السحب المباشر' });
+  await expect(stage.getByText('انضم 4 من 10')).toBeVisible();
+  await expect(stage.getByRole('button', { name: 'اسحب دلوقتي' })).toHaveCount(0);
+  draw.joined = 5;
+  draw.wheel = [...draw.wheel, { n: 'منى علي', k: 'a5' }];
+  state.live.newest = ['منى علي', 'هالة'];
+  // Within one round of asking, not half a minute later.
+  await expect(stage.getByText('انضم 5 من 10')).toBeVisible({ timeout: 8000 });
+  await expect(stage.getByText(/آخر واحد انضم: منى علي/)).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '113-live-wheel-fills', false);
 });

@@ -60,7 +60,7 @@ export function LiveChat({
         aria-live="polite"
         // Focusable: a keyboard can scroll it.
         tabIndex={0}
-        className="flex max-h-[34dvh] flex-col items-start gap-1.5 overflow-y-auto"
+        className="flex max-h-[34dvh] touch-pan-y flex-col items-start gap-1.5 overflow-y-auto"
       >
         {comments.map((c) => {
           const line = (
