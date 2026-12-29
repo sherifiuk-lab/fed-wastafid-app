@@ -1648,6 +1648,33 @@ export type Database = {
           },
         ];
       };
+      post_shares: {
+        Row: {
+          created_at: string;
+          phone: string;
+          post_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          phone: string;
+          post_id: string;
+        };
+        Update: {
+          created_at?: string;
+          phone?: string;
+          post_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'post_shares_post_id_fkey';
+            columns: ['post_id'];
+            isOneToOne: false;
+            referencedRelation: 'posts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       posts: {
         Row: {
           author: string;

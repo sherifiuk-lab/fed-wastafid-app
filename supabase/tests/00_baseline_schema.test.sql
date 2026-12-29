@@ -53,6 +53,8 @@ select tables_are('public', array[
   'ai_image_tickets',
   -- points for «خواطر»
   'khawater_awards',
+  -- who shared each «خاطرة»
+  'post_shares',
   -- «حالات»
   'stories', 'story_views', 'story_reports'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');

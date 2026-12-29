@@ -62,9 +62,17 @@ const awardSchema = z.object({
 });
 export type KhawaterAward = z.infer<typeof awardSchema>;
 
-/** The points a public post pays the member who shares it (once per post). */
-export async function sharePostAward(phone: string, post: string): Promise<KhawaterAward> {
-  return awardSchema.parse(
+const shareAwardSchema = awardSchema.extend({
+  /** How many members shared the post, me included. */
+  shares: z.coerce.number().optional(),
+});
+
+/** Counts my share of a public post, and pays its points (each once per post). */
+export async function sharePostAward(
+  phone: string,
+  post: string,
+): Promise<z.infer<typeof shareAwardSchema>> {
+  return shareAwardSchema.parse(
     await call(getSupabase().rpc('post_share_award', { p_phone: phone, p_post: post })),
   );
 }

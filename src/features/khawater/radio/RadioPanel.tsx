@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
+import { PinIcon } from '../PinIcon';
 import { pickStation, shuffleRadio, useRadio } from './player';
 import { GROUP_ICON, GROUPS, STATIONS } from './stations';
 
@@ -10,26 +10,6 @@ import { GROUP_ICON, GROUPS, STATIONS } from './stations';
 const CONTROL =
   'grid size-14 shrink-0 place-items-center rounded-full bg-white/10 text-white transition hover:bg-white/20 active:scale-95';
 const ICON = 24;
-
-/** A pushpin: filled when the station is pinned. */
-function PinIcon({ on, size = 22 }: { on: boolean; size?: number }): ReactNode {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 24 24"
-      width={size}
-      height={size}
-      fill={on ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-      strokeLinecap="round"
-    >
-      <path d="M9 3h6l-1 6 4 4v2H6v-2l4-4-1-6Z" />
-      <path d="M12 15v6" />
-    </svg>
-  );
-}
 
 /**
  * «إذاعاتي»: one station at a time on a record that turns while it plays. ▶ plays, 📌 pins the

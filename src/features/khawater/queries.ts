@@ -92,21 +92,21 @@ export function useDailyQuestion() {
   });
 }
 
-/** Put the server's fresh copy of a post into every list and the open post. */
-export function patchPost(queryClient: QueryClient, post: Post) {
+/** Put the server's fresh copy of a post (or some of its fields) into every list and the open post. */
+export function patchPost(queryClient: QueryClient, post: Pick<Post, 'id'> & Partial<Post>) {
   queryClient.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['posts', 'feed'] }, (old) =>
     old
       ? {
           ...old,
           pages: old.pages.map((p) => ({
             ...p,
-            items: p.items.map((x) => (x.id === post.id ? post : x)),
+            items: p.items.map((x) => (x.id === post.id ? { ...x, ...post } : x)),
           })),
         }
       : old,
   );
   queryClient.setQueriesData<Post[]>({ queryKey: ['posts', 'pinned'] }, (old) =>
-    old?.map((x) => (x.id === post.id ? post : x)),
+    old?.map((x) => (x.id === post.id ? { ...x, ...post } : x)),
   );
   queryClient.setQueriesData<PostDetail>({ queryKey: ['posts', 'detail'] }, (old) =>
     old && old.id === post.id ? { ...old, ...post } : old,
