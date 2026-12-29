@@ -1122,6 +1122,219 @@ export type Database = {
         };
         Relationships: [];
       };
+      live_comments: {
+        Row: {
+          body: string;
+          created_at: string;
+          hidden_at: string | null;
+          id: number;
+          phone: string;
+          stream_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          hidden_at?: string | null;
+          id?: never;
+          phone: string;
+          stream_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          hidden_at?: string | null;
+          id?: never;
+          phone?: string;
+          stream_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_comments_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'live_comments_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      live_reports: {
+        Row: {
+          created_at: string;
+          reason: string;
+          reporter: string;
+          stream_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          reason?: string;
+          reporter: string;
+          stream_id: string;
+        };
+        Update: {
+          created_at?: string;
+          reason?: string;
+          reporter?: string;
+          stream_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_reports_reporter_fkey';
+            columns: ['reporter'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'live_reports_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      live_streams: {
+        Row: {
+          created_at: string;
+          ended_at: string | null;
+          ended_by: string | null;
+          host: string;
+          id: string;
+          last_seen_at: string;
+          mids: NonNullable<Json>;
+          peak: number;
+          rev: number;
+          sfu_session: string;
+          started_at: string | null;
+          status: string;
+          title: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          ended_at?: string | null;
+          ended_by?: string | null;
+          host: string;
+          id?: string;
+          last_seen_at?: string;
+          mids?: NonNullable<Json>;
+          peak?: number;
+          rev?: number;
+          sfu_session?: string;
+          started_at?: string | null;
+          status?: string;
+          title?: string;
+        };
+        Update: {
+          created_at?: string;
+          ended_at?: string | null;
+          ended_by?: string | null;
+          host?: string;
+          id?: string;
+          last_seen_at?: string;
+          mids?: NonNullable<Json>;
+          peak?: number;
+          rev?: number;
+          sfu_session?: string;
+          started_at?: string | null;
+          status?: string;
+          title?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_streams_host_fkey';
+            columns: ['host'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+        ];
+      };
+      live_tickets: {
+        Row: {
+          expires_at: string;
+          id: string;
+          kind: string;
+          stream_id: string;
+          used_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          expires_at?: string;
+          id?: string;
+          kind: string;
+          stream_id: string;
+          used_at?: string | null;
+        };
+        Update: {
+          expires_at?: string;
+          id?: string;
+          kind?: string;
+          stream_id?: string;
+          used_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_tickets_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      live_viewers: {
+        Row: {
+          joined_at: string;
+          kicked: boolean;
+          last_at: string;
+          phone: string;
+          seconds: number;
+          stream_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          joined_at?: string;
+          kicked?: boolean;
+          last_at?: string;
+          phone: string;
+          seconds?: number;
+          stream_id: string;
+        };
+        Update: {
+          joined_at?: string;
+          kicked?: boolean;
+          last_at?: string;
+          phone?: string;
+          seconds?: number;
+          stream_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_viewers_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'live_viewers_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       login_failures: {
         Row: {
           at: string;
@@ -2439,6 +2652,13 @@ export type Database = {
       _last_month_start: { Args: Record<PropertyKey, never>; Returns: string };
       _level_card: { Args: { p_level: number }; Returns: Json };
       _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
+      _live_can_host: { Args: { p_phone: string }; Returns: boolean };
+      _live_count: { Args: { p_stream: string }; Returns: number };
+      _live_me: { Args: { p_phone: string }; Returns: undefined };
+      _live_month_used: { Args: Record<PropertyKey, never>; Returns: number };
+      _live_sweep: { Args: Record<PropertyKey, never>; Returns: undefined };
+      _live_ticket: { Args: { p_kind: string; p_stream: string }; Returns: string };
+      _live_visible: { Args: { p_host: string; p_me: string }; Returns: boolean };
       _make_friends: { Args: { p_a: string; p_b: string }; Returns: undefined };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
@@ -2659,6 +2879,12 @@ export type Database = {
       };
       admin_levels: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_list_delegates: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_live: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_live_set: {
+        Args: { p_minutes: number; p_on: boolean; p_viewers: number };
+        Returns: undefined;
+      };
+      admin_live_stop: { Args: { p_stream: string }; Returns: string };
       admin_member_action: {
         Args: { p_action: string; p_days?: number; p_phone: string; p_reason?: string };
         Returns: Json;
@@ -2869,6 +3095,7 @@ export type Database = {
       cheer_birthdays: { Args: { p_phone: string }; Returns: Json };
       claim_ai_image: { Args: { p_ticket: string }; Returns: string };
       claim_birthday_gift: { Args: { p_phone: string }; Returns: Json };
+      claim_live_ticket: { Args: { p_ticket: string }; Returns: Json };
       claim_media_upload: {
         Args: { p_bytes: number; p_mime: string; p_path: string };
         Returns: boolean;
@@ -2919,6 +3146,29 @@ export type Database = {
       home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
+      live_comment: {
+        Args: { p_body: string; p_phone: string; p_stream: string };
+        Returns: undefined;
+      };
+      live_end: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
+      live_hide_comment: { Args: { p_comment: number; p_phone: string }; Returns: undefined };
+      live_host_ticket: { Args: { p_phone: string; p_stream: string }; Returns: string };
+      live_join: { Args: { p_phone: string; p_stream: string }; Returns: Json };
+      live_kick: {
+        Args: { p_member: string; p_phone: string; p_stream: string };
+        Returns: undefined;
+      };
+      live_now: { Args: { p_phone: string }; Returns: Json };
+      live_published: {
+        Args: { p_mids: Json; p_session: string; p_ticket: string };
+        Returns: undefined;
+      };
+      live_report: {
+        Args: { p_phone: string; p_reason: string; p_stream: string };
+        Returns: undefined;
+      };
+      live_start: { Args: { p_phone: string; p_title: string }; Returns: Json };
+      live_state: { Args: { p_after?: number; p_phone: string; p_stream: string }; Returns: Json };
       log_app_open: {
         Args: { p_app: string; p_device: string; p_platform: string; p_version: string };
         Returns: undefined;

@@ -111,6 +111,21 @@ on conflict do nothing;
 لو `VITE_MEDIA_UPLOAD_URL` فاضي في `.env.production`، الرفع بيرجع لـ Supabase Storage زي الأول.
 والإعلانات القديمة تفضل شغالة من مكانها.
 
+**البث المباشر (Cloudflare Realtime):** مقفول لحد ما الخطوات دي تتعمل. المفتاح السري مابيتكتبش في
+الكود ولا في أي محادثة، مكانه Cloudflare بس:
+
+1. **Realtime ← Serverless SFU ← Create** باسم `fed-wastafid-live`، وانسخ **App ID** و**App Secret**
+   (السر ممكن مايظهرش تاني).
+2. **Workers & Pages ← fed-wastafid-app ← Settings ← Variables and Secrets ← Production ← Add**، والنوع
+   **Secret** للاتنين: `LIVE_APP_ID` و`LIVE_APP_SECRET`.
+3. اعمل نشر جديد (**Deployments ← Retry deployment**)، لأن المفاتيح بتوصل مع النشر.
+4. الإدارة ← الخواطر ← «🔴 البث المباشر»: رسالة «ناقص مفتاح» بتختفي. جرّب بث وإنت داخل بحساب
+   الإدارة وحساب عضو مع بعض، وبعدها شغّله للمعلنين.
+
+الحدود في نفس الصفحة (مدة البث وعدد المشاهدين)، و`live_month_minutes` في الإعدادات بيوقّف البث قبل
+ما يعدّي الـ 1000 جيجا المجانية. البث من جوه تطبيق أندرويد محتاج نسخة فيها إذن الميكروفون
+(`RECORD_AUDIO`)، ومعاها تحديث نموذج أمان البيانات على جوجل بلاي.
+
 **العنوان القديم:** `.github/workflows/pages.yml` بينشر على `sherifiuk-lab.github.io/fed-wastafid-app/`
 صفحة تحويل لـ rontab.com، بتنقل بارامترات الرابط وجلسة العضو (`deploy/github-pages-redirect/`).
 

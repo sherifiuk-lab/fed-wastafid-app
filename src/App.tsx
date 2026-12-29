@@ -56,6 +56,11 @@ const postRoute = async () => {
   return { element: <PostPage /> };
 };
 
+const liveRoute = async () => {
+  const { LivePage } = await loadPage(() => import('@/features/live/LivePage'));
+  return { element: <LivePage /> };
+};
+
 const adminRoute = async () => {
   const { AdminPage } = await loadPage(() => import('@/features/admin/AdminPage'));
   return { element: <AdminPage /> };
@@ -85,6 +90,7 @@ const router = createHashRouter([
           { path: 'budget', lazy: budgetRoute },
           { path: 'khawater', lazy: khawaterRoute },
           { path: 'khawater/:id', lazy: postRoute },
+          { path: 'live/:id', lazy: liveRoute },
           { path: 'admin', lazy: adminRoute },
           { path: 'admin/:section', lazy: adminRoute },
           { path: 'rewards', lazy: rewardsRoute('prizes') },
