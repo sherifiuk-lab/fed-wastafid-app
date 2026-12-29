@@ -19,10 +19,13 @@ export function JoinSheet({
   item,
   balance,
   onClose,
+  stay = false,
 }: {
   item: DrawItem | null;
   balance: number;
   onClose: () => void;
+  /** Joined from a broadcast: don't leave it. */
+  stay?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -32,7 +35,7 @@ export function JoinSheet({
       title={item ? t('rewards.confirm.title', { title: item.title }) : ''}
     >
       {item ? (
-        <JoinBody key={item.rewardId} item={item} balance={balance} onClose={onClose} />
+        <JoinBody key={item.rewardId} item={item} balance={balance} onClose={onClose} stay={stay} />
       ) : null}
     </Sheet>
   );
@@ -42,13 +45,16 @@ function JoinBody({
   item,
   balance,
   onClose,
+  stay = false,
 }: {
   item: DrawItem;
   balance: number;
   onClose: () => void;
+  /** Joined from a broadcast: don't leave it. */
+  stay?: boolean;
 }) {
   const { t } = useTranslation();
-  const join = useJoinDraw();
+  const join = useJoinDraw(stay);
   const account = useSession((s) => s.account);
   // The photo is mandatory before joining any draw: asked once, when it is missing.
   const [gate, setGate] = useState(() => !account?.avatar);

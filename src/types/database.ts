@@ -1347,6 +1347,7 @@ export type Database = {
           clips: number;
           coupon_id: string | null;
           created_at: string;
+          draw_on: boolean;
           ended_at: string | null;
           ended_by: string | null;
           host: string;
@@ -1356,17 +1357,20 @@ export type Database = {
           note: string;
           peak: number;
           rev: number;
+          reward_id: string | null;
           sfu_session: string;
           started_at: string | null;
           status: string;
           title: string;
           told_at: string | null;
+          _live_draw_ready: boolean | null;
         };
-        ComputedFields: never;
+        ComputedFields: '_live_draw_ready';
         Insert: {
           clips?: number;
           coupon_id?: string | null;
           created_at?: string;
+          draw_on?: boolean;
           ended_at?: string | null;
           ended_by?: string | null;
           host: string;
@@ -1376,6 +1380,7 @@ export type Database = {
           note?: string;
           peak?: number;
           rev?: number;
+          reward_id?: string | null;
           sfu_session?: string;
           started_at?: string | null;
           status?: string;
@@ -1386,6 +1391,7 @@ export type Database = {
           clips?: number;
           coupon_id?: string | null;
           created_at?: string;
+          draw_on?: boolean;
           ended_at?: string | null;
           ended_by?: string | null;
           host?: string;
@@ -1395,6 +1401,7 @@ export type Database = {
           note?: string;
           peak?: number;
           rev?: number;
+          reward_id?: string | null;
           sfu_session?: string;
           started_at?: string | null;
           status?: string;
@@ -1415,6 +1422,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'members';
             referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'live_streams_reward_id_fkey';
+            columns: ['reward_id'];
+            isOneToOne: false;
+            referencedRelation: 'rewards';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -2838,9 +2852,19 @@ export type Database = {
       _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
       _live_can_host: { Args: { p_phone: string }; Returns: boolean };
       _live_count: { Args: { p_stream: string }; Returns: number };
+      _live_draw_ready: {
+        Args: {
+          p_stream: Omit<
+            Database['public']['Tables']['live_streams']['Row'],
+            Database['public']['Tables']['live_streams']['ComputedFields']
+          >;
+        };
+        Returns: boolean;
+      };
       _live_here: { Args: { p_phone: string; p_stream: string }; Returns: boolean };
       _live_me: { Args: { p_phone: string }; Returns: undefined };
       _live_month_used: { Args: Record<PropertyKey, never>; Returns: number };
+      _live_own_reward: { Args: { p_phone: string; p_reward: string }; Returns: boolean };
       _live_pay: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       _live_plans: { Args: { p_me: string }; Returns: Json };
       _live_points_today: { Args: { p_phone: string }; Returns: number };
@@ -3368,6 +3392,7 @@ export type Database = {
         Args: { p_member: string; p_phone: string; p_stream: string };
         Returns: undefined;
       };
+      live_my_rewards: { Args: { p_phone: string }; Returns: Json };
       live_now: { Args: { p_phone: string }; Returns: Json };
       live_pin_coupon: {
         Args: { p_coupon: string; p_phone: string; p_stream: string };
@@ -3375,6 +3400,10 @@ export type Database = {
       };
       live_pin_note: {
         Args: { p_phone: string; p_stream: string; p_text: string };
+        Returns: undefined;
+      };
+      live_pin_reward: {
+        Args: { p_phone: string; p_reward: string; p_stream: string };
         Returns: undefined;
       };
       live_plan_cancel: { Args: { p_phone: string; p_plan: string }; Returns: undefined };
@@ -3396,6 +3425,10 @@ export type Database = {
         Returns: undefined;
       };
       live_share_card: { Args: { p_stream: string }; Returns: Json };
+      live_show_draw: {
+        Args: { p_on: boolean; p_phone: string; p_stream: string };
+        Returns: undefined;
+      };
       live_speak_ask: {
         Args: { p_on: boolean; p_phone: string; p_stream: string };
         Returns: undefined;

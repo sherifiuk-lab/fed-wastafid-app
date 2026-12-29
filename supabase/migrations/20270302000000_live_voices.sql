@@ -1,4 +1,4 @@
--- «البث المباشر»: voices and points.
+-- «البث المباشر»: voices, points and prizes.
 --   * up to live_speakers (2) viewers talk with the host, sound only. Asked by the viewer
 --     (live_speak_ask) or offered by the host (live_speak_host); either way the viewer opens the
 --     microphone themselves (live_speak_ticket), and everyone hears it (live_hear_ticket).
@@ -7,6 +7,9 @@
 --     points_per_live_like for every live_taps_per_point taps, points_per_live_watch for every
 --     live_watch_minutes minutes, together at most live_daily_points_cap a Cairo day. They convert
 --     to money like the other earned points.
+--   * the host pins one of their prizes (live_pin_reward) and viewers join its draw while
+--     watching; a draw that falls inside the broadcast can take the whole screen (live_show_draw).
+--     The draw itself is untouched: same wheel, same winners chosen by _run_draw().
 -- Re-runnable.
 
 insert into public.settings (key, value) values
@@ -21,6 +24,11 @@ alter table public.live_viewers add column if not exists taps integer not null d
 alter table public.live_viewers add column if not exists tap_steps integer not null default 0;
 alter table public.live_viewers add column if not exists watch_steps integer not null default 0;
 alter table public.live_viewers add column if not exists points integer not null default 0;
+
+alter table public.live_streams add column if not exists
+  reward_id uuid references public.rewards (id) on delete set null;
+alter table public.live_streams add column if not exists draw_on boolean not null default false;
+create index if not exists live_streams_reward_idx on public.live_streams (reward_id) where reward_id is not null;
 
 create table if not exists public.live_speakers (
   stream_id   uuid not null references public.live_streams (id) on delete cascade,
@@ -445,7 +453,84 @@ begin
 end;
 $$;
 
--- live_state() of 20270301000000 with the points, the top three, and the voices.
+-- ---------------------------------------------------------------------------
+-- Prizes
+-- ---------------------------------------------------------------------------
+
+-- Is this prize's draw inside this broadcast? Counting down to a time before its end, or drawn
+-- since it started.
+create or replace function public._live_draw_ready(p_stream public.live_streams)
+returns boolean language sql stable security definer set search_path = public as $$
+  select coalesce((
+    select case r.status
+             when 'counting' then r.draw_at <= p_stream.started_at
+                                    + make_interval(mins => public._setting_int('live_minutes', 60))
+             when 'drawn' then r.drawn_at >= p_stream.started_at
+             else false end
+      from public.draw_rounds r
+     where r.reward_id = p_stream.reward_id and r.status <> 'cancelled'
+     order by r.created_at desc limit 1), false);
+$$;
+
+create or replace function public._live_own_reward(p_phone text, p_reward uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.rewards w
+                  where w.id = p_reward and (w.owner_phone = p_phone or public.is_admin()));
+$$;
+
+-- The prizes the host may pin: their own; the admin, any.
+create or replace function public.live_my_rewards(p_phone text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public._live_me(p_phone);
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('id', w.id, 'title', w.title, 'points', w.points,
+             'status', coalesce(r.status, 'open'), 'min', w.min_participants, 'draw_at', r.draw_at,
+             'joined', (select count(*) from public.draw_entries e where e.round_id = r.id))
+             order by r.status is distinct from 'counting', w.sort_order, w.created_at)
+      from public.rewards w
+      left join lateral (select * from public.draw_rounds x where x.reward_id = w.id and x.status <> 'cancelled'
+                          order by x.created_at desc limit 1) r on true
+     where public._live_own_reward(p_phone, w.id)), '[]'::jsonb);
+end;
+$$;
+
+-- null takes it off. Another prize starts with its draw off the screen.
+create or replace function public.live_pin_reward(p_phone text, p_stream uuid, p_reward uuid)
+returns void language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform public._live_me(p_phone);
+  if p_reward is not null and not public._live_own_reward(p_phone, p_reward) then
+    raise exception 'الجايزة دي مش متاحة';
+  end if;
+  update public.live_streams
+     set draw_on = draw_on and reward_id is not distinct from p_reward and p_reward is not null,
+         reward_id = p_reward
+   where id = p_stream and host = p_phone and status <> 'ended';
+  if not found then
+    raise exception 'البث ده خلص';
+  end if;
+end;
+$$;
+
+create or replace function public.live_show_draw(p_phone text, p_stream uuid, p_on boolean)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare
+  v_s public.live_streams;
+begin
+  perform public._live_me(p_phone);
+  select * into v_s from public.live_streams where id = p_stream and host = p_phone and status = 'live' for update;
+  if v_s.id is null then
+    raise exception 'البث ده خلص';
+  end if;
+  if coalesce(p_on, false) and not public._live_draw_ready(v_s) then
+    raise exception 'السحب ده ميعاده مش أثناء البث';
+  end if;
+  update public.live_streams set draw_on = coalesce(p_on, false) where id = p_stream;
+end;
+$$;
+
+-- live_state() of 20270301000000 with the points, the top three, the voices and the prize.
 create or replace function public.live_state(p_phone text, p_stream uuid, p_after bigint default 0)
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -486,6 +571,8 @@ begin
     'note', v_s.note,
     'reactions', coalesce((select jsonb_object_agg(r.kind, r.n) from public.live_reactions r
                             where r.stream_id = p_stream), '{}'::jsonb),
+    'prize', case when v_s.reward_id is null then null else jsonb_build_object(
+               'id', v_s.reward_id, 'show', v_s.draw_on, 'ready', public._live_draw_ready(v_s)) end,
     'fans', public._live_top(p_phone, p_stream, 3),
     'mine', coalesce((select jsonb_build_object('taps', v.taps, 'points', v.points) from public.live_viewers v
                        where v.stream_id = p_stream and v.phone = p_phone), '{"taps": 0, "points": 0}'::jsonb),
@@ -533,7 +620,8 @@ begin
             where p.pronamespace = 'public'::regnamespace
               and p.proname in ('_live_points_today', '_live_pay', '_live_top', '_live_here', '_live_speak_room',
                 '_live_voice_ticket', 'live_fans', 'live_speak_ask', 'live_speak_host', 'live_speak_list',
-                'live_speak_ticket', 'live_hear_ticket', 'live_spoke') loop
+                'live_speak_ticket', 'live_hear_ticket', 'live_spoke', '_live_draw_ready', '_live_own_reward',
+                'live_my_rewards', 'live_pin_reward', 'live_show_draw') loop
     execute format('revoke all on function %s from public, anon, authenticated', f);
     if f::text like 'live%' then
       execute format('grant execute on function %s to anon, authenticated', f);

@@ -213,6 +213,7 @@ export interface MockState {
     note?: string;
     reactions?: Record<string, number>;
     coupon?: Record<string, unknown> | null;
+    prize?: { id: string; show: boolean; ready: boolean } | null;
     plans?: { id: string; name: string; title: string; reminded: boolean; mine: boolean }[];
     fans?: { id: string; name: string; taps: number; mine: boolean }[];
     mine?: { taps: number; points: number };
@@ -2019,6 +2020,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           note: state.live?.note ?? '',
           reactions: { ...state.live?.reactions },
           coupon: state.live?.coupon ?? null,
+          prize: state.live?.prize ?? null,
           fans: (state.live?.fans ?? []).slice(0, 3),
           mine: state.live?.mine ?? { taps: 0, points: 0 },
           speak_max: 2,
@@ -2046,6 +2048,30 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         if (state.live) state.live.coupon = c ? { ...c, mine: false } : null;
         return json(route, null);
       }
+      case 'live_my_rewards':
+        return json(
+          route,
+          state.draws.slice(0, 2).map((d) => ({
+            id: d.reward_id,
+            title: d.title,
+            points: d.points,
+            status: d.status,
+            joined: d.joined,
+            min: d.min,
+            draw_at: null,
+          })),
+        );
+      case 'live_pin_reward': {
+        const d = state.draws.find((x) => x.reward_id === args.p_reward);
+        if (state.live)
+          state.live.prize = d
+            ? { id: d.reward_id, show: false, ready: d.status === 'counting' }
+            : null;
+        return json(route, null);
+      }
+      case 'live_show_draw':
+        if (state.live?.prize) state.live.prize.show = args.p_on === true;
+        return json(route, null);
       case 'live_plan_create':
         state.live?.plans?.push({
           id: 'plan-9',

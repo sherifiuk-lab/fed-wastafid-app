@@ -112,6 +112,8 @@ const stateSchema = z.object({
       mine: z.boolean(),
     })
     .nullish(),
+  /** The prize viewers can join; ready: its draw falls inside this broadcast. */
+  prize: z.object({ id: z.string(), show: z.boolean(), ready: z.boolean() }).nullish(),
   /** Who tapped most: the first three. */
   fans: z.array(fanSchema).default([]),
   /** My taps, and the points this broadcast paid me. */
@@ -221,6 +223,26 @@ export async function pinLiveNote(phone: string, id: string, text: string): Prom
 export async function pinLiveCoupon(phone: string, id: string, coupon: string | null) {
   // null takes it off; the generated types don't know a parameter may be null.
   await rpc('live_pin_coupon', { p_phone: phone, p_stream: id, p_coupon: coupon as string });
+}
+const myRewardsSchema = z.array(
+  z.object({
+    id: z.string(),
+    title: z.string(),
+    status: z.enum(['open', 'counting', 'drawn', 'cancelled']),
+    joined: z.coerce.number(),
+    min: z.coerce.number(),
+  }),
+);
+/** The prizes I may pin to my broadcast. */
+export async function getMyLiveRewards(phone: string) {
+  return myRewardsSchema.parse(await rpc('live_my_rewards', { p_phone: phone }));
+}
+export async function pinLiveReward(phone: string, id: string, reward: string | null) {
+  await rpc('live_pin_reward', { p_phone: phone, p_stream: id, p_reward: reward as string });
+}
+/** The draw on everyone's screen, with the video small in a corner. */
+export async function showLiveDraw(phone: string, id: string, on: boolean): Promise<void> {
+  await rpc('live_show_draw', { p_phone: phone, p_stream: id, p_on: on });
 }
 export async function planLive(phone: string, title: string, at: string): Promise<void> {
   await rpc('live_plan_create', { p_phone: phone, p_title: title, p_at: at });

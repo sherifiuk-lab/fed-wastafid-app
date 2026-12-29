@@ -13,7 +13,10 @@ import { useSession } from '@/state/session';
 import { Fans } from './Fans';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { clipType, createRecorder, postClip, type Recorder } from './clips';
-import { CouponPicker, NoteEditor, PinnedNote } from './LivePins';
+import { createMix, type Mix } from './mix';
+import { GiftPicker, NoteEditor, PinnedNote } from './LivePins';
+import { DrawScreen, PrizeOffer } from './LivePrize';
+import { pip, useLivePrize } from './useLivePrize';
 import { ChatToggle, Floating } from './LiveReactions';
 import { PlanSheet } from './PlanSheet';
 import { GuestsSheet } from './Speak';
@@ -81,6 +84,7 @@ export function HostPage() {
   const [keep, setKeep] = useState(true);
   const [clips, setClips] = useState({ waiting: 0, saved: 0, failed: 0 });
   const recorder = useRef<Recorder | null>(null);
+  const mix = useRef<Mix | null>(null);
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [id, setId] = useState<string | null>(null);
@@ -93,7 +97,15 @@ export function HostPage() {
   const { state, comments, refresh, drop } = useLiveState(stage === 'live' ? id : null);
   const { floats } = useReactions(stage === 'live' ? id : null, state?.reactions);
   const [sheet, setSheet] = useState<'note' | 'coupon' | 'plan' | 'guests' | null>(null);
-  const { chat, layer, hidden, unread, toggle: toggleChat } = useChatHide(comments);
+  const prize = useLivePrize(stage === 'live' ? state : null);
+  const drawing = prize?.show ? prize : null;
+  const {
+    chat,
+    layer,
+    hidden,
+    unread,
+    toggle: toggleChat,
+  } = useChatHide(comments, drawing !== null);
   const [silent, setSilent] = useState(false);
   const closeSheet = () => {
     setSheet(null);
@@ -126,12 +138,14 @@ export function HostPage() {
           },
         );
     });
-    recorder.current.start(media.current);
+    recorder.current.start(mix.current?.record(media.current) ?? media.current);
   };
 
   const shutDown = useCallback(() => {
     recorder.current?.stop();
     recorder.current = null;
+    mix.current?.close();
+    mix.current = null;
     pc.current?.close();
     pc.current = null;
     media.current?.getTracks().forEach((x) => {
@@ -172,6 +186,7 @@ export function HostPage() {
 
   const go = async () => {
     setStep('starting');
+    if (keep && canKeep) mix.current ??= createMix();
     try {
       const s = await startLive(phone, title);
       // Left while it was starting.
@@ -231,7 +246,7 @@ export function HostPage() {
         x.stop();
       });
       show(m);
-      recorder.current?.start(m);
+      recorder.current?.start(mix.current?.record(m) ?? m);
       setFacing(f);
     };
     try {
@@ -262,7 +277,7 @@ export function HostPage() {
         playsInline
         aria-label={t('live.preview')}
         className={cn(
-          'absolute inset-0 size-full object-cover',
+          step === 'live' && drawing ? pip(!hidden) : 'absolute inset-0 size-full object-cover',
           facing === 'user' && '-scale-x-100',
           step === 'over' && 'hidden',
         )}
@@ -319,6 +334,9 @@ export function HostPage() {
             stream={id}
             speakers={state.speakers}
             mic={undefined}
+            onVoice={(member, sound) => {
+              mix.current?.voice(member, sound);
+            }}
             silent={silent}
             onSilent={() => {
               setSilent(true);
@@ -346,8 +364,16 @@ export function HostPage() {
         </>
       ) : null}
       {step === 'live' ? <Floating items={floats} /> : null}
+      {step === 'live' && id && drawing ? (
+        <DrawScreen prize={drawing} host={{ id, refresh }} />
+      ) : null}
 
-      <div className="relative flex flex-1 flex-col justify-end gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+      <div
+        className={cn(
+          'relative flex flex-col justify-end gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]',
+          !(step === 'live' && drawing) && 'flex-1',
+        )}
+      >
         {now.isError || (now.data && !allowed) ? (
           <p className="m-auto rounded-2xl bg-black/60 p-4 text-center font-bold">
             {now.isError ? errorText(now.error) : t('live.notAllowed')}
@@ -398,6 +424,9 @@ export function HostPage() {
           </div>
         ) : (
           <>
+            {step === 'live' && id && prize && !drawing ? (
+              <PrizeOffer prize={prize} host={{ id, refresh }} />
+            ) : null}
             {step === 'live' && id ? (
               <div ref={chat} hidden={hidden}>
                 <LiveChat id={id} comments={comments} manage refresh={refresh} drop={drop} />
@@ -452,13 +481,16 @@ export function HostPage() {
                   </button>
                   <button
                     type="button"
-                    className={cn(ROUND, state?.coupon && 'ring-2 ring-[#ffd54a]')}
-                    aria-label={t('live.couponTitle')}
+                    className={cn(
+                      ROUND,
+                      (state?.coupon ?? state?.prize) && 'ring-2 ring-[#ffd54a]',
+                    )}
+                    aria-label={t('live.giftTitle')}
                     onClick={() => {
                       setSheet('coupon');
                     }}
                   >
-                    <span aria-hidden>🎟️</span>
+                    <span aria-hidden>🎁</span>
                   </button>
                   {state && state.speak_max > 0 ? (
                     <button
@@ -559,10 +591,11 @@ export function HostPage() {
             onClose={closeSheet}
             onDone={() => void refresh()}
           />
-          <CouponPicker
+          <GiftPicker
             id={id}
             open={sheet === 'coupon'}
             current={state?.coupon?.id ?? null}
+            currentPrize={state?.prize?.id ?? null}
             onClose={closeSheet}
             onDone={() => void refresh()}
           />

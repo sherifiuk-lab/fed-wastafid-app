@@ -9,15 +9,26 @@ import { onLost, watch } from './rtc';
 /** Quieter than this is the room, not a voice. */
 const TALKING = 0.02;
 
+/** Tells the recording of the broadcast whose voice came, and when it goes. */
+type OnVoice = (member: string, sound: MediaStream | null) => void;
+
 /** Somebody's voice, on a connection of its own: one coming or going never cuts the others. */
-function useVoice(stream: string, s: LiveSpeaker, silent: boolean, onSilent: () => void) {
+function useVoice(
+  stream: string,
+  s: LiveSpeaker,
+  silent: boolean,
+  onSilent: () => void,
+  onVoice: OnVoice | undefined,
+) {
   const phone = useSession((x) => x.account?.phone ?? '');
   const audio = useRef<HTMLAudioElement>(null);
   const [talking, setTalking] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const blocked = useRef(onSilent);
+  const tell = useRef(onVoice);
   useEffect(() => {
     blocked.current = onSilent;
+    tell.current = onVoice;
   });
   const { id: member, rev, mine } = s;
   useEffect(() => {
@@ -37,6 +48,7 @@ function useVoice(stream: string, s: LiveSpeaker, silent: boolean, onSilent: () 
           (m) => {
             if (!on || !el) return;
             el.srcObject = m;
+            tell.current?.(member, m);
             el.play().catch(() => {
               blocked.current();
             });
@@ -65,6 +77,7 @@ function useVoice(stream: string, s: LiveSpeaker, silent: boolean, onSilent: () 
       clearTimeout(timer);
       clearInterval(ear);
       pc?.close();
+      tell.current?.(member, null);
       if (el) el.srcObject = null;
     };
   }, [attempt, stream, member, rev, mine, phone]);
@@ -80,6 +93,7 @@ function Strip({
   speaker,
   silent,
   onSilent,
+  onVoice,
   muted,
   children,
 }: {
@@ -87,11 +101,12 @@ function Strip({
   speaker: LiveSpeaker;
   silent: boolean;
   onSilent: () => void;
+  onVoice: OnVoice | undefined;
   muted: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { audio, talking } = useVoice(stream, speaker, silent, onSilent);
+  const { audio, talking } = useVoice(stream, speaker, silent, onSilent, onVoice);
   return (
     <li
       className={cn(
@@ -124,6 +139,7 @@ export function VoiceStrips({
   onSilent,
   mic,
   onRemove,
+  onVoice,
 }: {
   stream: string;
   speakers: LiveSpeaker[] | undefined;
@@ -133,6 +149,7 @@ export function VoiceStrips({
   mic: { muted: boolean; toggle: () => void; stop: () => void } | undefined;
   /** The host and the admin may take one off. */
   onRemove: ((s: LiveSpeaker) => void) | undefined;
+  onVoice?: OnVoice;
 }) {
   const { t } = useTranslation();
   if (!speakers?.length) return null;
@@ -148,6 +165,7 @@ export function VoiceStrips({
           speaker={s}
           silent={silent}
           onSilent={onSilent}
+          onVoice={onVoice}
           muted={s.mine && mic?.muted === true}
         >
           {s.mine && mic ? (

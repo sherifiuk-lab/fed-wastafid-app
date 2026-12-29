@@ -2,8 +2,11 @@ import { useRef, useState, type PointerEvent } from 'react';
 import type { LiveComment } from '@/api/live';
 import { swipeOf } from './reactions';
 
-/** The comments follow the finger off the picture and come back, like Facebook's. */
-export function useChatHide(comments: LiveComment[]) {
+/**
+ * The comments follow the finger off the picture and come back, like Facebook's. `away` puts them
+ * aside while something else needs the screen (a draw).
+ */
+export function useChatHide(comments: LiveComment[], away: boolean) {
   const [hidden, setHidden] = useState(false);
   // The last comment read before hiding: the button counts what came after it.
   const [read, setRead] = useState(0);
@@ -15,6 +18,11 @@ export function useChatHide(comments: LiveComment[]) {
     if (h) setRead(newest);
     setHidden(h);
   };
+  const [was, setWas] = useState(away);
+  if (was !== away) {
+    setWas(away);
+    set(away);
+  }
   const move = (x: number) => {
     if (chat.current) chat.current.style.transform = x > 0 ? `translateX(${String(x)}px)` : '';
   };

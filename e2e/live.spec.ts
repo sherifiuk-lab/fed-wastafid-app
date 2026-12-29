@@ -351,7 +351,7 @@ test('the host pins a line and a coupon, and is told when members cannot see it'
   await sheet.getByRole('textbox').fill('السعر 200 جنيه');
   await sheet.getByRole('button', { name: 'ثبّت', exact: true }).click();
   await expect(page.getByRole('note')).toContainText('السعر 200 جنيه');
-  await page.getByRole('button', { name: 'ثبّت كوبون في البث' }).click();
+  await page.getByRole('button', { name: 'ثبّت جايزة أو كوبون' }).click();
   await sheet.getByRole('button', { name: /خصم 20%/ }).click();
   await expect(sheet).toHaveCount(0);
   expect(state.live.coupon?.id).toBe('c-1');
@@ -614,4 +614,129 @@ test('the host lets one talk, invites another, and takes the microphone back', a
   await expect(page.locator('audio')).toHaveCount(1);
   await page.getByRole('button', { name: 'اخفي التعليقات' }).click();
   await expect(page.getByText('ممكن أسأل؟')).toBeHidden();
+});
+
+test('a guest is heard in the saved reel, even while the host is muted', async ({ page }) => {
+  const state = defaultState();
+  state.live = {
+    canHost: true,
+    streams: [],
+    comments: [],
+    status: 'live',
+    viewers: 1,
+    speakers: [{ id: 'g-1', name: 'هالة محمود', rev: 1, mine: false }],
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/new');
+  await page.getByRole('button', { name: 'اقفل الميكروفون' }).click();
+  await page.getByRole('button', { name: /ابدأ البث/ }).click();
+  await expect(page.locator('audio')).toHaveCount(1);
+  await page.waitForTimeout(8000);
+  await page.getByRole('button', { name: 'أنهي البث' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'أنهي البث' }).click();
+  await expect(page.getByText('اتحفظ في خواطر: 1 مقطع ✓')).toBeVisible({ timeout: 20_000 });
+  const url = String(state.calls.find((c) => c.fn === 'live_clip')?.args.p_url);
+  const file = state.uploads.find((x) => url.endsWith(x)) ?? '';
+  // The file alone, without the upload form around it.
+  const form = state.uploadBodies[file];
+  const clip = form.subarray(form.indexOf('ftyp') - 4, form.lastIndexOf('\r\n------'));
+  const loudest = await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const sound = await new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer);
+    return sound.getChannelData(0).reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+  }, clip.toString('base64'));
+  expect(loudest).toBeGreaterThan(0.02);
+});
+
+test('a viewer joins the prize and sees its draw on the whole screen', async ({ page }, info) => {
+  test.slow();
+  const state = defaultState();
+  const draw = state.draws[0];
+  state.member.points = 50;
+  state.live = {
+    canHost: false,
+    streams: [{ id: 'live-1', name: 'متجر النور', title: 'سحب النهارده' }],
+    comments: [{ id: 1, body: 'يا رب أكسب', name: 'هالة محمود' }],
+    status: 'live',
+    viewers: 21,
+    prize: { id: draw.reward_id, show: false, ready: false },
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/live-1');
+  const prize = page.getByRole('region', { name: 'جايزة البث' });
+  await expect(prize.getByText('4 من 10')).toBeVisible();
+  await expect.poll(() => shown(page), { timeout: 15_000 }).toBeGreaterThan(0);
+  await expectAccessible(page);
+  await snap(page, info, '108-live-prize', false);
+  await prize.getByRole('button', { name: 'انضم بـ 5 نقطة' }).click();
+  const sheet = page.getByRole('dialog');
+  // The photo is asked for once, here as on the prizes page.
+  const next = sheet.getByRole('button', { name: 'كمّل' });
+  if (await next.isVisible()) await next.click();
+  await sheet.getByRole('button', { name: /انضم/ }).click();
+  await expect(prize.getByText('إنت في السحب ✓')).toBeVisible();
+  expect(page.url()).toContain('/live/live-1');
+
+  const big = await page.locator('video').boundingBox();
+  Object.assign(draw, { status: 'counting', drawAtMin: 0.2, joined: 10 });
+  state.live.prize = { id: draw.reward_id, show: true, ready: true };
+  const stage = page.getByRole('region', { name: 'السحب المباشر' });
+  await expect(stage).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('يا رب أكسب')).toBeHidden();
+  const small = await page.locator('video').boundingBox();
+  expect(small?.width).toBeLessThan((big?.width ?? 0) / 3);
+  await expect(stage.getByRole('timer')).toBeVisible({ timeout: 10_000 });
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '109-live-draw', false);
+
+  // The time comes: the wheel spins to the winner the server chose.
+  Object.assign(draw, {
+    status: 'drawn',
+    drawnAtMin: 0,
+    winners: [{ rank: 1, name: 'منى علي', phone_hint: '010•••••678', k: 'me', me: true }],
+  });
+  const winners = stage.getByRole('list', { name: 'الفايزين' });
+  await expect(winners.getByText(/منى علي/)).toBeVisible({ timeout: 45_000 });
+  await expect(stage.getByRole('button', { name: /جايزت/ })).toBeVisible({ timeout: 10_000 });
+  await expectAccessible(page);
+  await snap(page, info, '110-live-winner', false);
+
+  // The video back, for this viewer only, and the draw again.
+  await stage.getByRole('button', { name: 'كبّر البث' }).click();
+  await expect(stage).toHaveCount(0);
+  await expect(page.getByText('يا رب أكسب')).toBeVisible();
+  await prize.getByRole('button', { name: 'السحب' }).click();
+  await expect(winners.getByText(/منى علي/)).toBeVisible();
+});
+
+test('the host pins a prize and puts its draw on the screen', async ({ page }, info) => {
+  const state = defaultState();
+  state.live = { canHost: true, streams: [], comments: [], status: 'live', viewers: 7 };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/new');
+  await page.getByRole('button', { name: /ابدأ البث/ }).click();
+  await page.getByRole('button', { name: 'ثبّت جايزة أو كوبون' }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('button', { name: /قسيمة خصم/ })).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '111-live-gifts', false);
+  await sheet.getByRole('button', { name: /باقة عروض VIP/ }).click();
+  await page.getByRole('button', { name: 'اعرض السحب' }).click();
+  const stage = page.getByRole('region', { name: 'السحب المباشر' });
+  await expect(stage.getByRole('timer')).toBeVisible();
+  await expect
+    .poll(async () => (await page.locator('video').boundingBox())?.width)
+    .toBeLessThan(110);
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '112-live-host-draw', false);
+  await stage.getByRole('button', { name: 'ارجع للبث' }).click();
+  await expect(stage).toHaveCount(0);
 });

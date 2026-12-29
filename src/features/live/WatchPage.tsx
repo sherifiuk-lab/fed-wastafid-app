@@ -13,6 +13,8 @@ import { useSession } from '@/state/session';
 import { Fans } from './Fans';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { CouponOffer, PinnedNote } from './LivePins';
+import { DrawScreen, PrizeOffer } from './LivePrize';
+import { pip, useLivePrize } from './useLivePrize';
 import { ChatToggle, Floating, ReactionBar } from './LiveReactions';
 import { AskButton, SpeakSheet } from './Speak';
 import { useChatHide } from './useChatHide';
@@ -73,7 +75,17 @@ function Watch({ id }: { id: string }) {
     }
   });
   const { floats, tap } = useReactions(info ? id : null, state?.reactions);
-  const { chat, layer, hidden, unread, toggle: toggleChat } = useChatHide(comments);
+  const prize = useLivePrize(state);
+  // The round whose draw this viewer made small.
+  const [small, setSmall] = useState('');
+  const drawing = prize?.show && small !== prize.item.roundId ? prize : null;
+  const {
+    chat,
+    layer,
+    hidden,
+    unread,
+    toggle: toggleChat,
+  } = useChatHide(comments, drawing !== null);
   const mic = useMic(id, state, refresh);
   useLivePoints(state);
   const over = state?.status === 'ended' || state?.status === 'kicked';
@@ -160,9 +172,10 @@ function Watch({ id }: { id: string }) {
           autoPlay
           playsInline
           aria-label={t('live.video')}
-          // A tap on the picture is a heart; the button does the same for a keyboard.
+          // A tap on the picture is a heart, or brings it back over a draw; buttons do the same.
           onClick={() => {
-            if (info) tap('heart');
+            if (drawing) setSmall(drawing.item.roundId);
+            else if (info) tap('heart');
           }}
           onPlaying={() => {
             setPlaying(true);
@@ -170,7 +183,7 @@ function Watch({ id }: { id: string }) {
           onWaiting={() => {
             setPlaying(false);
           }}
-          className="absolute inset-0 size-full object-contain"
+          className={drawing ? pip(!hidden) : 'absolute inset-0 size-full object-contain'}
         />
       ) : null}
       <header className="relative flex items-center gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
@@ -257,7 +270,15 @@ function Watch({ id }: { id: string }) {
             }
           />
           <Floating items={floats} />
-          {!playing ? (
+          {drawing ? (
+            <DrawScreen
+              prize={drawing}
+              onSmall={() => {
+                setSmall(drawing.item.roundId);
+              }}
+            />
+          ) : null}
+          {!playing && !drawing ? (
             <p
               role="status"
               className="relative m-auto rounded-2xl bg-black/60 px-4 py-2 font-bold"
@@ -278,7 +299,15 @@ function Watch({ id }: { id: string }) {
                 🔊 {t('live.unmute')}
               </button>
             ) : null}
-            {state?.coupon ? (
+            {prize && !drawing ? (
+              <PrizeOffer
+                prize={prize}
+                onOpen={() => {
+                  setSmall('');
+                }}
+              />
+            ) : null}
+            {state?.coupon && !drawing ? (
               <CouponOffer coupon={state.coupon} onBought={() => void refresh()} />
             ) : null}
             {info ? (
