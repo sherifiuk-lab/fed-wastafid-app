@@ -3149,10 +3149,6 @@ export type Database = {
       home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
-      live_comment: {
-        Args: { p_body: string; p_phone: string; p_stream: string };
-        Returns: undefined;
-      };
       live_clip: {
         Args: {
           p_h: number;
@@ -3163,6 +3159,10 @@ export type Database = {
           p_w: number;
         };
         Returns: string;
+      };
+      live_comment: {
+        Args: { p_body: string; p_phone: string; p_stream: string };
+        Returns: undefined;
       };
       live_end: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_hide_comment: { Args: { p_comment: number; p_phone: string }; Returns: undefined };
