@@ -20,6 +20,23 @@ const hostSchema = z.object({
 const nowSchema = z.object({
   can_host: z.boolean(),
   minutes: z.coerce.number(),
+  /** False while only the admin sees broadcasts (live_on is off). */
+  open: z.boolean().default(true),
+  /** Broadcasts announced ahead. */
+  plans: z
+    .array(
+      z.object({
+        id: z.string(),
+        title: z.string().default(''),
+        starts_at: z.string(),
+        host: hostSchema,
+        mine: z.boolean(),
+        can_cancel: z.boolean(),
+        reminded: z.boolean(),
+        waiting: z.coerce.number(),
+      }),
+    )
+    .default([]),
   streams: z.array(
     z.object({
       id: z.string(),
@@ -72,6 +89,21 @@ const stateSchema = z.object({
   viewers: z.coerce.number().default(0),
   peak: z.coerce.number().default(0),
   left: z.coerce.number().default(0),
+  /** One line of text the host pinned. */
+  note: z.string().default(''),
+  /** How many of each so far. */
+  reactions: z.record(z.string(), z.coerce.number()).default({}),
+  /** The host's coupon, for sale during the broadcast. */
+  coupon: z
+    .object({
+      id: z.string(),
+      title: z.string(),
+      points_cost: z.coerce.number(),
+      remaining: z.coerce.number(),
+      governorate: z.string().default(''),
+      mine: z.boolean(),
+    })
+    .nullish(),
   comments: z.array(commentSchema).default([]),
   hidden: z.array(z.coerce.number()).default([]),
 });
@@ -96,6 +128,29 @@ export async function reportLive(phone: string, id: string, reason: string): Pro
 }
 export async function endLive(phone: string, id: string): Promise<void> {
   await rpc('live_end', { p_phone: phone, p_stream: id });
+}
+
+export type LiveCoupon = NonNullable<LiveState['coupon']>;
+export type LivePlan = LiveNow['plans'][number];
+
+export async function sendLiveReaction(phone: string, id: string, kind: string, n: number) {
+  await rpc('live_react', { p_phone: phone, p_stream: id, p_kind: kind, p_n: n });
+}
+export async function pinLiveNote(phone: string, id: string, text: string): Promise<void> {
+  await rpc('live_pin_note', { p_phone: phone, p_stream: id, p_text: text });
+}
+export async function pinLiveCoupon(phone: string, id: string, coupon: string | null) {
+  // null takes it off; the generated types don't know a parameter may be null.
+  await rpc('live_pin_coupon', { p_phone: phone, p_stream: id, p_coupon: coupon as string });
+}
+export async function planLive(phone: string, title: string, at: string): Promise<void> {
+  await rpc('live_plan_create', { p_phone: phone, p_title: title, p_at: at });
+}
+export async function cancelLivePlan(phone: string, plan: string): Promise<void> {
+  await rpc('live_plan_cancel', { p_phone: phone, p_plan: plan });
+}
+export async function remindLive(phone: string, plan: string, on: boolean): Promise<void> {
+  await rpc('live_remind', { p_phone: phone, p_plan: plan, p_on: on });
 }
 
 /** Posts one recorded piece of my broadcast to «خواطر» as a reel. */

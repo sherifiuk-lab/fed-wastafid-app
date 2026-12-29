@@ -209,6 +209,11 @@ export interface MockState {
     status: 'live' | 'ended' | 'kicked';
     viewers: number;
     rev?: number;
+    open?: boolean;
+    note?: string;
+    reactions?: Record<string, number>;
+    coupon?: Record<string, unknown> | null;
+    plans?: { id: string; name: string; title: string; reminded: boolean; mine: boolean }[];
   };
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
@@ -1967,6 +1972,17 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         return json(route, {
           can_host: state.live?.canHost ?? false,
           minutes: 60,
+          open: state.live?.open ?? true,
+          plans: (state.live?.plans ?? []).map((p) => ({
+            id: p.id,
+            title: p.title,
+            starts_at: '2027-01-08T18:00:00Z',
+            host: { id: 'p-21', name: p.name, avatar: '' },
+            mine: p.mine,
+            can_cancel: p.mine,
+            reminded: p.reminded,
+            waiting: p.reminded ? 13 : 12,
+          })),
           streams: (state.live?.streams ?? []).map((s) => ({
             id: s.id,
             title: s.title,
@@ -1995,6 +2011,9 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           viewers: state.live?.viewers ?? 0,
           peak: state.live?.viewers ?? 0,
           left: 3540,
+          note: state.live?.note ?? '',
+          reactions: { ...state.live?.reactions },
+          coupon: state.live?.coupon ?? null,
           comments: (state.live?.comments ?? [])
             .filter((c) => c.id > Number(args.p_after))
             .map((c) => ({ member: `m-${c.name}`, host: false, mine: false, ...c })),
@@ -2007,6 +2026,33 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           name: m.name,
           mine: true,
         });
+        return json(route, null);
+      case 'live_pin_note':
+        if (state.live) state.live.note = String(args.p_text);
+        return json(route, null);
+      case 'live_pin_coupon': {
+        const c = state.couponOffers.find((x) => x.id === args.p_coupon);
+        if (state.live) state.live.coupon = c ? { ...c, mine: false } : null;
+        return json(route, null);
+      }
+      case 'live_plan_create':
+        state.live?.plans?.push({
+          id: 'plan-9',
+          name: m.name,
+          title: String(args.p_title),
+          reminded: false,
+          mine: true,
+        });
+        return json(route, 'plan-9');
+      case 'live_plan_cancel':
+        if (state.live) state.live.plans = state.live.plans?.filter((p) => p.id !== args.p_plan);
+        return json(route, null);
+      case 'live_remind':
+        state.live?.plans?.forEach((p) => {
+          if (p.id === args.p_plan) p.reminded = args.p_on === true;
+        });
+        return json(route, null);
+      case 'live_react':
         return json(route, null);
       case 'live_clip':
         return json(route, 'post-clip');

@@ -12,6 +12,10 @@ import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
 import { LiveBadge, LiveChat } from './LiveChat';
 import { clipType, createRecorder, postClip, type Recorder } from './clips';
+import { CouponPicker, NoteEditor, PinnedNote } from './LivePins';
+import { Floating } from './LiveReactions';
+import { PlanSheet } from './PlanSheet';
+import { useReactions } from './useReactions';
 import { onLost, openCamera, publish, type Facing } from './rtc';
 import { useShareLive } from './shareLive';
 import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
@@ -83,6 +87,11 @@ export function HostPage() {
   const live = useRef<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   const { state, comments, refresh, drop } = useLiveState(stage === 'live' ? id : null);
+  const { floats } = useReactions(stage === 'live' ? id : null, state?.reactions);
+  const [sheet, setSheet] = useState<'note' | 'coupon' | 'plan' | null>(null);
+  const closeSheet = () => {
+    setSheet(null);
+  };
   // The admin stopped it, or the time ran out.
   const ended = stage === 'live' && state?.status === 'ended';
   const step = ended ? 'over' : stage;
@@ -274,6 +283,16 @@ export function HostPage() {
           {step === 'live' ? t('live.end') : <span aria-hidden>×</span>}
         </button>
       </header>
+      {now.data?.open === false && allowed && step !== 'over' ? (
+        <p
+          role="status"
+          className="relative mx-3 rounded-xl bg-[#ffd54a] px-3 py-2 text-sm font-bold text-[#2a2000]"
+        >
+          ⚠️ {t('live.closed')}
+        </p>
+      ) : null}
+      {step === 'live' ? <PinnedNote text={state?.note} /> : null}
+      {step === 'live' ? <Floating items={floats} /> : null}
 
       <div className="relative flex flex-1 flex-col justify-end gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         {now.isError || (now.data && !allowed) ? (
@@ -364,6 +383,30 @@ export function HostPage() {
                   <span aria-hidden>↗</span>
                 </button>
               ) : null}
+              {step === 'live' && id ? (
+                <>
+                  <button
+                    type="button"
+                    className={ROUND}
+                    aria-label={t('live.noteTitle')}
+                    onClick={() => {
+                      setSheet('note');
+                    }}
+                  >
+                    <span aria-hidden>📌</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={cn(ROUND, state?.coupon && 'ring-2 ring-[#ffd54a]')}
+                    aria-label={t('live.couponTitle')}
+                    onClick={() => {
+                      setSheet('coupon');
+                    }}
+                  >
+                    <span aria-hidden>🎟️</span>
+                  </button>
+                </>
+              ) : null}
             </div>
             {step !== 'live' ? (
               <form
@@ -408,6 +451,16 @@ export function HostPage() {
                       ? t('live.opening')
                       : t('live.go')}
                 </button>
+                <button
+                  type="button"
+                  disabled={step !== 'ready'}
+                  onClick={() => {
+                    setSheet('plan');
+                  }}
+                  className="h-11 rounded-pill border border-white/60 text-sm font-bold"
+                >
+                  📅 {t('live.plan')}
+                </button>
                 <p className="text-center text-xs text-white/90">
                   {t('live.rules', { n: now.data?.minutes ?? 60 })}
                 </p>
@@ -416,6 +469,26 @@ export function HostPage() {
           </>
         )}
       </div>
+      <PlanSheet open={sheet === 'plan'} title={title} onClose={closeSheet} />
+      {id && step === 'live' ? (
+        <>
+          <NoteEditor
+            key={state?.note}
+            id={id}
+            open={sheet === 'note'}
+            text={state?.note ?? ''}
+            onClose={closeSheet}
+            onDone={() => void refresh()}
+          />
+          <CouponPicker
+            id={id}
+            open={sheet === 'coupon'}
+            current={state?.coupon?.id ?? null}
+            onClose={closeSheet}
+            onDone={() => void refresh()}
+          />
+        </>
+      ) : null}
       <ConfirmSheet
         open={asking && step === 'live'}
         title={t('live.endTitle')}

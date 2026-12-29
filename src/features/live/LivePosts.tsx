@@ -1,15 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { MemberFace, MemberLink } from '@/features/follows/MemberFace';
+import { PlanCard } from './PlanCard';
 import { useShareLive } from './shareLive';
 import { useLiveNow } from './useLive';
 
-/** Who is live now as posts at the very top of «خواطر», above the pinned ones. */
+/** Who is live now, then the announced broadcasts, as posts at the very top of «خواطر», above the pinned ones. */
 export function LivePosts() {
   const { t } = useTranslation();
-  const streams = useLiveNow().data?.streams ?? [];
+  const now = useLiveNow().data;
+  const streams = now?.streams ?? [];
+  const plans = now?.plans ?? [];
   const share = useShareLive();
-  if (streams.length === 0) return null;
+  if (streams.length + plans.length === 0) return null;
   return (
     <div className="flex flex-col gap-2 pt-2">
       {streams.map((s) => (
@@ -64,6 +67,9 @@ export function LivePosts() {
             {t('live.share')}
           </button>
         </article>
+      ))}
+      {plans.map((p) => (
+        <PlanCard key={p.id} plan={p} />
       ))}
     </div>
   );

@@ -1165,6 +1165,103 @@ export type Database = {
           },
         ];
       };
+      live_plan_reminders: {
+        Row: {
+          phone: string;
+          plan_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          phone: string;
+          plan_id: string;
+        };
+        Update: {
+          phone?: string;
+          plan_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_plan_reminders_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'live_plan_reminders_plan_id_fkey';
+            columns: ['plan_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_plans';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      live_plans: {
+        Row: {
+          closed_at: string | null;
+          created_at: string;
+          host: string;
+          id: string;
+          starts_at: string;
+          title: string;
+          told_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          created_at?: string;
+          host: string;
+          id?: string;
+          starts_at: string;
+          title?: string;
+          told_at?: string | null;
+        };
+        Update: {
+          closed_at?: string | null;
+          created_at?: string;
+          host?: string;
+          id?: string;
+          starts_at?: string;
+          title?: string;
+          told_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_plans_host_fkey';
+            columns: ['host'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+        ];
+      };
+      live_reactions: {
+        Row: {
+          kind: string;
+          n: number;
+          stream_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          kind: string;
+          n?: number;
+          stream_id: string;
+        };
+        Update: {
+          kind?: string;
+          n?: number;
+          stream_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_reactions_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       live_reports: {
         Row: {
           created_at: string;
@@ -1205,6 +1302,7 @@ export type Database = {
       live_streams: {
         Row: {
           clips: number;
+          coupon_id: string | null;
           created_at: string;
           ended_at: string | null;
           ended_by: string | null;
@@ -1212,16 +1310,19 @@ export type Database = {
           id: string;
           last_seen_at: string;
           mids: NonNullable<Json>;
+          note: string;
           peak: number;
           rev: number;
           sfu_session: string;
           started_at: string | null;
           status: string;
           title: string;
+          told_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           clips?: number;
+          coupon_id?: string | null;
           created_at?: string;
           ended_at?: string | null;
           ended_by?: string | null;
@@ -1229,15 +1330,18 @@ export type Database = {
           id?: string;
           last_seen_at?: string;
           mids?: NonNullable<Json>;
+          note?: string;
           peak?: number;
           rev?: number;
           sfu_session?: string;
           started_at?: string | null;
           status?: string;
           title?: string;
+          told_at?: string | null;
         };
         Update: {
           clips?: number;
+          coupon_id?: string | null;
           created_at?: string;
           ended_at?: string | null;
           ended_by?: string | null;
@@ -1245,14 +1349,23 @@ export type Database = {
           id?: string;
           last_seen_at?: string;
           mids?: NonNullable<Json>;
+          note?: string;
           peak?: number;
           rev?: number;
           sfu_session?: string;
           started_at?: string | null;
           status?: string;
           title?: string;
+          told_at?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'live_streams_coupon_id_fkey';
+            columns: ['coupon_id'];
+            isOneToOne: false;
+            referencedRelation: 'coupons';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'live_streams_host_fkey';
             columns: ['host'];
@@ -1301,6 +1414,7 @@ export type Database = {
           kicked: boolean;
           last_at: string;
           phone: string;
+          reacted_at: string | null;
           seconds: number;
           stream_id: string;
         };
@@ -1310,6 +1424,7 @@ export type Database = {
           kicked?: boolean;
           last_at?: string;
           phone: string;
+          reacted_at?: string | null;
           seconds?: number;
           stream_id: string;
         };
@@ -1318,6 +1433,7 @@ export type Database = {
           kicked?: boolean;
           last_at?: string;
           phone?: string;
+          reacted_at?: string | null;
           seconds?: number;
           stream_id?: string;
         };
@@ -2659,6 +2775,7 @@ export type Database = {
       _live_count: { Args: { p_stream: string }; Returns: number };
       _live_me: { Args: { p_phone: string }; Returns: undefined };
       _live_month_used: { Args: Record<PropertyKey, never>; Returns: number };
+      _live_plans: { Args: { p_me: string }; Returns: Json };
       _live_sweep: { Args: Record<PropertyKey, never>; Returns: undefined };
       _live_ticket: { Args: { p_kind: string; p_stream: string }; Returns: string };
       _live_visible: { Args: { p_host: string; p_me: string }; Returns: boolean };
@@ -3173,10 +3290,28 @@ export type Database = {
         Returns: undefined;
       };
       live_now: { Args: { p_phone: string }; Returns: Json };
+      live_pin_coupon: {
+        Args: { p_coupon: string; p_phone: string; p_stream: string };
+        Returns: undefined;
+      };
+      live_pin_note: {
+        Args: { p_phone: string; p_stream: string; p_text: string };
+        Returns: undefined;
+      };
+      live_plan_cancel: { Args: { p_phone: string; p_plan: string }; Returns: undefined };
+      live_plan_create: {
+        Args: { p_at: string; p_phone: string; p_title: string };
+        Returns: string;
+      };
       live_published: {
         Args: { p_mids: Json; p_session: string; p_ticket: string };
         Returns: undefined;
       };
+      live_react: {
+        Args: { p_kind: string; p_n: number; p_phone: string; p_stream: string };
+        Returns: undefined;
+      };
+      live_remind: { Args: { p_on: boolean; p_phone: string; p_plan: string }; Returns: undefined };
       live_report: {
         Args: { p_phone: string; p_reason: string; p_stream: string };
         Returns: undefined;
@@ -3467,6 +3602,7 @@ export type Database = {
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
       send_daily_question_notice: { Args: { p_force?: boolean }; Returns: number };
       send_followback_reminders: { Args: Record<PropertyKey, never>; Returns: number };
+      send_live_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       send_photo_refresh_notice: { Args: { p_force?: boolean }; Returns: number };
       send_presence_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       set_birthday_prefs: {
