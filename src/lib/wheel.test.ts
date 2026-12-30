@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  openSegments,
   buildSegments,
   formatClock,
   labelTransform,
@@ -62,6 +63,18 @@ describe('geometry', () => {
       transform: 'rotate(427.50) translate(-58.0,0)',
       flipped: true,
     });
+  });
+});
+
+describe('openSegments', () => {
+  it('leaves room for those who have not joined yet, up to four places', () => {
+    const free = (n: number, left: number) =>
+      openSegments(people(n), left, 'مكانك؟').filter((s) => s.label === 'مكانك؟').length;
+    expect(free(0, 10)).toBe(8);
+    expect(free(6, 2)).toBe(2);
+    expect(free(20, 30)).toBe(4);
+    expect(free(12, 0)).toBe(0);
+    expect(openSegments(people(9), 1, 'مكانك؟').map((s) => s.key)[8]).toBe('k8');
   });
 });
 

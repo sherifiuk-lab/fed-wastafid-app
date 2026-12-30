@@ -1,23 +1,36 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { endLive, hostTicket, letSpeak, startLive } from '@/api/live';
+import type { DrawItem } from '@/api/draws';
+import {
+  endLive,
+  getMyLiveRewards,
+  hostTicket,
+  letSpeak,
+  pinLiveReward,
+  startLive,
+  type LiveState,
+} from '@/api/live';
 import { Button } from '@/components/ui/Button';
 import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { cn } from '@/components/ui/cn';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
+import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { Fans } from './Fans';
-import { LiveBadge, LiveChat } from './LiveChat';
+import { Ring, ROUND } from './LiveBadge';
+import { LiveChat } from './LiveChat';
+import { LiveIcon, type LiveIconName } from './LiveIcons';
+import { Scrim, TopBar, WheelFace } from './LiveScreen';
 import { clipType, createRecorder, postClip, type Recorder } from './clips';
 import { filmDraw, type Film, type Scene } from './film';
 import { createMix, type Mix } from './mix';
 import { GiftPicker, NoteEditor, PinnedNote } from './LivePins';
 import { DrawScreen, PrizeOffer } from './LivePrize';
-import { pip, useLivePrize } from './useLivePrize';
+import { useLivePrize } from './useLivePrize';
 import { ChatToggle, Floating } from './LiveReactions';
 import { PlanSheet } from './PlanSheet';
 import { GuestsSheet } from './Speak';
@@ -25,11 +38,9 @@ import { useChatHide } from './useChatHide';
 import { useReactions } from './useReactions';
 import { VoiceStrips } from './Voice';
 import { onLost, openCamera, publish, type Facing } from './rtc';
+import { useFaces } from './useFaces';
 import { useShareLive } from './shareLive';
 import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
-
-const ROUND =
-  'relative grid h-11 w-11 min-w-0 place-items-center rounded-full bg-black/60 text-xl text-white hover:bg-black/80';
 
 const clock = (s: number) =>
   `${String(Math.floor(s / 60))}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -72,14 +83,16 @@ export function HostPage() {
   const navigate = useNavigate();
   const box = useVisibleBox();
   const phone = useSession((s) => s.account?.phone ?? '');
-  const name = useSession((s) => s.account?.name ?? '');
+  const account = useSession((s) => s.account);
+  const name = account?.name ?? '';
+  const me = { id: phone, name, avatar: account?.avatar ?? '' };
   const share = useShareLive();
   const now = useLiveNow();
   const allowed = now.data?.can_host === true;
   const [facing, setFacing] = useState<Facing>('user');
   const [camera, setCamera] = useState<'asking' | 'on' | 'refused'>('asking');
   const [title, setTitle] = useState('');
-  const [stage, setStep] = useState<'ready' | 'starting' | 'live' | 'over'>('ready');
+  const [stage, setStep] = useState<'ready' | 'count' | 'starting' | 'live' | 'over'>('ready');
   const [muted, setMuted] = useState(false);
   const canKeep = clipType() !== null;
   const [keep, setKeep] = useState(true);
@@ -97,11 +110,33 @@ export function HostPage() {
   const gone = useRef(false);
   const live = useRef<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const { state, comments, refresh, drop } = useLiveState(stage === 'live' ? id : null);
+  // Everyone who talked, for the last screen.
+  const [talked, setTalked] = useState<ReadonlySet<string>>(new Set());
+  const { state, comments, refresh, drop } = useLiveState(
+    stage === 'live' ? id : null,
+    (s: LiveState) => {
+      setTalked((old) =>
+        s.speakers.every((x) => old.has(x.id))
+          ? old
+          : new Set([...old, ...s.speakers.map((x) => x.id)]),
+      );
+    },
+  );
+  const faces = useFaces(state);
   const { floats } = useReactions(stage === 'live' ? id : null, state?.reactions);
   const [sheet, setSheet] = useState<'note' | 'coupon' | 'plan' | 'guests' | null>(null);
   const prize = useLivePrize(id, stage === 'live' ? state : null);
   const drawing = prize?.show ? prize : null;
+  const [last, setLast] = useState<DrawItem | null>(null);
+  if (prize && prize.item !== last) setLast(prize.item);
+  // A prize chosen before going live: its wheel is there from the first second.
+  const [first, setFirst] = useState('');
+  const rewards = useQuery({
+    queryKey: ['live', 'rewards', phone],
+    queryFn: () => getMyLiveRewards(phone),
+    enabled: allowed,
+  });
+  const choices = (rewards.data ?? []).filter((r) => r.status !== 'drawn');
   const {
     chat,
     layer,
@@ -228,6 +263,10 @@ export function HostPage() {
       setStep('live');
       setClips({ waiting: 0, saved: 0, failed: 0 });
       record(s.id);
+      if (first)
+        pinLiveReward(phone, s.id, first).catch((e: unknown) => {
+          toastError(errorText(e));
+        });
     } catch (e) {
       if (live.current) void endLive(phone, live.current).catch(() => undefined);
       live.current = null;
@@ -235,6 +274,28 @@ export function HostPage() {
       toastError(errorText(e));
     }
   };
+
+  // Three, two, one. The sound of the recording has to be opened by the tap itself.
+  const [count, setCount] = useState(3);
+  const begin = () => {
+    if (keep && canKeep) mix.current ??= createMix();
+    setCount(3);
+    setStep('count');
+  };
+  const launch = useRef(go);
+  useEffect(() => {
+    launch.current = go;
+  });
+  useEffect(() => {
+    if (stage !== 'count') return;
+    const timer = setTimeout(() => {
+      if (count > 1) setCount(count - 1);
+      else void launch.current();
+    }, 1000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [stage, count]);
 
   const finish = () => {
     shutDown();
@@ -289,12 +350,51 @@ export function HostPage() {
     else void navigate('/khawater', { replace: true });
   };
 
+  const before = step === 'ready' || step === 'count' || step === 'starting';
+  const end = (
+    <button
+      type="button"
+      onClick={leave}
+      aria-label={t('live.end')}
+      className="h-11 shrink-0 rounded-pill bg-[#d6002b] px-4 text-sm font-bold text-white"
+    >
+      {t('live.endShort')}
+    </button>
+  );
+  const flipButton = (look: string) => (
+    <button
+      type="button"
+      className={look}
+      aria-label={t('live.flip')}
+      disabled={camera !== 'on'}
+      onClick={() => void flip()}
+    >
+      <LiveIcon name="flip" />
+    </button>
+  );
+  const muteButton = (look: string) => (
+    <button
+      type="button"
+      className={cn(look, muted && 'bg-white text-[#a8001f] hover:bg-white')}
+      aria-pressed={muted}
+      aria-label={t('live.mute')}
+      disabled={camera !== 'on'}
+      onClick={() => {
+        media.current?.getAudioTracks().forEach((x) => {
+          x.enabled = muted;
+        });
+        setMuted(!muted);
+      }}
+    >
+      <LiveIcon name={muted ? 'micOff' : 'mic'} />
+    </button>
+  );
   return (
     <section
       aria-label={t('live.start')}
       style={box}
       {...layer}
-      className="fixed inset-x-0 top-0 z-40 flex h-dvh touch-pan-y flex-col overflow-hidden bg-black text-white"
+      className="fw-live fixed inset-x-0 top-0 z-40 flex h-dvh touch-pan-y flex-col overflow-hidden bg-stage text-white"
     >
       <video
         ref={video}
@@ -303,137 +403,181 @@ export function HostPage() {
         playsInline
         aria-label={t('live.preview')}
         className={cn(
-          step === 'live' && drawing ? pip(!hidden) : 'absolute inset-0 size-full object-cover',
+          step === 'live' && drawing ? 'fw-hub' : 'absolute inset-0 size-full object-cover',
           facing === 'user' && '-scale-x-100',
           step === 'over' && 'hidden',
         )}
       />
-      <header className="relative flex items-center gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
-        {step === 'live' && state ? (
-          <>
-            <LiveBadge viewers={state.viewers} />
-            <span className="rounded-md bg-black/60 px-2 py-1 text-xs font-bold tabular-nums">
+      {step === 'over' || drawing ? null : <Scrim tall={before} />}
+      {step === 'live' && drawing ? null : step === 'live' && state ? (
+        <TopBar
+          host={me}
+          part={state.left / ((now.data?.minutes ?? 60) * 60)}
+          viewers={state.viewers}
+          title={
+            <p className="truncate text-sm leading-tight font-bold tabular-nums">
               {t('live.left', { time: clock(state.left) })}
-            </span>
-          </>
-        ) : null}
-        <span className="flex-1" />
-        <button
-          type="button"
-          onClick={leave}
-          aria-label={step === 'live' ? t('live.end') : t('common.close')}
-          className={
-            step === 'live'
-              ? 'h-11 rounded-pill bg-[#d6002b] px-5 text-sm font-extrabold text-white'
-              : ROUND
+            </p>
           }
         >
-          {step === 'live' ? t('live.end') : <span aria-hidden>×</span>}
-        </button>
-      </header>
-      {now.data?.open === false && allowed && step !== 'over' ? (
-        <p
-          role="status"
-          className="relative mx-3 rounded-xl bg-[#ffd54a] px-3 py-2 text-sm font-bold text-[#2a2000]"
-        >
-          ⚠️ {t('live.closed')}
-        </p>
-      ) : null}
-      {step === 'live' ? <PinnedNote text={state?.note} /> : null}
-      {step === 'live' && id && state ? (
-        <>
-          <div className="relative mx-3 mt-2 flex items-center gap-2">
-            <Fans id={id} state={state} />
-            {state.asks > 0 ? (
+          {id ? <Fans id={id} state={state} /> : null}
+          {end}
+        </TopBar>
+      ) : (
+        <header className="relative flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top)+12px)]">
+          {step === 'live' ? (
+            <>
+              <span />
+              {end}
+            </>
+          ) : (
+            <>
               <button
                 type="button"
-                onClick={() => {
-                  setSheet('guests');
-                }}
-                className="h-9 rounded-pill bg-[#ffd54a] px-3 text-xs font-extrabold text-[#2a2000]"
+                onClick={leave}
+                aria-label={t('common.close')}
+                className={ROUND}
               >
-                {t('live.guestAsks', { n: state.asks })}
+                <LiveIcon name="close" />
               </button>
-            ) : null}
-          </div>
-          <VoiceStrips
-            stream={id}
-            speakers={state.speakers}
-            mic={undefined}
-            onVoice={(member, sound) => {
-              mix.current?.voice(member, sound);
-            }}
-            silent={silent}
-            onSilent={() => {
-              setSilent(true);
-            }}
-            onRemove={(s) => {
-              letSpeak(phone, id, s.id, false).then(
-                () => void refresh(),
-                (e: unknown) => {
-                  toastError(errorText(e));
-                },
-              );
-            }}
-          />
-          {silent ? (
-            <button
-              type="button"
-              onClick={() => {
-                setSilent(false);
-              }}
-              className="relative mt-2 h-11 self-center rounded-pill bg-white px-5 font-extrabold text-black"
-            >
-              🔊 {t('live.unmute')}
-            </button>
-          ) : null}
-        </>
+              {step === 'ready' && camera === 'on' ? (
+                <span className="flex gap-2.5">
+                  {muteButton(ROUND)}
+                  {flipButton(ROUND)}
+                </span>
+              ) : null}
+            </>
+          )}
+        </header>
+      )}
+      {now.data?.open === false && allowed && step !== 'over' && !drawing ? (
+        <p
+          role="status"
+          className="relative mx-4 mt-2 rounded-2xl bg-[#f2b100] px-3 py-2 text-sm font-bold text-[#2a2000]"
+        >
+          {t('live.closed')}
+        </p>
+      ) : null}
+      {step === 'live' && !drawing ? <PinnedNote text={state?.note} /> : null}
+      {step === 'live' && id && state ? (
+        <VoiceStrips
+          className={drawing ? 'order-2 mb-2' : 'mt-2'}
+          stream={id}
+          speakers={state.speakers}
+          mic={undefined}
+          onVoice={(member, sound) => {
+            mix.current?.voice(member, sound);
+          }}
+          silent={silent}
+          onSilent={() => {
+            setSilent(true);
+          }}
+          onRemove={(s) => {
+            letSpeak(phone, id, s.id, false).then(
+              () => void refresh(),
+              (e: unknown) => {
+                toastError(errorText(e));
+              },
+            );
+          }}
+        />
       ) : null}
       {step === 'live' ? <Floating items={floats} /> : null}
       {step === 'live' && id && drawing ? (
-        <DrawScreen prize={drawing} host={{ id, refresh }} sceneRef={scene} />
+        <DrawScreen
+          prize={drawing}
+          viewers={state?.viewers ?? 0}
+          host={{ id, refresh }}
+          sceneRef={scene}
+        />
+      ) : null}
+      {step === 'live' && !drawing ? (
+        <div className="fw-room pointer-events-none relative flex min-h-0 flex-1 flex-col items-end justify-between pt-2">
+          {id && prize ? <PrizeOffer prize={prize} host={{ id, refresh }} /> : <span />}
+          {hidden ? (
+            <div className="mb-3 self-start">
+              <ChatToggle hidden unread={unread} edge onClick={toggleChat} />
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       <div
         className={cn(
-          'relative flex flex-col justify-end gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]',
-          !(step === 'live' && drawing) && 'flex-1',
+          'relative order-3 flex flex-col justify-end gap-3 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]',
+          step !== 'live' && 'min-h-0 flex-1',
         )}
       >
         {now.isError || (now.data && !allowed) ? (
-          <p className="m-auto rounded-2xl bg-black/60 p-4 text-center font-bold">
+          <p className="m-auto rounded-2xl bg-stage/85 p-4 text-center font-bold">
             {now.isError ? errorText(now.error) : t('live.notAllowed')}
           </p>
         ) : step === 'over' ? (
-          <div className="m-auto flex flex-col items-center gap-3 text-center">
-            <h2 className="text-2xl font-extrabold">{t('live.over')}</h2>
-            <p>
-              {state?.ended_by === 'admin'
-                ? t('live.byAdmin')
-                : state?.ended_by === 'limit'
-                  ? t('live.byLimit')
-                  : null}
-            </p>
-            <p className="font-bold">{t('live.peak', { n: state?.peak ?? 0 })}</p>
+          <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-6 overflow-y-auto pt-4">
+            <div className="flex items-center gap-4">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[26px] leading-snug font-extrabold">{t('live.overHost')}</h2>
+                <p className="text-mint">
+                  {state?.ended_by === 'admin'
+                    ? t('live.byAdmin')
+                    : state?.ended_by === 'limit'
+                      ? t('live.byLimit')
+                      : title.trim()}
+                </p>
+              </div>
+              <WheelFace card={me} size={92} />
+            </div>
+            <dl aria-label={t('live.overHostTitle')} className="grid grid-cols-2 gap-x-3 gap-y-5">
+              {[
+                [t('live.peakLabel'), state?.peak ?? 0] as const,
+                [
+                  t('live.taps'),
+                  Object.values(state?.reactions ?? {}).reduce((a, b) => a + b, 0),
+                ] as const,
+                ...(last ? [[t('live.joinedDraw'), last.joined] as const] : []),
+                ...(talked.size > 0 ? [[t('live.talked'), talked.size] as const] : []),
+              ].map(([label, n]) => (
+                <div key={label} className="flex flex-col-reverse justify-end">
+                  <dt className="text-sm text-mint">{label}</dt>
+                  <dd className="text-[28px] leading-tight font-extrabold tabular-nums">
+                    {formatCount(n)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            {last?.status === 'drawn' && last.winners.length > 0 ? (
+              <p className="rounded-3xl bg-[#f2b100] px-5 py-4 text-lg font-bold text-[#2a2000]">
+                {t('live.wonLine', {
+                  name: last.winners.map((w) => w.name).join('، '),
+                  title: last.title,
+                })}
+              </p>
+            ) : null}
             {clips.waiting + clips.saved + clips.failed > 0 ? (
-              <p role="status" className="max-w-xs text-sm">
-                {clips.waiting > 0
-                  ? t('live.clipSaving')
-                  : clips.failed > 0
-                    ? t('live.clipFailed', { n: clips.failed })
-                    : t('live.clipSaved', { n: clips.saved })}
+              <p
+                role="status"
+                className="flex items-center gap-3 rounded-3xl bg-white/12 px-4 py-3.5 text-sm font-semibold"
+              >
+                <LiveIcon name="reel" size={28} />
+                <span className="min-w-0">
+                  {clips.waiting > 0
+                    ? t('live.clipSaving')
+                    : clips.failed > 0
+                      ? t('live.clipFailed', { n: clips.failed })
+                      : t('live.clipSaved', { n: clips.saved })}
+                </span>
               </p>
             ) : null}
             <button
               type="button"
               onClick={leave}
-              className="h-11 rounded-pill bg-white px-6 font-extrabold text-black"
+              className="mt-auto h-14 w-full shrink-0 rounded-pill bg-white text-lg font-bold text-[#0f2420]"
             >
               {t('live.back')}
             </button>
           </div>
         ) : camera === 'refused' ? (
-          <div className="m-auto flex max-w-xs flex-col items-center gap-3 rounded-2xl bg-black/60 p-4 text-center">
+          <div className="m-auto flex max-w-xs flex-col items-center gap-3 rounded-3xl bg-stage/85 p-5 text-center">
             <p className="font-bold">{t('live.cameraRefused')}</p>
             {Capacitor.isNativePlatform() ? (
               <p className="text-sm">{t('live.cameraInApp')}</p>
@@ -448,155 +592,222 @@ export function HostPage() {
               {t('live.again')}
             </Button>
           </div>
-        ) : (
+        ) : step === 'live' ? (
           <>
-            {step === 'live' && id && prize && !drawing ? (
-              <PrizeOffer prize={prize} host={{ id, refresh }} />
+            {silent ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSilent(false);
+                }}
+                className="flex h-12 items-center gap-2 self-center rounded-pill bg-white px-5 font-bold text-[#0f2420]"
+              >
+                <LiveIcon name="sound" />
+                {t('live.unmute')}
+              </button>
             ) : null}
-            {step === 'live' && id ? (
+            {state && state.asks > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSheet('guests');
+                }}
+                className="h-11 self-start rounded-pill bg-[#f2b100] px-4 text-sm font-bold text-[#2a2000]"
+              >
+                {t('live.guestAsks', { n: state.asks })}
+              </button>
+            ) : null}
+            {id ? (
               <div ref={chat} hidden={hidden}>
-                <LiveChat id={id} comments={comments} manage refresh={refresh} drop={drop} />
+                <LiveChat
+                  id={id}
+                  comments={comments}
+                  manage
+                  refresh={refresh}
+                  drop={drop}
+                  faces={faces}
+                  short={drawing !== null}
+                  rail={
+                    <>
+                      {drawing ? null : (
+                        <button
+                          type="button"
+                          className={ROUND}
+                          aria-label={t('live.share')}
+                          onClick={() => void share({ id, title: title.trim(), name })}
+                        >
+                          <LiveIcon name="share" />
+                        </button>
+                      )}
+                      <ChatToggle hidden={false} unread={0} onClick={toggleChat} />
+                    </>
+                  }
+                />
               </div>
             ) : null}
-            <div className="flex justify-center gap-1.5">
-              <button
-                type="button"
-                className={ROUND}
-                aria-label={t('live.flip')}
-                disabled={camera !== 'on'}
-                onClick={() => void flip()}
-              >
-                <span aria-hidden>🔄</span>
-              </button>
-              <button
-                type="button"
-                className={ROUND}
-                aria-pressed={muted}
-                aria-label={t('live.mute')}
-                disabled={camera !== 'on'}
-                onClick={() => {
-                  media.current?.getAudioTracks().forEach((x) => {
-                    x.enabled = muted;
-                  });
-                  setMuted(!muted);
-                }}
-              >
-                <span aria-hidden>{muted ? '🔇' : '🎙️'}</span>
-              </button>
-              {step === 'live' && id ? (
-                <button
-                  type="button"
-                  className={ROUND}
-                  aria-label={t('live.share')}
-                  onClick={() => void share({ id, title: title.trim(), name })}
-                >
-                  <span aria-hidden>↗</span>
-                </button>
-              ) : null}
-              {step === 'live' && id ? (
-                <>
-                  <button
-                    type="button"
-                    className={ROUND}
-                    aria-label={t('live.noteTitle')}
-                    onClick={() => {
-                      setSheet('note');
-                    }}
-                  >
-                    <span aria-hidden>📌</span>
-                  </button>
-                  <button
-                    type="button"
-                    className={cn(
-                      ROUND,
-                      (state?.coupon ?? state?.prize) && 'ring-2 ring-[#ffd54a]',
-                    )}
-                    aria-label={t('live.giftTitle')}
+            <div className="flex justify-between gap-1">
+              {drawing ? null : (
+                <Tool label={t('live.toolGift')}>
+                  <ToolButton
+                    icon="gift"
+                    label={t('live.giftTitle')}
+                    on={Boolean(state?.coupon ?? state?.prize)}
                     onClick={() => {
                       setSheet('coupon');
                     }}
-                  >
-                    <span aria-hidden>🎁</span>
-                  </button>
-                  {state && state.speak_max > 0 ? (
-                    <button
-                      type="button"
-                      className={cn(ROUND, state.asks > 0 && 'ring-2 ring-[#ffd54a]')}
-                      aria-label={
-                        state.asks > 0 ? t('live.guestsAsk', { n: state.asks }) : t('live.guests')
-                      }
-                      onClick={() => {
-                        setSheet('guests');
-                      }}
-                    >
-                      <span aria-hidden>🙋</span>
-                    </button>
-                  ) : null}
-                  <span className="flex w-11 min-w-0">
-                    <ChatToggle hidden={hidden} unread={unread} onClick={toggleChat} />
-                  </span>
-                </>
+                  />
+                </Tool>
+              )}
+              {state && state.speak_max > 0 ? (
+                <Tool label={t('live.toolGuests')}>
+                  <ToolButton
+                    icon="people"
+                    label={
+                      state.asks > 0 ? t('live.guestsAsk', { n: state.asks }) : t('live.guests')
+                    }
+                    badge={state.asks}
+                    onClick={() => {
+                      setSheet('guests');
+                    }}
+                  />
+                </Tool>
+              ) : null}
+              {drawing ? null : (
+                <Tool label={t('live.toolPin')}>
+                  <ToolButton
+                    icon="pin"
+                    label={t('live.noteTitle')}
+                    on={Boolean(state?.note)}
+                    onClick={() => {
+                      setSheet('note');
+                    }}
+                  />
+                </Tool>
+              )}
+              <Tool label={t('live.toolMic')}>{muteButton(TOOL)}</Tool>
+              <Tool label={t('live.toolFlip')}>{flipButton(TOOL)}</Tool>
+              {drawing && hidden ? (
+                <Tool label={t('live.toolChat')}>
+                  <ChatToggle hidden unread={unread} onClick={toggleChat} />
+                </Tool>
               ) : null}
             </div>
-            {step !== 'live' ? (
-              <form
-                className="flex flex-col gap-2 rounded-2xl bg-black/60 p-3"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (step === 'ready' && camera === 'on') void go();
-                }}
-              >
-                <input
-                  value={title}
-                  maxLength={80}
-                  aria-label={t('live.title')}
-                  placeholder={t('live.title')}
-                  onChange={(e) => {
-                    setTitle(e.target.value);
-                  }}
-                  className="h-12 rounded-xl border border-white/40 bg-black/50 px-3 text-base text-white outline-none placeholder:text-white/80 focus:border-white"
-                />
-                {canKeep ? (
-                  <label className="flex min-h-11 items-center gap-3 px-1 text-sm font-bold">
-                    <input
-                      type="checkbox"
-                      checked={keep}
-                      disabled={step !== 'ready'}
-                      onChange={(e) => {
-                        setKeep(e.target.checked);
-                      }}
-                      className="size-5 shrink-0 accent-[#d6002b]"
-                    />
-                    {t('live.keep')}
-                  </label>
-                ) : null}
-                <button
-                  type="submit"
-                  disabled={step !== 'ready' || camera !== 'on'}
-                  className="h-12 rounded-pill bg-[#d6002b] font-extrabold text-white"
-                >
-                  {step === 'starting'
-                    ? t('live.starting')
-                    : camera === 'asking'
-                      ? t('live.opening')
-                      : t('live.go')}
-                </button>
-                <button
-                  type="button"
-                  disabled={step !== 'ready'}
-                  onClick={() => {
-                    setSheet('plan');
-                  }}
-                  className="h-11 rounded-pill border border-white/60 text-sm font-bold"
-                >
-                  📅 {t('live.plan')}
-                </button>
-                <p className="text-center text-xs text-white/90">
-                  {t('live.rules', { n: now.data?.minutes ?? 60 })}
-                </p>
-              </form>
-            ) : null}
           </>
+        ) : step === 'ready' ? (
+          <form
+            className="mx-auto flex w-full max-w-md flex-col gap-2.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (camera === 'on') begin();
+            }}
+          >
+            <h2 className="text-[28px] leading-snug font-extrabold">{t('live.ask')}</h2>
+            <input
+              value={title}
+              maxLength={80}
+              aria-label={t('live.title')}
+              placeholder={t('live.title')}
+              onChange={(e) => {
+                setTitle(e.target.value);
+              }}
+              className="h-14 rounded-[18px] border-2 border-white/40 bg-stage/80 px-4 text-base text-white outline-none placeholder:text-white/85 focus:border-white"
+            />
+            {choices.length > 0 ? (
+              <label className="flex min-h-14 items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/12">
+                  <LiveIcon name="gift" />
+                </span>
+                <span className="min-w-0 flex-1 text-sm font-semibold">{t('live.prizeFirst')}</span>
+                <select
+                  value={first}
+                  onChange={(e) => {
+                    setFirst(e.target.value);
+                  }}
+                  className="h-11 min-w-0 flex-[1.4] rounded-pill bg-[#2a4d47] px-3 text-sm font-semibold text-white"
+                >
+                  <option value="">{t('live.noPrize')}</option>
+                  {choices.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            {canKeep ? (
+              <label className="relative flex min-h-14 items-center gap-3">
+                <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/12">
+                  <LiveIcon name="reel" />
+                </span>
+                <span className="min-w-0 flex-1 text-sm font-semibold">
+                  {t('live.keep')}
+                  <span className="block text-xs font-normal text-mint">{t('live.keepHint')}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={keep}
+                  onChange={(e) => {
+                    setKeep(e.target.checked);
+                  }}
+                  className="relative h-7.5 w-12.5 shrink-0 appearance-none rounded-pill bg-white/30 transition-colors before:absolute before:start-[3px] before:top-[3px] before:size-6 before:rounded-full before:bg-white before:transition-transform checked:bg-[#1fbf8f] checked:before:translate-x-5 rtl:checked:before:-translate-x-5"
+                />
+              </label>
+            ) : null}
+            <div className="mt-1 flex gap-2.5">
+              <button
+                type="submit"
+                disabled={camera !== 'on'}
+                className="h-15 flex-1 rounded-pill bg-[#d6002b] text-lg font-bold text-white"
+              >
+                {camera === 'asking' ? t('live.opening') : t('live.go')}
+              </button>
+              <button
+                type="button"
+                aria-label={t('live.plan')}
+                onClick={() => {
+                  setSheet('plan');
+                }}
+                className="grid size-15 shrink-0 place-items-center rounded-full bg-[#2a4d47]"
+              >
+                <LiveIcon name="calendar" size={24} />
+              </button>
+            </div>
+            <p className="text-center text-xs text-mint">
+              {t('live.rules', { n: now.data?.minutes ?? 60 })}
+            </p>
+          </form>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-end gap-6 text-center">
+            <div aria-hidden className="absolute inset-x-0 -inset-y-40 bg-stage/75" />
+            <div className="relative m-auto flex flex-col items-center gap-6">
+              <Ring size={220} part={step === 'count' ? count / 3 : 0} className="text-[#f2b100]">
+                <b
+                  key={count}
+                  role="timer"
+                  className="fw-count text-[128px] leading-none font-extrabold text-white"
+                >
+                  {step === 'count' ? count : ''}
+                </b>
+              </Ring>
+              <p role="status" className="text-2xl font-bold">
+                {step === 'count' ? t('live.soon') : t('live.starting')}
+              </p>
+              <p className="text-mint">{t('live.soonHint')}</p>
+            </div>
+            {step === 'count' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('ready');
+                }}
+                className="relative h-13 w-full max-w-md rounded-pill bg-white/15 font-bold"
+              >
+                {t('live.notYet')}
+              </button>
+            ) : (
+              <span className="h-13" />
+            )}
+          </div>
         )}
       </div>
       <PlanSheet open={sheet === 'plan'} title={title} onClose={closeSheet} />
@@ -638,5 +849,51 @@ export function HostPage() {
         }}
       />
     </section>
+  );
+}
+
+const TOOL =
+  'grid size-12 place-items-center rounded-full bg-[#2a4d47] text-white hover:bg-[#3a5f58]';
+
+/** One of the host's tools with its name under it (its button has a full label of its own). */
+function Tool({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5 text-xs font-semibold">
+      {children}
+      <span aria-hidden>{label}</span>
+    </div>
+  );
+}
+
+function ToolButton({
+  icon,
+  label,
+  on = false,
+  badge = 0,
+  onClick,
+}: {
+  icon: LiveIconName;
+  label: string;
+  on?: boolean;
+  badge?: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={cn(TOOL, 'relative', on && 'ring-2 ring-[#f2b100]')}
+    >
+      <LiveIcon name={icon} />
+      {badge > 0 ? (
+        <span
+          aria-hidden
+          className="absolute -end-1 -top-1 min-w-5 rounded-pill bg-[#f2b100] px-1 text-xs font-bold text-[#2a2000]"
+        >
+          {badge}
+        </span>
+      ) : null}
+    </button>
   );
 }

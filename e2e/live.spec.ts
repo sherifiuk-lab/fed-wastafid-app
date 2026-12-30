@@ -124,9 +124,15 @@ test('an advertiser goes live: camera, title, viewers, comments, end', async ({ 
   await expect.poll(() => shown(page), { timeout: 10_000 }).toBeGreaterThan(0);
   await snap(page, info, '95-live-ready', false);
   await expectAccessible(page);
+  // Three, two, one; and back again while there is time.
   await room.getByRole('button', { name: /ابدأ البث/ }).click();
-  await expect(room.getByText('مباشر', { exact: true })).toBeVisible();
-  await expect(room.getByText('👁 7')).toBeVisible();
+  await expect(room.getByRole('timer')).toBeVisible();
+  await snap(page, info, '95-live-count', false);
+  await room.getByRole('button', { name: 'استنى، لسه مش جاهز' }).click();
+  expect(state.calls.some((c) => c.fn === 'live_start')).toBe(false);
+  await room.getByRole('button', { name: /ابدأ البث/ }).click();
+  await expect(room.getByText('مباشر', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(room.getByText('7 بيتفرجوا')).toBeVisible();
   expect(state.calls.find((c) => c.fn === 'live_start')?.args.p_title).toBe('عروض النهارده');
   // The picture and the sound really arrive on the other side.
   const sfu = () =>
@@ -165,7 +171,7 @@ test('the broadcast is saved as a reel, unless the host says no', async ({ page 
   await signedIn(page, state);
   const broadcast = async (ms: number) => {
     await page.getByRole('button', { name: /ابدأ البث/ }).click();
-    await expect(page.getByText('مباشر', { exact: true })).toBeVisible();
+    await expect(page.getByText('مباشر', { exact: true })).toBeVisible({ timeout: 15_000 });
     // Real recording: only time makes the piece long enough.
     await page.waitForTimeout(ms);
     await page.getByRole('button', { name: 'أنهي البث' }).click();
@@ -199,7 +205,7 @@ test('leaving the page ends the broadcast', async ({ page }) => {
   await page.goto('/#/khawater');
   await page.getByRole('link', { name: 'ابدأ بث مباشر' }).click();
   await page.getByRole('button', { name: /ابدأ البث/ }).click();
-  await expect(page.getByText('مباشر', { exact: true })).toBeVisible();
+  await expect(page.getByText('مباشر', { exact: true })).toBeVisible({ timeout: 15_000 });
   await page.goBack();
   await expect.poll(() => state.calls.some((c) => c.fn === 'live_end')).toBe(true);
 });
@@ -346,7 +352,7 @@ test('the host pins a line and a coupon, and is told when members cannot see it'
   expect(state.calls.find((c) => c.fn === 'live_plan_create')?.args.p_at).toMatch(/^2027-01-08T/);
 
   await page.getByRole('button', { name: /ابدأ البث/ }).click();
-  await expect(page.getByText('مباشر', { exact: true })).toBeVisible();
+  await expect(page.getByText('مباشر', { exact: true })).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: 'ثبّت كلام فوق البث' }).click();
   await sheet.getByRole('textbox').fill('السعر 200 جنيه');
   await sheet.getByRole('button', { name: 'ثبّت', exact: true }).click();
@@ -451,6 +457,7 @@ const swipe = (page: Page, dx: number) =>
 test('a viewer swipes the comments away, sees the top fans, and talks with the host', async ({
   page,
 }, info) => {
+  test.slow();
   const state = defaultState();
   state.live = {
     canHost: false,
@@ -484,11 +491,18 @@ test('a viewer swipes the comments away, sees the top fans, and talks with the h
     )
     .toBeGreaterThan(0);
 
-  // Away to the right: the reactions go down to the bottom.
-  const high = (await heart.boundingBox())?.y ?? 0;
+  // Beside the heart, the others are one tap away.
+  await expect(page.getByRole('button', { name: 'ضحك' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'تفاعلات تانية' }).click();
+  await expect(page.getByRole('button', { name: 'ضحك' })).toBeVisible();
+  await page.getByRole('button', { name: 'تفاعلات تانية' }).click();
+
+  // Away to the right: all the reactions are at the bottom.
   await swipe(page, 120);
   await expect(box).toBeHidden();
-  await expect.poll(async () => (await heart.boundingBox())?.y ?? 0).toBeGreaterThan(high + 60);
+  const tall = page.viewportSize()?.height ?? 0;
+  await expect.poll(async () => (await heart.boundingBox())?.y ?? 0).toBeGreaterThan(tall - 110);
+  await expect(page.getByRole('button', { name: 'ضحك' })).toBeVisible();
   state.live.comments.push({ id: 2, body: 'لسه واصل', name: 'كريم سعد' });
   await expect(page.getByRole('button', { name: 'اظهر التعليقات' })).toContainText('1', {
     timeout: 8000,
@@ -688,7 +702,14 @@ test('a viewer joins the prize and sees its draw on the whole screen', async ({ 
   await expect(stage).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText('يا رب أكسب')).toBeHidden();
   const small = await page.locator('video').boundingBox();
-  expect(small?.width).toBeLessThan((big?.width ?? 0) / 3);
+  expect(small?.width).toBeLessThan((big?.width ?? 0) / 2.5);
+  // The host is in the middle of the wheel.
+  const wheel = await stage.locator('[data-wheel]').boundingBox();
+  const middle = (at = 0, size = 0) => at + size / 2;
+  expect(Math.abs(middle(small?.x, small?.width) - middle(wheel?.x, wheel?.width))).toBeLessThan(3);
+  expect(Math.abs(middle(small?.y, small?.height) - middle(wheel?.y, wheel?.height))).toBeLessThan(
+    3,
+  );
   await expect(stage.getByRole('timer')).toBeVisible({ timeout: 10_000 });
   await expectAccessible(page);
   await expectNoHorizontalScroll(page);
@@ -734,14 +755,14 @@ test('the host pins a prize and puts its draw on the screen', async ({ page }, i
   await expect(stage.getByRole('timer')).toBeVisible();
   await expect
     .poll(async () => (await page.locator('video').boundingBox())?.width)
-    .toBeLessThan(110);
+    .toBeLessThan(150);
   await expectAccessible(page);
   await expectNoHorizontalScroll(page);
   await snap(page, info, '112-live-host-draw', false);
   // «اسحب دلوقتي»: ten seconds instead of ten minutes.
   await stage.getByRole('button', { name: 'اسحب دلوقتي' }).click();
   await sheet.getByRole('button', { name: 'اسحب دلوقتي' }).click();
-  await expect(stage.getByRole('timer')).toHaveText(/^00:/);
+  await expect(stage.getByRole('timer')).toHaveText(/^\d+$/);
   await expect(stage.getByRole('button', { name: 'اسحب دلوقتي' })).toHaveCount(0);
   // The reel of the draw: the wheel is in it, not the camera alone.
   const vip = state.draws[1];

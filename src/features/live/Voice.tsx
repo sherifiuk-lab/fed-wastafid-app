@@ -4,6 +4,7 @@ import { hearTicket, type LiveSpeaker } from '@/api/live';
 import { cn } from '@/components/ui/cn';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { useSession } from '@/state/session';
+import { LiveIcon } from './LiveIcons';
 import { onLost, watch } from './rtc';
 
 /** Quieter than this is the room, not a voice. */
@@ -110,18 +111,34 @@ function Strip({
   return (
     <li
       className={cn(
-        'flex max-w-full items-center gap-2 rounded-pill bg-black/70 p-1.5 pe-3 ring-2 transition-shadow',
-        talking ? 'ring-[#3ddc97]' : 'ring-white/25',
+        'flex max-w-full items-center gap-2 rounded-pill bg-stage/85 p-1 pe-1.5 ring-2 transition-shadow',
+        talking || speaker.mine ? 'ring-air' : 'ring-white/25',
       )}
     >
-      <MemberFace card={speaker} size={36} />
-      <div className="min-w-0 flex-1 leading-tight">
+      <MemberFace card={speaker} size={42} />
+      <div className="min-w-0 flex-1 pe-1 leading-tight">
         <p className="truncate text-sm font-extrabold">{speaker.name}</p>
-        <p className="truncate text-xs">
-          <span aria-hidden>{muted ? '🔇' : '🎙️'} </span>
+        <p className="truncate text-xs text-mint">
           {speaker.mine ? t(muted ? 'live.speakingMuted' : 'live.speakingMe') : t('live.speaking')}
         </p>
       </div>
+      {speaker.mine ? null : (
+        <span
+          aria-hidden
+          className={cn(
+            'flex h-6 items-center gap-[3px]',
+            talking ? 'fw-eq text-air' : 'text-white/50',
+          )}
+        >
+          {[8, 18, 12, 22].map((h, i) => (
+            <span
+              key={i}
+              className="w-[3px] rounded-pill bg-current"
+              style={{ height: talking ? h : 5 }}
+            />
+          ))}
+        </span>
+      )}
       {children}
       {speaker.mine ? null : <audio ref={audio} autoPlay />}
     </li>
@@ -140,7 +157,9 @@ export function VoiceStrips({
   mic,
   onRemove,
   onVoice,
+  className,
 }: {
+  className: string;
   stream: string;
   speakers: LiveSpeaker[] | undefined;
   silent: boolean;
@@ -156,7 +175,7 @@ export function VoiceStrips({
   return (
     <ul
       aria-label={t('live.speaking')}
-      className="relative mx-3 mt-2 flex flex-col items-start gap-2"
+      className={cn('relative mx-4 flex shrink-0 flex-col items-start gap-2', className)}
     >
       {speakers.map((s) => (
         <Strip
@@ -176,7 +195,7 @@ export function VoiceStrips({
                 onClick={mic.toggle}
                 className={SMALL}
               >
-                <span aria-hidden>{mic.muted ? '🔇' : '🎙️'}</span>
+                <LiveIcon name={mic.muted ? 'micOff' : 'mic'} size={20} />
               </button>
               <button
                 type="button"
@@ -195,7 +214,7 @@ export function VoiceStrips({
               }}
               className={SMALL}
             >
-              <span aria-hidden>×</span>
+              <LiveIcon name="close" size={18} />
             </button>
           ) : null}
         </Strip>

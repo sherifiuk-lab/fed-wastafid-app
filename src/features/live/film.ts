@@ -1,8 +1,9 @@
+import { HUB_LABELS } from '@/features/rewards/Wheel';
 import { labelTransform, slicePath, type Segment } from '@/lib/wheel';
 
 /**
  * The draw in the saved broadcast: the wheel, the countdown and the winners painted on a canvas,
- * with the host small in the corner. A recorder takes a camera, not a screen.
+ * with the host in the middle of the wheel. A recorder takes a camera, not a screen.
  */
 export interface Scene {
   title: string;
@@ -13,6 +14,8 @@ export interface Scene {
   winnerIndex: number | null;
   /** The turning part of the wheel on the page: the film copies its angle, frame by frame. */
   wheel: Element | null;
+  /** Where it stopped, in degrees: the page takes the wheel away to show the winner. */
+  rotation: number;
 }
 
 const W = 720;
@@ -44,7 +47,7 @@ function paintWheel(segments: readonly Segment[], winner: number | null, font: s
     g.fillStyle = s.color;
     g.fill(new Path2D(slicePath(i, n, R)));
     if (n > 40) return;
-    const { angle, x } = labelTransform(i, n, R);
+    const { angle, x } = labelTransform(i, n, R, HUB_LABELS);
     g.save();
     g.rotate((angle * Math.PI) / 180);
     g.fillStyle = s.textColor;
@@ -62,7 +65,7 @@ function angleOf(wheel: Element | null): number {
 
 function paint(g: CanvasRenderingContext2D, s: Scene, disc: CanvasImageSource, font: string) {
   g.globalAlpha = 1;
-  g.fillStyle = '#000';
+  g.fillStyle = '#06302a';
   g.fillRect(0, 0, W, H);
   g.fillStyle = '#fff';
   g.textAlign = 'center';
@@ -75,7 +78,7 @@ function paint(g: CanvasRenderingContext2D, s: Scene, disc: CanvasImageSource, f
   const size = 300 * SCALE;
   g.save();
   g.translate(W / 2, WHEEL_Y);
-  g.rotate(angleOf(s.wheel));
+  g.rotate(s.wheel ? angleOf(s.wheel) : (s.rotation * Math.PI) / 180);
   g.drawImage(disc, -size / 2, -size / 2);
   g.restore();
   // The pointer, over the slice that wins.
@@ -103,24 +106,23 @@ function paint(g: CanvasRenderingContext2D, s: Scene, disc: CanvasImageSource, f
   });
 }
 
-/** The camera, cut to fill its corner. */
+/** The camera, cut to a circle in the middle of the wheel. */
 function paintHost(g: CanvasRenderingContext2D, v: HTMLVideoElement) {
-  const w = 150;
-  const h = 200;
-  const k = Math.max(w / v.videoWidth, h / v.videoHeight);
-  if (!Number.isFinite(k)) return;
-  const x = W - w - 20;
-  const y = H - h - 20;
+  const r = 300 * SCALE * 0.16;
+  const k = (2 * r) / Math.min(v.videoWidth, v.videoHeight);
   g.save();
   g.beginPath();
-  g.rect(x, y, w, h);
-  g.clip();
-  const [vw, vh] = [v.videoWidth * k, v.videoHeight * k];
-  g.drawImage(v, x + (w - vw) / 2, y + (h - vh) / 2, vw, vh);
+  g.arc(W / 2, WHEEL_Y, r, 0, Math.PI * 2);
+  g.fillStyle = '#fff';
+  g.fill();
+  if (Number.isFinite(k)) {
+    g.beginPath();
+    g.arc(W / 2, WHEEL_Y, r - 7, 0, Math.PI * 2);
+    g.clip();
+    const [w, h] = [v.videoWidth * k, v.videoHeight * k];
+    g.drawImage(v, W / 2 - w / 2, WHEEL_Y - h / 2, w, h);
+  }
   g.restore();
-  g.strokeStyle = '#fff';
-  g.lineWidth = 3;
-  g.strokeRect(x, y, w, h);
 }
 
 export interface Film {

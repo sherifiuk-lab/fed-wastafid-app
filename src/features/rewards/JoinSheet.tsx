@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { setMyArea } from '@/api/account';
 import type { DrawItem } from '@/api/draws';
@@ -20,12 +20,15 @@ export function JoinSheet({
   balance,
   onClose,
   stay = false,
+  art,
 }: {
   item: DrawItem | null;
   balance: number;
   onClose: () => void;
   /** Joined from a broadcast: don't leave it. */
   stay?: boolean;
+  /** A picture instead of the gift, with what it costs and what stays as two numbers. */
+  art?: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
@@ -35,7 +38,14 @@ export function JoinSheet({
       title={item ? t('rewards.confirm.title', { title: item.title }) : ''}
     >
       {item ? (
-        <JoinBody key={item.rewardId} item={item} balance={balance} onClose={onClose} stay={stay} />
+        <JoinBody
+          key={item.rewardId}
+          item={item}
+          balance={balance}
+          onClose={onClose}
+          stay={stay}
+          art={art}
+        />
       ) : null}
     </Sheet>
   );
@@ -46,12 +56,15 @@ function JoinBody({
   balance,
   onClose,
   stay = false,
+  art,
 }: {
   item: DrawItem;
   balance: number;
   onClose: () => void;
   /** Joined from a broadcast: don't leave it. */
   stay?: boolean;
+  /** A picture instead of the gift, with what it costs and what stays as two numbers. */
+  art?: ReactNode;
 }) {
   const { t } = useTranslation();
   const join = useJoinDraw(stay);
@@ -102,17 +115,36 @@ function JoinBody({
     <>
       {
         <div className="flex flex-col gap-4 pb-2 text-center">
-          <div aria-hidden className="text-4xl">
-            🎁
-          </div>
-          <p className="text-base">
-            {item.deduct
-              ? t('rewards.confirm.deduct', {
-                  points: formatCount(item.points),
-                  have: formatCount(balance),
-                })
-              : t('rewards.confirm.noDeduct', { points: formatCount(item.points) })}
-          </p>
+          {art ?? (
+            <div aria-hidden className="text-4xl">
+              🎁
+            </div>
+          )}
+          {art && item.deduct ? (
+            <dl className="grid grid-cols-2 gap-2.5 text-start">
+              <div className="rounded-2xl bg-gold-soft px-4 py-3 text-gold-ink">
+                <dt className="text-sm">{t('live.joinCost')}</dt>
+                <dd className="text-xl font-extrabold">
+                  {t('live.pointsN', { n: formatCount(item.points) })}
+                </dd>
+              </div>
+              <div className="rounded-2xl bg-chip px-4 py-3">
+                <dt className="text-sm">{t('live.joinLeft')}</dt>
+                <dd className="text-xl font-extrabold">
+                  {t('live.pointsN', { n: formatCount(balance - item.points) })}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p className="text-base">
+              {item.deduct
+                ? t('rewards.confirm.deduct', {
+                    points: formatCount(item.points),
+                    have: formatCount(balance),
+                  })
+                : t('rewards.confirm.noDeduct', { points: formatCount(item.points) })}
+            </p>
+          )}
           {note ? (
             <div className="flex items-start gap-2 rounded-2xl bg-gold-soft px-3 py-2.5 text-start text-sm leading-relaxed text-gold-ink">
               <span aria-hidden>💡</span>

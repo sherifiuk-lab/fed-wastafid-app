@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import type { DrawItem } from '@/api/draws';
 import { getLiveDraw, type LiveState } from '@/api/live';
-import { cn } from '@/components/ui/cn';
 import { useServerNow } from '@/features/rewards/queries';
 import { useSession } from '@/state/session';
 
@@ -68,12 +67,3 @@ export function useLivePrize(id: string | null, state: LiveState | null): LivePr
     newest: query.data?.newest ?? [],
   };
 }
-
-/** Where the video goes while the draw has the screen; above the comments when they are shown. */
-export const pip = (chatShown: boolean) =>
-  cn(
-    'absolute z-10 aspect-[3/4] w-24 rounded-2xl border-2 border-white/70 bg-black object-cover shadow-lg',
-    chatShown
-      ? 'end-3 top-[calc(116px+env(safe-area-inset-top))]'
-      : 'start-3 bottom-[calc(72px+env(safe-area-inset-bottom))]',
-  );
