@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import type { DrawItem } from '@/api/draws';
 import {
   endLive,
@@ -23,6 +23,8 @@ import { useSession } from '@/state/session';
 import { Fans } from './Fans';
 import { Ring, ROUND } from './LiveBadge';
 import { LiveChat } from './LiveChat';
+import { GiftFans } from './GiftFans';
+import { GoalBar, PollCard, PollEditor } from './LiveExtras';
 import { LiveIcon, type LiveIconName } from './LiveIcons';
 import { Scrim, TopBar, WheelFace } from './LiveScreen';
 import { clipType, createRecorder, postClip, type Recorder } from './clips';
@@ -124,9 +126,12 @@ export function HostPage() {
   );
   const faces = useFaces(state);
   const { floats } = useReactions(stage === 'live' ? id : null, state?.reactions);
-  const [sheet, setSheet] = useState<'note' | 'coupon' | 'plan' | 'guests' | null>(null);
+  const [sheet, setSheet] = useState<
+    'note' | 'coupon' | 'plan' | 'guests' | 'poll' | 'fans' | null
+  >(null);
   const prize = useLivePrize(id, stage === 'live' ? state : null);
   const drawing = prize?.show ? prize : null;
+  const [gifted, setGifted] = useState(false);
   const [last, setLast] = useState<DrawItem | null>(null);
   if (prize && prize.item !== last) setLast(prize.item);
   // A prize chosen before going live: its wheel is there from the first second.
@@ -350,6 +355,7 @@ export function HostPage() {
     else void navigate('/khawater', { replace: true });
   };
 
+  const poll = drawing ? null : (state?.poll ?? null);
   const before = step === 'ready' || step === 'count' || step === 'starting';
   const end = (
     <button
@@ -458,7 +464,12 @@ export function HostPage() {
           {t('live.closed')}
         </p>
       ) : null}
-      {step === 'live' && !drawing ? <PinnedNote text={state?.note} /> : null}
+      {step === 'live' && !drawing ? (
+        <>
+          <PinnedNote text={state?.note} />
+          <GoalBar goal={state?.goal} />
+        </>
+      ) : null}
       {step === 'live' && id && state ? (
         <VoiceStrips
           className={drawing ? 'order-2 mb-2' : 'mt-2'}
@@ -487,7 +498,8 @@ export function HostPage() {
         <DrawScreen
           prize={drawing}
           viewers={state?.viewers ?? 0}
-          host={{ id, refresh }}
+          second={state?.second}
+          host={{ id, refresh, again: state?.again ?? false }}
           sceneRef={scene}
         />
       ) : null}
@@ -535,6 +547,7 @@ export function HostPage() {
                   Object.values(state?.reactions ?? {}).reduce((a, b) => a + b, 0),
                 ] as const,
                 ...(last ? [[t('live.joinedDraw'), last.joined] as const] : []),
+                ...(state && state.sold > 0 ? [[t('live.soldLabel'), state.sold] as const] : []),
                 ...(talked.size > 0 ? [[t('live.talked'), talked.size] as const] : []),
               ].map(([label, n]) => (
                 <div key={label} className="flex flex-col-reverse justify-end">
@@ -568,13 +581,34 @@ export function HostPage() {
                 </span>
               </p>
             ) : null}
-            <button
-              type="button"
-              onClick={leave}
-              className="mt-auto h-14 w-full shrink-0 rounded-pill bg-white text-lg font-bold text-[#0f2420]"
-            >
-              {t('live.back')}
-            </button>
+            <div className="mt-auto flex shrink-0 flex-col gap-2.5">
+              {id && state && state.fans.length > 0 && !state.gifted && !gifted ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSheet('fans');
+                  }}
+                  className="h-14 w-full rounded-pill bg-[#f2b100] text-lg font-bold text-[#2a2000]"
+                >
+                  {t('live.fanGift')}
+                </button>
+              ) : null}
+              {id ? (
+                <Link
+                  to={`/my-lives/${id}`}
+                  className="grid h-13 w-full place-items-center rounded-pill bg-white/15 font-bold"
+                >
+                  {t('live.summaryOpen')}
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                onClick={leave}
+                className="h-14 w-full shrink-0 rounded-pill bg-white text-lg font-bold text-[#0f2420]"
+              >
+                {t('live.back')}
+              </button>
+            </div>
           </div>
         ) : camera === 'refused' ? (
           <div className="m-auto flex max-w-xs flex-col items-center gap-3 rounded-3xl bg-stage/85 p-5 text-center">
@@ -617,6 +651,9 @@ export function HostPage() {
                 {t('live.guestAsks', { n: state.asks })}
               </button>
             ) : null}
+            {id && poll ? (
+              <PollCard key={poll.id} id={id} poll={poll} host onDone={() => void refresh()} />
+            ) : null}
             {id ? (
               <div ref={chat} hidden={hidden}>
                 <LiveChat
@@ -626,7 +663,7 @@ export function HostPage() {
                   refresh={refresh}
                   drop={drop}
                   faces={faces}
-                  short={drawing !== null}
+                  short={drawing !== null || poll !== null}
                   rail={
                     <>
                       {drawing ? null : (
@@ -680,6 +717,18 @@ export function HostPage() {
                     on={Boolean(state?.note)}
                     onClick={() => {
                       setSheet('note');
+                    }}
+                  />
+                </Tool>
+              )}
+              {drawing ? null : (
+                <Tool label={t('live.toolPoll')}>
+                  <ToolButton
+                    icon="poll"
+                    label={t('live.pollTitle')}
+                    on={state?.poll?.open ?? false}
+                    onClick={() => {
+                      setSheet('poll');
                     }}
                   />
                 </Tool>
@@ -810,6 +859,16 @@ export function HostPage() {
           </div>
         )}
       </div>
+      {id ? (
+        <GiftFans
+          id={id}
+          open={sheet === 'fans'}
+          onClose={closeSheet}
+          onDone={() => {
+            setGifted(true);
+          }}
+        />
+      ) : null}
       <PlanSheet open={sheet === 'plan'} title={title} onClose={closeSheet} />
       {id && step === 'live' ? (
         <>
@@ -828,11 +887,16 @@ export function HostPage() {
             onClose={closeSheet}
             onDone={() => void refresh()}
           />
+          <PollEditor
+            id={id}
+            open={sheet === 'poll'}
+            onClose={closeSheet}
+            onDone={() => void refresh()}
+          />
           <GiftPicker
             id={id}
             open={sheet === 'coupon'}
-            current={state?.coupon?.id ?? null}
-            currentPrize={state?.prize?.id ?? null}
+            state={state}
             onClose={closeSheet}
             onDone={() => void refresh()}
           />

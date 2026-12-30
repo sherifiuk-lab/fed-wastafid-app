@@ -192,7 +192,7 @@ export default defineConfig({
               // Code that two on-demand pages share (≈20 KB), loaded when the app starts, so each page
               // needs only its own file (onePageOneFile checks that).
               name: 'shared',
-              test: /[\\/]src[\\/](features[\\/]khawater[\\/](PostCard|MoreOnScroll)|features[\\/]rewards[\\/](queries|JoinSheet|PrizeSheet|Wheel|status|useReveal|useJoinDraw|celebrate|certificate|format|pointsValue)|features[\\/]wallet[\\/]money|features[\\/]live[\\/](useLive|shareLive)|api[\\/](draws|live)|lib[\\/]wheel)\.tsx?$/,
+              test: /[\\/]src[\\/](features[\\/]khawater[\\/](PostCard|MoreOnScroll)|features[\\/]rewards[\\/](queries|JoinSheet|PrizeSheet|Wheel|status|useReveal|useJoinDraw|celebrate|certificate|format|pointsValue)|features[\\/]wallet[\\/]money|features[\\/]live[\\/](useLive|shareLive|reactions|GiftFans|useMyCoupons)|api[\\/](draws|live)|lib[\\/]wheel)\.tsx?$/,
             },
             { name: 'capacitor', test: /[\\/]node_modules[\\/]@capacitor[\\/]/ },
             { name: 'radix', test: /[\\/]node_modules[\\/]@radix-ui[\\/]/ },

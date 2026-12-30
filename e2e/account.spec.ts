@@ -120,6 +120,7 @@ test('settings sheets on the narrowest phone (320px)', async ({ page }, info) =>
   await expect(menu.getByRole('menuitem')).toHaveText([
     /مستوى 2 · نشيط/,
     '📤 شارك بروفايلك',
+    'نشاطي في البث',
     'تعديل البروفايل',
     'غيّر الكود السري',
     'تسجيل الخروج',

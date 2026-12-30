@@ -80,6 +80,7 @@ const commentSchema = z.object({
   host: z.boolean(),
   member: z.string(),
   name: z.string(),
+  avatar: z.string().default(''),
 });
 export type LiveComment = z.infer<typeof commentSchema>;
 
@@ -141,6 +142,35 @@ const stateSchema = z.object({
       }),
     )
     .default([]),
+  /** Seconds until the coupon leaves the broadcast; none: no time was set. */
+  coupon_left: z.coerce.number().nullish(),
+  /** At `n` reactions the coupon called `title` comes out. */
+  goal: z
+    .object({
+      n: z.coerce.number(),
+      now: z.coerce.number(),
+      done: z.boolean(),
+      title: z.string(),
+    })
+    .nullish(),
+  poll: z
+    .object({
+      id: z.string(),
+      question: z.string(),
+      options: z.array(z.string()),
+      votes: z.array(z.coerce.number()),
+      /** My choice, from 1. */
+      mine: z.coerce.number().nullish(),
+      open: z.boolean(),
+    })
+    .nullish(),
+  /** For the host: the drawn prize can have its second round. */
+  again: z.boolean().default(false),
+  /** The draw on now is that second round. */
+  second: z.boolean().default(false),
+  /** For the host: coupons bought during this broadcast. */
+  sold: z.coerce.number().default(0),
+  gifted: z.boolean().default(false),
   comments: z.array(commentSchema).default([]),
   hidden: z.array(z.coerce.number()).default([]),
 });
@@ -272,6 +302,126 @@ export async function getLiveDraw(phone: string, id: string) {
       newest: raw.newest,
     }
   );
+}
+/** The coupon leaves the broadcast after so many minutes; null: no time. */
+export async function timeLiveCoupon(phone: string, id: string, minutes: number | null) {
+  await rpc('live_coupon_timer', {
+    p_phone: phone,
+    p_stream: id,
+    p_minutes: minutes as number,
+  });
+}
+/** null takes the goal off. */
+export async function setLiveGoal(
+  phone: string,
+  id: string,
+  goal: { n: number; coupon: string } | null,
+) {
+  await rpc('live_goal', {
+    p_phone: phone,
+    p_stream: id,
+    p_n: (goal?.n ?? null) as number,
+    p_coupon: (goal?.coupon ?? null) as string,
+  });
+}
+export type LivePoll = NonNullable<LiveState['poll']>;
+export async function startLivePoll(
+  phone: string,
+  id: string,
+  question: string,
+  options: string[],
+): Promise<void> {
+  await rpc('live_poll', {
+    p_phone: phone,
+    p_stream: id,
+    p_question: question,
+    p_options: options,
+  });
+}
+export async function closeLivePoll(phone: string, id: string): Promise<void> {
+  await rpc('live_poll_close', { p_phone: phone, p_stream: id });
+}
+export async function voteLivePoll(phone: string, poll: string, choice: number): Promise<void> {
+  await rpc('live_poll_vote', { p_phone: phone, p_poll: poll, p_choice: choice });
+}
+/** The same prize again, for everyone who did not win it. */
+export async function drawLiveAgain(phone: string, id: string): Promise<void> {
+  await rpc('live_again', { p_phone: phone, p_stream: id });
+}
+/** The host's coupon, free, to the first `n` who tapped most; gives how many got it. */
+export async function giftLiveFans(phone: string, id: string, coupon: string, n: number) {
+  return z.coerce
+    .number()
+    .parse(await rpc('live_gift', { p_phone: phone, p_stream: id, p_coupon: coupon, p_n: n }));
+}
+
+const winnersSchema = z.array(z.object({ title: z.string(), names: z.array(z.string()) }));
+const pastSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  started_at: z.string(),
+  seconds: z.coerce.number(),
+  peak: z.coerce.number(),
+  taps: z.coerce.number(),
+  viewers: z.coerce.number(),
+  sold: z.coerce.number(),
+  winners: winnersSchema,
+});
+/** My past broadcasts, the newest first. */
+export async function getMyLives(phone: string) {
+  return z.array(pastSchema).parse(await rpc('live_history', { p_phone: phone }));
+}
+const summarySchema = pastSchema.extend({
+  reactions: z.record(z.string(), z.coerce.number()),
+  fans: z.array(fanSchema),
+  can_gift: z.boolean(),
+  sales: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      coupon: z.string(),
+      points: z.coerce.number(),
+      gift: z.boolean(),
+      at: z.string(),
+      used: z.boolean(),
+    }),
+  ),
+  talked: z.array(z.string()),
+  polls: z.array(
+    z.object({
+      question: z.string(),
+      options: z.array(z.string()),
+      votes: z.array(z.coerce.number()),
+    }),
+  ),
+  comments_n: z.coerce.number(),
+  comments: z.array(z.object({ id: z.coerce.number(), name: z.string(), body: z.string() })),
+});
+export async function getLiveSummary(phone: string, id: string) {
+  return summarySchema.parse(await rpc('live_summary', { p_phone: phone, p_stream: id }));
+}
+const activitySchema = z.object({
+  streams: z.coerce.number(),
+  seconds: z.coerce.number(),
+  taps: z.coerce.number(),
+  points: z.coerce.number(),
+  items: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string(),
+      at: z.string(),
+      seconds: z.coerce.number(),
+      taps: z.coerce.number(),
+      points: z.coerce.number(),
+      host: hostSchema,
+      coupons: z.array(z.string()),
+      won: z.array(z.string()),
+    }),
+  ),
+});
+/** The broadcasts I watched, and what I did and won there. */
+export async function getMyLiveActivity(phone: string) {
+  return activitySchema.parse(await rpc('my_live_activity', { p_phone: phone }));
 }
 export async function planLive(phone: string, title: string, at: string): Promise<void> {
   await rpc('live_plan_create', { p_phone: phone, p_title: title, p_at: at });

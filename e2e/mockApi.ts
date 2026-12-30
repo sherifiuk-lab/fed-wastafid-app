@@ -217,6 +217,20 @@ export interface MockState {
     newest?: string[];
     plans?: { id: string; name: string; title: string; reminded: boolean; mine: boolean }[];
     fans?: { id: string; name: string; taps: number; mine: boolean }[];
+    couponLeft?: number | null;
+    goal?: { n: number; now: number; done: boolean; title: string } | null;
+    poll?: {
+      id: string;
+      question: string;
+      options: string[];
+      votes: number[];
+      mine: number | null;
+      open: boolean;
+    } | null;
+    again?: boolean;
+    second?: boolean;
+    sold?: number;
+    gifted?: boolean;
     mine?: { taps: number; points: number };
     speak?: 'asked' | 'allowed' | 'invited' | 'on' | null;
     speakers?: { id: string; name: string; rev: number; mine: boolean }[];
@@ -2021,6 +2035,13 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           note: state.live?.note ?? '',
           reactions: { ...state.live?.reactions },
           coupon: state.live?.coupon ?? null,
+          coupon_left: state.live?.couponLeft ?? null,
+          goal: state.live?.goal ?? null,
+          poll: state.live?.poll ?? null,
+          again: state.live?.again ?? false,
+          second: state.live?.second ?? false,
+          sold: state.live?.sold ?? 0,
+          gifted: state.live?.gifted ?? false,
           prize: state.live?.prize
             ? {
                 ...state.live.prize,
@@ -2056,6 +2077,134 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         if (state.live) state.live.coupon = c ? { ...c, mine: false } : null;
         return json(route, null);
       }
+      case 'live_coupon_timer':
+        if (state.live)
+          state.live.couponLeft = args.p_minutes === null ? null : Number(args.p_minutes) * 60;
+        return json(route, null);
+      case 'live_goal':
+        if (state.live)
+          state.live.goal =
+            args.p_n === null
+              ? null
+              : {
+                  n: Number(args.p_n),
+                  now: 0,
+                  done: false,
+                  title: String(state.couponOffers.find((x) => x.id === args.p_coupon)?.title),
+                };
+        return json(route, null);
+      case 'live_poll':
+        if (state.live) {
+          const options = args.p_options as string[];
+          state.live.poll = {
+            id: 'poll-9',
+            question: String(args.p_question),
+            options,
+            votes: options.map(() => 0),
+            mine: null,
+            open: true,
+          };
+        }
+        return json(route, 'poll-9');
+      case 'live_poll_close':
+        if (state.live?.poll) state.live.poll.open = false;
+        return json(route, null);
+      case 'live_poll_vote': {
+        const p = state.live?.poll;
+        const n = Number(args.p_choice);
+        if (p && p.mine === null) {
+          p.mine = n;
+          p.votes = p.votes.map((v, i) => (i === n - 1 ? v + 1 : v));
+        }
+        return json(route, null);
+      }
+      case 'live_again': {
+        const d = state.draws.find((x) => x.reward_id === state.live?.prize?.id);
+        if (d)
+          Object.assign(d, {
+            round_id: 'round-second',
+            status: 'counting',
+            joined: d.joined - d.winners.length,
+            drawAtMin: 1,
+            drawnAtMin: null,
+            winners: [],
+          });
+        if (state.live) Object.assign(state.live, { again: false, second: true });
+        return json(route, null);
+      }
+      case 'live_gift':
+        if (state.live) state.live.gifted = true;
+        return json(route, Number(args.p_n));
+      case 'live_history':
+      case 'live_summary': {
+        const past = {
+          id: 'live-7',
+          title: 'عروض الجمعة',
+          started_at: '2026-09-18T18:30:00Z',
+          seconds: 2700,
+          peak: 64,
+          taps: 1840,
+          viewers: 210,
+          sold: 7,
+          winners: [{ title: 'خلاط كهربائي', names: ['منى علي', 'كريم سعد'] }],
+        };
+        if (fn === 'live_history')
+          return json(
+            route,
+            state.live?.canHost
+              ? [past, { ...past, id: 'live-6', title: '', sold: 0, winners: [] }]
+              : [],
+          );
+        if (args.p_stream !== 'live-7') return pgError(route, 'البث غير موجود');
+        return json(route, {
+          ...past,
+          reactions: { heart: 1200, like: 300, laugh: 140, wow: 80, fire: 120 },
+          fans: ['منى علي', 'كريم سعد', 'هدى سامي'].map((name, i) => ({
+            id: `f-${String(i)}`,
+            name,
+            avatar: '',
+            taps: 300 - i * 90,
+            mine: false,
+          })),
+          can_gift: !state.live?.gifted,
+          sales: Array.from({ length: 7 }, (_, i) => ({
+            id: `s-${String(i)}`,
+            name: `عضو ${String(i + 1)}`,
+            coupon: 'خصم 20% على أي طلب',
+            points: 10,
+            gift: i === 0,
+            at: '2026-09-18T18:40:00Z',
+            used: i % 2 === 0,
+          })),
+          talked: ['منى علي'],
+          polls: [{ question: 'نفتح أنهي صندوق؟', options: ['الأحمر', 'الأزرق'], votes: [40, 24] }],
+          comments_n: 2,
+          comments: [
+            { id: 1, name: 'منى علي', body: 'السعر كام؟' },
+            { id: 2, name: 'كريم سعد', body: 'عايز الأزرق' },
+          ],
+        });
+      }
+      case 'my_live_activity':
+        return json(route, {
+          streams: 4,
+          seconds: 7200,
+          taps: 640,
+          points: 18,
+          items: [
+            {
+              id: 'live-7',
+              title: 'عروض الجمعة',
+              at: '2026-09-18T18:30:00Z',
+              seconds: 2400,
+              taps: 420,
+              points: 12,
+              host: { id: 'p-20', name: 'متجر النور', avatar: '' },
+              coupons: ['خصم 20%'],
+              won: ['خلاط كهربائي'],
+            },
+          ],
+        });
       case 'live_my_rewards':
         return json(
           route,

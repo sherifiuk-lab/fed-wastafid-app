@@ -1,7 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getMyLiveRewards, pinLiveReward, showLiveDraw, startLiveDraw } from '@/api/live';
+import {
+  drawLiveAgain,
+  getMyLiveRewards,
+  pinLiveReward,
+  showLiveDraw,
+  startLiveDraw,
+} from '@/api/live';
 import { getDrawParticipants, type DrawItem } from '@/api/draws';
 import { Avatar } from '@/components/ui/Avatar';
 import { cn } from '@/components/ui/cn';
@@ -150,9 +156,11 @@ function useShowDraw(id: string, refresh: () => Promise<unknown>) {
 interface Host {
   id: string;
   refresh: () => Promise<unknown>;
+  /** The prize may have its second round. */
+  again?: boolean;
 }
 
-/** Half the wheel at the edge of the video: it fills up while they watch, and a tap joins it. */
+/** Half the wheel at the edge of the video: it fills up while they watch, and a tap opens it. */
 export function PrizeOffer({
   prize,
   host,
@@ -160,7 +168,7 @@ export function PrizeOffer({
 }: {
   prize: LivePrizeView;
   host?: Host;
-  /** The draw is on, and this viewer made it small. */
+  /** For a viewer: the wheel on the whole screen, for them alone. */
   onOpen?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -194,6 +202,20 @@ export function PrizeOffer({
       <span className="absolute top-0 right-0 w-[min(152px,20dvh)]">
         <StillWheel prize={prize} className="" />
       </span>
+      {host ? null : (
+        <span className="absolute end-1 bottom-1 grid size-7 place-items-center rounded-full bg-stage text-white">
+          <LiveIcon name="expand" size={16} />
+        </span>
+      )}
+    </span>
+  );
+  const card = (
+    <span className="me-2.5 block max-w-full rounded-2xl bg-stage/85 px-3 py-1.5 text-end text-xs leading-normal">
+      <span className="block truncate font-bold text-[#ffe08a]">{item.title}</span>
+      <span className="block truncate font-semibold tabular-nums">
+        {late ? t('live.drawLate') : status}
+      </span>
+      {!host && !act && note ? <span className="block font-semibold text-mint">{note}</span> : null}
     </span>
   );
   return (
@@ -201,7 +223,17 @@ export function PrizeOffer({
       aria-label={t('live.prize')}
       className="pointer-events-auto flex w-36 flex-col items-end gap-1.5"
     >
-      {act ? (
+      {!host && onOpen && !prize.show ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex max-w-full flex-col items-end gap-1.5"
+        >
+          {wheel}
+          {card}
+          <span className="sr-only">{t('live.drawOpen')}</span>
+        </button>
+      ) : act ? (
         // The button under it says the same in words.
         <button type="button" tabIndex={-1} aria-hidden disabled={show.isPending} onClick={act.run}>
           {wheel}
@@ -209,11 +241,7 @@ export function PrizeOffer({
       ) : (
         wheel
       )}
-      <div className="me-2.5 max-w-full rounded-2xl bg-stage/85 px-3 py-1.5 text-end text-xs leading-normal">
-        <p className="truncate font-bold text-[#ffe08a]">{item.title}</p>
-        <p className="truncate font-semibold tabular-nums">{late ? t('live.drawLate') : status}</p>
-        {!host && !act && note ? <p className="font-semibold text-mint">{note}</p> : null}
-      </div>
+      {!host && onOpen && !prize.show ? null : card}
       {act ? (
         <button
           type="button"
@@ -287,6 +315,49 @@ function DrawNow({ prize: { item, now }, host }: { prize: LivePrizeView; host: H
   );
 }
 
+/** «جولة تانية للكل», once the winner is known. */
+function DrawAgain({ host }: { host: Host }) {
+  const { t } = useTranslation();
+  const errorText = useErrorText();
+  const phone = useSession((s) => s.account?.phone ?? '');
+  const [asking, setAsking] = useState(false);
+  const start = useMutation({
+    mutationFn: () => drawLiveAgain(phone, host.id),
+    onSuccess: () => host.refresh(),
+    onError: (e) => {
+      toastError(errorText(e));
+    },
+  });
+  if (!host.again) return null;
+  return (
+    <>
+      <button
+        type="button"
+        disabled={start.isPending}
+        onClick={() => {
+          setAsking(true);
+        }}
+        className="h-14 w-full shrink-0 rounded-pill bg-[#0f2420] text-lg font-bold text-white short:shrink"
+      >
+        {t('live.second')}
+      </button>
+      <ConfirmSheet
+        open={asking}
+        title={t('live.secondTitle')}
+        body={t('live.secondBody')}
+        confirmLabel={t('live.secondGo')}
+        onConfirm={() => {
+          setAsking(false);
+          start.mutate();
+        }}
+        onClose={() => {
+          setAsking(false);
+        }}
+      />
+    </>
+  );
+}
+
 const MEDALS = ['🥇', '🥈', '🥉'];
 
 /** The draw on the whole screen: countdown, wheel, and the winners one by one. */
@@ -294,13 +365,15 @@ export function DrawScreen({
   prize,
   host,
   viewers,
+  second = false,
   onSmall,
   sceneRef,
 }: {
   prize: LivePrizeView;
   viewers: number;
+  second?: boolean | undefined;
   host?: Host;
-  /** For a viewer: the video back on the whole screen, only for them. */
+  /** For a viewer: the wheel back to the side, only for them. */
   onSmall?: () => void;
   /** What the saved broadcast paints (film.ts), kept up to date while this is on the screen. */
   sceneRef?: { current: Scene | null };
@@ -326,6 +399,8 @@ export function DrawScreen({
   // Every phone counts the last ten seconds out loud, so to speak.
   const last = counting ? Math.ceil((Date.parse(item.drawAt ?? '') - now) / 1000) : 0;
   const won = winners.length > 0 && !state.playing;
+  // A second round starts with a clean wheel.
+  const winnerIndex = item.status === 'drawn' ? state.winnerIndex : null;
   const line = clock || (winners.length ? '🎉' : drawingNow ? t('live.spinning') : status);
   useEffect(() => {
     if (!sceneRef) return;
@@ -334,7 +409,7 @@ export function DrawScreen({
       line,
       winners: winners.map((w) => `${MEDALS[w.rank - 1] ?? String(w.rank)} ${w.name}`),
       segments,
-      winnerIndex: state.winnerIndex,
+      winnerIndex,
       wheel: stage.current?.querySelector('[data-wheel]') ?? null,
       rotation: state.rotation,
     };
@@ -376,7 +451,9 @@ export function DrawScreen({
       >
         <div className={cn('flex min-h-14 items-center gap-3', won && 'ps-16')}>
           <div className="min-w-0 flex-1 text-start">
-            <h2 className="line-clamp-2 text-base leading-tight font-extrabold">{item.title}</h2>
+            <h2 className="line-clamp-2 text-base leading-tight font-extrabold">
+              {second && !won ? t('live.secondOf', { title: item.title }) : item.title}
+            </h2>
             {won ? null : (
               <p className="truncate text-sm text-mint tabular-nums">
                 {t('rewards.draw.joinedOf', {
@@ -394,7 +471,7 @@ export function DrawScreen({
               onClick={onSmall}
               className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15"
             >
-              <LiveIcon name="expand" />
+              <LiveIcon name="shrink" />
             </button>
           ) : null}
         </div>
@@ -439,7 +516,7 @@ export function DrawScreen({
             segments={segments}
             rotation={state.rotation}
             durationMs={state.durationMs}
-            winnerIndex={state.winnerIndex}
+            winnerIndex={winnerIndex}
             label={t('rewards.draw.wheelLabel', { count: item.joined })}
             className=""
             // The host's video is there, placed by its own page (index.css, fw-hub).
@@ -503,6 +580,7 @@ export function DrawScreen({
             {t('rewards.draw.claim')}
           </button>
         ) : null}
+        {won && host ? <DrawAgain host={host} /> : null}
         {host ? <DrawNow prize={prize} host={host} /> : won ? null : <JoinButton prize={prize} />}
         {leave}
       </div>

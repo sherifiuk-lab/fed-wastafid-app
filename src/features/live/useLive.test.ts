@@ -8,6 +8,7 @@ const c = (id: number): LiveComment => ({
   mine: false,
   host: false,
   member: 'm',
+  avatar: '',
   name: 'منى',
 });
 const ids = (x: LiveComment[]) => x.map((y) => y.id);

@@ -635,12 +635,14 @@ export type Database = {
           coupon_id: string;
           created_at: string;
           delivered_by: string | null;
+          gift: boolean;
           id: string;
           phone: string;
           points: number;
           rated_at: string | null;
           rating: number | null;
           round: number;
+          stream_id: string | null;
           used_at: string | null;
         };
         ComputedFields: never;
@@ -649,12 +651,14 @@ export type Database = {
           coupon_id: string;
           created_at?: string;
           delivered_by?: string | null;
+          gift?: boolean;
           id?: string;
           phone: string;
           points: number;
           rated_at?: string | null;
           rating?: number | null;
           round?: number;
+          stream_id?: string | null;
           used_at?: string | null;
         };
         Update: {
@@ -662,12 +666,14 @@ export type Database = {
           coupon_id?: string;
           created_at?: string;
           delivered_by?: string | null;
+          gift?: boolean;
           id?: string;
           phone?: string;
           points?: number;
           rated_at?: string | null;
           rating?: number | null;
           round?: number;
+          stream_id?: string | null;
           used_at?: string | null;
         };
         Relationships: [
@@ -676,6 +682,13 @@ export type Database = {
             columns: ['coupon_id'];
             isOneToOne: false;
             referencedRelation: 'coupons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'coupon_redemptions_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
             referencedColumns: ['id'];
           },
         ];
@@ -929,6 +942,7 @@ export type Database = {
       };
       draw_rounds: {
         Row: {
+          code_from: number;
           countdown_minutes: number;
           created_at: string;
           deduct_points: boolean;
@@ -946,6 +960,7 @@ export type Database = {
         };
         ComputedFields: '_draw_route';
         Insert: {
+          code_from?: number;
           countdown_minutes?: number;
           created_at?: string;
           deduct_points?: boolean;
@@ -961,6 +976,7 @@ export type Database = {
           winners_count?: number;
         };
         Update: {
+          code_from?: number;
           countdown_minutes?: number;
           created_at?: string;
           deduct_points?: boolean;
@@ -1165,6 +1181,37 @@ export type Database = {
           },
         ];
       };
+      live_draws: {
+        Row: {
+          round_id: string;
+          stream_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          round_id: string;
+          stream_id: string;
+        };
+        Update: {
+          round_id?: string;
+          stream_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_draws_round_id_fkey';
+            columns: ['round_id'];
+            isOneToOne: false;
+            referencedRelation: 'draw_rounds';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'live_draws_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       live_plan_reminders: {
         Row: {
           phone: string;
@@ -1232,6 +1279,76 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: 'members';
             referencedColumns: ['phone'];
+          },
+        ];
+      };
+      live_poll_votes: {
+        Row: {
+          choice: number;
+          phone: string;
+          poll_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          choice: number;
+          phone: string;
+          poll_id: string;
+        };
+        Update: {
+          choice?: number;
+          phone?: string;
+          poll_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_poll_votes_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'live_poll_votes_poll_id_fkey';
+            columns: ['poll_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_polls';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      live_polls: {
+        Row: {
+          closed_at: string | null;
+          created_at: string;
+          id: string;
+          options: string[];
+          question: string;
+          stream_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          options: string[];
+          question: string;
+          stream_id: string;
+        };
+        Update: {
+          closed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          options?: string[];
+          question?: string;
+          stream_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_polls_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
           },
         ];
       };
@@ -1344,12 +1461,19 @@ export type Database = {
       };
       live_streams: {
         Row: {
+          again_at: string | null;
           clips: number;
           coupon_id: string | null;
+          coupon_until: string | null;
           created_at: string;
           draw_on: boolean;
           ended_at: string | null;
           ended_by: string | null;
+          gifted_at: string | null;
+          goal_at: string | null;
+          goal_base: number;
+          goal_coupon: string | null;
+          goal_n: number | null;
           host: string;
           id: string;
           last_seen_at: string;
@@ -1363,16 +1487,54 @@ export type Database = {
           status: string;
           title: string;
           told_at: string | null;
+          _live_again_from: string | null;
           _live_draw_ready: boolean | null;
+          _live_goal_check: {
+            again_at: string | null;
+            clips: number;
+            coupon_id: string | null;
+            coupon_until: string | null;
+            created_at: string;
+            draw_on: boolean;
+            ended_at: string | null;
+            ended_by: string | null;
+            gifted_at: string | null;
+            goal_at: string | null;
+            goal_base: number;
+            goal_coupon: string | null;
+            goal_n: number | null;
+            host: string;
+            id: string;
+            last_seen_at: string;
+            mids: NonNullable<Json>;
+            note: string;
+            peak: number;
+            rev: number;
+            reward_id: string | null;
+            sfu_session: string;
+            started_at: string | null;
+            status: string;
+            title: string;
+            told_at: string | null;
+          } | null;
+          _live_seconds: number | null;
         };
-        ComputedFields: '_live_draw_ready';
+        ComputedFields:
+          '_live_again_from' | '_live_draw_ready' | '_live_goal_check' | '_live_seconds';
         Insert: {
+          again_at?: string | null;
           clips?: number;
           coupon_id?: string | null;
+          coupon_until?: string | null;
           created_at?: string;
           draw_on?: boolean;
           ended_at?: string | null;
           ended_by?: string | null;
+          gifted_at?: string | null;
+          goal_at?: string | null;
+          goal_base?: number;
+          goal_coupon?: string | null;
+          goal_n?: number | null;
           host: string;
           id?: string;
           last_seen_at?: string;
@@ -1388,12 +1550,19 @@ export type Database = {
           told_at?: string | null;
         };
         Update: {
+          again_at?: string | null;
           clips?: number;
           coupon_id?: string | null;
+          coupon_until?: string | null;
           created_at?: string;
           draw_on?: boolean;
           ended_at?: string | null;
           ended_by?: string | null;
+          gifted_at?: string | null;
+          goal_at?: string | null;
+          goal_base?: number;
+          goal_coupon?: string | null;
+          goal_n?: number | null;
           host?: string;
           id?: string;
           last_seen_at?: string;
@@ -1412,6 +1581,13 @@ export type Database = {
           {
             foreignKeyName: 'live_streams_coupon_id_fkey';
             columns: ['coupon_id'];
+            isOneToOne: false;
+            referencedRelation: 'coupons';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'live_streams_goal_coupon_fkey';
+            columns: ['goal_coupon'];
             isOneToOne: false;
             referencedRelation: 'coupons';
             referencedColumns: ['id'];
@@ -2819,6 +2995,7 @@ export type Database = {
       _ensure_round: {
         Args: { p_reward_id: string };
         Returns: {
+          code_from: number;
           countdown_minutes: number;
           created_at: string;
           deduct_points: boolean;
@@ -2850,6 +3027,15 @@ export type Database = {
       _last_month_start: { Args: Record<PropertyKey, never>; Returns: string };
       _level_card: { Args: { p_level: number }; Returns: Json };
       _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
+      _live_again_from: {
+        Args: {
+          p_s: Omit<
+            Database['public']['Tables']['live_streams']['Row'],
+            Database['public']['Tables']['live_streams']['ComputedFields']
+          >;
+        };
+        Returns: string;
+      };
       _live_can_host: { Args: { p_phone: string }; Returns: boolean };
       _live_count: { Args: { p_stream: string }; Returns: number };
       _live_draw_ready: {
@@ -2861,15 +3047,115 @@ export type Database = {
         };
         Returns: boolean;
       };
+      _live_extra: {
+        Args: {
+          p_me: string;
+          p_s: Omit<
+            Database['public']['Tables']['live_streams']['Row'],
+            Database['public']['Tables']['live_streams']['ComputedFields']
+          >;
+        };
+        Returns: Json;
+      };
+      _live_goal_check: {
+        Args: {
+          p_s: Omit<
+            Database['public']['Tables']['live_streams']['Row'],
+            Database['public']['Tables']['live_streams']['ComputedFields']
+          >;
+        };
+        Returns: {
+          again_at: string | null;
+          clips: number;
+          coupon_id: string | null;
+          coupon_until: string | null;
+          created_at: string;
+          draw_on: boolean;
+          ended_at: string | null;
+          ended_by: string | null;
+          gifted_at: string | null;
+          goal_at: string | null;
+          goal_base: number;
+          goal_coupon: string | null;
+          goal_n: number | null;
+          host: string;
+          id: string;
+          last_seen_at: string;
+          mids: NonNullable<Json>;
+          note: string;
+          peak: number;
+          rev: number;
+          reward_id: string | null;
+          sfu_session: string;
+          started_at: string | null;
+          status: string;
+          title: string;
+          told_at: string | null;
+        };
+        SetofOptions: {
+          from: 'live_streams';
+          to: 'live_streams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       _live_here: { Args: { p_phone: string; p_stream: string }; Returns: boolean };
       _live_me: { Args: { p_phone: string }; Returns: undefined };
+      _live_mine: {
+        Args: { p_phone: string; p_stream: string };
+        Returns: {
+          again_at: string | null;
+          clips: number;
+          coupon_id: string | null;
+          coupon_until: string | null;
+          created_at: string;
+          draw_on: boolean;
+          ended_at: string | null;
+          ended_by: string | null;
+          gifted_at: string | null;
+          goal_at: string | null;
+          goal_base: number;
+          goal_coupon: string | null;
+          goal_n: number | null;
+          host: string;
+          id: string;
+          last_seen_at: string;
+          mids: NonNullable<Json>;
+          note: string;
+          peak: number;
+          rev: number;
+          reward_id: string | null;
+          sfu_session: string;
+          started_at: string | null;
+          status: string;
+          title: string;
+          told_at: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'live_streams';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       _live_month_used: { Args: Record<PropertyKey, never>; Returns: number };
+      _live_own_coupon: { Args: { p_coupon: string; p_phone: string }; Returns: boolean };
       _live_own_reward: { Args: { p_phone: string; p_reward: string }; Returns: boolean };
       _live_pay: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       _live_plans: { Args: { p_me: string }; Returns: Json };
       _live_points_today: { Args: { p_phone: string }; Returns: number };
+      _live_seconds: {
+        Args: {
+          p_s: Omit<
+            Database['public']['Tables']['live_streams']['Row'],
+            Database['public']['Tables']['live_streams']['ComputedFields']
+          >;
+        };
+        Returns: number;
+      };
       _live_speak_room: { Args: { p_but: string; p_stream: string }; Returns: undefined };
       _live_sweep: { Args: Record<PropertyKey, never>; Returns: undefined };
+      _live_taps: { Args: { p_stream: string }; Returns: number };
       _live_ticket: { Args: { p_kind: string; p_stream: string }; Returns: string };
       _live_top: { Args: { p_limit: number; p_me: string; p_stream: string }; Returns: Json };
       _live_visible: { Args: { p_host: string; p_me: string }; Returns: boolean };
@@ -2877,6 +3163,7 @@ export type Database = {
         Args: { p_kind: string; p_phone: string; p_stream: string };
         Returns: string;
       };
+      _live_winners: { Args: { p_stream: string }; Returns: Json };
       _make_friends: { Args: { p_a: string; p_b: string }; Returns: undefined };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
@@ -3364,6 +3651,7 @@ export type Database = {
       home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
+      live_again: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_clip: {
         Args: {
           p_h: number;
@@ -3379,15 +3667,28 @@ export type Database = {
         Args: { p_body: string; p_phone: string; p_stream: string };
         Returns: undefined;
       };
+      live_coupon_timer: {
+        Args: { p_minutes: number; p_phone: string; p_stream: string };
+        Returns: undefined;
+      };
       live_draw: { Args: { p_phone: string; p_stream: string }; Returns: Json };
       live_draw_now: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_end: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_fans: { Args: { p_phone: string; p_stream: string }; Returns: Json };
+      live_gift: {
+        Args: { p_coupon: string; p_n: number; p_phone: string; p_stream: string };
+        Returns: number;
+      };
+      live_goal: {
+        Args: { p_coupon: string; p_n: number; p_phone: string; p_stream: string };
+        Returns: undefined;
+      };
       live_hear_ticket: {
         Args: { p_member: string; p_phone: string; p_stream: string };
         Returns: string;
       };
       live_hide_comment: { Args: { p_comment: number; p_phone: string }; Returns: undefined };
+      live_history: { Args: { p_phone: string }; Returns: Json };
       live_host_ticket: { Args: { p_phone: string; p_stream: string }; Returns: string };
       live_join: { Args: { p_phone: string; p_stream: string }; Returns: Json };
       live_kick: {
@@ -3412,6 +3713,15 @@ export type Database = {
       live_plan_create: {
         Args: { p_at: string; p_phone: string; p_title: string };
         Returns: string;
+      };
+      live_poll: {
+        Args: { p_options: string[]; p_phone: string; p_question: string; p_stream: string };
+        Returns: string;
+      };
+      live_poll_close: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
+      live_poll_vote: {
+        Args: { p_choice: number; p_phone: string; p_poll: string };
+        Returns: undefined;
       };
       live_published: {
         Args: { p_mids: Json; p_session: string; p_ticket: string };
@@ -3444,6 +3754,7 @@ export type Database = {
       live_spoke: { Args: { p_session: string; p_ticket: string }; Returns: undefined };
       live_start: { Args: { p_phone: string; p_title: string }; Returns: Json };
       live_state: { Args: { p_after?: number; p_phone: string; p_stream: string }; Returns: Json };
+      live_summary: { Args: { p_phone: string; p_stream: string }; Returns: Json };
       log_app_open: {
         Args: { p_app: string; p_device: string; p_platform: string; p_version: string };
         Returns: undefined;
@@ -3559,6 +3870,7 @@ export type Database = {
         Returns: Json;
       };
       my_level: { Args: { p_phone: string }; Returns: Json };
+      my_live_activity: { Args: { p_phone: string }; Returns: Json };
       my_notification_prefs: { Args: { p_phone: string }; Returns: Json };
       my_notifications: { Args: { p_limit?: number; p_phone: string }; Returns: Json };
       my_photo_data: { Args: { p_phone: string }; Returns: Json };

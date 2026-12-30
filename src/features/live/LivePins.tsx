@@ -1,8 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getMyCouponOffers, redeemCoupon } from '@/api/engagement';
-import { pinLiveCoupon, pinLiveNote, type LiveCoupon } from '@/api/live';
+import { redeemCoupon } from '@/api/engagement';
+import { pinLiveCoupon, pinLiveNote, type LiveCoupon, type LiveState } from '@/api/live';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
 import { toastError } from '@/components/ui/toast';
@@ -10,8 +10,11 @@ import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
+import { CouponClock, CouponTimer, GoalEditor } from './LiveExtras';
 import { LiveIcon } from './LiveIcons';
 import { PrizeChoices } from './LivePrize';
+import { useMyCoupons } from './useMyCoupons';
+import { useSecondsLeft } from './useSecondsLeft';
 
 /** The line the host pinned, under the top of the video. */
 export function PinnedNote({ text }: { text: string | undefined }) {
@@ -34,14 +37,25 @@ export function PinnedNote({ text }: { text: string | undefined }) {
 }
 
 /** The host's coupon over the video: bought with points without leaving the broadcast. */
-export function CouponOffer({ coupon: c, onBought }: { coupon: LiveCoupon; onBought: () => void }) {
+export function CouponOffer({
+  coupon: shown,
+  left,
+  onBought,
+}: {
+  coupon: LiveCoupon | null;
+  left: number | null | undefined;
+  onBought: () => void;
+}) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const qc = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
   const [open, setOpen] = useState(false);
+  const seconds = useSecondsLeft(left);
+  // Its time may end while the code is on the screen: the sheet keeps the coupon it opened with.
+  const [held, setHeld] = useState<LiveCoupon | null>(null);
   const buy = useMutation({
-    mutationFn: () => redeemCoupon(phone, c.id),
+    mutationFn: (coupon: string) => redeemCoupon(phone, coupon),
     onSuccess: () => {
       for (const key of [['coupons'], ['my-coupons', phone], queryKeys.points(phone)])
         void qc.invalidateQueries({ queryKey: key });
@@ -52,32 +66,47 @@ export function CouponOffer({ coupon: c, onBought }: { coupon: LiveCoupon; onBou
     },
   });
   const code = buy.data?.code;
+  const c = shown;
   return (
-    <div className="flex items-center gap-2 rounded-pill bg-white p-1.5 ps-4 text-[#0f2420]">
-      <span className="text-[#9a5b00]">
-        <LiveIcon name="ticket" size={24} />
-      </span>
-      <p className="min-w-0 flex-1 truncate text-sm font-extrabold">{c.title}</p>
-      {c.mine ? (
-        <span className="px-2 text-sm font-bold text-[#00664f]">{t('live.couponMine')}</span>
-      ) : c.remaining < 1 ? (
-        <span className="px-2 text-sm font-bold">{t('live.couponSold')}</span>
-      ) : (
-        <button
-          type="button"
-          onClick={() => {
-            setOpen(true);
-          }}
-          className="h-11 shrink-0 rounded-pill bg-[#d6002b] px-4 text-sm font-extrabold text-white"
-        >
-          {t('live.couponBuy', { n: formatCount(c.points_cost) })}
-        </button>
-      )}
+    <>
+      {c && seconds !== 0 ? (
+        <div className="flex items-center gap-2 rounded-pill bg-white p-1.5 ps-4 text-[#0f2420]">
+          <span className="text-[#9a5b00]">
+            <LiveIcon name="ticket" size={24} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-extrabold">{c.title}</p>
+            {seconds === null ? null : <CouponClock left={seconds} />}
+            {seconds !== null && c.remaining > 0 && c.remaining <= 10 ? (
+              <p className="text-xs font-semibold">{t('live.couponFew', { n: c.remaining })}</p>
+            ) : null}
+          </div>
+          {c.mine ? (
+            <span className="px-2 text-sm font-bold text-[#00664f]">{t('live.couponMine')}</span>
+          ) : c.remaining < 1 ? (
+            <span className="px-2 text-sm font-bold">{t('live.couponSold')}</span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                buy.reset();
+                setHeld(c);
+                setOpen(true);
+              }}
+              className="h-11 shrink-0 rounded-pill bg-[#d6002b] px-4 text-sm font-extrabold text-white"
+            >
+              {t('live.couponBuy', { n: formatCount(c.points_cost) })}
+            </button>
+          )}
+        </div>
+      ) : null}
       <Sheet
-        open={open}
+        open={open && held !== null}
         onOpenChange={setOpen}
-        title={c.title}
-        description={code ? t('live.couponCode') : t('coupons.confirm', { count: c.points_cost })}
+        title={held?.title ?? ''}
+        description={
+          code ? t('live.couponCode') : t('coupons.confirm', { count: held?.points_cost ?? 0 })
+        }
       >
         {code ? (
           <p
@@ -103,7 +132,7 @@ export function CouponOffer({ coupon: c, onBought }: { coupon: LiveCoupon; onBou
               className="flex-1"
               disabled={buy.isPending}
               onClick={() => {
-                buy.mutate();
+                if (held) buy.mutate(held.id);
               }}
             >
               {t('coupons.buyNow')}
@@ -111,7 +140,7 @@ export function CouponOffer({ coupon: c, onBought }: { coupon: LiveCoupon; onBou
           </div>
         )}
       </Sheet>
-    </div>
+    </>
   );
 }
 
@@ -187,24 +216,13 @@ export function NoteEditor(props: HostSheet & { text: string }) {
 }
 
 /** What viewers can take during the broadcast: a prize's draw, a coupon. */
-export function GiftPicker(
-  props: HostSheet & { current: string | null; currentPrize: string | null },
-) {
+export function GiftPicker(props: HostSheet & { state: LiveState | null }) {
   const { t } = useTranslation();
   const phone = useSession((s) => s.account?.phone ?? '');
-  const [now] = useState(() => Date.now());
-  const offers = useQuery({
-    queryKey: ['live', 'offers', phone],
-    queryFn: () => getMyCouponOffers(phone),
-    enabled: props.open,
-  });
+  const { list, pending } = useMyCoupons(props.open);
+  const { state } = props;
+  const current = state?.coupon?.id ?? null;
   const pin = usePin(props, (v: string | null) => pinLiveCoupon(phone, props.id, v));
-  const list = (offers.data ?? []).filter(
-    (c) =>
-      c.status === 'published' &&
-      c.remaining > 0 &&
-      (!c.expires_at || Date.parse(c.expires_at) > now),
-  );
   return (
     <Sheet
       open={props.open}
@@ -216,7 +234,7 @@ export function GiftPicker(
       <PrizeChoices
         id={props.id}
         open={props.open}
-        current={props.currentPrize}
+        current={state?.prize?.id ?? null}
         onDone={() => {
           props.onClose();
           props.onDone();
@@ -229,7 +247,7 @@ export function GiftPicker(
           <button
             key={c.id}
             type="button"
-            aria-pressed={c.id === props.current}
+            aria-pressed={c.id === current}
             disabled={pin.isPending}
             onClick={() => {
               pin.mutate(c.id);
@@ -248,10 +266,13 @@ export function GiftPicker(
         ))}
         {list.length === 0 ? (
           <p className="py-4 text-center text-sm text-sub">
-            {offers.isPending ? t('common.loading') : t('live.couponNone')}
+            {pending ? t('common.loading') : t('live.couponNone')}
           </p>
         ) : null}
-        {props.current ? (
+        {current ? (
+          <CouponTimer id={props.id} left={state?.coupon_left} onDone={props.onDone} />
+        ) : null}
+        {current ? (
           <Button
             size="lg"
             disabled={pin.isPending}
@@ -262,7 +283,19 @@ export function GiftPicker(
             {t('live.couponOff')}
           </Button>
         ) : null}
+        {state && state.sold > 0 ? (
+          <p className="font-bold">{t('live.soldHere', { n: formatCount(state.sold) })}</p>
+        ) : null}
       </section>
+      <GoalEditor
+        id={props.id}
+        goal={state?.goal}
+        open={props.open}
+        onDone={() => {
+          props.onClose();
+          props.onDone();
+        }}
+      />
     </Sheet>
   );
 }

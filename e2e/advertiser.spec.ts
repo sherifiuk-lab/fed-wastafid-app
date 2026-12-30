@@ -61,6 +61,7 @@ test('members without roles see no publishing tools', async ({ page }) => {
   await expect(page.getByRole('menuitem')).toHaveText([
     /مستوى 2 · نشيط/,
     '📤 شارك بروفايلك',
+    'نشاطي في البث',
     'تعديل البروفايل',
     'غيّر الكود السري',
     'تسجيل الخروج',
@@ -134,6 +135,7 @@ test('«⋮» keeps the lists; «أنشئ» buttons are on the page, and nothing
   await expect(page.getByRole('menuitem')).toHaveText([
     /مستوى 2 · نشيط/,
     '📤 شارك بروفايلك',
+    'نشاطي في البث',
     'كوبوناتي (معلن)',
     'مساعدينك في التسليم',
     'جوايزي',

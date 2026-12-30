@@ -1,95 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalScroll, snap } from './helpers';
+import { fakeSfu, LIVE_BROWSER } from './liveSfu';
 import { adminSignedIn, mockAdmin } from './mockAdmin';
 import { defaultState, mockApi, signedIn } from './mockApi';
 
-test.use({
-  permissions: ['camera', 'microphone'],
-  launchOptions: {
-    args: [
-      '--autoplay-policy=no-user-gesture-required',
-      '--use-fake-device-for-media-stream',
-      '--use-fake-ui-for-media-stream',
-    ],
-  },
-});
-
-/** Real WebRTC against a second peer in the same page, which plays the part of Cloudflare. */
-async function fakeSfu(page: Page) {
-  await page.addInitScript(() => {
-    const real = window.fetch.bind(window);
-    const w = window as unknown as {
-      sfu: { got: string[]; spoke: string[]; peer: RTCPeerConnection | null };
-    };
-    w.sfu = { got: [], spoke: [], peer: null };
-    const voices = new Map<string, RTCPeerConnection>();
-    const gathered = async (pc: RTCPeerConnection) => {
-      await new Promise<void>((r) => {
-        if (pc.iceGatheringState === 'complete') r();
-        pc.addEventListener('icegatheringstatechange', () => {
-          if (pc.iceGatheringState === 'complete') r();
-        });
-        setTimeout(r, 1500);
-      });
-      return pc.localDescription?.sdp;
-    };
-    window.fetch = async (input, init) => {
-      const url = input instanceof Request ? input.url : String(input);
-      const action = /\/api\/live\/(\w+)/.exec(url)?.[1];
-      if (!action) return real(input, init);
-      const body = (init?.body ? JSON.parse(init.body as string) : {}) as {
-        sdp: string;
-        session: string;
-      };
-      const ok = (x: unknown) => new Response(JSON.stringify(x), { status: 200 });
-      if (action === 'status') return ok({ ready: false, missing: ['LIVE_APP_SECRET'] });
-      if (action === 'publish') {
-        const pc = new RTCPeerConnection();
-        w.sfu.peer = pc;
-        pc.addEventListener('track', (e) => {
-          w.sfu.got.push(e.track.kind);
-        });
-        await pc.setRemoteDescription({ type: 'offer', sdp: body.sdp });
-        await pc.setLocalDescription(await pc.createAnswer());
-        return ok({ sdp: await gathered(pc) });
-      }
-      if (action === 'watch') {
-        const pc = new RTCPeerConnection();
-        w.sfu.peer = pc;
-        const media = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-        for (const track of media.getTracks()) pc.addTransceiver(track, { direction: 'sendonly' });
-        await pc.setLocalDescription(await pc.createOffer());
-        return ok({ sdp: await gathered(pc), session: 's.sig' });
-      }
-      if (action === 'speak') {
-        const pc = new RTCPeerConnection();
-        pc.addEventListener('track', (e) => {
-          w.sfu.spoke.push(e.track.kind);
-        });
-        await pc.setRemoteDescription({ type: 'offer', sdp: body.sdp });
-        await pc.setLocalDescription(await pc.createAnswer());
-        return ok({ sdp: await gathered(pc) });
-      }
-      if (action === 'hear') {
-        const pc = new RTCPeerConnection();
-        const media = await navigator.mediaDevices.getUserMedia({ audio: true });
-        for (const track of media.getTracks()) pc.addTransceiver(track, { direction: 'sendonly' });
-        await pc.setLocalDescription(await pc.createOffer());
-        const session = `voice-${String(voices.size)}`;
-        voices.set(session, pc);
-        return ok({ sdp: await gathered(pc), session });
-      }
-      if (action === 'answer') {
-        await (voices.get(body.session) ?? w.sfu.peer)?.setRemoteDescription({
-          type: 'answer',
-          sdp: body.sdp,
-        });
-        return ok({ ok: true });
-      }
-      return ok({});
-    };
-  });
-}
+test.use(LIVE_BROWSER);
 
 /** Frames drawn so far by the page's one video. */
 const shown = (page: Page) =>
@@ -728,10 +643,10 @@ test('a viewer joins the prize and sees its draw on the whole screen', async ({ 
   await snap(page, info, '110-live-winner', false);
 
   // The video back, for this viewer only, and the draw again.
-  await stage.getByRole('button', { name: 'كبّر البث' }).click();
+  await stage.getByRole('button', { name: 'صغّر العجلة' }).click();
   await expect(stage).toHaveCount(0);
   await expect(page.getByText('يا رب أكسب')).toBeVisible();
-  await prize.getByRole('button', { name: 'السحب' }).click();
+  await prize.getByRole('button', { name: 'افتح العجلة' }).click();
   await expect(winners.getByText(/منى علي/)).toBeVisible();
 });
 
@@ -816,4 +731,60 @@ test('the wheel is shown before its time and fills up as people join', async ({ 
   await expect(stage.getByText(/آخر واحد انضم: منى علي/)).toBeVisible();
   await expectAccessible(page);
   await snap(page, info, '113-live-wheel-fills', false);
+});
+
+test('a viewer opens the wheel alone; the host opens and closes it for everyone', async ({
+  page,
+}, info) => {
+  test.slow();
+  const state = defaultState();
+  const draw = state.draws[0];
+  state.live = {
+    canHost: false,
+    streams: [{ id: 'live-1', name: 'محمد عبد الرحمن حسن السيد', title: 'سحب النهارده' }],
+    comments: [],
+    status: 'live',
+    viewers: 21,
+    prize: { id: draw.reward_id, show: false, ready: false },
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/live-1');
+  // Two names on a phone, the whole one on a wide screen.
+  await expect(page.getByText('محمد عبد الرحمن', { exact: true })).toBeVisible();
+  await expect(page.getByText('محمد عبد الرحمن حسن السيد', { exact: true })).toBeHidden();
+
+  const stage = page.getByRole('region', { name: 'السحب المباشر' });
+  const open = page
+    .getByRole('region', { name: 'جايزة البث' })
+    .getByRole('button', { name: 'افتح العجلة' });
+  const small = stage.getByRole('button', { name: 'صغّر العجلة' });
+  await expectAccessible(page);
+  await snap(page, info, '132-live-wheel-side', false);
+  await open.click();
+  await expect(stage.getByText('انضم 4 من 10')).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '133-live-wheel-alone', false);
+  expect(state.calls.some((c) => c.fn === 'live_show_draw')).toBe(false);
+  await small.click();
+  await expect(stage).toHaveCount(0);
+
+  // The host's opens over that choice, and may be made small again.
+  state.live.prize = { id: draw.reward_id, show: true, ready: false };
+  await expect(stage).toBeVisible({ timeout: 10_000 });
+  await small.click();
+  await expect(stage).toHaveCount(0);
+  await expect(open).toBeVisible();
+  // Hidden, then shown once more: on every screen again.
+  const asked = () => state.calls.filter((c) => c.fn === 'live_state').length;
+  state.live.prize = { id: draw.reward_id, show: false, ready: false };
+  const before = asked();
+  await expect.poll(asked, { timeout: 15_000 }).toBeGreaterThan(before + 1);
+  state.live.prize = { id: draw.reward_id, show: true, ready: false };
+  await expect(stage).toBeVisible({ timeout: 10_000 });
+  // The host closes it: back to the side by itself.
+  state.live.prize = { id: draw.reward_id, show: false, ready: false };
+  await expect(stage).toHaveCount(0, { timeout: 10_000 });
+  await expect(open).toBeVisible();
 });

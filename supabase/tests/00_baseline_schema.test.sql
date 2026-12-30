@@ -59,7 +59,7 @@ select tables_are('public', array[
   'stories', 'story_views', 'story_reports',
   -- «البث المباشر»
   'live_streams', 'live_viewers', 'live_comments', 'live_reports', 'live_tickets',
-  'live_reactions', 'live_plans', 'live_plan_reminders', 'live_speakers'
+  'live_reactions', 'live_plans', 'live_plan_reminders', 'live_speakers', 'live_draws', 'live_polls', 'live_poll_votes'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
 
 select is(
@@ -89,7 +89,7 @@ select columns_are('public', 'rewards', array[
 ], 'rewards columns');
 select columns_are('public', 'draw_rounds', array[
   'id', 'reward_id', 'status', 'reward_title', 'points', 'deduct_points', 'min_participants',
-  'winners_count', 'sponsor_name', 'draw_at', 'drawn_at', 'created_at', 'countdown_minutes'
+  'winners_count', 'sponsor_name', 'draw_at', 'drawn_at', 'created_at', 'countdown_minutes', 'code_from'
 ], 'draw_rounds columns');
 select col_is_unique('public', 'ad_opens', array['sharer_phone', 'ad_key', 'device_id'],
   'one open per (sharer, ad, device)');
@@ -236,6 +236,10 @@ select functions_are('public', array[
   -- «البث المباشر»
   '_live_points_today', '_live_pay', '_live_top', '_live_here', '_live_speak_room', '_live_voice_ticket',
   'live_fans', 'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_hear_ticket', 'live_spoke',
+  '_live_again_entry', '_live_again_from', '_live_coupon_reset', '_live_extra', '_live_goal_check', '_live_mark_draw', '_live_mark_sale',
+  '_live_mine', '_live_own_coupon', '_live_seconds', '_live_taps', '_live_winners',
+  'live_again', 'live_coupon_timer', 'live_gift', 'live_goal', 'live_history', 'live_poll', 'live_poll_close',
+  'live_poll_vote', 'live_summary', 'my_live_activity',
   '_live_draw_ready', '_live_own_reward', 'live_my_rewards', 'live_pin_reward', 'live_show_draw',
   'live_draw_now', 'live_draw',
   '_live_me', '_live_can_host', '_live_month_used', '_live_count', '_live_sweep', '_live_visible', '_live_ticket',
@@ -282,15 +286,15 @@ select is(
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
-    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_clip', 'live_comment', 'live_draw', 'live_draw_now', 'live_end', 'live_fans', 'live_hear_ticket', 'live_hide_comment', 'live_host_ticket', 'live_join', 'live_kick', 'live_my_rewards', 'live_now',
-    'live_pin_coupon', 'live_pin_note', 'live_pin_reward', 'live_plan_cancel', 'live_plan_create',
+    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_again', 'live_clip', 'live_comment', 'live_coupon_timer', 'live_draw', 'live_draw_now', 'live_end', 'live_fans', 'live_gift', 'live_goal', 'live_hear_ticket', 'live_hide_comment', 'live_history', 'live_host_ticket', 'live_join', 'live_kick', 'live_my_rewards', 'live_now',
+    'live_pin_coupon', 'live_pin_note', 'live_pin_reward', 'live_plan_cancel', 'live_plan_create', 'live_poll', 'live_poll_close', 'live_poll_vote',
     'live_published', 'live_react', 'live_remind', 'live_report', 'live_share_card', 'live_show_draw',
-    'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_spoke', 'live_start', 'live_state', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
+    'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_spoke', 'live_start', 'live_state', 'live_summary', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
     'mark_notifications_read', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_offers_v2', 'my_coupon_report',
     'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',
-    'my_notification_prefs', 'my_notifications', 'my_photo_data', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
+    'my_live_activity', 'my_notification_prefs', 'my_notifications', 'my_photo_data', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_requests_v2', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
     'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_set_share_image', 'post_share_award', 'post_share_award_v2', 'post_share_card', 'post_update', 'post_views_add', 'posts_feed', 'posts_pinned',
