@@ -92,7 +92,7 @@ export function LevelsSection() {
             }}
             className={cn(
               "relative h-7 w-12 shrink-0 rounded-full transition-colors after:absolute after:-inset-2 after:content-['']",
-              s.enabled ? 'bg-brand' : 'bg-[#c9d1d5]',
+              s.enabled ? 'bg-brand' : 'bg-white/25',
             )}
           >
             <span

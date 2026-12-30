@@ -106,7 +106,7 @@ function AiForm({
             setWords(e.target.value);
           }}
           placeholder={base ? t('khawater.ai.editPlaceholder') : t('khawater.ai.placeholder')}
-          className="w-full resize-none rounded-chip border border-line bg-surface px-3 py-2.5 text-[15px] leading-relaxed outline-none focus:border-brand"
+          className="w-full resize-none rounded-chip border border-line bg-surface px-3 py-2.5 text-[15px] leading-relaxed outline-none focus:border-air"
         />
       </label>
 
@@ -133,7 +133,7 @@ function AiForm({
         </div>
       )}
 
-      <p className={cn('text-xs', none ? 'font-bold text-[#b3261e]' : 'text-sub')}>
+      <p className={cn('text-xs', none ? 'font-bold text-danger' : 'text-sub')}>
         {left === undefined
           ? t('khawater.ai.limit')
           : none

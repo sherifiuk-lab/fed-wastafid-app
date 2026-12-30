@@ -118,7 +118,7 @@ function Thumb({ card, onOpen }: { card: StoryCard; onOpen: () => void }) {
                 n: card.items.length,
               })
       }
-      className={cn(CARD, 'block bg-[#1d2733]')}
+      className={cn(CARD, 'block bg-[radial-gradient(circle_at_50%_40%,#12705e,#06302a_75%)]')}
     >
       {item.type === 'image' ? (
         <img src={item.url} alt="" loading="lazy" className="size-full object-cover" />
@@ -140,7 +140,7 @@ function Thumb({ card, onOpen }: { card: StoryCard; onOpen: () => void }) {
           card.all_seen ? 'bg-white/60' : 'bg-gradient-to-br from-[#25d366] to-[#008069]',
         )}
       >
-        <span className="block rounded-full border-2 border-[#1d2733]">
+        <span className="block rounded-full border-2 border-[#0a4439]">
           <MemberFace card={card.author} size={32} />
         </span>
       </span>

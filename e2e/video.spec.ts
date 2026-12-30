@@ -25,7 +25,7 @@ async function openWithVideo(page: Page, file: 'clip.webm' | 'broken.mp4') {
     route.fulfill({ status: 200, headers: { 'content-type': 'video/mp4' }, body: 'not a video' }),
   );
   await signedIn(page, state);
-  await page.goto('/');
+  await page.goto('/#/ads');
   const video = page.locator('video');
   await expect(video).toHaveCount(1);
   return video;
@@ -121,7 +121,7 @@ test('the video on screen downloads, the next one only fetches its start, the re
     return route.fulfill({ status: 200, headers: { 'content-type': 'video/webm' }, body: CLIP });
   });
   await signedIn(page, state);
-  await page.goto('/');
+  await page.goto('/#/ads');
   await expect.poll(() => fetched.includes('/clip-1.webm'), { timeout: 10_000 }).toBe(true);
   const preloadOf = (n: number) =>
     page

@@ -114,7 +114,7 @@ export function PostMenu({
                     key={v}
                     className={cn(
                       'flex cursor-pointer items-center gap-3 rounded-chip border p-3',
-                      post.visibility === v ? 'border-brand bg-read-soft' : 'border-line',
+                      post.visibility === v ? 'border-air bg-read-soft' : 'border-line',
                     )}
                   >
                     <input

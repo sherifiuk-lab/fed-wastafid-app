@@ -17,7 +17,6 @@ import { useRoles } from '@/features/advertiser/roles';
 import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
 import { adsForGovernorate, adTabs, inTab, orderForTab } from './adOrder';
 import { AdTabs } from './AdTabs';
-import { BirthdayInvite } from '@/features/birthday/BirthdayInvite';
 import { HomeNoticeCard } from '@/features/notifications/HomeNoticeCard';
 import { PhotoRefreshCard } from '@/features/profile/PhotoRefreshCard';
 import { useSendState } from './sendState';
@@ -25,7 +24,7 @@ import { TreeSection } from './TreeSection';
 import { useAddContacts } from './useAddContacts';
 import { useShareTextFor } from './useWhatsAppSend';
 
-/** «الرئيسية» (HANDOFF §3.2). Sections sit on the page separated by hairlines, no cards. */
+/** «إعلانات» (HANDOFF §3.2). Sections sit on the page separated by hairlines, no cards. */
 export function HomePage() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
@@ -129,7 +128,6 @@ export function HomePage() {
       <Hero />
       <HomeNoticeCard />
       <PhotoRefreshCard />
-      <BirthdayInvite />
       <section
         aria-labelledby="ads-title"
         className="pt-0"

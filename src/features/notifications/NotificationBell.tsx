@@ -27,7 +27,7 @@ export function NotificationBell() {
       }
       className={({ isActive }) =>
         `relative grid size-9 shrink-0 place-items-center rounded-full hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-[''] ${
-          isActive ? 'bg-white text-brand' : 'bg-brand-dark text-white'
+          isActive ? 'bg-white text-stage' : 'bg-brand-dark text-white'
         }`
       }
     >
@@ -37,7 +37,7 @@ export function NotificationBell() {
       {unread > 0 ? (
         <span
           aria-hidden
-          className="absolute -top-1.5 -end-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-brand bg-gold px-1 text-[11px] font-extrabold text-gold-ink tabular-nums"
+          className="absolute -top-1.5 -end-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-stage bg-gold px-1 text-[11px] font-extrabold text-on-gold tabular-nums"
         >
           {unread > 99 ? '99+' : unread}
         </span>

@@ -49,11 +49,11 @@ export function RouteError({ full = false }: { full?: boolean }) {
         {t('common.retry')}
       </Button>
       {full ? (
-        <a href="#/" className="text-sm font-semibold text-brand underline">
+        <a href="#/" className="text-sm font-semibold text-air underline">
           {t('pageError.home')}
         </a>
       ) : (
-        <Link to="/" className="text-sm font-semibold text-brand underline">
+        <Link to="/" className="text-sm font-semibold text-air underline">
           {t('pageError.home')}
         </Link>
       )}

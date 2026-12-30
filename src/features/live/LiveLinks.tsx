@@ -25,21 +25,6 @@ export function LiveLinks() {
   );
 }
 
-/** The same from the top of «خواطر», in one small button. */
-export function LiveStatsButton() {
-  const { t } = useTranslation();
-  const canHost = useLiveNow().data?.can_host;
-  return (
-    <Link
-      to={canHost ? '/my-lives' : '/live-activity'}
-      className="flex h-11 shrink-0 items-center gap-1.5 rounded-pill bg-chip px-3 text-sm font-bold text-ink hover:bg-chip-hover"
-    >
-      <span aria-hidden>🎥</span>
-      {t(canHost ? 'live.mine' : 'live.watchedShort')}
-    </Link>
-  );
-}
-
 /** For who may broadcast: from one page to the other. */
 export function LiveTabs({ on }: { on: 'mine' | 'activity' }) {
   const { t } = useTranslation();

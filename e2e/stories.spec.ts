@@ -52,7 +52,7 @@ async function picture(page: Page, w: number, h: number): Promise<Buffer> {
   return Buffer.from(url.split(',')[1] ?? '', 'base64');
 }
 
-test('«حالات»: tall cards right under the feed tabs, unseen first, swiped sideways', async ({
+test('«حالات»: tall cards right under the buttons, unseen first, swiped sideways', async ({
   page,
 }, info) => {
   const state = withStories(defaultState());
@@ -67,8 +67,8 @@ test('«حالات»: tall cards right under the feed tabs, unseen first, swiped
   await expect(cards.nth(1).getByRole('button')).toHaveAccessibleName('حالات سارة حسن (2)، جديدة');
   await expect(cards.nth(2).getByRole('button')).toHaveAccessibleName('حالات عمر خالد (1)');
 
-  // Directly under «الكل / اللي بتابعهم», above the posts; tall, not small.
-  const tabs = await page.getByRole('toolbar', { name: /خواطر/ }).boundingBox();
+  // Directly under the buttons, above the posts; tall, not small.
+  const tabs = await page.getByRole('toolbar', { name: 'أزرار الرئيسية' }).boundingBox();
   const box = await row.boundingBox();
   const card = await cards.nth(1).getByRole('button').boundingBox();
   const firstPost = await page.getByRole('article').first().boundingBox();
@@ -192,7 +192,7 @@ test('«خواطري» has no stories row', async ({ page }) => {
   await signedIn(page, state);
   await page.goto('/#/khawater');
   await expect(page.getByRole('region', { name: 'حالات' })).toBeVisible();
-  await page.getByRole('button', { name: 'خواطري' }).click();
+  await page.getByRole('link', { name: 'خواطري' }).click();
   await expect(page.getByRole('region', { name: 'حالات' })).toHaveCount(0);
 });
 

@@ -8,10 +8,10 @@ test('«خواطر»: the feed, reactions and «شاهدها»', async ({ page }
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
+  // The app opens here.
   await page.goto('/');
-  await page.getByRole('link', { name: 'خواطر', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'خواطر اليوم' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'إيه أحلى حاجة حصلتلك النهارده؟' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/khawater$/);
+  await expect(page.getByRole('heading', { name: 'خواطر اليوم' })).toBeAttached();
   const post = page.getByRole('article', { name: 'خاطرة هالة محمود' });
   await expect(post.getByText('الصبح بدري وكوباية شاي')).toBeVisible();
   // «الكل» shows public posts only: my private note is under «خواطري» (my photo).
@@ -47,13 +47,11 @@ test('«خواطر»: the feed, reactions and «شاهدها»', async ({ page }
   await expectAccessible(page);
 
   // No «خواطري» button in the bar: my photo opens it, with my posts for me only too.
-  await expect(page.getByRole('button', { name: '📝 خواطري' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'خواطري', exact: true }).click();
-  await expect(page.getByRole('button', { name: '📝 خواطري' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await page.getByRole('link', { name: 'خواطري', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'خواطري' })).toBeVisible();
   await expect(page.getByText('حاجات عايزة أعملها')).toBeVisible();
+  await page.getByRole('link', { name: 'كل الخواطر' }).click();
+  await expect(page.getByText('حاجات عايزة أعملها')).toHaveCount(0);
 });
 
 test('write a short post on a 🎲 colour card, tidy it and keep it for me only', async ({
@@ -93,32 +91,64 @@ test('write a short post on a 🎲 colour card, tidy it and keep it for me only'
   expect(state.posts[0]?.bg).toMatch(/^#[0-9a-f]{6},#[0-9a-f]{6}$/);
 });
 
-test('«خواطر» gets the whole screen: tabs order, no header row, one-row question', async ({
+/** The numbers turn to «سؤال النهارده» by themselves; a tap turns them at once. */
+async function showQuestion(page: Page) {
+  await page.getByRole('button', { name: /أونلاين دلوقتي/ }).click();
+  return page.getByRole('region', { name: 'سؤال النهارده' });
+}
+
+test('«الرئيسية»: tabs order, who is here turning to the question, and the three buttons', async ({
   page,
-}) => {
+}, info) => {
   const state = defaultState();
+  state.homeFaces = ['أحمد', 'هبة', 'كريم', 'سارة', 'يوسف'].map((name, i) => ({
+    kind: 'online' as const,
+    id: `on-${String(i)}`,
+    name,
+    avatar: '',
+    post: null,
+  }));
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/');
   const tabs = page.getByRole('navigation', { name: 'التنقل الرئيسي' });
-  await expect(tabs.getByRole('link')).toHaveText([/الرئيسية/, /خواطر/, /شجرتي/, /.+/]);
-  await expect(page.getByRole('heading', { name: 'فيد واستفيد' })).toBeVisible();
+  await expect(tabs.getByRole('link')).toHaveText([/الرئيسية/, /إعلانات/, /شجرتي/, /الجوايز/]);
+  await expect(page.getByRole('heading', { name: 'فيد واستفيد' })).toHaveCount(0);
+  await expect(page.getByText('أهلاً منى، رصيدك')).toBeVisible();
 
-  await page.getByRole('link', { name: 'خواطر', exact: true }).click();
-  // The name, the bell, «ميلادي» and the points row are out of the way here...
-  await expect(page.getByRole('heading', { name: 'فيد واستفيد' })).toBeHidden();
-  await expect(tabs).toBeVisible();
-  // ...and «سؤال النهارده» is one short row: the question and «جاوب», no faces or count.
-  const question = page.getByRole('region', { name: 'سؤال النهارده' });
+  const here = page.getByRole('button', { name: /أونلاين دلوقتي/ });
+  await expect(here).toContainText('7 أونلاين دلوقتي');
+  await expect(here).toContainText(/999.* عضو، .*855.* مسجّل، .*1.2k.* زائر/);
+  const bar = page.getByRole('toolbar', { name: 'أزرار الرئيسية' });
+  await expect(bar.getByRole('link', { name: 'الميزانية' })).toContainText('2,270');
+  await expect(bar.getByRole('link', { name: 'الإشعارات (2 جديد)' })).toBeVisible();
+  await expect(bar.getByRole('link', { name: 'إذاعاتي' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'ميلادي' })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page);
+  await snap(page, info, '140-home', false);
+
+  const question = await showQuestion(page);
   const answer = question.getByRole('button', { name: 'جاوب ‹' });
   await expect(answer).toBeVisible();
-  await expect(question.getByText(/جاوبوا/)).toHaveCount(0);
-  const [box, button] = await Promise.all([question.boundingBox(), answer.boundingBox()]);
-  expect(box?.height ?? 0).toBeLessThanOrEqual((button?.height ?? 0) + 24);
+  await page.waitForTimeout(1600);
+  await snap(page, info, '141-home-question', false);
+  await expectAccessible(page);
 
-  // Back home, the header row is there again.
-  await tabs.getByRole('link', { name: 'الرئيسية' }).click();
+  // «إعلانات»: no balance row, no «الجوايز» button; the usual green header.
+  await tabs.getByRole('link', { name: 'إعلانات' }).click();
+  await expect(page).toHaveURL(/#\/ads$/);
   await expect(page.getByRole('heading', { name: 'فيد واستفيد' })).toBeVisible();
+  await expect(page.locator('#ads-title')).toBeAttached();
+  await expect(page.getByText('أهلاً منى، رصيدك')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '🎁 الجوايز' })).toHaveCount(0);
+  await snap(page, info, '142-ads', false);
+});
+
+test('a visitor who has not signed in opens on the ads', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  await expect(page.locator('#ads-title')).toBeAttached();
 });
 
 test('the colour, mood and photo tools show once the writing box opens', async ({ page }) => {
@@ -366,7 +396,7 @@ test('«مشاركة» sends the post with my personal link; private posts have 
   await page.keyboard.press('Escape');
   await expectNoHorizontalScroll(page);
 
-  await page.getByRole('button', { name: 'خواطري', exact: true }).click();
+  await page.getByRole('link', { name: 'خواطري', exact: true }).click();
   const mine = page.getByRole('article').filter({ hasText: 'حاجات عايزة أعملها' });
   await expect(mine).toBeVisible();
   await expect(mine.getByRole('button', { name: 'مشاركة' })).toHaveCount(0);
@@ -512,13 +542,13 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   });
   await page.goto('/#/khawater');
   // It plays at once, without opening «إذاعاتي».
-  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
+  const bar = page.getByRole('toolbar', { name: 'أزرار الرئيسية' });
   await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
   await expect.poll(sounding).toBe(true);
   expect(streams.length).toBeGreaterThan(0);
   expect(streams).not.toContain(STATIONS[0]?.url);
 
-  await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  await bar.getByRole('link', { name: 'إذاعاتي', exact: true }).click();
   const radio = page.getByRole('region', { name: 'إذاعاتي' });
   const first = (await radio.getByRole('heading').textContent()) ?? '';
   expect(first).not.toBe('إذاعة القرآن الكريم من القاهرة');
@@ -561,10 +591,10 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await expect(pin).toHaveAttribute('aria-pressed', 'true');
   await expect(radio.getByText('مثبّتة، هتفتح عليها كل مرة')).toBeVisible();
   await snap(page, info, '86-khawater-radio-pinned', false);
-  await page.goto('/#/');
+  await page.goto('/#/ads');
   await expect.poll(sounding).toBe(false);
   await page.goto('/#/khawater');
-  await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  await bar.getByRole('link', { name: 'إذاعاتي', exact: true }).click();
   await expect(radio.getByRole('heading', { name: pinnedName })).toBeVisible();
   await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
   expect(streams.at(-1)).toBe(STATIONS.find((s) => s.name === pinnedName)?.url);
@@ -590,8 +620,7 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await bar.getByRole('button', { name: 'اكتم الإذاعة' }).click();
   await expect(radio.getByText('دوس ▶ وسمّع')).toBeVisible();
   await expect.poll(sounding).toBe(false);
-  await bar.getByRole('button', { name: '🔥 الكل' }).click();
-  await page.getByRole('menuitemradio', { name: 'الكل' }).click();
+  await bar.getByRole('link', { name: 'إذاعاتي', exact: true }).click();
   await expect(radio).toHaveCount(0);
   await expect(page.getByRole('article', { name: 'خاطرة هالة محمود' })).toBeVisible();
   // Turned off by hand: it stays off next time, until 🔊.
@@ -603,7 +632,7 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await bar.getByRole('button', { name: 'شغّل صوت الإذاعة' }).click();
   await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
   await expect.poll(sounding).toBe(true);
-  await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  await bar.getByRole('link', { name: 'إذاعاتي', exact: true }).click();
   await expect(volume).toHaveValue('60');
 
   // A post's page is still «خواطر»; the home page is not.
@@ -611,7 +640,7 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await expect(page.getByRole('region', { name: 'التعليقات' })).toBeVisible();
   await page.waitForTimeout(200);
   expect(await sounding()).toBe(true);
-  await page.goto('/#/');
+  await page.goto('/#/ads');
   await expect.poll(sounding).toBe(false);
 });
 
@@ -632,11 +661,11 @@ test('a station that does not answer on opening: another one plays instead', asy
     },
   );
   await page.goto('/#/khawater');
-  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
+  const bar = page.getByRole('toolbar', { name: 'أزرار الرئيسية' });
   await expect.poll(() => new Set(streams).size).toBeGreaterThan(1);
   await expect.poll(sounding).toBe(true);
   await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
-  await bar.getByRole('button', { name: '📻 إذاعاتي' }).click();
+  await bar.getByRole('link', { name: 'إذاعاتي', exact: true }).click();
   const radio = page.getByRole('region', { name: 'إذاعاتي' });
   await expect(radio.getByText('على الهوا دلوقتي')).toBeVisible();
   const name = await radio.getByRole('heading').textContent();
@@ -651,36 +680,35 @@ test('a phone that wants a touch first: the radio starts with the first touch', 
   await signedIn(page, state);
   const sounding = await watchAudio(page, true);
   await page.goto('/#/khawater');
-  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
+  const bar = page.getByRole('toolbar', { name: 'أزرار الرئيسية' });
   await expect(bar.getByRole('button', { name: 'شغّل صوت الإذاعة' })).toBeVisible();
   await page.waitForTimeout(200);
   expect(await sounding()).toBe(false);
   // Any touch on the page starts it.
-  await page.getByRole('heading', { name: 'إيه أحلى حاجة حصلتلك النهارده؟' }).click();
+  await page.getByRole('button', { name: /أونلاين دلوقتي/ }).click();
   await expect(bar.getByRole('button', { name: 'اكتم الإذاعة' })).toBeVisible();
   await expect.poll(sounding).toBe(true);
 });
 
-test('the feed buttons stay at the top while the posts scroll under them', async ({ page }) => {
+test('the tabs stay at the top while the posts scroll, with a mark for what is new', async ({
+  page,
+}) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
-  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
-  await expect(bar).toBeVisible();
   await expect(page.getByRole('article', { name: 'خاطرة هالة محمود' })).toBeVisible();
   await page.evaluate(() => {
     window.scrollTo(0, document.body.scrollHeight);
   });
-  // Stuck right under the green header, with no gap.
-  const header = await page.getByRole('banner').boundingBox();
-  await expect
-    .poll(async () => Math.round((await bar.boundingBox())?.y ?? -1))
-    .toBe(Math.round((header?.y ?? 0) + (header?.height ?? 0)));
-  // All four fit on the screen, even a small phone.
-  await expect(bar.getByRole('button', { name: '🔥 الكل' })).toBeInViewport({ ratio: 1 });
-  await expect(bar.getByRole('link', { name: '💰 الميزانية' })).toBeInViewport({ ratio: 1 });
-  await expect(bar.getByRole('button', { name: '📻 إذاعاتي' })).toBeInViewport({ ratio: 1 });
+  const header = page.getByRole('banner');
+  await expect.poll(async () => Math.round((await header.boundingBox())?.y ?? -1)).toBe(0);
+  await expect(page.getByRole('toolbar', { name: 'أزرار الرئيسية' })).not.toBeInViewport();
+  const home = header.getByRole('link', { name: 'الرئيسية' });
+  await expect(home.locator('span')).toHaveCount(1);
+  // «الرئيسية» again goes back to the top.
+  await home.click();
+  await expect(page.getByRole('toolbar', { name: 'أزرار الرئيسية' })).toBeInViewport();
 });
 
 test('answer «سؤال النهارده»', async ({ page }) => {
@@ -688,7 +716,7 @@ test('answer «سؤال النهارده»', async ({ page }) => {
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
-  await page.getByRole('button', { name: 'جاوب ‹' }).click();
+  await (await showQuestion(page)).getByRole('button', { name: 'جاوب ‹' }).click();
   const sheet = page.getByRole('dialog', { name: 'خاطرة جديدة' });
   await expect(sheet.getByText('إجابة على: إيه أحلى حاجة حصلتلك النهارده؟')).toBeVisible();
   await sheet.getByRole('textbox', { name: 'الخاطرة' }).fill('شفت صاحبي بعد سنين ❤️');
@@ -767,7 +795,7 @@ test('my post: who sees it, then delete', async ({ page }) => {
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
-  await page.getByRole('button', { name: 'خواطري', exact: true }).click();
+  await page.getByRole('link', { name: 'خواطري', exact: true }).click();
   const mine = page.getByRole('article', { name: 'خاطرة منى علي' });
   await mine.getByRole('button', { name: 'خيارات الخاطرة' }).click();
   const menu = page.getByRole('dialog', { name: 'خاطرتك' });
@@ -808,9 +836,7 @@ test('admin: reported posts can be hidden', async ({ page }) => {
     .toBe(true);
 });
 
-test('a post the admin pinned shows first in «الكل», once, and not in «اللي بتابعهم»', async ({
-  page,
-}, info) => {
+test('a post the admin pinned shows first, once, and not in «خواطري»', async ({ page }, info) => {
   const state = defaultState();
   const older = state.posts.find((p) => p.id === 'post-2');
   if (older) older.pinnedAgo = 5;
@@ -828,10 +854,9 @@ test('a post the admin pinned shows first in «الكل», once, and not in «ا
   await expect(posts.first().getByText(/اللي بيصبر على حاجة بيحبها/)).toBeVisible();
   // Not again further down.
   await expect(page.getByText(/اللي بيصبر على حاجة بيحبها/)).toHaveCount(1);
-  // «اللي بتابعهم» is inside «الكل ▾» now.
-  await page.getByRole('button', { name: '🔥 الكل' }).click();
-  await page.getByRole('menuitemradio', { name: 'اللي بتابعهم' }).click();
-  await expect(page.getByRole('button', { name: '👥 اللي بتابعهم' })).toBeVisible();
+  // Nor in «خواطري».
+  await page.getByRole('link', { name: 'خواطري', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'خواطري' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'مثبّتة من الإدارة' })).toHaveCount(0);
 });
 
@@ -1162,24 +1187,13 @@ test('reels keep their sound on a phone that wants a touch on each video', async
   }
 });
 
-test('«💰 الميزانية» in «خواطر»: «اللي بتابعهم» moves into «الكل ▾», the board for every member', async ({
-  page,
-}, info) => {
+test('«الميزانية» from «الرئيسية»: the board for every member', async ({ page }, info) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
-  const bar = page.getByRole('toolbar', { name: 'اختار الخواطر' });
-  // Two feeds in one chip: «الكل» and «اللي بتابعهم».
-  await bar.getByRole('button', { name: '🔥 الكل' }).click();
-  const menu = page.getByRole('menu');
-  await expect(menu.getByRole('menuitemradio')).toHaveText([/الكل/, /اللي بتابعهم/]);
-  await expect(menu.getByRole('menuitemradio', { name: 'الكل' })).toBeChecked();
-  await snap(page, info, 'budget-0-all-menu', false);
-  await page.keyboard.press('Escape');
-  await snap(page, info, 'budget-1-tabs', false);
-
-  await bar.getByRole('link', { name: '💰 الميزانية' }).click();
+  const bar = page.getByRole('toolbar', { name: 'أزرار الرئيسية' });
+  await bar.getByRole('link', { name: 'الميزانية' }).click();
   await expect(page).toHaveURL(/#\/budget$/);
   await expect(page.getByRole('heading', { name: 'الميزانية والأرباح' })).toBeVisible();
   await expect(page.getByText('ميزانية ديسمبر لتحويل النقاط لفلوس')).toBeVisible();

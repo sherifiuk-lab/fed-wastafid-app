@@ -150,7 +150,7 @@ export function QuestionsAdmin() {
               <span
                 className={cn(
                   'block text-xs',
-                  x.show_on && x.active ? 'font-bold text-[#5f3dc4]' : 'text-sub',
+                  x.show_on && x.active ? 'font-bold text-gold-ink' : 'text-sub',
                 )}
               >
                 {x.show_on && x.active ? '📅 ' : ''}
@@ -173,7 +173,7 @@ export function QuestionsAdmin() {
               }
               className={cn(
                 "relative h-7 w-12 shrink-0 rounded-full transition-colors after:absolute after:-inset-2 after:content-['']",
-                x.active ? 'bg-brand' : 'bg-[#c9d1d5]',
+                x.active ? 'bg-brand' : 'bg-white/25',
               )}
             >
               <span
@@ -222,7 +222,7 @@ export function QuestionsAdmin() {
                   key={w}
                   className={cn(
                     'flex cursor-pointer items-center gap-3 rounded-chip border p-3',
-                    draft.when === w ? 'border-brand bg-read-soft' : 'border-line',
+                    draft.when === w ? 'border-air bg-read-soft' : 'border-line',
                   )}
                 >
                   <input

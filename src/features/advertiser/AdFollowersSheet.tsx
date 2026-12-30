@@ -9,7 +9,7 @@ import { useSession } from '@/state/session';
 function Stat({ value, label }: { value: number; label: string }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-0.5 py-3">
-      <span className="text-2xl font-extrabold tabular-nums text-brand">{formatCount(value)}</span>
+      <span className="text-2xl font-extrabold tabular-nums text-air">{formatCount(value)}</span>
       <span className="text-xs text-sub">{label}</span>
     </div>
   );

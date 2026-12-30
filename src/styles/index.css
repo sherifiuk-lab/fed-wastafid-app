@@ -75,60 +75,35 @@
   --text-3xl: 44px;
 }
 
+/*
+ * One look for the whole app, on light and dark phones alike: the dark green of the broadcast.
+ * `brand` is for filled buttons under white text; for green text and borders use `air`.
+ */
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --fw-brand: #008069;
-  --fw-brand-dark: #075e54;
-  --fw-ink: #0f0f0f;
-  --fw-on-ink: #ffffff;
-  --fw-sub: #606060;
-  --fw-line: #e5e5e5;
-  --fw-chip: #f2f2f2;
-  --fw-chip-hover: #e5e5e5;
-  --fw-surface: #ffffff;
+  --fw-brand-dark: #114a40;
+  --fw-ink: #f3fbf8;
+  --fw-on-ink: #06302a;
+  --fw-sub: #a6cfc3;
+  --fw-line: #1f5f52;
+  --fw-chip: #114a40;
+  --fw-chip-hover: #195a4e;
+  --fw-surface: #08362f;
   --fw-gold: #f2b100;
-  --fw-gold-ink: #6b4a00;
-  --fw-gold-soft: #fff3cc;
+  --fw-gold-ink: #ffdc7a;
+  --fw-gold-soft: #3b3a12;
   --fw-wa: #25d366;
-  --fw-ok: #075e54;
-  --fw-live-soft: #ffe5e8;
-  --fw-danger: #cc0000;
-  --fw-canvas: #eceff1;
-  --fw-like: #1c5fd0;
-  --fw-like-soft: #e7f0ff;
-  --fw-love: #c2255c;
-  --fw-love-soft: #ffe8ef;
-  --fw-read: #00715c;
-  --fw-read-soft: #e0f5ee;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --fw-brand: #1f2c34;
-    --fw-brand-dark: #111b21;
-    --fw-ink: #f1f1f1;
-    --fw-on-ink: #0f0f0f;
-    --fw-sub: #aaaaaa;
-    --fw-line: #272727;
-    --fw-chip: #272727;
-    --fw-chip-hover: #3f3f3f;
-    --fw-surface: #0f0f0f;
-    --fw-gold: #f2b100;
-    --fw-gold-ink: #ffd666;
-    --fw-gold-soft: #3a2c00;
-    --fw-wa: #25d366;
-    --fw-ok: #25d366;
-    --fw-live-soft: #3a1414;
-    --fw-danger: #ff4e45;
-    --fw-canvas: #000000;
-    --fw-like: #8ab4ff;
-    --fw-like-soft: #16243d;
-    --fw-love: #ff8fb1;
-    --fw-love-soft: #3a1422;
-    --fw-read: #5fd4b0;
-    --fw-read-soft: #0f2e26;
-  }
+  --fw-ok: #5ff0b5;
+  --fw-live-soft: #4a1c26;
+  --fw-danger: #ff9aa8;
+  --fw-canvas: #042620;
+  --fw-like: #9cc2ff;
+  --fw-like-soft: #143f55;
+  --fw-love: #ff9dbb;
+  --fw-love-soft: #4a2036;
+  --fw-read: #8ff0cd;
+  --fw-read-soft: #14604f;
 }
 
 @layer base {
@@ -467,5 +442,27 @@
   html[data-live] .truncate {
     overflow-x: clip;
     overflow-y: visible;
+  }
+}
+
+/* «الرئيسية» and the header above every page: the typeface of the broadcast, and its record. */
+@layer components {
+  .fw-home {
+    font-family: 'Alexandria Variable', var(--font-sans);
+  }
+  .fw-disc {
+    background:
+      conic-gradient(
+        from 20deg,
+        transparent 0 8%,
+        rgb(255 255 255 / 0.18) 12%,
+        transparent 18% 50%,
+        rgb(255 255 255 / 0.14) 60%,
+        transparent 68%
+      ),
+      repeating-radial-gradient(circle, #101614 0 3px, #1f2926 3px 4.5px);
+  }
+  .fw-turn {
+    animation: fw-spin 6s linear infinite;
   }
 }

@@ -59,7 +59,7 @@ export function FollowListSheet({
                 }}
                 className={cn(
                   'h-11 flex-1 border-b-[3px]',
-                  current === k ? 'border-brand text-brand' : 'border-transparent text-sub',
+                  current === k ? 'border-air text-air' : 'border-transparent text-sub',
                 )}
               >
                 {formatCount(k === 'followers' ? member.followers_count : member.following_count)}{' '}

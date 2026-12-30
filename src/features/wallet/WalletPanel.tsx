@@ -54,7 +54,7 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
 
   return (
     <div className="flex flex-col">
-      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-[#1f2a2e] to-ink p-4 text-white">
+      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-[#12705e] to-stage p-4 text-white">
         <p className="text-sm opacity-80">{t('wallet.balance')}</p>
         <p className="mt-1 text-4xl font-extrabold tabular-nums">
           {money(w.balance)} <span className="text-xl">{t('wallet.currency')}</span>
@@ -77,7 +77,7 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
           onClick={() => {
             setWithdrawing(true);
           }}
-          className="mt-4 h-12 w-full rounded-pill bg-gold text-base font-extrabold text-ink disabled:opacity-40"
+          className="mt-4 h-12 w-full rounded-pill bg-gold text-base font-extrabold text-on-gold disabled:opacity-40"
         >
           {w.pending > 0 ? t('wallet.withdraw.waiting') : t('wallet.withdraw.button')}
         </button>
@@ -184,7 +184,7 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
                 <span
                   className={cn(
                     'shrink-0 font-extrabold tabular-nums',
-                    h.kind === 'convert' ? 'text-brand' : 'text-ink',
+                    h.kind === 'convert' ? 'text-air' : 'text-ink',
                   )}
                   dir="ltr"
                 >
@@ -215,7 +215,7 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
           href={legalUrl('terms')}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-3 inline-block text-sm font-bold text-brand underline"
+          className="mt-3 inline-block text-sm font-bold text-air underline"
         >
           {t('wallet.rules.terms')}
         </a>

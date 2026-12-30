@@ -263,7 +263,7 @@ export function CouponTimer({
     <div role="group" aria-label={t('live.timer')} className="flex flex-col gap-2 pb-1">
       <p className="flex items-center justify-between gap-2 text-sm text-sub">
         {t('live.timer')}
-        {seconds ? <CouponClock left={seconds} /> : null}
+        {seconds ? <CouponClock left={seconds} dark /> : null}
       </p>
       <div className="flex gap-1.5">
         {MINUTES.map((m) => (
@@ -378,12 +378,14 @@ export function GoalEditor({
   );
 }
 
-/** The coupon's clock, as «2:59». */
-export function CouponClock({ left }: { left: number }) {
+/** The coupon's clock, as «2:59», on the viewers' white card or on the dark sheet. */
+export function CouponClock({ left, dark = false }: { left: number; dark?: boolean }) {
   const { t } = useTranslation();
   const time = `${String(Math.floor(left / 60))}:${String(left % 60).padStart(2, '0')}`;
   return (
-    <span className="flex items-center gap-1 text-xs font-bold text-[#a8001f] tabular-nums">
+    <span
+      className={`flex items-center gap-1 text-xs font-bold tabular-nums ${dark ? 'text-danger' : 'text-[#a8001f]'}`}
+    >
       <LiveIcon name="clock" size={14} />
       {t('live.timerLeft', { time })}
     </span>

@@ -26,7 +26,7 @@ test('a video ad shows its poster until the first frame, older ads without one s
     route.fulfill({ status: 200, headers: { 'content-type': 'video/webm' }, body: CLIP }),
   );
   await signedIn(page, state);
-  await page.goto('/');
+  await page.goto('/#/ads');
   const real = (n: number) =>
     page.locator(`article:not([data-clone]) video[aria-label="فيديو ${String(n)}"]`);
   await expect(real(1)).toHaveAttribute('poster', POSTER);
@@ -42,7 +42,7 @@ test('publishing a video uploads a poster taken from it and saves it with the ad
   state.roles.advertiser = true;
   await mockApi(page, state);
   await signedIn(page, state);
-  await page.goto('/');
+  await page.goto('/#/ads');
   await page.getByRole('button', { name: '+ نشر' }).click();
   const sheet = page.getByRole('dialog', { name: 'أنشئ إعلان' });
   await sheet.getByLabel('اختار صورة أو فيديو').setInputFiles({

@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { formatCount } from '@/lib/format';
 import type { LiveNow } from '@/api/live';
 import { cn } from '@/components/ui/cn';
+import { HomeIcon } from '@/features/khawater/homeBits';
 import { MemberFace } from '@/features/follows/MemberFace';
 
 /** First in «حالات»: who is live now, inside a red ring that beats while the broadcast is on. */
@@ -17,7 +19,10 @@ export function LiveCard({
     <Link
       to={`/live/${s.id}`}
       aria-label={t('live.open', { name: s.host.name, n: s.viewers })}
-      className={cn(className, 'block bg-[#1d2733] text-white')}
+      className={cn(
+        className,
+        'block bg-[radial-gradient(circle_at_50%_40%,#12705e,#06302a_75%)] text-white',
+      )}
     >
       {s.host.avatar ? (
         <img
@@ -29,16 +34,14 @@ export function LiveCard({
       <span className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
       <span className="absolute inset-x-0 top-9 grid place-items-center">
         <span className="rounded-full bg-[#ff0033] p-[3px]">
-          <span className="block rounded-full border-2 border-[#1d2733]">
+          <span className="block rounded-full border-2 border-[#0a4439]">
             <MemberFace card={s.host} size={60} />
           </span>
         </span>
       </span>
       <span className="absolute inset-x-2 top-2 flex items-center justify-between text-[11px] font-extrabold">
         <span className="rounded bg-[#d6002b] px-1.5 py-0.5">{t('live.badge')}</span>
-        <span className="rounded bg-black/70 px-1.5 py-0.5">
-          {t('live.viewers', { n: s.viewers })}
-        </span>
+        <span className="rounded bg-black/70 px-1.5 py-0.5">👁 {formatCount(s.viewers)}</span>
       </span>
       <span className="absolute inset-x-2 bottom-2 text-start">
         <span className="line-clamp-2 text-[12.5px] leading-4 font-extrabold">{s.host.name}</span>
@@ -60,14 +63,14 @@ export function GoLiveCard({ className }: { className: string }) {
       to="/live/new"
       className={cn(
         className,
-        'flex flex-col items-center justify-center gap-3 bg-chip px-2 text-center text-[12.5px] font-extrabold hover:bg-chip-hover',
+        'flex flex-col items-center justify-center gap-3 bg-chip px-2 text-center text-[12.5px] font-extrabold text-ink hover:bg-chip-hover',
       )}
     >
       <span
         aria-hidden
-        className="grid size-14 place-items-center rounded-full border-[3px] border-[#d6002b] text-2xl"
+        className="grid size-14 place-items-center rounded-full bg-[#d6002b] text-white"
       >
-        🎥
+        <HomeIcon name="camera" size={28} />
       </span>
       {t('live.start')}
     </Link>

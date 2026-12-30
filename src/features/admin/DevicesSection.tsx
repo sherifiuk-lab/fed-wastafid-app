@@ -54,7 +54,7 @@ export function DevicesSection() {
             }}
             className={cn(
               'flex flex-col items-center rounded-chip border-2 bg-chip px-1 py-3 text-center',
-              kind === k ? 'border-brand' : 'border-transparent',
+              kind === k ? 'border-air' : 'border-transparent',
             )}
           >
             <span aria-hidden className="text-xl">

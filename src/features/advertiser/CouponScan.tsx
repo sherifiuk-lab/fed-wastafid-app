@@ -227,7 +227,7 @@ function AutoSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) => 
         }}
         className={cn(
           "relative h-7 w-12 shrink-0 rounded-full transition-colors after:absolute after:-inset-2 after:content-['']",
-          on ? 'bg-brand' : 'bg-[#c9d1d5]',
+          on ? 'bg-brand' : 'bg-white/25',
         )}
       >
         <span

@@ -26,7 +26,7 @@ export function ProfileCard({ card, children }: { card: PublicCard; children?: R
         {stats.map((s) => (
           <div key={s.key} className="flex flex-1 flex-col-reverse gap-0.5 py-3">
             <dt className="text-xs text-sub">{t(`member.stats.${s.key}`)}</dt>
-            <dd className="text-2xl font-extrabold tabular-nums text-brand">
+            <dd className="text-2xl font-extrabold tabular-nums text-air">
               {formatCount(s.value)}
             </dd>
           </div>

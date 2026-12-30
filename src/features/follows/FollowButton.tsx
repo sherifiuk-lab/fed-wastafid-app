@@ -83,7 +83,7 @@ export function FollowButton({
       } ${bump ? 'fw-press' : ''} ${
         onBrand
           ? following
-            ? 'border-2 border-brand bg-surface text-brand'
+            ? 'border-2 border-air bg-surface text-air'
             : 'bg-brand text-white hover:opacity-90'
           : following
             ? 'border border-line bg-surface text-ink'
@@ -100,7 +100,7 @@ export function FollowBadge({ following, followsMe }: { following: boolean; foll
   const { t } = useTranslation();
   if (following && followsMe)
     return (
-      <span className="ms-1.5 rounded-chip bg-[#d9f3ea] px-1.5 align-middle text-xs font-bold text-[#005c4b]">
+      <span className="ms-1.5 rounded-chip bg-read-soft px-1.5 align-middle text-xs font-bold text-read">
         {t('follows.friends')}
       </span>
     );

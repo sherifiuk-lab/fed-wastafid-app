@@ -274,7 +274,7 @@ test('the numbers have a place in sight: «شجرتي», «خواطر», and fro
 
   state.live.canHost = false;
   await page.reload();
-  await page.getByRole('link', { name: 'البث', exact: true }).click();
+  await page.getByRole('link', { name: 'نشاطي في البث' }).click();
   await expect(page).toHaveURL(/live-activity$/);
   await expect(links).toHaveCount(0);
 });

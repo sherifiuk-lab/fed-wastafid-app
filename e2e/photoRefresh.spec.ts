@@ -36,9 +36,7 @@ test('«بعدين» hides the card, and a new photo never shows it', async ({ p
   await page.getByRole('button', { name: 'بعدين' }).click();
   await expect(page.getByRole('heading', { name: 'حدّث صورتك ✨' })).toHaveCount(0);
   await page.reload();
-  await expect(
-    page.getByRole('heading', { name: 'جديد: ميلادي' }).or(page.locator('#ads-title')),
-  ).not.toHaveCount(0);
+  await expect(page.getByRole('article').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'حدّث صورتك ✨' })).toHaveCount(0);
 });
 
@@ -47,7 +45,7 @@ test('no card for a sharp photo', async ({ page }) => {
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/');
-  await expect(page.locator('#ads-title')).toBeVisible();
+  await expect(page.getByRole('article').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'حدّث صورتك ✨' })).toHaveCount(0);
 });
 

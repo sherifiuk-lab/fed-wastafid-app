@@ -100,7 +100,7 @@ export function PointsPage() {
         <p className="relative mt-1 flex items-center gap-2">
           <span
             aria-hidden
-            className="grid size-10 place-items-center rounded-full bg-gold text-lg text-gold-ink"
+            className="grid size-10 place-items-center rounded-full bg-gold text-lg text-on-gold"
           >
             ★
           </span>

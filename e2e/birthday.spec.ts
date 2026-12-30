@@ -145,34 +145,6 @@ test('the button and the tracking disappear while the admin has it switched off'
   expect(state.calls.some((c) => c.fn === 'presence_ping')).toBe(false);
 });
 
-test('Home invites a member without a birthday once, and can be dismissed for good', async ({
-  page,
-}) => {
-  const state = defaultState();
-  await mockApi(page, state);
-  await signedIn(page, state);
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeVisible();
-  await page.getByRole('button', { name: 'سجّل', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: 'ميلادي' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'مش دلوقتي' }).click();
-  await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeHidden();
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'ميلادي' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeHidden();
-});
-
-test('no invitation once the birthday is saved', async ({ page }) => {
-  const state = defaultState();
-  state.birthday = { day: 14, month: 11, year: null };
-  await mockApi(page, state);
-  await signedIn(page, state);
-  await page.goto('/');
-  await expect(page.getByRole('button', { name: 'ميلادي' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'جديد: ميلادي' })).toBeHidden();
-});
-
 test('birthday week countdown, challenge, freeze, wish and the cake switch', async ({ page }) => {
   const state = defaultState();
   state.birthday = { day: 14, month: 11, year: null };
@@ -257,7 +229,7 @@ test('the points pill opens «نقاطي»: totals, sources and the history by d
   expect(state.calls.some((c) => c.fn === 'my_points_ledger' && c.args.p_before === 16)).toBe(true);
 });
 
-test('the points pill glows and shows the change when the balance moves', async ({ page }) => {
+test('the balance glows and shows the change when the balance moves', async ({ page }) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);

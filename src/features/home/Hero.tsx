@@ -1,26 +1,19 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { usePoints } from '@/features/account/queries';
-import { firstName, formatCompact, formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
-import { useStreak } from '@/features/engagement/streak';
 import { FacesStrip } from './FacesStrip';
-import { useCommunityStats, useRewardSummaries, useShareStats } from './queries';
+import { useRewardSummaries, useShareStats } from './queries';
 import { nextRewardProgress } from './rewardProgress';
 
-/** Balance block (HANDOFF §3.2.1), flat on the page, no card. */
+/** The way to the next prize, then faces (HANDOFF §3.2.1), flat on the page, no card. */
 export function Hero() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const account = useSession((s) => s.account);
   const openAuth = useSession((s) => s.openAuth);
   const points = usePoints();
   const rewards = useRewardSummaries();
   const stats = useShareStats();
-  const community = useCommunityStats().data;
-  const online = community?.online;
-  const streak = useStreak((s) => s.days);
 
   if (!account) {
     return (
@@ -42,42 +35,8 @@ export function Hero() {
   const s = stats.data;
 
   return (
-    <section className="ps-4 pe-4 pt-5 pb-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-sm text-sub">
-        <p className="shrink-0">{t('home.hello', { name: firstName(account.name) })}</p>
-        {community ? (
-          <p className="ms-auto tabular-nums">
-            {[
-              online ? t('home.online', { online: formatCompact(online) }) : null,
-              t('home.community', {
-                members: formatCompact(community.members),
-                registered: formatCompact(community.registered),
-                visitors: formatCompact(community.visitors),
-              }),
-            ]
-              .filter(Boolean)
-              .join(' - ')}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex items-end justify-between gap-3">
-        <p className="text-3xl leading-tight font-bold tabular-nums">{formatCount(points)}</p>
-        <div className="flex items-center gap-2">
-          {streak ? (
-            <span
-              className="inline-flex h-9 items-center gap-1 rounded-pill bg-gold-soft px-3 text-sm font-bold text-gold-ink tabular-nums"
-              title={t('streak.label', { days: streak })}
-              aria-label={t('streak.label', { days: streak })}
-            >
-              <span aria-hidden>🔥</span>
-              {formatCount(streak)}
-            </span>
-          ) : null}
-          <Button onClick={() => void navigate('/rewards')}>{t('home.rewardsButton')}</Button>
-        </div>
-      </div>
-
-      <div className="mt-3">
+    <section className="ps-4 pe-4 pt-4 pb-1">
+      <div>
         <div
           role="progressbar"
           aria-label={t('home.rewardProgress')}

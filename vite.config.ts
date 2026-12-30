@@ -123,7 +123,7 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#0CC13A',
-        theme_color: '#008069',
+        theme_color: '#06302a',
         dir: 'rtl',
         lang: 'ar',
         icons: [

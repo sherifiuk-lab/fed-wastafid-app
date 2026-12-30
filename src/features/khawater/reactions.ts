@@ -2,12 +2,12 @@ import type { ReactionKind } from '@/api/posts';
 
 /** The six reactions, in the order of the picker. Colours keep 4.5:1 on white. */
 export const REACTIONS: { key: ReactionKind; emoji: string; color: string; bg: string }[] = [
-  { key: 'like', emoji: '👍', color: '#1b6ad1', bg: '#1b74e4' },
-  { key: 'love', emoji: '❤️', color: '#c81e3a', bg: '#e41e3f' },
-  { key: 'haha', emoji: '😂', color: '#8a5a00', bg: '#f7b125' },
-  { key: 'wow', emoji: '😮', color: '#8a5a00', bg: '#f7b125' },
-  { key: 'sad', emoji: '😢', color: '#8a5a00', bg: '#f7b125' },
-  { key: 'pray', emoji: '🙏', color: '#5f3dc4', bg: '#7950f2' },
+  { key: 'like', emoji: '👍', color: '#9cc2ff', bg: '#1b74e4' },
+  { key: 'love', emoji: '❤️', color: '#ff9dbb', bg: '#e41e3f' },
+  { key: 'haha', emoji: '😂', color: '#ffdc7a', bg: '#f7b125' },
+  { key: 'wow', emoji: '😮', color: '#ffdc7a', bg: '#f7b125' },
+  { key: 'sad', emoji: '😢', color: '#ffdc7a', bg: '#f7b125' },
+  { key: 'pray', emoji: '🙏', color: '#c9b8ff', bg: '#7950f2' },
 ];
 
 export const reactionOf = (k: string | null | undefined) =>

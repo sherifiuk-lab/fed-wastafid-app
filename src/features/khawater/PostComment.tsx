@@ -64,7 +64,7 @@ export function Comment({
           <p className="flex items-center gap-1.5 text-[13.5px] font-bold">
             <MemberLink id={c.author.id}>{c.author.name}</MemberLink>
             {c.is_author ? (
-              <span className="rounded-chip bg-[#d9f3ea] px-1.5 text-[10.5px] font-bold text-[#005c4b]">
+              <span className="rounded-chip bg-read-soft px-1.5 text-[10.5px] font-bold text-read">
                 {t('khawater.thread.author')}
               </span>
             ) : null}

@@ -12,8 +12,8 @@ async function open(page: Page, setup: (s: MockState) => void = () => undefined)
   setup(state);
   await mockApi(page, state);
   await signedIn(page, state);
-  await page.goto('/');
-  await expect(page.getByText('أهلاً منى، رصيدك')).toBeVisible();
+  await page.goto('/#/ads');
+  await expect(page.locator('#ads-title')).toBeAttached();
   return state;
 }
 

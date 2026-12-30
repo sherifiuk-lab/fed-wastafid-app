@@ -77,7 +77,7 @@ export function WithdrawSheet({
               }}
               className={cn(
                 'flex h-14 items-center justify-center gap-2 rounded-chip border-2 font-bold',
-                method === m ? 'border-brand bg-read-soft text-ink' : 'border-line',
+                method === m ? 'border-air bg-read-soft text-ink' : 'border-line',
               )}
             >
               <span aria-hidden>{m === 'vodafone' ? '📱' : '🏦'}</span>

@@ -32,7 +32,7 @@ test('an admin notice «also on Home» shows once, and closing it marks it read'
   // Only that notice: the others stay unread.
   expect(state.notifications.some((n) => !n.read)).toBe(true);
   await page.reload();
-  await expect(page.locator('#ads-title')).toBeVisible();
+  await expect(page.getByRole('article').first()).toBeVisible();
   await expect(page.getByRole('region', { name: 'إعلان من الإدارة' })).toHaveCount(0);
 });
 
@@ -46,11 +46,21 @@ test('the card button opens its page and the card is gone', async ({ page }) => 
   expect(state.notifications.find((n) => n.id === 'home-1')?.read).toBe(true);
 });
 
+test('«جهات الاتصال» on the card goes to «شجرتك» in «إعلانات»', async ({ page }) => {
+  const state = withHomeNotice({ action: 'contacts', label: 'ضيف جهات الاتصال' });
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'ضيف جهات الاتصال' }).click();
+  await expect(page).toHaveURL(/#\/ads$/);
+  await expect(page.locator('#tree-section')).toBeInViewport();
+});
+
 test('a plain notice stays off Home', async ({ page }) => {
   const state = defaultState();
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/');
-  await expect(page.locator('#ads-title')).toBeVisible();
+  await expect(page.getByRole('article').first()).toBeVisible();
   await expect(page.getByRole('region', { name: 'إعلان من الإدارة' })).toHaveCount(0);
 });
