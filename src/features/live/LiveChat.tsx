@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   hideLiveComment,
@@ -7,10 +7,13 @@ import {
   sendLiveComment,
   type LiveComment,
 } from '@/api/live';
+import { Avatar } from '@/components/ui/Avatar';
+import { cn } from '@/components/ui/cn';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
+import { LiveIcon } from './LiveIcons';
 
 const ACTION = 'h-12 rounded-chip bg-chip px-4 text-start font-bold hover:bg-chip-hover';
 
@@ -21,12 +24,27 @@ export function LiveChat({
   manage,
   refresh,
   drop,
+  faces,
+  rail,
+  idle,
+  after,
+  short = false,
 }: {
   id: string;
   comments: LiveComment[];
   manage: boolean;
   refresh: () => Promise<unknown>;
   drop: (test: (c: LiveComment) => boolean) => void;
+  /** The photos known here (the host, the top fans, those who talk, me), by member. */
+  faces: ReadonlyMap<string, string>;
+  /** The buttons beside the comments. */
+  rail: ReactNode;
+  /** In the box while nothing is written. */
+  idle?: ReactNode;
+  /** After the box. */
+  after?: ReactNode;
+  /** The wheel has the screen: the last comment or two only. */
+  short?: boolean;
 }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
@@ -53,45 +71,62 @@ export function LiveChat({
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <ul
-        ref={list}
-        aria-label={t('live.comments')}
-        aria-live="polite"
-        // Focusable: a keyboard can scroll it.
-        tabIndex={0}
-        className="flex max-h-[34dvh] touch-pan-y flex-col items-start gap-1.5 overflow-y-auto"
-      >
-        {comments.map((c) => {
-          const line = (
-            <>
-              <b className={c.host ? 'text-[#ffd54a]' : 'text-[#9fe8d8]'}>{c.name}</b>{' '}
-              <span dir="auto">{c.body}</span>
-            </>
-          );
-          const look =
-            'max-w-full rounded-2xl bg-black/60 px-3 py-1.5 text-start text-sm break-words text-white';
-          return (
-            <li key={c.id} className="max-w-[88%]">
-              {manage || c.mine ? (
-                <button
-                  type="button"
-                  className={look}
-                  onClick={() => {
-                    setPicked(c);
-                  }}
-                >
-                  {line}
-                </button>
-              ) : (
-                <p className={look}>{line}</p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-end justify-between gap-3">
+        <ul
+          ref={list}
+          aria-label={t('live.comments')}
+          aria-live="polite"
+          // Focusable: a keyboard can scroll it.
+          tabIndex={0}
+          className={cn(
+            'flex min-w-0 flex-1 touch-pan-y flex-col items-start gap-2.5 overflow-y-auto [scrollbar-width:none]',
+            short ? 'max-h-12' : 'max-h-[30dvh] short:max-h-28',
+          )}
+        >
+          {comments.map((c) => {
+            const line = (
+              <>
+                <Avatar name={c.name} seed={c.member} src={faces.get(c.member)} size={30} />
+                <span className="min-w-0 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
+                  <b
+                    className={cn(
+                      'block text-xs font-semibold',
+                      c.host ? 'text-[#ffe08a]' : 'text-mint',
+                    )}
+                  >
+                    {c.name}
+                  </b>
+                  <span dir="auto" className="break-words">
+                    {c.body}
+                  </span>
+                </span>
+              </>
+            );
+            const look = 'flex max-w-full items-start gap-2 text-start text-sm text-white';
+            return (
+              <li key={c.id} className="max-w-full">
+                {manage || c.mine ? (
+                  <button
+                    type="button"
+                    className={look}
+                    onClick={() => {
+                      setPicked(c);
+                    }}
+                  >
+                    {line}
+                  </button>
+                ) : (
+                  <p className={look}>{line}</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex shrink-0 flex-col gap-2.5">{rail}</div>
+      </div>
       <form
-        className="flex gap-2"
+        className="flex items-center gap-2.5"
         onSubmit={(e) => {
           e.preventDefault();
           if (!body.trim() || busy) return;
@@ -104,24 +139,32 @@ export function LiveChat({
           );
         }}
       >
-        <input
-          value={body}
-          maxLength={200}
-          enterKeyHint="send"
-          aria-label={t('live.write')}
-          placeholder={t('live.write')}
-          onChange={(e) => {
-            setBody(e.target.value);
-          }}
-          className="h-11 min-w-0 flex-1 rounded-pill border border-white/40 bg-black/60 px-4 text-base text-white outline-none placeholder:text-white/80 focus:border-white"
-        />
-        <button
-          type="submit"
-          disabled={busy || !body.trim()}
-          className="h-11 shrink-0 rounded-pill bg-white px-4 text-sm font-extrabold text-black disabled:opacity-60"
-        >
-          {t('live.send')}
-        </button>
+        <div className="flex h-13 min-w-0 flex-1 items-center rounded-pill bg-[#2a4d47] pe-1 focus-within:ring-2 focus-within:ring-white">
+          <input
+            value={body}
+            maxLength={200}
+            enterKeyHint="send"
+            aria-label={t('live.write')}
+            placeholder={t('live.write')}
+            onChange={(e) => {
+              setBody(e.target.value);
+            }}
+            className="h-full min-w-0 flex-1 bg-transparent px-5 text-base text-white outline-none placeholder:text-white/90"
+          />
+          {body.trim() ? (
+            <button
+              type="submit"
+              disabled={busy}
+              aria-label={t('live.send')}
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-white text-[#006b58] disabled:opacity-60"
+            >
+              <LiveIcon name="send" />
+            </button>
+          ) : (
+            idle
+          )}
+        </div>
+        {after}
       </form>
       <Sheet
         open={picked !== null}
@@ -193,20 +236,5 @@ export function LiveChat({
         </div>
       </Sheet>
     </div>
-  );
-}
-
-/** «مباشر» in red with how many are watching. */
-export function LiveBadge({ viewers }: { viewers: number }) {
-  const { t } = useTranslation();
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className="rounded-md bg-[#d6002b] px-2 py-1 text-xs font-extrabold text-white">
-        {t('live.badge')}
-      </span>
-      <span className="rounded-md bg-black/60 px-2 py-1 text-xs font-bold text-white tabular-nums">
-        {t('live.viewers', { n: viewers })}
-      </span>
-    </span>
   );
 }

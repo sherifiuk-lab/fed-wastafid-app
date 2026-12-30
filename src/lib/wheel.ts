@@ -54,6 +54,24 @@ export function buildSegments(
   return segments;
 }
 
+/** A place on the wheel nobody took yet. */
+const FREE = { key: '', color: '#DCE8E4', textColor: '#3F564F' };
+
+/**
+ * The wheel of a round still open: who joined, then up to four of the places left (more only to
+ * reach eight slices), so people see the room they can take.
+ */
+export function openSegments(
+  entrants: readonly { name: string; key: string }[],
+  left: number,
+  free: string,
+): Segment[] {
+  const n = entrants.length;
+  const places = Math.max(MIN_SEGMENTS - n, Math.min(4, Math.max(0, left)));
+  const taken = n ? buildSegments(entrants, free).slice(0, n) : [];
+  return [...taken, ...Array.from({ length: places }, () => ({ ...FREE, label: free }))];
+}
+
 /** Two decimals without "-0.00". */
 const fixed = (v: number) => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
 
@@ -78,11 +96,12 @@ export function labelTransform(
   i: number,
   n: number,
   radius: number,
+  at = 0.58,
 ): { transform: string; flipped: boolean; angle: number; x: number } {
   const mid = (i + 0.5) * (360 / n);
   const flipped = mid > 180;
   const angle = flipped ? mid + 90 : mid - 90;
-  const x = (flipped ? -1 : 1) * radius * 0.58;
+  const x = (flipped ? -1 : 1) * radius * at;
   return {
     transform: `rotate(${angle.toFixed(2)}) translate(${x.toFixed(1)},0)`,
     flipped,

@@ -1,21 +1,26 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { joinLive, letSpeak, reportLive, type LiveJoin } from '@/api/live';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
-import { MemberFace } from '@/features/follows/MemberFace';
 import { REPORT_REASONS } from '@/features/khawater/options';
+import type { DrawItem } from '@/api/draws';
+import { cn } from '@/components/ui/cn';
+import { formatCount } from '@/lib/format';
 import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
 import { Fans } from './Fans';
-import { LiveBadge, LiveChat } from './LiveChat';
+import { ROUND } from './LiveBadge';
+import { LiveChat } from './LiveChat';
+import { LiveIcon } from './LiveIcons';
+import { Scrim, TopBar, WheelFace } from './LiveScreen';
 import { CouponOffer, PinnedNote } from './LivePins';
 import { DrawScreen, PrizeOffer } from './LivePrize';
-import { pip, useLivePrize } from './useLivePrize';
-import { ChatToggle, Floating, ReactionBar } from './LiveReactions';
+import { useLivePrize } from './useLivePrize';
+import { ChatToggle, Floating, HeartButton, ReactionBar } from './LiveReactions';
 import { AskButton, SpeakSheet } from './Speak';
 import { useChatHide } from './useChatHide';
 import { useLivePoints } from './useLivePoints';
@@ -24,7 +29,8 @@ import { useReactions } from './useReactions';
 import { VoiceStrips } from './Voice';
 import { onLost, watch } from './rtc';
 import { useShareLive } from './shareLive';
-import { useAwake, useLiveState, useVisibleBox } from './useLive';
+import { useFaces } from './useFaces';
+import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
 
 /** One broadcast, full screen, with its comments over it. */
 export function WatchPage({ id }: { id: string }) {
@@ -78,6 +84,14 @@ function Watch({ id }: { id: string }) {
   const prize = useLivePrize(id, state);
   // The round whose draw this viewer made small.
   const [small, setSmall] = useState('');
+  // Kept for the last screen: who won.
+  const [last, setLast] = useState<DrawItem | null>(null);
+  if (prize && prize.item !== last) setLast(prize.item);
+  const [more, setMore] = useState(false);
+  // A camera held sideways is shown whole; one held upright fills the screen.
+  const [wide, setWide] = useState(false);
+  const minutes = useLiveNow().data?.minutes ?? 60;
+  const faces = useFaces(state, info?.host);
   const drawing = prize?.show && small !== prize.item.roundId ? prize : null;
   const {
     chat,
@@ -159,12 +173,29 @@ function Watch({ id }: { id: string }) {
       : state?.status === 'ended'
         ? t('live.over')
         : null);
+  const toggle = (edge: boolean) => (
+    <ChatToggle hidden={hidden} unread={unread} edge={edge} onClick={toggleChat} />
+  );
+  // Beside the comments, or on a short phone up by the title.
+  const shareButton = (where: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        if (info) void share({ id, title: info.title, name: info.host.name });
+      }}
+      aria-label={t('live.share')}
+      className={cn(ROUND, where)}
+    >
+      <LiveIcon name="share" />
+    </button>
+  );
+  const winners = last?.status === 'drawn' ? last.winners : [];
   return (
     <section
       aria-label={t('live.of', { name: info?.host.name ?? '' })}
       style={box}
       {...layer}
-      className="fixed inset-x-0 top-0 z-40 flex h-dvh touch-pan-y flex-col overflow-hidden bg-black text-white"
+      className="fw-live fixed inset-x-0 top-0 z-40 flex h-dvh touch-pan-y flex-col overflow-hidden bg-stage text-white"
     >
       {message === null ? (
         <video
@@ -183,72 +214,102 @@ function Watch({ id }: { id: string }) {
           onWaiting={() => {
             setPlaying(false);
           }}
-          className={drawing ? pip(!hidden) : 'absolute inset-0 size-full object-contain'}
+          onResize={(e) => {
+            setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight);
+          }}
+          className={
+            drawing
+              ? 'fw-hub'
+              : cn('absolute inset-0 size-full', wide ? 'object-contain' : 'object-cover')
+          }
         />
       ) : null}
-      <header className="relative flex items-center gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]">
-        {info ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <MemberFace card={info.host} size={40} />
-            <div className="min-w-0 rounded-xl bg-black/60 px-2.5 py-1">
-              <h2 className="truncate text-sm font-extrabold">{info.host.name}</h2>
-              {info.title ? <p className="truncate text-xs">{info.title}</p> : null}
-            </div>
-          </div>
-        ) : (
-          <span className="flex-1" />
-        )}
-        <button
-          type="button"
-          onClick={leave}
-          aria-label={t('common.close')}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-black/60 text-xl hover:bg-black/80"
-        >
-          <span aria-hidden>×</span>
-        </button>
-      </header>
       {message !== null ? (
-        <div className="relative m-auto flex flex-col items-center gap-3 p-4 text-center">
-          <p className="text-xl font-extrabold">{message}</p>
+        <div className="m-auto flex w-full max-w-md flex-col items-center gap-3 overflow-y-auto p-5 text-center">
+          {info ? <WheelFace card={info.host} size={172} /> : null}
+          <h2 className="mt-2 text-[28px] leading-snug font-extrabold">{message}</h2>
+          {state?.status === 'ended' && info ? (
+            <>
+              <p className="text-mint">{t('live.overThanks', { name: info.host.name })}</p>
+              {state.mine.points > 0 ? (
+                <p className="mt-2 flex w-full items-center gap-4 rounded-[26px] bg-[#f2b100] px-5 py-4 text-start text-lg font-bold text-[#2a2000]">
+                  <b className="text-5xl leading-none font-extrabold">
+                    {formatCount(state.mine.points)}
+                  </b>
+                  {t('live.earned')}
+                </p>
+              ) : null}
+              {winners.length > 0 && last ? (
+                <p className="font-bold">
+                  {t('live.wonLine', {
+                    name: winners.map((w) => w.name).join('، '),
+                    title: last.title,
+                  })}
+                </p>
+              ) : null}
+              <Link
+                to={`/u/${info.host.id}`}
+                className="mt-4 grid h-14 w-full place-items-center rounded-pill bg-white text-lg font-bold text-[#0f2420]"
+              >
+                <span className="max-w-[90%] truncate">
+                  {t('live.hostPage', { name: info.host.name })}
+                </span>
+              </Link>
+            </>
+          ) : null}
           <button
             type="button"
             onClick={leave}
-            className="h-11 rounded-pill bg-white px-6 font-extrabold text-black"
+            className="h-13 w-full rounded-pill bg-white/15 font-bold"
           >
             {t('live.back')}
           </button>
         </div>
       ) : (
         <>
-          <div className="relative flex items-center gap-2 px-3">
-            {state ? <LiveBadge viewers={state.viewers} /> : null}
-            <span className="flex-1" />
-            {info && state ? <Fans id={id} state={state} /> : null}
-            {info ? (
-              <button
-                type="button"
-                onClick={() => void share({ id, title: info.title, name: info.host.name })}
-                aria-label={t('live.share')}
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-black/60 text-base font-bold hover:bg-black/80"
-              >
-                <span aria-hidden>↗</span>
-              </button>
-            ) : null}
-            {info ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setReporting(true);
-                }}
-                aria-label={t('live.report')}
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-black/60 text-base hover:bg-black/80"
-              >
-                <span aria-hidden>🚩</span>
-              </button>
-            ) : null}
-          </div>
-          <PinnedNote text={state?.note} />
+          {drawing ? null : (
+            <>
+              <Scrim />
+              {info ? (
+                <TopBar
+                  host={info.host}
+                  part={(state?.left ?? 0) / (minutes * 60)}
+                  viewers={state?.viewers}
+                  title={
+                    <h2 className="truncate text-base leading-tight font-bold">{info.host.name}</h2>
+                  }
+                >
+                  {state ? <Fans id={id} state={state} /> : null}
+                  <CloseButton onClick={leave} />
+                </TopBar>
+              ) : (
+                <div className="relative flex justify-end px-3 pt-[calc(env(safe-area-inset-top)+12px)]">
+                  <CloseButton onClick={leave} />
+                </div>
+              )}
+              {info ? (
+                <div className="relative flex items-center gap-2 px-4 pt-1">
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
+                    {info.title}
+                  </p>
+                  {shareButton('hidden size-11 short:grid')}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReporting(true);
+                    }}
+                    aria-label={t('live.report')}
+                    className="grid size-11 shrink-0 place-items-center rounded-full bg-stage/70 hover:bg-stage"
+                  >
+                    <LiveIcon name="flag" size={20} />
+                  </button>
+                </div>
+              ) : null}
+              <PinnedNote text={state?.note} />
+            </>
+          )}
           <VoiceStrips
+            className={drawing ? 'order-2 mb-2' : 'mt-2'}
             stream={id}
             speakers={state?.speakers}
             silent={silent}
@@ -273,20 +334,35 @@ function Watch({ id }: { id: string }) {
           {drawing ? (
             <DrawScreen
               prize={drawing}
+              viewers={state?.viewers ?? 0}
               onSmall={() => {
                 setSmall(drawing.item.roundId);
               }}
             />
-          ) : null}
-          {!playing && !drawing ? (
-            <p
-              role="status"
-              className="relative m-auto rounded-2xl bg-black/60 px-4 py-2 font-bold"
-            >
-              {t('live.connecting')}
-            </p>
-          ) : null}
-          <div className="relative mt-auto flex flex-col gap-3 p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+          ) : (
+            <div className="fw-room pointer-events-none relative flex min-h-0 flex-1 flex-col items-end justify-between pt-2">
+              {prize ? (
+                <PrizeOffer
+                  prize={prize}
+                  onOpen={() => {
+                    setSmall('');
+                  }}
+                />
+              ) : (
+                <span />
+              )}
+              {!playing ? (
+                <p
+                  role="status"
+                  className="self-center rounded-pill bg-stage/85 px-5 py-2.5 font-bold"
+                >
+                  {t('live.connecting')}
+                </p>
+              ) : null}
+              {hidden && info ? <div className="mb-3 self-start">{toggle(true)}</div> : <span />}
+            </div>
+          )}
+          <div className="relative order-3 flex flex-col gap-3 px-4 pt-3 pb-[max(16px,env(safe-area-inset-bottom))]">
             {silent ? (
               <button
                 type="button"
@@ -294,26 +370,18 @@ function Watch({ id }: { id: string }) {
                   if (video.current) video.current.muted = false;
                   setSilent(false);
                 }}
-                className="h-11 self-center rounded-pill bg-white px-5 font-extrabold text-black"
+                className="flex h-12 items-center gap-2 self-center rounded-pill bg-white px-5 font-bold text-[#0f2420]"
               >
-                🔊 {t('live.unmute')}
+                <LiveIcon name="sound" />
+                {t('live.unmute')}
               </button>
-            ) : null}
-            {prize && !drawing ? (
-              <PrizeOffer
-                prize={prize}
-                onOpen={() => {
-                  setSmall('');
-                }}
-              />
             ) : null}
             {state?.coupon && !drawing ? (
               <CouponOffer coupon={state.coupon} onBought={() => void refresh()} />
             ) : null}
-            {info ? (
-              <ReactionBar onTap={tap}>
-                {state ? <AskButton id={id} state={state} refresh={refresh} /> : null}
-                <ChatToggle hidden={hidden} unread={unread} onClick={toggleChat} />
+            {info && (hidden || more) ? (
+              <ReactionBar onTap={tap} heart={hidden}>
+                {hidden && drawing ? toggle(false) : null}
               </ReactionBar>
             ) : null}
             {info ? (
@@ -324,13 +392,40 @@ function Watch({ id }: { id: string }) {
                   manage={isAdmin}
                   refresh={refresh}
                   drop={drop}
+                  faces={faces}
+                  short={drawing !== null}
+                  idle={
+                    <button
+                      type="button"
+                      aria-label={t('live.moreReacts')}
+                      aria-expanded={more}
+                      onClick={() => {
+                        setMore(!more);
+                      }}
+                      className="grid size-11 shrink-0 place-items-center rounded-full"
+                    >
+                      <LiveIcon name="smile" size={26} />
+                    </button>
+                  }
+                  after={<HeartButton onTap={tap} />}
+                  rail={
+                    <>
+                      {drawing ? null : (
+                        <>
+                          {shareButton('short:hidden')}
+                          {state ? <AskButton id={id} state={state} refresh={refresh} /> : null}
+                        </>
+                      )}
+                      {toggle(false)}
+                    </>
+                  }
                 />
               </div>
             ) : null}
           </div>
         </>
       )}
-      <SpeakSheet state={state} mic={mic} />
+      <SpeakSheet state={state} mic={mic} host={info?.host} />
       <Sheet open={reporting} onOpenChange={setReporting} title={t('live.reportTitle')}>
         <div className="flex flex-col gap-2 pb-4">
           {REPORT_REASONS.map((r) => (
@@ -356,5 +451,19 @@ function Watch({ id }: { id: string }) {
         </div>
       </Sheet>
     </section>
+  );
+}
+
+function CloseButton({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={t('common.close')}
+      className="grid size-11 shrink-0 place-items-center rounded-full bg-stage/70 hover:bg-stage"
+    >
+      <LiveIcon name="close" />
+    </button>
   );
 }

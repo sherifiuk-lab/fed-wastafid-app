@@ -1,11 +1,14 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/components/ui/cn';
+import { ROUND } from './LiveBadge';
+import { Heart, LiveIcon } from './LiveIcons';
 import { REACTIONS, type ReactionKind } from './reactions';
 import type { Float } from './useReactions';
 
 export function Floating({ items }: { items: Float[] }) {
   return (
-    <div aria-hidden className="pointer-events-none absolute end-5 bottom-52 h-0 w-20">
+    <div aria-hidden className="pointer-events-none absolute end-5 bottom-44 z-20 h-0 w-20">
       {items.map((f) => (
         <span key={f.id} className="fw-float absolute bottom-0 text-3xl" style={{ left: f.x }}>
           {f.icon}
@@ -15,12 +18,31 @@ export function Floating({ items }: { items: Float[] }) {
   );
 }
 
-/** The reactions, then (children) the microphone and the comments' button. */
+/** The heart beside the comment box. */
+export function HeartButton({ onTap }: { onTap: (kind: ReactionKind) => void }) {
+  const { t } = useTranslation();
+  return (
+    <button
+      type="button"
+      aria-label={t('live.reacts.heart')}
+      onClick={() => {
+        onTap('heart');
+      }}
+      className="grid size-14 shrink-0 place-items-center rounded-full bg-white text-[#e11d48] active:scale-110"
+    >
+      <Heart size={32} />
+    </button>
+  );
+}
+
+/** The reactions in one bar: all of them, or those beside the heart. */
 export function ReactionBar({
   onTap,
+  heart = true,
   children,
 }: {
   onTap: (kind: ReactionKind) => void;
+  heart?: boolean;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -28,9 +50,9 @@ export function ReactionBar({
     <div
       role="group"
       aria-label={t('live.react')}
-      className="flex touch-pan-y justify-between gap-1"
+      className="flex touch-pan-y items-center justify-around rounded-pill bg-stage/85 p-2"
     >
-      {REACTIONS.map((r) => (
+      {REACTIONS.filter((r) => heart || r.kind !== 'heart').map((r) => (
         <button
           key={r.kind}
           type="button"
@@ -38,9 +60,12 @@ export function ReactionBar({
           onClick={() => {
             onTap(r.kind);
           }}
-          className="grid h-11 min-w-0 flex-1 place-items-center rounded-pill bg-black/50 text-2xl active:scale-110"
+          className={cn(
+            'grid size-12 place-items-center rounded-full text-[28px] active:scale-110',
+            r.kind === 'heart' && 'bg-white text-[#e11d48]',
+          )}
         >
-          <span aria-hidden>{r.icon}</span>
+          {r.kind === 'heart' ? <Heart size={28} /> : <span aria-hidden>{r.icon}</span>}
         </button>
       ))}
       {children}
@@ -48,14 +73,16 @@ export function ReactionBar({
   );
 }
 
-/** Hides the comments, or brings them back; counts what came meanwhile. */
+/** Puts the comments aside; `edge`: the tab they leave at the side, counting what came since. */
 export function ChatToggle({
   hidden,
   unread,
+  edge = false,
   onClick,
 }: {
   hidden: boolean;
   unread: number;
+  edge?: boolean;
   onClick: () => void;
 }) {
   const { t } = useTranslation();
@@ -64,13 +91,20 @@ export function ChatToggle({
       type="button"
       aria-label={t(hidden ? 'live.showChat' : 'live.hideChat')}
       onClick={onClick}
-      className="relative grid h-11 min-w-0 flex-1 place-items-center rounded-pill bg-black/50 text-xl"
+      className={
+        edge
+          ? 'pointer-events-auto flex h-18 w-14 flex-col items-center justify-center gap-0.5 rounded-e-3xl bg-white text-[#006b58]'
+          : cn(ROUND, 'relative')
+      }
     >
-      <span aria-hidden>{hidden ? '💬' : '⇥'}</span>
+      <LiveIcon name="chat" />
       {unread > 0 ? (
         <span
           aria-hidden
-          className="absolute -top-1 end-0 min-w-5 rounded-pill bg-[#d6002b] px-1 text-center text-xs font-extrabold tabular-nums"
+          className={cn(
+            'text-xs font-bold tabular-nums',
+            !edge && 'absolute -top-1 end-0 min-w-5 rounded-pill bg-[#f2b100] px-1 text-[#2a2000]',
+          )}
         >
           {unread > 99 ? '99+' : unread}
         </span>

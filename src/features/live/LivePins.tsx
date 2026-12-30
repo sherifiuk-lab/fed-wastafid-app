@@ -10,6 +10,7 @@ import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
+import { LiveIcon } from './LiveIcons';
 import { PrizeChoices } from './LivePrize';
 
 /** The line the host pinned, under the top of the video. */
@@ -20,10 +21,14 @@ export function PinnedNote({ text }: { text: string | undefined }) {
     <p
       aria-label={t('live.pinned')}
       role="note"
-      className="relative mx-3 mt-2 rounded-xl bg-black/70 px-3 py-2 text-sm font-bold break-words"
+      className="relative mx-4 mt-2 flex items-center gap-2 rounded-2xl bg-stage/85 px-3 py-2 text-sm font-bold break-words"
     >
-      <span aria-hidden>📌 </span>
-      <span dir="auto">{text}</span>
+      <span className="text-[#ffe08a]">
+        <LiveIcon name="pin" size={18} />
+      </span>
+      <span dir="auto" className="min-w-0 short:line-clamp-1">
+        {text}
+      </span>
     </p>
   );
 }
@@ -48,9 +53,9 @@ export function CouponOffer({ coupon: c, onBought }: { coupon: LiveCoupon; onBou
   });
   const code = buy.data?.code;
   return (
-    <div className="flex items-center gap-2 rounded-2xl bg-white p-2 ps-3 text-black">
-      <span aria-hidden className="text-2xl">
-        🎟️
+    <div className="flex items-center gap-2 rounded-pill bg-white p-1.5 ps-4 text-[#0f2420]">
+      <span className="text-[#9a5b00]">
+        <LiveIcon name="ticket" size={24} />
       </span>
       <p className="min-w-0 flex-1 truncate text-sm font-extrabold">{c.title}</p>
       {c.mine ? (
@@ -218,7 +223,7 @@ export function GiftPicker(
         }}
       />
       <section aria-label={t('live.coupons')} className="flex flex-col gap-2 pb-2">
-        <h3 className="font-bold">🎟️ {t('live.coupons')}</h3>
+        <h3 className="font-bold">{t('live.coupons')}</h3>
         <p className="text-sm text-sub">{t('live.couponHint')}</p>
         {list.map((c) => (
           <button
@@ -229,8 +234,9 @@ export function GiftPicker(
             onClick={() => {
               pin.mutate(c.id);
             }}
-            className="flex min-h-12 items-center gap-2 rounded-chip bg-chip px-4 py-2 text-start font-bold hover:bg-chip-hover aria-pressed:ring-2 aria-pressed:ring-brand"
+            className="flex min-h-16 items-center gap-3 rounded-[22px] border-[3px] border-line px-4 py-2 text-start font-bold hover:bg-chip aria-pressed:border-read"
           >
+            <LiveIcon name="ticket" size={26} />
             <span className="min-w-0 flex-1">{c.title}</span>
             <span className="shrink-0 text-xs text-sub">
               {t('coupons.leftOf', {
