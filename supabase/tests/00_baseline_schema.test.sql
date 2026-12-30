@@ -58,6 +58,7 @@ select tables_are('public', array[
   -- «حالات»
   'stories', 'story_views', 'story_reports',
   -- «البث المباشر»
+  'media_files', 'media_scans',
   'live_streams', 'live_viewers', 'live_comments', 'live_reports', 'live_tickets',
   'live_reactions', 'live_plans', 'live_plan_reminders', 'live_speakers', 'live_draws', 'live_polls', 'live_poll_votes'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
@@ -242,6 +243,7 @@ select functions_are('public', array[
   'live_poll_vote', 'live_summary', 'my_live_activity',
   '_live_draw_ready', '_live_own_reward', 'live_my_rewards', 'live_pin_reward', 'live_show_draw',
   'live_draw_now', 'live_draw',
+  '_media_scan_start', 'media_scan_page', '_media_path', '_media_used', '_media_trial',
   '_live_me', '_live_can_host', '_live_month_used', '_live_count', '_live_sweep', '_live_visible', '_live_ticket',
   'send_live_reminders', '_live_plans', '_live_started', 'live_now', 'live_start', 'live_host_ticket', 'live_join', 'live_state', 'live_clip', 'live_comment', 'live_hide_comment',
   'live_kick', 'live_report', 'live_share_card', 'live_react', 'live_pin_note', 'live_pin_coupon', 'live_plan_create', 'live_plan_cancel', 'live_remind', 'live_end', 'claim_live_ticket', 'live_published',
@@ -290,7 +292,7 @@ select is(
     'live_pin_coupon', 'live_pin_note', 'live_pin_reward', 'live_plan_cancel', 'live_plan_create', 'live_poll', 'live_poll_close', 'live_poll_vote',
     'live_published', 'live_react', 'live_remind', 'live_report', 'live_share_card', 'live_show_draw',
     'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_spoke', 'live_start', 'live_state', 'live_summary', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
-    'mark_notifications_read', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
+    'mark_notifications_read', 'media_scan_page', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_offers_v2', 'my_coupon_report',
     'my_coupons', 'my_coupons_v2', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',
