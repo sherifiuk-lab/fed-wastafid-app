@@ -169,9 +169,18 @@ test('only the winner can download the prize: code, link and certificate', async
     'href',
     /^mailto:shop@example\.com/,
   );
+  // The picture shows by itself, and big with a tap.
+  const picture = sheet.getByRole('button', { name: 'كبّر صورة الجايزة' });
+  await expect(picture.getByRole('img')).toBeVisible();
   await snap(page, info, '35-prize', false);
+  await expectAccessible(page);
+  await picture.click();
+  const big = page.getByRole('dialog', { name: /^صورة / });
+  await expect(big.getByRole('img')).toBeInViewport();
+  await snap(page, info, '35-prize-big', false);
+  await big.getByRole('button', { name: 'اقفل' }).click();
   const download = page.waitForEvent('download');
-  await sheet.getByRole('button', { name: '⬇ حمّل الجايزة كصورة' }).click();
+  await sheet.getByRole('button', { name: '⬇ احفظ الصورة' }).click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('fed-wastafid-prize.png');
   const path = `e2e-artifacts/${info.project.name}/36-certificate.png`;

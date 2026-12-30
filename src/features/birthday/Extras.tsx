@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
-import { shareOrDownload } from '@/features/rewards/certificate';
+import { saveFile } from '@/lib/saveFile';
 import { formatCount } from '@/lib/format';
 import { useStreak } from '@/features/engagement/streak';
 import { useSession } from '@/state/session';
@@ -39,8 +39,7 @@ export function BirthdayHero({ data }: { data: MyBirthday }) {
         totalDays: data.total_days,
         streak: streak ?? data.streak,
       });
-      if ((await shareOrDownload(blob, 'birthday-card.png')) === 'downloaded')
-        toast(t('birthday.cardSaved'));
+      if ((await saveFile(blob, 'birthday-card.png')) === 'saved') toast(t('birthday.cardSaved'));
     } catch {
       toastError(t('errors.generic'));
     } finally {

@@ -93,30 +93,3 @@ export async function renderCertificate(
     }, 'image/png');
   });
 }
-
-/** Shares the PNG where the system supports files, otherwise downloads it. */
-export async function shareOrDownload(
-  blob: Blob,
-  fileName: string,
-): Promise<'shared' | 'downloaded'> {
-  const file = new File([blob], fileName, { type: 'image/png' });
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return 'shared';
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return 'shared';
-    }
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 4000);
-  return 'downloaded';
-}

@@ -6,7 +6,7 @@ import { getMyShareCard } from '@/api/follows';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { usePersonalLink } from '@/features/account/queries';
-import { shareOrDownload } from '@/features/rewards/certificate';
+import { saveFile } from '@/lib/saveFile';
 import { firstName } from '@/lib/format';
 import { openExternal, whatsAppShareUrl } from '@/lib/whatsapp';
 import { useSession } from '@/state/session';
@@ -55,8 +55,8 @@ export function ShareProfileSheet({ open, onClose }: { open: boolean; onClose: (
     setBusy(true);
     try {
       const blob = await renderShareCard(t, card.data);
-      const how = await shareOrDownload(blob, 'profile.png');
-      if (how === 'downloaded') toast(t('follows.share.saved'));
+      const how = await saveFile(blob, 'profile.png');
+      if (how === 'saved') toast(t('follows.share.saved'));
     } catch {
       toastError(t('follows.share.imageFailed'));
     } finally {
