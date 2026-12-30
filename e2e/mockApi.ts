@@ -97,6 +97,9 @@ export interface MockNotification {
   read: boolean;
 }
 
+/** Comments are written now, one after the other, and keep their time. */
+const LOADED = Date.now();
+
 export interface MockPost {
   id: string;
   author: string;
@@ -1054,11 +1057,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         const find = () => state.posts.find((x) => x.id === args.p_post && visible(x));
         const detail = (p: MockPost) => ({
           ...card(p),
-          thread: p.comments.map((c) => ({
+          thread: p.comments.map((c, i) => ({
             id: c.id,
             parent_id: c.parent,
             body: c.body,
-            created_at: new Date().toISOString(),
+            created_at: new Date(LOADED + i).toISOString(),
             author: who(c.author),
             is_author: c.author === p.author,
             mine: c.author === me,

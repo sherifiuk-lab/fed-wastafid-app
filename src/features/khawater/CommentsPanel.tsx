@@ -19,9 +19,12 @@ import { MemberFace } from '@/features/follows/MemberFace';
 import { useKhawaterPoints } from '@/features/points/sources';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
+import { CommentOrderButton } from './CommentOrderButton';
+import { orderComments, type CommentOrder } from './commentOrder';
 import { Comment, type Patch } from './PostComment';
 import { postKeys, usePostDetail } from './queries';
 import { REACTIONS } from './reactions';
+import { useCommentsSeen } from './useCommentsSeen';
 
 const QUICK = ['❤️', '😂', '🙏', '🌸', '👏', '🔥', '🤍', '😍'];
 /** Under a post in the feed: the first few comments, then «عرض تعليقات أكتر». */
@@ -60,9 +63,13 @@ export function CommentsPanel({
   const [menu, setMenu] = useState<PostComment | null>(null);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [shown, setShown] = useState(FIRST);
+  const [order, setOrder] = useState<CommentOrder>('newest');
   const [emoji, setEmoji] = useState(false);
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const head = useRef<HTMLDivElement>(null);
+  const newest = q.data?.thread.reduce((m, c) => (c.created_at > m ? c.created_at : m), '') ?? '';
+  const seen = useCommentsSeen(postId, newest || null);
 
   useEffect(() => {
     if (focus > 0) box.current?.focus({ preventScroll: false });
@@ -112,8 +119,11 @@ export function CommentsPanel({
       void queryClient.invalidateQueries({ queryKey: ['posts', 'feed'] });
       if (editing) toast(t('khawater.thread.saved'));
       if (replyTo) setOpen((s) => new Set(s).add(replyTo.parent_id ?? replyTo.id));
-      // A new comment of one's own shows, even past the first few.
-      else if (!editing) setShown(Number.MAX_SAFE_INTEGER);
+      // A new comment of one's own shows: on top, newest first.
+      else if (!editing) {
+        setOrder('newest');
+        head.current?.scrollIntoView({ block: 'nearest' });
+      }
       setText('');
       setReplyTo(null);
       setPrivately(false);
@@ -162,16 +172,18 @@ export function CommentsPanel({
   };
 
   const p = q.data;
-  const top = p ? p.thread.filter((c) => !c.parent_id) : [];
-  const visible = full ? top : top.slice(0, shown);
+  const top = p ? orderComments(p.thread, order) : [];
+  const visible = full || order === 'all' ? top : top.slice(0, shown);
   const replies = (cid: string) => (p ? p.thread.filter((c) => c.parent_id === cid) : []);
+  const isNew = (c: PostComment) => seen !== null && !c.mine && c.created_at > seen;
   const onReply = (c: PostComment, priv = false) => {
     void act(priv ? 'private' : 'reply', c);
   };
 
   return (
     <section aria-label={t('khawater.thread.title')} className="border-t border-line">
-      <div className="px-3 pt-3">
+      <div ref={head} className="scroll-mt-20 px-3 pt-3">
+        {top.length > 1 ? <CommentOrderButton order={order} onOrder={setOrder} /> : null}
         {q.isPending ? (
           <p className="py-4 text-center text-sm text-sub">{t('common.loading')}</p>
         ) : !p ? (
@@ -182,15 +194,22 @@ export function CommentsPanel({
           <ul className="flex flex-col gap-4 pb-3">
             {visible.map((c) => {
               const rs = replies(c.id);
-              const some = open.has(c.id) ? rs : rs.slice(0, 1);
+              const some = order === 'all' || open.has(c.id) ? rs : rs.slice(0, 1);
               return (
                 <li key={c.id} className="flex flex-col gap-3">
-                  <Comment c={c} onReply={onReply} onMenu={setMenu} onPatch={patch} />
+                  <Comment
+                    c={c}
+                    fresh={isNew(c)}
+                    onReply={onReply}
+                    onMenu={setMenu}
+                    onPatch={patch}
+                  />
                   {some.map((r) => (
                     <Comment
                       key={r.id}
                       c={r}
                       reply
+                      fresh={isNew(r)}
                       onReply={onReply}
                       onMenu={setMenu}
                       onPatch={patch}
