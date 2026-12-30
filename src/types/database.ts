@@ -1728,6 +1728,47 @@ export type Database = {
         };
         Relationships: [];
       };
+      media_files: {
+        Row: {
+          bytes: number;
+          path: string;
+          scan_id: string;
+          uploaded_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bytes: number;
+          path: string;
+          scan_id: string;
+          uploaded_at: string;
+        };
+        Update: {
+          bytes?: number;
+          path?: string;
+          scan_id?: string;
+          uploaded_at?: string;
+        };
+        Relationships: [];
+      };
+      media_scans: {
+        Row: {
+          created_at: string;
+          finished_at: string | null;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          finished_at?: string | null;
+          id?: string;
+        };
+        Update: {
+          created_at?: string;
+          finished_at?: string | null;
+          id?: string;
+        };
+        Relationships: [];
+      };
       member_blocks: {
         Row: {
           blocked: string;
@@ -3166,6 +3207,23 @@ export type Database = {
       _live_winners: { Args: { p_stream: string }; Returns: Json };
       _make_friends: { Args: { p_a: string; p_b: string }; Returns: undefined };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
+      _media_path: { Args: { p_url: string }; Returns: string };
+      _media_scan_start: { Args: { p_site?: string }; Returns: string };
+      _media_trial: {
+        Args: { p_ahead?: number; p_photo_days?: number; p_video_days?: number };
+        Returns: {
+          files: number;
+          items: number;
+          mb: number;
+          what: string;
+        }[];
+      };
+      _media_used: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          path: string;
+        }[];
+      };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
       _member_level: { Args: { p_phone: string }; Returns: Json };
       _member_monetize_rules: { Args: { p_phone: string }; Returns: Json };
@@ -3772,6 +3830,10 @@ export type Database = {
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       logout_session: { Args: Record<PropertyKey, never>; Returns: undefined };
       mark_notifications_read: { Args: { p_ids?: string[]; p_phone: string }; Returns: number };
+      media_scan_page: {
+        Args: { p_done: boolean; p_files: Json; p_ticket: string };
+        Returns: undefined;
+      };
       member_edit_reward: {
         Args: {
           p_ad_id: string;
