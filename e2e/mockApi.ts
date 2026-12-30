@@ -114,6 +114,8 @@ export interface MockPost {
   reel?: { url: string; type: 'image' | 'video'; poster: string };
   /** «شاهدها». */
   views?: number;
+  /** Will be deleted for its age in so many hours. */
+  goesInHours?: number;
   /** How many members shared it. */
   shares?: number;
   /** Pinned by the admin: minutes since the pin (smaller = newer pin). */
@@ -1016,6 +1018,10 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             visibility: p.visibility,
             image: p.image?.url ?? '',
             views: p.views ?? 0,
+            goes_at:
+              p.goesInHours && p.author === me
+                ? new Date(Date.now() + p.goesInHours * 3_600_000).toISOString()
+                : null,
             shares: p.shares ?? 0,
             image_w: p.image?.w ?? 0,
             image_h: p.image?.h ?? 0,

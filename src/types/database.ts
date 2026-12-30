@@ -1769,6 +1769,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      media_sweeps: {
+        Row: {
+          bytes: number;
+          created_at: string;
+          files: number;
+          id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bytes?: number;
+          created_at?: string;
+          files?: number;
+          id?: string;
+        };
+        Update: {
+          bytes?: number;
+          created_at?: string;
+          files?: number;
+          id?: string;
+        };
+        Relationships: [];
+      };
       member_blocks: {
         Row: {
           blocked: string;
@@ -2319,6 +2341,7 @@ export type Database = {
           body: string;
           created_at: string;
           edited_at: string | null;
+          goes_told_at: string | null;
           hidden_at: string | null;
           id: string;
           image_h: number;
@@ -2333,14 +2356,17 @@ export type Database = {
           share_image: string;
           views: number;
           visibility: string;
+          _post_due_at: string | null;
+          _post_goes_at: string | null;
         };
-        ComputedFields: never;
+        ComputedFields: '_post_due_at' | '_post_goes_at';
         Insert: {
           author: string;
           bg?: string | null;
           body: string;
           created_at?: string;
           edited_at?: string | null;
+          goes_told_at?: string | null;
           hidden_at?: string | null;
           id?: string;
           image_h?: number;
@@ -2362,6 +2388,7 @@ export type Database = {
           body?: string;
           created_at?: string;
           edited_at?: string | null;
+          goes_told_at?: string | null;
           hidden_at?: string | null;
           id?: string;
           image_h?: number;
@@ -3207,8 +3234,19 @@ export type Database = {
       _live_winners: { Args: { p_stream: string }; Returns: Json };
       _make_friends: { Args: { p_a: string; p_b: string }; Returns: undefined };
       _media_base: { Args: Record<PropertyKey, never>; Returns: string };
+      _media_cleanup_on: { Args: Record<PropertyKey, never>; Returns: boolean };
+      _media_left_behind: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          bytes: number;
+          path: string;
+        }[];
+      };
       _media_path: { Args: { p_url: string }; Returns: string };
+      _media_posts_go: { Args: Record<PropertyKey, never>; Returns: number };
       _media_scan_start: { Args: { p_site?: string }; Returns: string };
+      _media_sweep_start: { Args: { p_site?: string }; Returns: string };
+      _media_tell: { Args: Record<PropertyKey, never>; Returns: number };
       _media_trial: {
         Args: { p_ahead?: number; p_photo_days?: number; p_video_days?: number };
         Returns: {
@@ -3275,6 +3313,24 @@ export type Database = {
         };
         Returns: Json;
       };
+      _post_due_at: {
+        Args: {
+          p: Omit<
+            Database['public']['Tables']['posts']['Row'],
+            Database['public']['Tables']['posts']['ComputedFields']
+          >;
+        };
+        Returns: string;
+      };
+      _post_goes_at: {
+        Args: {
+          p: Omit<
+            Database['public']['Tables']['posts']['Row'],
+            Database['public']['Tables']['posts']['ComputedFields']
+          >;
+        };
+        Returns: string;
+      };
       _post_image_ok: { Args: { p_phone: string; p_url: string }; Returns: boolean };
       _post_mood: { Args: { p_mood: string }; Returns: string };
       _post_visible: {
@@ -3292,6 +3348,7 @@ export type Database = {
         Returns: boolean;
       };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
+      _prune_notifications: { Args: Record<PropertyKey, never>; Returns: undefined };
       _question_for: { Args: { p_day: string }; Returns: string };
       _rate_ok: { Args: { p_cap: number; p_kind: string }; Returns: boolean };
       _reaction_emoji: { Args: { p_kind: string }; Returns: string };
@@ -3338,6 +3395,7 @@ export type Database = {
           body: string;
           created_at: string;
           edited_at: string | null;
+          goes_told_at: string | null;
           hidden_at: string | null;
           id: string;
           image_h: number;
@@ -3834,6 +3892,7 @@ export type Database = {
         Args: { p_done: boolean; p_files: Json; p_ticket: string };
         Returns: undefined;
       };
+      media_sweep_step: { Args: { p_done?: string[]; p_ticket: string }; Returns: string[] };
       member_edit_reward: {
         Args: {
           p_ad_id: string;
