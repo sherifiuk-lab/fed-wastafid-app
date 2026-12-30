@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { InstallIcon } from '@/components/icons';
@@ -8,12 +8,12 @@ import { AuthSheet } from '@/features/auth/AuthSheet';
 import { OnboardingFollow } from '@/features/follows/OnboardingFollow';
 import { usePendingFollow } from '@/features/follows/usePendingFollow';
 import { useLevelTracker } from '@/features/levels/tracker';
-import { usePoints } from '@/features/account/queries';
 import { AdminLoginSheet } from '@/features/admin/AdminLoginSheet';
 import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { Composer } from '@/features/khawater/Composer';
+import { HomeTop } from '@/features/khawater/HomeTop';
 import { StoryCreateSheet } from '@/features/khawater/stories/StoryCreateSheet';
 import { leaveRadio } from '@/features/khawater/radio/leave';
 import { showAppBadge } from '@/lib/appBadge';
@@ -39,51 +39,37 @@ import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
 import { cn } from '@/components/ui/cn';
 import { isCompactHeaderPath } from './compactHeader';
+import { useBalanceChange } from './useBalanceChange';
 
 // Plain white text on the brand green (translucent white fails AA); the active tab gets the bar.
 const tabClass =
   'flex min-h-tap flex-1 items-center justify-center border-b-[3px] text-sm text-white';
 const inactiveTab = 'border-transparent font-medium';
-const activeTab = 'border-white font-bold';
+const activeTab = 'border-air font-bold';
 
 const TABS = [
-  { to: '/', key: 'home' },
-  { to: '/khawater', key: 'khawater' },
+  { to: '/khawater', key: 'home' },
+  { to: '/ads', key: 'ads' },
   { to: '/tree', key: 'tree' },
   { to: '/rewards', key: 'rewards' },
 ] as const;
 
+/** My balance; when it moves: a gold glow and a «+3» / «−5» bump. */
 function PointsPill() {
   const { t } = useTranslation();
-  const points = usePoints();
-  const phone = useSession((s) => s.account?.phone);
-  // When the balance changes while the app is open: a gold glow and a «+3» / «−5» bump.
-  const last = useRef<{ phone: string | undefined; points: number } | null>(null);
-  const [change, setChange] = useState<{ delta: number; key: number } | null>(null);
-  useEffect(() => {
-    const prev = last.current;
-    last.current = { phone, points };
-    if (!prev || prev.phone !== phone || prev.points === points) return;
-    setChange({ delta: points - prev.points, key: Date.now() });
-    const id = window.setTimeout(() => {
-      setChange(null);
-    }, 2400);
-    return () => {
-      window.clearTimeout(id);
-    };
-  }, [points, phone]);
+  const { points, key, text } = useBalanceChange();
   return (
     <Link
       to="/points"
       aria-label={t('app.points', { count: points })}
       className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border-2 border-gold bg-brand-dark ps-1 pe-2.5 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-[''] ${
-        change ? 'fw-glow' : ''
+        text ? 'fw-glow' : ''
       }`}
-      key={change?.key ?? 0}
+      key={key}
     >
       <span
         aria-hidden
-        className="grid size-6 place-items-center rounded-full bg-gold text-xs text-gold-ink"
+        className="grid size-6 place-items-center rounded-full bg-gold text-xs text-on-gold"
       >
         ★
       </span>
@@ -91,13 +77,13 @@ function PointsPill() {
       <span aria-hidden className="text-xs opacity-80">
         ‹
       </span>
-      {change ? (
+      {text ? (
         <span
           aria-hidden
           dir="ltr"
-          className="fw-bump absolute -top-3 start-0 rounded-pill bg-gold px-1.5 text-xs font-extrabold text-gold-ink"
+          className="fw-bump absolute -top-3 start-0 rounded-pill bg-gold px-1.5 text-xs font-extrabold text-on-gold"
         >
-          {change.delta > 0 ? `+${formatCount(change.delta)}` : `−${formatCount(-change.delta)}`}
+          {text}
         </span>
       ) : null}
     </Link>
@@ -137,7 +123,8 @@ export function AppShell() {
   }, [unread, unreadKnown]);
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const compactHeader = Boolean(account) && isCompactHeaderPath(pathname);
+  // «الرئيسية» has its own dark top: my photo, my balance and big buttons.
+  const home = Boolean(account) && isCompactHeaderPath(pathname);
   // «إذاعاتي» is only heard inside «خواطر».
   useEffect(() => {
     leaveRadio(pathname);
@@ -156,36 +143,51 @@ export function AppShell() {
   }, [phone, navigate]);
 
   return (
-    <div className="min-h-dvh bg-surface text-ink">
-      <header className="sticky top-0 z-30 bg-brand pt-[env(safe-area-inset-top)] text-white">
-        {/* «خواطر» uses the whole screen: only the tabs stay (signed-out visitors keep «دخول»). */}
-        <div
-          className={cn(
-            'mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4',
-            compactHeader && 'hidden',
-          )}
-        >
-          <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{t('app.name')}</h1>
-          <InstallButton />
-          <NotificationBell />
-          <BirthdayButton />
-          {account ? (
-            <PointsPill />
-          ) : (
-            <Button variant="secondary" onClick={() => openAuth()}>
-              {t('app.signIn')}
-            </Button>
-          )}
+    <div className={cn('min-h-dvh text-ink', home ? 'bg-canvas' : 'bg-surface')}>
+      {home ? (
+        <div className="fw-home bg-stage pt-[env(safe-area-inset-top)] text-white">
+          <HomeTop />
+          {/* Behind the clock and battery once the row above has scrolled away. */}
+          <div className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-stage" />
         </div>
+      ) : null}
+      <header
+        className={cn(
+          'fw-home sticky z-30 bg-stage text-white',
+          home ? 'top-[env(safe-area-inset-top)]' : 'top-0 pt-[env(safe-area-inset-top)]',
+        )}
+      >
+        {home ? null : (
+          <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4">
+            <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{t('app.name')}</h1>
+            <InstallButton />
+            <NotificationBell />
+            <BirthdayButton />
+            {account ? (
+              <PointsPill />
+            ) : (
+              <Button variant="secondary" onClick={() => openAuth()}>
+                {t('app.signIn')}
+              </Button>
+            )}
+          </div>
+        )}
         <nav aria-label={t('tabs.label')} className="mx-auto flex max-w-2xl">
           {tabs.map((tab) => (
             <NavLink
               key={tab.key}
-              to={tab.to}
-              end={tab.to === '/'}
-              className={({ isActive }) => `${tabClass} ${isActive ? activeTab : inactiveTab}`}
+              to={tab.key === 'home' && !account ? '/' : tab.to}
+              end={tab.key === 'home'}
+              onClick={() => {
+                if (home && tab.key === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className={({ isActive }) => cn(tabClass, isActive ? activeTab : inactiveTab)}
             >
               {t(`tabs.${tab.key}`)}
+              {/* The bell scrolls away with the page; this stays. */}
+              {home && tab.key === 'home' && unread > 0 ? (
+                <span aria-hidden className="ms-1.5 size-2 rounded-full bg-[#ff4767]" />
+              ) : null}
             </NavLink>
           ))}
         </nav>

@@ -50,7 +50,7 @@ export function PostReel({ post, reel }: { post: Post; reel: Reel }) {
           setOpen(true);
         }}
         className={cn(
-          'relative block w-full overflow-hidden bg-[#1d2733]',
+          'relative block w-full overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#12705e,#06302a_75%)]',
           tall && 'aspect-[9/16] max-h-[82dvh]',
         )}
         style={tall ? undefined : { aspectRatio: frame.ratio }}

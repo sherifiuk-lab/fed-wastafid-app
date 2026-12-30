@@ -96,7 +96,7 @@ export function LinkCard({
         {title || t('home.ads.linkCard', { site })}
       </span>
       {target ? (
-        <span className="rounded-pill bg-white px-4 py-2 text-sm font-semibold text-ink">
+        <span className="rounded-pill bg-white px-4 py-2 text-sm font-semibold text-stage">
           {t('home.ads.openOn', { site })}
         </span>
       ) : null}

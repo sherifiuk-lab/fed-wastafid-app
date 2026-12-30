@@ -23,8 +23,14 @@ import { BirthdayHero, BornToday, Challenge, Wish } from './Extras';
 import { Badges, Board, Friends, Prefs, WeekStrip } from './Sections';
 import { useBirthdayUi } from './ui';
 
-/** Header button + the «ميلادي» sheet: set the birthday once, then follow the daily presence. */
-export function BirthdayButton() {
+const BUTTON =
+  "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-brand-dark ps-2.5 pe-3 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-['']";
+
+/**
+ * Header button + the «ميلادي» sheet: set the birthday once, then follow the daily presence.
+ * `round`: only its picture, for the top of «الرئيسية».
+ */
+export function BirthdayButton({ round = false }: { round?: boolean }) {
   const { t } = useTranslation();
   const signedIn = useSession((s) => Boolean(s.account));
   const open = useBirthdayUi((s) => s.open);
@@ -39,10 +45,15 @@ export function BirthdayButton() {
         onClick={() => {
           setOpen(true);
         }}
-        className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-brand-dark ps-2.5 pe-3 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-['']"
+        aria-label={t('birthday.button')}
+        className={
+          round
+            ? 'grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20'
+            : BUTTON
+        }
       >
-        <CakeIcon size={16} />
-        {t('birthday.button')}
+        <CakeIcon size={round ? 21 : 16} />
+        {round ? null : t('birthday.button')}
       </button>
       <Sheet open={open} onOpenChange={setOpen} title={t('birthday.title')}>
         <Body />

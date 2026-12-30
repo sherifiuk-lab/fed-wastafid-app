@@ -20,7 +20,7 @@ test('the web app is installable and shares with the new preview image', async (
     dir: 'rtl',
     lang: 'ar',
     display: 'standalone',
-    theme_color: '#008069',
+    theme_color: '#06302a',
   });
   expect(JSON.stringify(manifest.icons)).toContain('maskable');
 

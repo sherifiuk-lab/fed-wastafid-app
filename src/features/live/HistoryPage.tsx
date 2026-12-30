@@ -10,6 +10,7 @@ import { formatDateTime } from '@/features/rewards/format';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { GiftFans } from './GiftFans';
+import { LiveTabs } from './LiveLinks';
 import { REACTIONS } from './reactions';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
@@ -70,6 +71,7 @@ export function MyLivesPage() {
   });
   return (
     <Page title={t('live.mine')}>
+      <LiveTabs on="mine" />
       {!phone ? (
         <Note>{t('member.signIn')}</Note>
       ) : q.isPending ? (
@@ -340,6 +342,7 @@ export function LiveActivityPage() {
   const d = q.data;
   return (
     <Page title={t('live.activity')}>
+      <LiveTabs on="activity" />
       {!phone ? (
         <Note>{t('member.signIn')}</Note>
       ) : q.isPending ? (

@@ -63,7 +63,7 @@ function VisitorView({ id }: { id: string }) {
           onClick={() => {
             join('login');
           }}
-          className="mt-2 h-10 text-sm font-bold text-brand underline"
+          className="mt-2 h-10 text-sm font-bold text-air underline"
         >
           {t('follows.visitor.login')}
         </button>
@@ -255,7 +255,7 @@ export function MemberPage() {
                   t(`member.stats.${s.key}`)
                 )}
               </dt>
-              <dd className="text-2xl font-extrabold tabular-nums text-brand">
+              <dd className="text-2xl font-extrabold tabular-nums text-air">
                 {formatCount(s.value)}
               </dd>
             </div>
@@ -286,7 +286,7 @@ export function MemberPage() {
             }}
             className={cn(
               'h-12 flex-1 border-b-[3px]',
-              tab === k ? 'border-brand text-brand' : 'border-transparent text-sub',
+              tab === k ? 'border-air text-air' : 'border-transparent text-sub',
             )}
           >
             {t(`member.tabs.${k}`)}

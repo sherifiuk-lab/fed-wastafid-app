@@ -11,14 +11,11 @@ async function open(page: Page, path = '/', setup: (s: MockState) => void = () =
   return state;
 }
 
-test('the first open of the day earns a point, and day 7 a bonus; the streak shows on home', async ({
-  page,
-}) => {
+test('the first open of the day earns a point, and day 7 a bonus', async ({ page }) => {
   await open(page, '/', (s) => {
     s.checkin = { already: false, streak: 7, awarded: 6, bonus: true };
   });
   await expect(page.getByText(/7 يوم ورا بعض! بونص/)).toBeVisible();
-  await expect(page.getByLabel('سلسلة 7 يوم ورا بعض')).toBeVisible();
 });
 
 test('one streak: a missed day is forgiven once a month, and «ميلادي» shows the same number', async ({
@@ -30,11 +27,10 @@ test('one streak: a missed day is forgiven once a month, and «ميلادي» sh
     s.presence.streak = 3;
   });
   await expect(page.getByText(/حماية السلسلة حافظت عليها. سلسلتك/)).toBeVisible();
-  await expect(page.getByLabel('سلسلة 12 يوم ورا بعض')).toBeVisible();
   await page.getByRole('button', { name: 'ميلادي' }).click();
   const sheet = page.getByRole('dialog', { name: 'ميلادي' });
-  // The Home streak (12), not «ميلادي»'s old one (3).
-  await expect(sheet).toContainText('سلسلتك 12 يوم (نفس اللي في الرئيسية)');
+  // The one streak (12), not «ميلادي»'s old one (3).
+  await expect(sheet).toContainText('سلسلتك 12 يوم');
 });
 
 test('leaders of the month: prize, medals, my place, and by governorate', async ({
@@ -98,7 +94,7 @@ test('an advertiser page: follow, offers, rewards and coupons', async ({ page },
 });
 
 test('the advertiser name under an ad opens their page', async ({ page }) => {
-  await open(page, '/', (s) => {
+  await open(page, '/ads', (s) => {
     s.ads[0] = {
       ...s.ads[0],
       advertiser: { id: 'adv-1', name: 'متجر النور', avatar: '', governorate: 'أسوان' },

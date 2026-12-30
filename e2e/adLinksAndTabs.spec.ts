@@ -29,10 +29,10 @@ const myAd = (id: string, title: string, views: number, opens: number, days: num
 test('an ad linked to a prize and a coupon shows both buttons instead of the opens counter', async ({
   page,
 }, info) => {
-  await open(page, '/', (s) => {
+  await open(page, '/#/ads', (s) => {
     s.ads[0] = { ...s.ads[0], reward_id: 'rw-1', coupon_id: 'cp-1' };
   });
-  await expect(page.getByText('أهلاً منى، رصيدك')).toBeVisible();
+  await expect(page.locator('#ads-title')).toBeAttached();
   const ad = page.getByRole('article', { name: 'إعلان 1 من 2' });
   // The heading is for screen readers only, and the opens counter is gone from home.
   await expect(page.getByText(/^⁦\d+⁩ إعلان$/)).toHaveCount(0);
@@ -50,7 +50,7 @@ test('an ad linked to a prize and a coupon shows both buttons instead of the ope
 });
 
 test('an ad without links shows neither button', async ({ page }) => {
-  await open(page, '/');
+  await open(page, '/#/ads');
   const ad = page.getByRole('article', { name: 'إعلان 1 من 2' });
   await expect(ad.getByRole('button', { name: 'ابعت لشجرتك' })).toBeVisible();
   await expect(ad.getByRole('link', { name: /الجايزة|الكوبون/ })).toHaveCount(0);

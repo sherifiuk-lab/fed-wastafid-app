@@ -16,7 +16,7 @@ function ToastItem({ item }: { item: Toast }) {
     <div
       className={cn(
         'fw-fade-in pointer-events-auto rounded-chip px-4 py-3 text-sm font-semibold text-white',
-        item.tone === 'error' ? 'bg-danger' : 'bg-[#323232]',
+        item.tone === 'error' ? 'bg-danger' : 'bg-[#17604f]',
       )}
     >
       {item.text}

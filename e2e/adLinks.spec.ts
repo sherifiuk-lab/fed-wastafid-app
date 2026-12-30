@@ -21,7 +21,7 @@ async function openWith(page: Page, ads: MockAd[]) {
     (r) => r.fulfill({ status: 200, contentType: 'text/html', body: '<html></html>' }),
   );
   await signedIn(page, state);
-  await page.goto('/');
+  await page.goto('/#/ads');
 }
 
 test('video links from YouTube, Facebook, TikTok and Instagram play in their own players', async ({
@@ -124,7 +124,7 @@ test('YouTube starts by itself, the next ad follows when it ends, and blocked vi
   );
   await page.route(/ytimg\.com/, (r) => r.fulfill({ status: 404, body: '' }));
   await signedIn(page, state);
-  await page.goto('/');
+  await page.goto('/#/ads');
   const dot = (n: number) => page.getByRole('button', { name: `روح للإعلان ${String(n)}` });
   const slide = (n: number) => page.getByRole('article', { name: `إعلان ${String(n)} من 3` });
 

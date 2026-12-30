@@ -268,12 +268,15 @@ function Watch({ id }: { id: string }) {
             </>
           ) : null}
           {state?.status === 'ended' && info ? (
-            <Link
-              to="/live-activity"
-              className="grid h-13 w-full place-items-center rounded-pill bg-white/15 font-bold"
-            >
-              {t('live.activity')}
-            </Link>
+            <>
+              <Link
+                to="/live-activity"
+                className="grid h-13 w-full place-items-center rounded-pill bg-white/15 font-bold"
+              >
+                {t('live.activity')}
+              </Link>
+              <p className="text-center text-sm text-mint">{t('live.statsWhere')}</p>
+            </>
           ) : null}
           <button
             type="button"

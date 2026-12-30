@@ -41,12 +41,12 @@ const tree = [
 async function openHome(page: Page, opts: Parameters<typeof signedIn>[2] = {}) {
   const state = await mockApi(page);
   await signedIn(page, state, { tree, ...opts });
-  await page.goto('/');
-  await expect(page.getByText('أهلاً منى، رصيدك')).toBeVisible();
+  await page.goto('/#/ads');
+  await expect(page.locator('#ads-title')).toBeAttached();
   return state;
 }
 
-test('home shows balance, nearest reward, today and the three numbers', async ({ page }, info) => {
+test('«إعلانات» shows the nearest reward, today and the three numbers', async ({ page }, info) => {
   await openHome(page);
   await expect(page.getByText('باقي 3 على «باقة عروض VIP شهرية»')).toBeVisible();
   await expect(page.getByText('نقاط النشر النهارده 3/20')).toBeVisible();
@@ -194,7 +194,7 @@ test('first visit asks before reading contacts', async ({ page }, info) => {
   await sheet.getByRole('button', { name: 'مش دلوقتي' }).click();
   await expect(sheet).toBeHidden();
   await page.reload();
-  await expect(page.getByText('أهلاً منى، رصيدك')).toBeVisible();
+  await expect(page.locator('#ads-title')).toBeAttached();
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
@@ -202,7 +202,8 @@ test('«أونلاين» comes from the server count and the device pings once o
   page,
 }) => {
   const state = await openHome(page);
-  await expect(page.getByText(/\u20667\u2069 أونلاين/)).toBeVisible();
+  await page.getByRole('link', { name: 'الرئيسية', exact: true }).click();
+  await expect(page.getByText('7 أونلاين دلوقتي')).toBeVisible();
   expect(state.calls.filter((c) => c.fn === 'ping_online').length).toBeGreaterThanOrEqual(1);
 });
 
@@ -218,7 +219,7 @@ test('faces above the ads: online first, then «خواطر»; a person opens the
     { kind: 'react', id: 'm-react', name: 'يوسف', avatar: '', post: null },
   ];
   await signedIn(page, state, { tree });
-  await page.goto('/');
+  await page.goto('/#/ads');
   const strip = page.getByRole('list', { name: 'ناس على فيد واستفيد دلوقتي' });
   await expect(strip.getByRole('link')).toHaveCount(5);
   await expect(strip.getByRole('link', { name: 'أحمد، أونلاين دلوقتي' })).toHaveAttribute(

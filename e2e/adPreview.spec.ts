@@ -11,8 +11,8 @@ async function openForm(page: Page) {
   state.roles.advertiser = true;
   await mockApi(page, state);
   await signedIn(page, state);
-  await page.goto('/');
-  await expect(page.getByText('أهلاً منى، رصيدك')).toBeVisible();
+  await page.goto('/#/ads');
+  await expect(page.locator('#ads-title')).toBeAttached();
   await page.getByRole('button', { name: '+ نشر' }).click();
   return page.getByRole('dialog', { name: 'أنشئ إعلان' });
 }

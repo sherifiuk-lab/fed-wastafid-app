@@ -79,7 +79,7 @@ export function StoriesAdmin() {
                 href={s.url}
                 target="_blank"
                 rel="noreferrer"
-                className="relative block aspect-[9/16] overflow-hidden rounded-2xl bg-[#1d2733]"
+                className="relative block aspect-[9/16] overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_40%,#12705e,#06302a_75%)]"
               >
                 {s.type === 'image' || s.poster ? (
                   <img

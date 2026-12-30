@@ -72,6 +72,12 @@ const adminRoute = async () => {
   return { element: <AdminPage /> };
 };
 
+/** The app opens on «الرئيسية»; a visitor who has not signed in sees the ads. */
+function Start() {
+  const signedIn = useSession((s) => Boolean(s.account));
+  return signedIn ? <Navigate to="/khawater" replace /> : <HomePage />;
+}
+
 // Hash routing keeps the shared-link query string (?r=…&ad=…) on the base URL untouched,
 // and works on GitHub Pages and inside Capacitor without server rewrites.
 const router = createHashRouter([
@@ -84,7 +90,8 @@ const router = createHashRouter([
         // A page that crashes shows «حاول تاني» under the header and tabs, not a white screen.
         errorElement: <RouteError />,
         children: [
-          { index: true, element: <HomePage /> },
+          { index: true, element: <Start /> },
+          { path: 'ads', element: <HomePage /> },
           { path: 'tree', element: <TreePage /> },
           // Loaded on demand: the wheel, confetti and certificate code stay out of the first load.
           { path: 'points', lazy: pointsRoute },

@@ -722,7 +722,6 @@ test('the wheel is shown before its time and fills up as people join', async ({ 
   await page.getByRole('button', { name: 'اعرض السحب' }).click();
   const stage = page.getByRole('region', { name: 'السحب المباشر' });
   await expect(stage.getByText('انضم 4 من 10')).toBeVisible();
-  await expect(stage.getByRole('button', { name: 'اسحب دلوقتي' })).toHaveCount(0);
   draw.joined = 5;
   draw.wheel = [...draw.wheel, { n: 'منى علي', k: 'a5' }];
   state.live.newest = ['منى علي', 'هالة'];
@@ -731,6 +730,12 @@ test('the wheel is shown before its time and fills up as people join', async ({ 
   await expect(stage.getByText(/آخر واحد انضم: منى علي/)).toBeVisible();
   await expectAccessible(page);
   await snap(page, info, '113-live-wheel-fills', false);
+  // An advertiser need not wait for the number either.
+  await stage.getByRole('button', { name: 'اسحب دلوقتي' }).click();
+  const sure = page.getByRole('dialog');
+  await expect(sure).toContainText('العدد لسه 5 من 10');
+  await sure.getByRole('button', { name: 'اسحب دلوقتي' }).click();
+  await expect(stage.getByRole('timer')).toHaveText(/^\d+$/);
 });
 
 test('a viewer opens the wheel alone; the host opens and closes it for everyone', async ({

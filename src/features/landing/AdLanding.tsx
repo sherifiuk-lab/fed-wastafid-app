@@ -107,7 +107,7 @@ export function AdLanding() {
           }}
           className="fw-fade-in fixed inset-0 z-50 flex flex-col overflow-y-auto bg-surface text-ink outline-none"
         >
-          <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between bg-brand ps-4 pe-2 pt-[env(safe-area-inset-top)] text-white">
+          <div className="sticky top-0 z-10 flex h-14 shrink-0 items-center justify-between bg-stage ps-4 pe-2 pt-[env(safe-area-inset-top)] text-white">
             <span className="text-lg font-bold">
               {t('app.name')} <span aria-hidden>✓</span>
             </span>

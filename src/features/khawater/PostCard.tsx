@@ -105,7 +105,7 @@ export function PostCard({
               </Link>
             )}
             {friends ? (
-              <span className="rounded-chip bg-[#d9f3ea] px-1.5 text-[11px] font-bold text-[#005c4b]">
+              <span className="rounded-chip bg-read-soft px-1.5 text-[11px] font-bold text-read">
                 {t('follows.friends')}
               </span>
             ) : null}

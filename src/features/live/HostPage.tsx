@@ -601,6 +601,7 @@ export function HostPage() {
                   {t('live.summaryOpen')}
                 </Link>
               ) : null}
+              <p className="text-center text-sm text-mint">{t('live.statsWhere')}</p>
               <button
                 type="button"
                 onClick={leave}

@@ -152,7 +152,7 @@ export function NotificationsPage() {
               }}
               className={cn(
                 'h-9 shrink-0 rounded-pill px-3.5 text-sm font-bold whitespace-nowrap',
-                filter === f ? 'bg-ink text-surface' : 'bg-chip text-ink hover:bg-chip-hover',
+                filter === f ? 'bg-ink text-on-ink' : 'bg-chip text-ink hover:bg-chip-hover',
               )}
             >
               {t(`notifications.filters.${f}`)}
@@ -197,10 +197,7 @@ export function NotificationsPage() {
                 return (
                   <li
                     key={n.id}
-                    className={cn(
-                      'flex items-start gap-3 ps-4 pe-4 py-3',
-                      !n.read && 'bg-[#eaf7f2]',
-                    )}
+                    className={cn('flex items-start gap-3 ps-4 pe-4 py-3', !n.read && 'bg-chip')}
                   >
                     {route && !promo ? (
                       <button

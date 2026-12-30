@@ -25,7 +25,7 @@ export function PostBody({ post, full = false }: { post: Post; full?: boolean })
     <div className="relative px-4 pt-3">
       <span
         aria-hidden
-        className="pointer-events-none absolute -top-1 start-2 font-serif text-[56px] leading-none text-brand opacity-15"
+        className="pointer-events-none absolute -top-1 start-2 font-serif text-[56px] leading-none text-air opacity-15"
       >
         ”
       </span>
@@ -37,7 +37,7 @@ export function PostBody({ post, full = false }: { post: Post; full?: boolean })
             onClick={() => {
               setOpen(true);
             }}
-            className="font-bold text-brand"
+            className="font-bold text-air"
           >
             {t('khawater.more')}
           </button>

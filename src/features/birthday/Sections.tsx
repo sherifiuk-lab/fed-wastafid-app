@@ -34,7 +34,7 @@ export function WeekStrip({ week }: { week: MyBirthday['week'] }) {
                 ? 'bg-brand text-white'
                 : d.frozen
                   ? 'bg-gold-soft text-gold-ink'
-                  : 'bg-line text-sub'
+                  : 'bg-surface text-sub'
             }`}
           >
             <span aria-hidden>{d.counted ? '✓' : d.frozen ? '❄' : ''}</span>
@@ -64,7 +64,7 @@ export function Badges({ totalDays }: { totalDays: number }) {
           <li
             key={b.key}
             className={`flex-1 rounded-chip p-2 text-center text-xs font-bold ${
-              b.earned ? 'bg-gold-soft text-gold-ink' : 'bg-line text-sub'
+              b.earned ? 'bg-gold-soft text-gold-ink' : 'bg-surface text-sub'
             }`}
           >
             <span aria-hidden className="block text-lg">

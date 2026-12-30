@@ -216,7 +216,7 @@ export function RadioPanel() {
                         }}
                         className={cn(
                           'flex h-12 min-w-0 flex-1 items-center gap-3 ps-4 text-start text-[15px] font-semibold',
-                          current && 'text-brand',
+                          current && 'text-air',
                         )}
                       >
                         <span className="min-w-0 flex-1 truncate">{s.name}</span>
@@ -237,7 +237,7 @@ export function RadioPanel() {
                         }}
                         className={cn(
                           'mx-2 grid size-10 shrink-0 place-items-center rounded-full',
-                          isPinned ? 'bg-[#e0b100] text-[#0b3d33]' : 'text-sub hover:text-brand',
+                          isPinned ? 'bg-[#e0b100] text-[#0b3d33]' : 'text-sub hover:text-air',
                         )}
                       >
                         <PinIcon on={isPinned} size={20} />

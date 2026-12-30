@@ -92,8 +92,10 @@ export function HomeNoticeCard() {
     if (!button || !def) return;
     done(notice.id);
     if ('to' in def) void navigate(def.to);
-    else if (button.action === 'contacts') useSendState.getState().requestFocusTree();
-    else if (button.action === 'share') setSharing(true);
+    else if (button.action === 'contacts') {
+      useSendState.getState().requestFocusTree();
+      void navigate('/ads');
+    } else if (button.action === 'share') setSharing(true);
     else if (button.action === 'advertiser' && button.id) void navigate(`/advertiser/${button.id}`);
     else if (button.action === 'link' && button.url) openExternal(button.url);
     else if (button.action === 'app') {

@@ -249,3 +249,32 @@ test('the account menu leads to both, and a new host is told what will be there'
   await page.getByRole('menuitem', { name: 'نشاطي في البث' }).click();
   await expect(page).toHaveURL(/live-activity$/);
 });
+
+test('the numbers have a place in sight: «شجرتي», «خواطر», and from one to the other', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  state.live = { canHost: true, streams: [], comments: [], status: 'ended', viewers: 0 };
+  await open(page, state, '/tree');
+  const links = page.getByRole('navigation', { name: 'إحصاء البث' });
+  await expect(links.getByRole('link')).toHaveCount(2);
+  await expectAccessible(page);
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '134-live-links-tree', false);
+  await links.getByRole('link', { name: 'نشاطي في البث' }).click();
+  await expect(page.getByText('كسبت «خلاط كهربائي»')).toBeVisible();
+  await links.getByRole('link', { name: 'بثوثي' }).click();
+  await expect(page.getByRole('link', { name: /عروض الجمعة/ })).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '135-live-tabs', false);
+  await page.goto('/#/khawater');
+  await expect(page.getByRole('link', { name: 'بثوثي' })).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  await snap(page, info, '136-live-khawater', false);
+
+  state.live.canHost = false;
+  await page.reload();
+  await page.getByRole('link', { name: 'نشاطي في البث' }).click();
+  await expect(page).toHaveURL(/live-activity$/);
+  await expect(links).toHaveCount(0);
+});

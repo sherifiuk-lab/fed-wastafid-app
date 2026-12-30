@@ -32,7 +32,7 @@ test('a video is made lighter in the browser: an MP4 that starts with its index'
     await route.fallback();
   });
   await signedIn(page, state);
-  await page.goto('/');
+  await page.goto('/#/ads');
   await page.getByRole('button', { name: '+ نشر' }).click();
   const sheet = page.getByRole('dialog', { name: 'أنشئ إعلان' });
   await sheet.getByLabel('اختار صورة أو فيديو').setInputFiles({
