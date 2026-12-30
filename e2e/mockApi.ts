@@ -97,6 +97,9 @@ export interface MockNotification {
   read: boolean;
 }
 
+/** Comments are written now, one after the other, and keep their time. */
+const LOADED = Date.now();
+
 export interface MockPost {
   id: string;
   author: string;
@@ -114,6 +117,8 @@ export interface MockPost {
   reel?: { url: string; type: 'image' | 'video'; poster: string };
   /** «شاهدها». */
   views?: number;
+  /** Will be deleted for its age in so many hours. */
+  goesInHours?: number;
   /** How many members shared it. */
   shares?: number;
   /** Pinned by the admin: minutes since the pin (smaller = newer pin). */
@@ -1016,6 +1021,10 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             visibility: p.visibility,
             image: p.image?.url ?? '',
             views: p.views ?? 0,
+            goes_at:
+              p.goesInHours && p.author === me
+                ? new Date(Date.now() + p.goesInHours * 3_600_000).toISOString()
+                : null,
             shares: p.shares ?? 0,
             image_w: p.image?.w ?? 0,
             image_h: p.image?.h ?? 0,
@@ -1054,11 +1063,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         const find = () => state.posts.find((x) => x.id === args.p_post && visible(x));
         const detail = (p: MockPost) => ({
           ...card(p),
-          thread: p.comments.map((c) => ({
+          thread: p.comments.map((c, i) => ({
             id: c.id,
             parent_id: c.parent,
             body: c.body,
-            created_at: new Date().toISOString(),
+            created_at: new Date(LOADED + i).toISOString(),
             author: who(c.author),
             is_author: c.author === p.author,
             mine: c.author === me,

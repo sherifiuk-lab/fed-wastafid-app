@@ -22,6 +22,7 @@ import { CommentsPanel } from './CommentsPanel';
 import { isTall } from './photo';
 import { PostMenu } from './PostMenu';
 import { useRadio } from './radio/player';
+import { ReelBar, ReelButtons } from './ReelControls';
 import { reactionOf } from './reactions';
 import { releaseReelVideo, takeReelVideo } from './reelVideos';
 import { reelsOf, useReelsList } from './reelsList';
@@ -31,11 +32,13 @@ import { countView } from './views';
 
 /** Two taps closer than this are a double tap (❤️), like the big apps. */
 const DOUBLE_TAP_MS = 280;
+/** The player's buttons leave by themselves while it plays. */
+const CONTROLS_MS = 3000;
 
 /**
  * The reels, one per screen from edge to edge: swipe up for the next one, down for the one
  * before (the list it was opened from, loading more at the end). The one on screen plays with
- * sound; a tap pauses it, a double tap gives it ❤️. The radio waits while it is open.
+ * sound; a tap shows the player's buttons (pause, ten seconds back or on), a double tap gives it ❤️. The radio waits while it is open.
  */
 export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => void }) {
   const { t } = useTranslation();
@@ -241,7 +244,10 @@ function ReelSlide({
   const tapTimer = useRef<number | null>(null);
   const lastTap = useRef(0);
   const [paused, setPaused] = useState(false);
-  const [progress, setProgress] = useState(0);
+  // Bumped by each touch of the player's buttons, so their time starts again; 0 = hidden.
+  const [controls, setControls] = useState(0);
+  const [at, setAt] = useState(0);
+  const [length, setLength] = useState(0);
   const [wide, setWide] = useState(!isTall(post.image_w, post.image_h));
   const [open, setOpen] = useState(false);
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number }[]>([]);
@@ -251,7 +257,8 @@ function ReelSlide({
     setWasActive(active);
     if (!active) {
       setPaused(false);
-      setProgress(0);
+      setControls(0);
+      setAt(0);
     }
   }
 
@@ -269,10 +276,15 @@ function ReelSlide({
       if (v.videoWidth > 0) setWide(!isTall(v.videoWidth, v.videoHeight));
     };
     const onTime = () => {
-      if (!v.paused && v.duration > 0) setProgress(v.currentTime / v.duration);
+      setAt(v.currentTime);
+    };
+    // Infinity: a recording that was saved without its length.
+    const onLength = () => {
+      setLength(Number.isFinite(v.duration) ? v.duration : 0);
     };
     v.addEventListener('loadedmetadata', onSize);
     v.addEventListener('timeupdate', onTime);
+    v.addEventListener('durationchange', onLength);
     if (poster) v.poster = poster;
     v.preload = 'metadata';
     v.src = url;
@@ -281,6 +293,7 @@ function ReelSlide({
     return () => {
       v.removeEventListener('loadedmetadata', onSize);
       v.removeEventListener('timeupdate', onTime);
+      v.removeEventListener('durationchange', onLength);
       video.current = null;
       releaseReelVideo(post.id);
     };
@@ -337,6 +350,16 @@ function ReelSlide({
     if (active && !post.mine) countView(post.id);
   }, [active, post.id, post.mine]);
 
+  useEffect(() => {
+    if (!controls || paused) return;
+    const id = window.setTimeout(() => {
+      setControls(0);
+    }, CONTROLS_MS);
+    return () => {
+      window.clearTimeout(id);
+    };
+  }, [controls, paused]);
+
   useEffect(
     () => () => {
       if (tapTimer.current !== null) window.clearTimeout(tapTimer.current);
@@ -368,8 +391,17 @@ function ReelSlide({
     lastTap.current = now;
     tapTimer.current = window.setTimeout(() => {
       tapTimer.current = null;
-      setPaused((p) => !p);
+      setControls((n) => (n ? 0 : 1));
     }, DOUBLE_TAP_MS);
+  };
+  const seek = (to: number) => {
+    const v = video.current;
+    if (!v) return;
+    // Just before the end: at the end it would start over.
+    const end = length > 0 ? Math.max(0, length - 0.3) : Number.MAX_SAFE_INTEGER;
+    v.currentTime = Math.min(end, Math.max(0, to));
+    setAt(v.currentTime);
+    setControls((n) => n && n + 1);
   };
 
   const fit = wide ? 'object-contain' : 'object-cover';
@@ -391,21 +423,11 @@ function ReelSlide({
 
       <button
         type="button"
-        aria-label={paused ? t('khawater.reel.play') : t('khawater.reel.pause')}
+        aria-label={t('khawater.reel.controls')}
+        aria-expanded={controls > 0 || paused}
         onClick={onTap}
         className="absolute inset-0 [-webkit-tap-highlight-color:transparent]"
       />
-
-      {paused ? (
-        <span
-          aria-hidden
-          className="fw-fade-in pointer-events-none absolute inset-0 m-auto grid size-20 place-items-center rounded-full bg-black/35 backdrop-blur-sm"
-        >
-          <svg viewBox="0 0 24 24" width="38" height="38" fill="white" className="ms-1">
-            <path d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.3-7.2c.6-.4.6-1.3 0-1.7L8.6 3.9C7.9 3.5 7 4 7 4.8Z" />
-          </svg>
-        </span>
-      ) : null}
 
       {hearts.map((h) => (
         <span
@@ -430,9 +452,10 @@ function ReelSlide({
       {/*
         At the bottom, on the right: the actions in a column, and under them who, when and
         the words, right at the edge like the Arabic big apps (one stack: they never overlap).
+        The space beside them is not theirs: a tap there reaches the video.
       */}
-      <div className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+20px)] flex flex-col gap-4 pe-4 ps-3">
-        <div className="flex flex-col items-center gap-4 self-start -ms-1">
+      <div className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+42px)] pointer-events-none flex flex-col gap-4 pe-4 ps-3">
+        <div className="pointer-events-auto flex flex-col items-center gap-4 self-start -ms-1">
           <RailButton
             label={t('khawater.reel.love')}
             pressed={Boolean(r)}
@@ -458,7 +481,7 @@ function ReelSlide({
           <PostMenu post={post} tone="dark" />
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 *:pointer-events-auto">
           <div className="flex items-center gap-2.5">
             <Link
               to={post.mine ? '/khawater' : `/u/${post.author.id}`}
@@ -500,15 +523,19 @@ function ReelSlide({
         </div>
       </div>
 
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-[env(safe-area-inset-bottom)] h-[2px] bg-white/20"
-      >
-        <span
-          className="block h-full bg-white transition-[width] duration-200 ease-linear"
-          style={{ width: `${String(Math.round(progress * 1000) / 10)}%` }}
+      {controls > 0 || paused ? (
+        <ReelButtons
+          paused={paused}
+          onPause={() => {
+            setPaused((p) => !p);
+            setControls((n) => n + 1);
+          }}
+          onSkip={(s) => {
+            seek((video.current?.currentTime ?? 0) + s);
+          }}
         />
-      </span>
+      ) : null}
+      <ReelBar at={at} length={length} onSeek={seek} />
     </section>
   );
 }

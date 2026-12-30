@@ -41,6 +41,8 @@ const postSchema = z.object({
   mine: z.boolean(),
   hidden: z.boolean().default(false),
   question: z.string().nullable().default(null),
+  /** Mine only: when it will be deleted for its age, once I was told. */
+  goes_at: z.string().nullable().default(null),
   author: authorSchema,
   likes: z.coerce.number(),
   loves: z.coerce.number(),

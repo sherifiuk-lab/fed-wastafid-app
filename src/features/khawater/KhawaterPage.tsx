@@ -186,29 +186,6 @@ export function KhawaterPage() {
           </div>
         </ReelsListContext>
       )}
-
-      <button
-        type="button"
-        aria-label={t('khawater.write')}
-        onClick={() => {
-          show();
-        }}
-        className="fixed end-4 bottom-[calc(env(safe-area-inset-bottom)+20px)] z-30 grid size-[46px] place-items-center rounded-full bg-[#008069]/80 text-white shadow-[0_3px_10px_rgb(0_60_48/0.25)] ring-1 ring-white/50 transition ring-inset hover:bg-[#008069] focus-visible:bg-[#008069] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink active:scale-95 active:bg-[#008069]"
-      >
-        <svg
-          aria-hidden
-          viewBox="0 0 24 24"
-          className="size-5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
-      </button>
     </div>
   );
 }

@@ -16,6 +16,7 @@ import { VIS_ICON } from './options';
 import { PeopleSheet } from './PeopleSheet';
 import { PinIcon } from './PinIcon';
 import { PostBody } from './PostBody';
+import { GoesSoon } from './GoesSoon';
 import { PostMenu } from './PostMenu';
 import { PostPhoto } from './PostPhoto';
 import { PostReel } from './PostReel';
@@ -143,6 +144,8 @@ export function PostCard({
         ) : null}
         <PostMenu post={post} />
       </header>
+
+      <GoesSoon post={post} />
 
       {post.question ? (
         <p className="mx-4 mt-2 rounded-chip bg-gold-soft px-3 py-1.5 text-xs font-bold text-gold-ink">

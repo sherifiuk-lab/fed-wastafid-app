@@ -18,12 +18,15 @@ export type Patch = Partial<PostComment> & { id: string; removed?: boolean };
 export function Comment({
   c,
   reply,
+  fresh,
   onReply,
   onMenu,
   onPatch,
 }: {
   c: PostComment;
   reply?: boolean;
+  /** Written since I last opened these comments: «جديد». */
+  fresh?: boolean;
   /** `privately`: «رد خاص», seen only by the comment's writer and the post's writer. */
   onReply: (c: PostComment, privately?: boolean) => void;
   onMenu: (c: PostComment) => void;
@@ -66,6 +69,11 @@ export function Comment({
             {c.is_author ? (
               <span className="rounded-chip bg-read-soft px-1.5 text-[10.5px] font-bold text-read">
                 {t('khawater.thread.author')}
+              </span>
+            ) : null}
+            {fresh ? (
+              <span className="rounded-chip bg-brand px-1.5 text-[10.5px] font-bold text-white">
+                {t('khawater.thread.new')}
               </span>
             ) : null}
             {c.private ? (

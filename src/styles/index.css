@@ -466,3 +466,30 @@
     animation: fw-spin 6s linear infinite;
   }
 }
+
+/* The reels' seek bar: a thin line with a knob, tall enough for a finger. */
+.fw-seek {
+  appearance: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 3px;
+  cursor: pointer;
+}
+.fw-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+}
+.fw-seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.fw-seek:disabled::-webkit-slider-thumb {
+  visibility: hidden;
+}
