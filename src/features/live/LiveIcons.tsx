@@ -21,6 +21,8 @@ const PATHS = {
   reel: 'M8 4h8a4 4 0 014 4v8a4 4 0 01-4 4H8a4 4 0 01-4-4V8a4 4 0 014-4zM10 9l5 3-5 3z',
   ticket: 'M4 7h16v3.500a1.800 1.800 0 000 3.500V17H4v-3a1.800 1.800 0 000-3.500zM14 7v10',
   sound: 'M4 10v4h4l5 4V6L8 10zM16.500 9a4 4 0 010 6M19 6.500a8 8 0 010 11',
+  poll: 'M5 20v-7M12 20V4M19 20v-11',
+  clock: 'M12 4a8.5 8.500 0 110 17 8.500 8.500 0 010-17zM12 8.500v4.500l3 2',
   check: 'M5 12.500l4.500 4.500L19 7.500',
 } as const;
 export type LiveIconName = keyof typeof PATHS;

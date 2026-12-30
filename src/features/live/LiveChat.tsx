@@ -43,7 +43,7 @@ export function LiveChat({
   idle?: ReactNode;
   /** After the box. */
   after?: ReactNode;
-  /** The wheel has the screen: the last comment or two only. */
+  /** The wheel or a question needs the room: the last comment or two only. */
   short?: boolean;
 }) {
   const { t } = useTranslation();
@@ -87,7 +87,12 @@ export function LiveChat({
           {comments.map((c) => {
             const line = (
               <>
-                <Avatar name={c.name} seed={c.member} src={faces.get(c.member)} size={30} />
+                <Avatar
+                  name={c.name}
+                  seed={c.member}
+                  src={faces.get(c.member) ?? c.avatar}
+                  size={30}
+                />
                 <span className="min-w-0 [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
                   <b
                     className={cn(
@@ -123,7 +128,7 @@ export function LiveChat({
             );
           })}
         </ul>
-        <div className="flex shrink-0 flex-col gap-2.5">{rail}</div>
+        <div className={cn('flex shrink-0 gap-2.5', !short && 'flex-col')}>{rail}</div>
       </div>
       <form
         className="flex items-center gap-2.5"

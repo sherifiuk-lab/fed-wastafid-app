@@ -15,6 +15,7 @@ import { useSession } from '@/state/session';
 import { Fans } from './Fans';
 import { ROUND } from './LiveBadge';
 import { LiveChat } from './LiveChat';
+import { GoalBar, PollCard } from './LiveExtras';
 import { LiveIcon } from './LiveIcons';
 import { Scrim, TopBar, WheelFace } from './LiveScreen';
 import { CouponOffer, PinnedNote } from './LivePins';
@@ -189,6 +190,7 @@ function Watch({ id }: { id: string }) {
       <LiveIcon name="share" />
     </button>
   );
+  const poll = drawing ? null : (state?.poll ?? null);
   const winners = last?.status === 'drawn' ? last.winners : [];
   return (
     <section
@@ -257,6 +259,14 @@ function Watch({ id }: { id: string }) {
               </Link>
             </>
           ) : null}
+          {state?.status === 'ended' && info ? (
+            <Link
+              to="/live-activity"
+              className="grid h-13 w-full place-items-center rounded-pill bg-white/15 font-bold"
+            >
+              {t('live.activity')}
+            </Link>
+          ) : null}
           <button
             type="button"
             onClick={leave}
@@ -306,6 +316,7 @@ function Watch({ id }: { id: string }) {
                 </div>
               ) : null}
               <PinnedNote text={state?.note} />
+              <GoalBar goal={state?.goal} />
             </>
           )}
           <VoiceStrips
@@ -335,6 +346,7 @@ function Watch({ id }: { id: string }) {
             <DrawScreen
               prize={drawing}
               viewers={state?.viewers ?? 0}
+              second={state?.second}
               onSmall={() => {
                 setSmall(drawing.item.roundId);
               }}
@@ -376,9 +388,14 @@ function Watch({ id }: { id: string }) {
                 {t('live.unmute')}
               </button>
             ) : null}
-            {state?.coupon && !drawing ? (
-              <CouponOffer coupon={state.coupon} onBought={() => void refresh()} />
+            {poll ? (
+              <PollCard key={poll.id} id={id} poll={poll} onDone={() => void refresh()} />
             ) : null}
+            <CouponOffer
+              coupon={drawing ? null : (state?.coupon ?? null)}
+              left={state?.coupon_left}
+              onBought={() => void refresh()}
+            />
             {info && (hidden || more) ? (
               <ReactionBar onTap={tap} heart={hidden}>
                 {hidden && drawing ? toggle(false) : null}
@@ -393,7 +410,7 @@ function Watch({ id }: { id: string }) {
                   refresh={refresh}
                   drop={drop}
                   faces={faces}
-                  short={drawing !== null}
+                  short={drawing !== null || poll !== null}
                   idle={
                     <button
                       type="button"

@@ -7,6 +7,7 @@ import { useRoles } from '@/features/advertiser/roles';
 import { usePoints } from '@/features/account/queries';
 import { useMyLevel } from '@/features/levels/queries';
 import { useAdvertiserSheets } from '@/features/advertiser/sheetsStore';
+import { useLiveNow } from '@/features/live/useLive';
 import { formatCount } from '@/lib/format';
 import { getRank } from '@/lib/rank';
 import { legalUrl } from '@/lib/legal';
@@ -59,6 +60,24 @@ function LevelMenuItem() {
   );
 }
 
+/** The broadcasts I watched, and my own for who may broadcast. */
+function LiveMenuItems() {
+  const { t } = useTranslation();
+  const now = useLiveNow().data;
+  return (
+    <>
+      <Menu.Item className={item} asChild>
+        <Link to="/live-activity">{t('live.activity')}</Link>
+      </Menu.Item>
+      {now?.can_host ? (
+        <Menu.Item className={item} asChild>
+          <Link to="/my-lives">{t('live.mine')}</Link>
+        </Menu.Item>
+      ) : null}
+    </>
+  );
+}
+
 /** «⋮» next to the profile photo: rank, level, sharing, the member's coupons/prizes, and settings. */
 export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) => void }) {
   const { t } = useTranslation();
@@ -89,6 +108,7 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
           <Menu.Item className={item} onSelect={() => onSelect('share')}>
             {t('follows.share.button')}
           </Menu.Item>
+          <LiveMenuItems />
           <Menu.Separator className="my-1 h-px bg-line" />
           {roles.advertiser ? (
             <>

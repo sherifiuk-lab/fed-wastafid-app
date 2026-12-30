@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { LiveState } from '@/api/live';
 import { useSession } from '@/state/session';
 
-/** The photos this page already has, by member: a comment itself comes with a name only. */
+/** The photos this page already has, by member: a comment may come without one. */
 export function useFaces(
   state: LiveState | null,
   host?: { id: string; avatar: string },
