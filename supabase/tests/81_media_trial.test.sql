@@ -15,6 +15,8 @@ insert into posts (author, body, image_url, created_at) values
   ('01000000901', '', 'https://media.rontab.com/members/00000000-0000-4000-8000-000000000005.jpg', now() - interval '20 days');
 insert into posts (author, body, created_at) values ('01000000901', 'كلام بس', now() - interval '90 days');
 
+update posts set pinned_at = now(), created_at = now() - interval '40 days' where image_url like '%05.jpg';
+
 create temp table s as select gen_random_uuid() as id;
 grant select on s to anon;
 insert into media_scans (id) select id from s;
@@ -30,9 +32,9 @@ select lives_ok($$select media_scan_page((select id from s), (
 select throws_ok($$select media_scan_page((select id from s), '[]', false)$$, 'not allowed', 'the ticket works once');
 reset role;
 
-select results_eq($$select items, mb from _media_trial() where what = 'delete: video'$$, $$values (1::bigint, 1.0)$$, 'one old video');
-select results_eq($$select items, mb from _media_trial(7) where what = 'delete: video'$$, $$values (2::bigint, 3.0)$$, 'two in a week');
-select results_eq($$select items, mb from _media_trial() where what = 'keep (advertiser): video'$$, $$values (1::bigint, 3.0)$$, 'an advertiser keeps theirs');
+select results_eq($$select items, mb from _media_trial() where what = 'delete: video'$$, $$values (2::bigint, 4.0)$$, 'two old videos, an advertiser''s too');
+select results_eq($$select items, mb from _media_trial(7) where what = 'delete: video'$$, $$values (3::bigint, 6.0)$$, 'three in a week');
+select results_eq($$select items, mb from _media_trial() where what = 'keep (pinned): photo'$$, $$values (1::bigint, 5.0)$$, 'the pinned one stays');
 select results_eq($$select items, mb from _media_trial() where what = 'delete: photo'$$, $$values (1::bigint, 4.0)$$, 'one old photo');
 select results_eq($$select files, mb from _media_trial() where what like 'left behind%'$$, $$values (3::bigint, 21.0)$$, 'files nothing shows: 6, 7 and 8; the ad keeps 9');
 select is((select count(*) from posts where author like '0100000090_'), 6::bigint, 'nothing was deleted');
