@@ -17,6 +17,7 @@ import { useDailyQuestion, useFeed, useFeedHead, usePinnedPosts } from './querie
 import { retryBlockedRadio, startRadio, useRadio } from './radio/player';
 import { RadioPanel } from './radio/RadioPanel';
 import { ReelsListContext, type ReelsList } from './reelsList';
+import { LiveStatsButton } from '@/features/live/LiveLinks';
 import { LivePosts } from '@/features/live/LivePosts';
 import { StoriesRow } from './stories/StoriesRow';
 
@@ -175,6 +176,7 @@ export function KhawaterPage() {
           >
             {t('khawater.placeholder', { name: firstName(account.name) })}
           </button>
+          <LiveStatsButton />
         </div>
       </section>
 

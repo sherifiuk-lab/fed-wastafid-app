@@ -17,6 +17,7 @@ import { getMyAds } from '@/api/advertisers';
 import { CreateButtons } from '@/features/advertiser/create';
 import { MyAdsList } from '@/features/advertiser/MyAdsList';
 import { useRoles } from '@/features/advertiser/roles';
+import { LiveLinks } from '@/features/live/LiveLinks';
 import { useSession } from '@/state/session';
 import { AccountMenu, type AccountAction } from './AccountMenu';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
@@ -124,6 +125,7 @@ export function TreePage() {
           <LinkRow whatsapp={extras.data.contact_whatsapp} links={extras.data.links} />
         ) : null}
         <CreateButtons />
+        <LiveLinks />
       </section>
 
       {roles.advertiser ? (

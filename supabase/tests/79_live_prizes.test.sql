@@ -46,8 +46,9 @@ select throws_ok($$select live_draw_now('01000000792', (select id from s))$$, 'P
 select pg_temp.as_('h');
 create temp table mark as select live_state('01000000791', (select id from s)) -> 'prize' ->> 'mark' as m;
 update draw_rounds set status = 'open', draw_at = null;
-select throws_ok($$select live_draw_now('01000000791', (select id from s))$$, 'P0001', 'العدد لسه ما اكتملش',
-  'an advertiser waits for the number');
+select live_draw_now('01000000791', (select id from s));
+select is((select status || (draw_at = now() + interval '10 seconds') from draw_rounds), 'countingtrue',
+  'an advertiser need not wait for the number, as the admin');
 update draw_rounds set status = 'counting', draw_at = now() + interval '3 hours';
 select live_draw_now('01000000791', (select id from s));
 select is((select draw_at from draw_rounds), now() + interval '10 seconds', 'then ten seconds, not three hours');

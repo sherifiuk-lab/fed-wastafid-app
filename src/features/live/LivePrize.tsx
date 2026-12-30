@@ -21,7 +21,6 @@ import { useReveal, wasSeen } from '@/features/rewards/useReveal';
 import { Wheel } from '@/features/rewards/Wheel';
 import { formatCount } from '@/lib/format';
 import { buildSegments, formatClock, openSegments, slicePath, type Segment } from '@/lib/wheel';
-import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
 import type { Scene } from './film';
 import { LiveBadge, Ring } from './LiveBadge';
@@ -271,7 +270,6 @@ function DrawNow({ prize: { item, now }, host }: { prize: LivePrizeView; host: H
   const { t } = useTranslation();
   const errorText = useErrorText();
   const phone = useSession((s) => s.account?.phone ?? '');
-  const isAdmin = useAdmin((s) => s.status === 'admin');
   const [asking, setAsking] = useState(false);
   const start = useMutation({
     mutationFn: () => startLiveDraw(phone, host.id),
@@ -283,7 +281,7 @@ function DrawNow({ prize: { item, now }, host }: { prize: LivePrizeView; host: H
   const can =
     item.status === 'counting'
       ? Date.parse(item.drawAt ?? '') - now > 10_000
-      : item.status === 'open' && isAdmin && item.joined > 0;
+      : item.status === 'open' && item.joined > 0;
   if (!can) return null;
   return (
     <>
@@ -301,7 +299,10 @@ function DrawNow({ prize: { item, now }, host }: { prize: LivePrizeView; host: H
       <ConfirmSheet
         open={asking}
         title={t('live.drawNowTitle')}
-        body={t('live.drawNowBody', { n: formatCount(item.joined) })}
+        body={t(item.status === 'open' ? 'live.drawNowEarly' : 'live.drawNowBody', {
+          n: formatCount(item.joined),
+          min: formatCount(item.min),
+        })}
         confirmLabel={t('live.drawNow')}
         onConfirm={() => {
           setAsking(false);
