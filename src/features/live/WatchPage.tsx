@@ -11,6 +11,7 @@ import type { DrawItem } from '@/api/draws';
 import { cn } from '@/components/ui/cn';
 import { formatCount } from '@/lib/format';
 import { useAdmin } from '@/state/admin';
+import { twoNames } from '@/lib/twoNames';
 import { useSession } from '@/state/session';
 import { Fans } from './Fans';
 import { ROUND } from './LiveBadge';
@@ -83,8 +84,15 @@ function Watch({ id }: { id: string }) {
   });
   const { floats, tap } = useReactions(info ? id : null, state?.reactions);
   const prize = useLivePrize(id, state);
-  // The round whose draw this viewer made small.
-  const [small, setSmall] = useState('');
+  // The host's wheel opens on every screen; a viewer may make it small, or open it alone before
+  // the host does. Their choice lasts until the host shows it, hides it, or a new round starts.
+  const [mine, setMine] = useState<boolean | null>(null);
+  const moment = prize ? `${prize.item.roundId}/${String(prize.show)}` : '';
+  const [seen, setSeen] = useState(moment);
+  if (moment !== seen) {
+    setSeen(moment);
+    setMine(null);
+  }
   // Kept for the last screen: who won.
   const [last, setLast] = useState<DrawItem | null>(null);
   if (prize && prize.item !== last) setLast(prize.item);
@@ -93,7 +101,7 @@ function Watch({ id }: { id: string }) {
   const [wide, setWide] = useState(false);
   const minutes = useLiveNow().data?.minutes ?? 60;
   const faces = useFaces(state, info?.host);
-  const drawing = prize?.show && small !== prize.item.roundId ? prize : null;
+  const drawing = prize && (mine ?? prize.show) ? prize : null;
   const {
     chat,
     layer,
@@ -207,7 +215,7 @@ function Watch({ id }: { id: string }) {
           aria-label={t('live.video')}
           // A tap on the picture is a heart, or brings it back over a draw; buttons do the same.
           onClick={() => {
-            if (drawing) setSmall(drawing.item.roundId);
+            if (drawing) setMine(false);
             else if (info) tap('heart');
           }}
           onPlaying={() => {
@@ -286,7 +294,11 @@ function Watch({ id }: { id: string }) {
                   part={(state?.left ?? 0) / (minutes * 60)}
                   viewers={state?.viewers}
                   title={
-                    <h2 className="truncate text-base leading-tight font-bold">{info.host.name}</h2>
+                    <h2 className="truncate text-base leading-tight font-bold">
+                      {/* On a phone the bar has room for two names. */}
+                      <span className="sm:hidden">{twoNames(info.host.name)}</span>
+                      <span className="hidden sm:inline">{info.host.name}</span>
+                    </h2>
                   }
                 >
                   {state ? <Fans id={id} state={state} /> : null}
@@ -348,7 +360,7 @@ function Watch({ id }: { id: string }) {
               viewers={state?.viewers ?? 0}
               second={state?.second}
               onSmall={() => {
-                setSmall(drawing.item.roundId);
+                setMine(false);
               }}
             />
           ) : (
@@ -357,7 +369,7 @@ function Watch({ id }: { id: string }) {
                 <PrizeOffer
                   prize={prize}
                   onOpen={() => {
-                    setSmall('');
+                    setMine(true);
                   }}
                 />
               ) : (

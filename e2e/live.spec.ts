@@ -643,10 +643,10 @@ test('a viewer joins the prize and sees its draw on the whole screen', async ({ 
   await snap(page, info, '110-live-winner', false);
 
   // The video back, for this viewer only, and the draw again.
-  await stage.getByRole('button', { name: 'كبّر البث' }).click();
+  await stage.getByRole('button', { name: 'صغّر العجلة' }).click();
   await expect(stage).toHaveCount(0);
   await expect(page.getByText('يا رب أكسب')).toBeVisible();
-  await prize.getByRole('button', { name: 'السحب' }).click();
+  await prize.getByRole('button', { name: 'افتح العجلة' }).click();
   await expect(winners.getByText(/منى علي/)).toBeVisible();
 });
 
@@ -731,4 +731,60 @@ test('the wheel is shown before its time and fills up as people join', async ({ 
   await expect(stage.getByText(/آخر واحد انضم: منى علي/)).toBeVisible();
   await expectAccessible(page);
   await snap(page, info, '113-live-wheel-fills', false);
+});
+
+test('a viewer opens the wheel alone; the host opens and closes it for everyone', async ({
+  page,
+}, info) => {
+  test.slow();
+  const state = defaultState();
+  const draw = state.draws[0];
+  state.live = {
+    canHost: false,
+    streams: [{ id: 'live-1', name: 'محمد عبد الرحمن حسن السيد', title: 'سحب النهارده' }],
+    comments: [],
+    status: 'live',
+    viewers: 21,
+    prize: { id: draw.reward_id, show: false, ready: false },
+  };
+  await fakeSfu(page);
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/live/live-1');
+  // Two names on a phone, the whole one on a wide screen.
+  await expect(page.getByText('محمد عبد الرحمن', { exact: true })).toBeVisible();
+  await expect(page.getByText('محمد عبد الرحمن حسن السيد', { exact: true })).toBeHidden();
+
+  const stage = page.getByRole('region', { name: 'السحب المباشر' });
+  const open = page
+    .getByRole('region', { name: 'جايزة البث' })
+    .getByRole('button', { name: 'افتح العجلة' });
+  const small = stage.getByRole('button', { name: 'صغّر العجلة' });
+  await expectAccessible(page);
+  await snap(page, info, '132-live-wheel-side', false);
+  await open.click();
+  await expect(stage.getByText('انضم 4 من 10')).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '133-live-wheel-alone', false);
+  expect(state.calls.some((c) => c.fn === 'live_show_draw')).toBe(false);
+  await small.click();
+  await expect(stage).toHaveCount(0);
+
+  // The host's opens over that choice, and may be made small again.
+  state.live.prize = { id: draw.reward_id, show: true, ready: false };
+  await expect(stage).toBeVisible({ timeout: 10_000 });
+  await small.click();
+  await expect(stage).toHaveCount(0);
+  await expect(open).toBeVisible();
+  // Hidden, then shown once more: on every screen again.
+  const asked = () => state.calls.filter((c) => c.fn === 'live_state').length;
+  state.live.prize = { id: draw.reward_id, show: false, ready: false };
+  const before = asked();
+  await expect.poll(asked, { timeout: 15_000 }).toBeGreaterThan(before + 1);
+  state.live.prize = { id: draw.reward_id, show: true, ready: false };
+  await expect(stage).toBeVisible({ timeout: 10_000 });
+  // The host closes it: back to the side by itself.
+  state.live.prize = { id: draw.reward_id, show: false, ready: false };
+  await expect(stage).toHaveCount(0, { timeout: 10_000 });
+  await expect(open).toBeVisible();
 });

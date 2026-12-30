@@ -160,7 +160,7 @@ interface Host {
   again?: boolean;
 }
 
-/** Half the wheel at the edge of the video: it fills up while they watch, and a tap joins it. */
+/** Half the wheel at the edge of the video: it fills up while they watch, and a tap opens it. */
 export function PrizeOffer({
   prize,
   host,
@@ -168,7 +168,7 @@ export function PrizeOffer({
 }: {
   prize: LivePrizeView;
   host?: Host;
-  /** The draw is on, and this viewer made it small. */
+  /** For a viewer: the wheel on the whole screen, for them alone. */
   onOpen?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -202,6 +202,20 @@ export function PrizeOffer({
       <span className="absolute top-0 right-0 w-[min(152px,20dvh)]">
         <StillWheel prize={prize} className="" />
       </span>
+      {host ? null : (
+        <span className="absolute end-1 bottom-1 grid size-7 place-items-center rounded-full bg-stage text-white">
+          <LiveIcon name="expand" size={16} />
+        </span>
+      )}
+    </span>
+  );
+  const card = (
+    <span className="me-2.5 block max-w-full rounded-2xl bg-stage/85 px-3 py-1.5 text-end text-xs leading-normal">
+      <span className="block truncate font-bold text-[#ffe08a]">{item.title}</span>
+      <span className="block truncate font-semibold tabular-nums">
+        {late ? t('live.drawLate') : status}
+      </span>
+      {!host && !act && note ? <span className="block font-semibold text-mint">{note}</span> : null}
     </span>
   );
   return (
@@ -209,7 +223,17 @@ export function PrizeOffer({
       aria-label={t('live.prize')}
       className="pointer-events-auto flex w-36 flex-col items-end gap-1.5"
     >
-      {act ? (
+      {!host && onOpen && !prize.show ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex max-w-full flex-col items-end gap-1.5"
+        >
+          {wheel}
+          {card}
+          <span className="sr-only">{t('live.drawOpen')}</span>
+        </button>
+      ) : act ? (
         // The button under it says the same in words.
         <button type="button" tabIndex={-1} aria-hidden disabled={show.isPending} onClick={act.run}>
           {wheel}
@@ -217,11 +241,7 @@ export function PrizeOffer({
       ) : (
         wheel
       )}
-      <div className="me-2.5 max-w-full rounded-2xl bg-stage/85 px-3 py-1.5 text-end text-xs leading-normal">
-        <p className="truncate font-bold text-[#ffe08a]">{item.title}</p>
-        <p className="truncate font-semibold tabular-nums">{late ? t('live.drawLate') : status}</p>
-        {!host && !act && note ? <p className="font-semibold text-mint">{note}</p> : null}
-      </div>
+      {!host && onOpen && !prize.show ? null : card}
       {act ? (
         <button
           type="button"
@@ -353,7 +373,7 @@ export function DrawScreen({
   viewers: number;
   second?: boolean | undefined;
   host?: Host;
-  /** For a viewer: the video back on the whole screen, only for them. */
+  /** For a viewer: the wheel back to the side, only for them. */
   onSmall?: () => void;
   /** What the saved broadcast paints (film.ts), kept up to date while this is on the screen. */
   sceneRef?: { current: Scene | null };
@@ -451,7 +471,7 @@ export function DrawScreen({
               onClick={onSmall}
               className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15"
             >
-              <LiveIcon name="expand" />
+              <LiveIcon name="shrink" />
             </button>
           ) : null}
         </div>
