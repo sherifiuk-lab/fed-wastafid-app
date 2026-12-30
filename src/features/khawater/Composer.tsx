@@ -3,7 +3,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { aiImageUrl } from '@/api/aiImage';
-import { createPost, updatePost, uploadPostPhoto, type Visibility } from '@/api/posts';
+import {
+  checkPostLimit,
+  createPost,
+  updatePost,
+  uploadPostPhoto,
+  type Visibility,
+} from '@/api/posts';
 import { myKhawaterAward } from '@/api/pointsSources';
 import { cn } from '@/components/ui/cn';
 import { toast, toastError } from '@/components/ui/toast';
@@ -192,6 +198,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
   const submit = async () => {
     setBusy(true);
     try {
+      if (photo && !edit) await checkPostLimit(account.phone, 'photo');
       const draft = {
         body,
         visibility,

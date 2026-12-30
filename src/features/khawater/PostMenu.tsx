@@ -7,12 +7,14 @@ import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { cn } from '@/components/ui/cn';
 import { useErrorText } from '@/features/account/useErrorText';
+import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
+import { AdminPostTools } from './AdminPostTools';
 import { useComposer } from './composerState';
 import { REPORT_REASONS, VISIBILITIES } from './options';
 import { patchPost, removePost } from './queries';
 
-/** ⋯ on a post: mine → who sees it, edit, delete; someone else's → report. */
+/** ⋯ on a post: mine → who sees it, edit, delete; someone else's → report. An admin gets their tools. */
 export function PostMenu({
   post,
   onDeleted,
@@ -27,6 +29,7 @@ export function PostMenu({
   const errorText = useErrorText();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
+  const isAdmin = useAdmin((s) => s.status === 'admin');
   const showComposer = useComposer((s) => s.show);
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -102,8 +105,22 @@ export function PostMenu({
       <Sheet
         open={open}
         onOpenChange={setOpen}
-        title={post.mine ? t('khawater.myPost') : t('khawater.report')}
+        title={t(
+          post.mine ? 'khawater.myPost' : isAdmin ? 'khawater.admin.post' : 'khawater.report',
+        )}
       >
+        {isAdmin && open ? (
+          <AdminPostTools
+            post={post}
+            onDone={() => {
+              setOpen(false);
+            }}
+            onRemoved={() => {
+              setOpen(false);
+              onDeleted?.();
+            }}
+          />
+        ) : null}
         {post.mine ? (
           <div className="flex flex-col gap-4 pb-4" aria-busy={busy}>
             <fieldset>
@@ -160,7 +177,7 @@ export function PostMenu({
               </button>
             </div>
           </div>
-        ) : (
+        ) : isAdmin ? null : (
           <div className="flex flex-col gap-2 pb-4">
             <p className="text-sm text-sub">{t('khawater.reportHint')}</p>
             {REPORT_REASONS.map((r) => (

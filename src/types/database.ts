@@ -1138,6 +1138,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      khawater_days: {
+        Row: {
+          day: string;
+          kind: string;
+          n: number;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          kind: string;
+          n?: number;
+          phone: string;
+        };
+        Update: {
+          day?: string;
+          kind?: string;
+          n?: number;
+          phone?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'khawater_days_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+        ];
+      };
       live_comments: {
         Row: {
           body: string;
@@ -2347,6 +2377,7 @@ export type Database = {
           image_h: number;
           image_url: string;
           image_w: number;
+          kept: boolean;
           mood: string | null;
           pinned_at: string | null;
           question_id: string | null;
@@ -2372,6 +2403,7 @@ export type Database = {
           image_h?: number;
           image_url?: string;
           image_w?: number;
+          kept?: boolean;
           mood?: string | null;
           pinned_at?: string | null;
           question_id?: string | null;
@@ -2394,6 +2426,7 @@ export type Database = {
           image_h?: number;
           image_url?: string;
           image_w?: number;
+          kept?: boolean;
           mood?: string | null;
           pinned_at?: string | null;
           question_id?: string | null;
@@ -3092,6 +3125,11 @@ export type Database = {
         Args: { p_kind: string; p_phone: string; p_post: string };
         Returns: number;
       };
+      _khawater_count: {
+        Args: { p_add: boolean; p_kind: string; p_phone: string };
+        Returns: undefined;
+      };
+      _khawater_max: { Args: { p_kind: string }; Returns: number };
       _last_month_start: { Args: Record<PropertyKey, never>; Returns: string };
       _level_card: { Args: { p_level: number }; Returns: Json };
       _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
@@ -3386,6 +3424,7 @@ export type Database = {
         };
         Returns: boolean;
       };
+      _upload_cap: { Args: Record<PropertyKey, never>; Returns: number };
       _upload_ticket_ok: { Args: { p_name: string }; Returns: boolean };
       _visible_post: {
         Args: { p_phone: string; p_post: string };
@@ -3401,6 +3440,7 @@ export type Database = {
           image_h: number;
           image_url: string;
           image_w: number;
+          kept: boolean;
           mood: string | null;
           pinned_at: string | null;
           question_id: string | null;
@@ -3481,6 +3521,7 @@ export type Database = {
       admin_delete_coupon: { Args: { p_id: string }; Returns: Json };
       admin_delete_coupon_v2: { Args: { p_id: string; p_refund: boolean }; Returns: Json };
       admin_delete_level: { Args: { p_level: number }; Returns: undefined };
+      admin_delete_post: { Args: { p_post: string }; Returns: undefined };
       admin_delete_question: { Args: { p_id: string }; Returns: Json };
       admin_deliver_coupon: { Args: { p_redemption_id: string }; Returns: Json };
       admin_deliver_coupons: { Args: { p_redemption_ids: string[] }; Returns: Json };
@@ -3494,6 +3535,7 @@ export type Database = {
       admin_hide_comment: { Args: { p_comment: string; p_hide: boolean }; Returns: Json };
       admin_hide_post: { Args: { p_hide: boolean; p_post: string }; Returns: Json };
       admin_hide_story: { Args: { p_hide: boolean; p_story: string }; Returns: Json };
+      admin_keep_post: { Args: { p_keep: boolean; p_post: string }; Returns: undefined };
       admin_level_settings: {
         Args: { p_ad_cap_minutes: number; p_app_cap_minutes: number; p_enabled: boolean };
         Returns: undefined;
@@ -3542,6 +3584,7 @@ export type Database = {
       admin_online_members: { Args: { p_minutes?: number }; Returns: Json };
       admin_pin_post: { Args: { p_pin: boolean; p_post: string }; Returns: Json };
       admin_pin_story: { Args: { p_pin: boolean; p_story: string }; Returns: Json };
+      admin_post_info: { Args: { p_post: string }; Returns: Json };
       admin_posts: { Args: { p_filter?: string }; Returns: Json };
       admin_registered: {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };
@@ -3766,6 +3809,7 @@ export type Database = {
       get_my_points__impl: { Args: { p_phone: string }; Returns: number };
       home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      khawater_can: { Args: { p_kind: string; p_phone: string }; Returns: undefined };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
       live_again: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_clip: {

@@ -376,6 +376,77 @@ export async function adminPinPost(id: string, pin: boolean): Promise<{ count: n
     .parse(await rpc('admin_pin_post', { p_post: id, p_pin: pin }));
 }
 
+const adminInfoSchema = z.object({
+  pinned: z.boolean(),
+  kept: z.boolean(),
+  hidden: z.boolean(),
+  media: z.boolean(),
+  public: z.boolean(),
+  reports: z.coerce.number(),
+  phone: z.string(),
+  name: z.string(),
+});
+
+/** What the admin's ⋯ needs to know about one post. */
+export async function getAdminPostInfo(id: string): Promise<z.infer<typeof adminInfoSchema>> {
+  return adminInfoSchema.parse(await rpc('admin_post_info', { p_post: id }));
+}
+
+/** Kept: the media cleanup never deletes it. */
+export async function adminKeepPost(id: string, keep: boolean): Promise<void> {
+  await rpc('admin_keep_post', { p_post: id, p_keep: keep });
+}
+
+export async function adminDeletePost(id: string): Promise<void> {
+  await rpc('admin_delete_post', { p_post: id });
+}
+
+/** Posts one member may make in a day; 0 = no limit. */
+export interface PostLimits {
+  photos: number;
+  videos: number;
+  texts: number;
+}
+const LIMIT_KEYS: Record<keyof PostLimits, [key: string, fallback: number]> = {
+  photos: ['khawater_max_photos', 30],
+  videos: ['khawater_max_videos', 15],
+  texts: ['khawater_max_texts', 0],
+};
+
+export async function getPostLimits(): Promise<PostLimits> {
+  const rows = await call(
+    getSupabase()
+      .from('settings')
+      .select('key, value')
+      .in(
+        'key',
+        Object.values(LIMIT_KEYS).map(([key]) => key),
+      ),
+  );
+  const read = (k: keyof PostLimits) => {
+    const [key, fallback] = LIMIT_KEYS[k];
+    const n = Number(rows?.find((r) => r.key === key)?.value ?? fallback);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  return { photos: read('photos'), videos: read('videos'), texts: read('texts') };
+}
+
+export async function savePostLimits(v: PostLimits): Promise<void> {
+  const rows = (Object.keys(LIMIT_KEYS) as (keyof PostLimits)[]).map((k) => ({
+    key: LIMIT_KEYS[k][0],
+    value: v[k],
+  }));
+  await call(getSupabase().from('settings').upsert(rows, { onConflict: 'key' }));
+}
+
+/** Throws the reason when the member has used up today's posts of this kind: asked before uploading. */
+export async function checkPostLimit(
+  phone: string,
+  kind: 'text' | 'photo' | 'video',
+): Promise<void> {
+  await rpc('khawater_can', { p_phone: phone, p_kind: kind });
+}
+
 export async function adminHideComment(id: string, hide: boolean): Promise<void> {
   await rpc('admin_hide_comment', { p_comment: id, p_hide: hide });
 }
