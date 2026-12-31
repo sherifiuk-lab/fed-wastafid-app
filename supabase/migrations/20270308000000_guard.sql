@@ -261,8 +261,6 @@ begin
 end;
 $$;
 
--- live_clip(): below.
-
 -- The admin's page -----------------------------------------------------------------
 create or replace function public.admin_guard()
 returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -527,7 +525,9 @@ begin
   perform public._require_me(p_phone);
   v_p := public._visible_post(p_phone, p_post);
   return coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'member', m.id, 'body', c.body,
-                       'name', public._short_name(c.phone), 'avatar', coalesce(m.avatar, '')) order by c.id)
+                       'name', public._short_name(c.phone),
+                       -- Not a whole picture inside the answer.
+                       'avatar', case when m.avatar like 'http%' then m.avatar else '' end) order by c.id)
     from (select * from public.live_comments x
            where x.stream_id = (v_p.live_stats ->> 'stream')::uuid and x.hidden_at is null
              and x.created_at <= (v_p.live_stats ->> 'at')::timestamptz
