@@ -24,7 +24,7 @@ import { useMyCoupons } from './useMyCoupons';
 
 const FIELD = 'h-12 w-full min-w-0 rounded-chip border border-line bg-surface px-4 text-base';
 const CHIP =
-  'h-11 flex-1 rounded-pill bg-chip px-3 text-sm font-bold whitespace-nowrap hover:bg-chip-hover aria-pressed:bg-ink aria-pressed:text-on-ink';
+  'h-11 flex-1 rounded-pill bg-chip px-3 text-sm font-bold whitespace-nowrap hover:bg-chip-hover aria-pressed:bg-primary aria-pressed:text-on-primary';
 
 function useRun(onDone: () => void) {
   const errorText = useErrorText();

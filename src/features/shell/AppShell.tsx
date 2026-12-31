@@ -39,13 +39,14 @@ import { useAdmin } from '@/state/admin';
 import { useSession } from '@/state/session';
 import { cn } from '@/components/ui/cn';
 import { isCompactHeaderPath } from './compactHeader';
+import { RadioButton } from './RadioButton';
+import { useScrollMemory } from './scrollMemory';
 import { useBalanceChange } from './useBalanceChange';
 
-// Plain white text on the brand green (translucent white fails AA); the active tab gets the bar.
-const tabClass =
-  'flex min-h-tap flex-1 items-center justify-center border-b-[3px] text-sm text-white';
+// The active tab gets the bar.
+const tabClass = 'flex min-h-tap flex-1 items-center justify-center border-b-[3px] text-sm';
 const inactiveTab = 'border-transparent font-medium';
-const activeTab = 'border-air font-bold';
+const activeTab = 'border-air font-bold text-(--fw-tab)';
 
 const TABS = [
   { to: '/khawater', key: 'home' },
@@ -62,7 +63,7 @@ function PointsPill() {
     <Link
       to="/points"
       aria-label={t('app.points', { count: points })}
-      className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border-2 border-gold bg-brand-dark ps-1 pe-2.5 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-[''] ${
+      className={`relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill border-2 border-gold bg-top-chip ps-1 pe-2.5 text-sm font-bold text-on-top hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-top after:absolute after:-inset-1 after:content-[''] ${
         text ? 'fw-glow' : ''
       }`}
       key={key}
@@ -101,7 +102,7 @@ function InstallButton() {
       aria-label={t('app.install')}
       title={t('app.install')}
       onClick={() => void install()}
-      className="relative grid size-9 shrink-0 place-items-center rounded-full bg-brand-dark text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-['']"
+      className="relative grid size-9 shrink-0 place-items-center rounded-full bg-top-chip text-on-top hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-top after:absolute after:-inset-1 after:content-['']"
     >
       <InstallIcon />
     </button>
@@ -125,10 +126,11 @@ export function AppShell() {
   const { pathname } = useLocation();
   // «الرئيسية» has its own dark top: my photo, my balance and big buttons.
   const home = Boolean(account) && isCompactHeaderPath(pathname);
-  // «إذاعاتي» is only heard inside «خواطر».
+  const signedIn = Boolean(account);
   useEffect(() => {
-    leaveRadio(pathname);
-  }, [pathname]);
+    leaveRadio(pathname, signedIn);
+  }, [pathname, signedIn]);
+  useScrollMemory();
   useLiveUpdates();
   useDailyCheckin();
   usePresenceSync();
@@ -145,22 +147,23 @@ export function AppShell() {
   return (
     <div className={cn('min-h-dvh text-ink', home ? 'bg-canvas' : 'bg-surface')}>
       {home ? (
-        <div className="fw-home bg-stage pt-[env(safe-area-inset-top)] text-white">
+        <div className="fw-home fw-safe bg-top pt-[env(safe-area-inset-top)] text-on-top">
           <HomeTop />
           {/* Behind the clock and battery once the row above has scrolled away. */}
-          <div className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-stage" />
+          <div className="fixed inset-x-0 top-0 z-30 h-[env(safe-area-inset-top)] bg-(--fw-bar)" />
         </div>
       ) : null}
       <header
         className={cn(
-          'fw-home sticky z-30 bg-stage text-white',
-          home ? 'top-[env(safe-area-inset-top)]' : 'top-0 pt-[env(safe-area-inset-top)]',
+          'fw-home fw-top sticky z-30 bg-top text-on-top',
+          home ? 'top-[env(safe-area-inset-top)]' : 'fw-safe top-0 pt-[env(safe-area-inset-top)]',
         )}
       >
         {home ? null : (
           <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 ps-4 pe-4">
             <h1 className="min-w-0 flex-1 truncate text-lg font-bold">{t('app.name')}</h1>
             <InstallButton />
+            <RadioButton />
             <NotificationBell />
             <BirthdayButton />
             {account ? (

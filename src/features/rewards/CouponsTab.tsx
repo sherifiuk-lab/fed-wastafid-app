@@ -237,7 +237,7 @@ export function CouponsTab({ balance }: { balance: number }) {
                   type="button"
                   aria-pressed={sort === k}
                   onClick={() => setSort(k)}
-                  className="h-8 rounded-pill bg-chip px-3 text-sm font-semibold aria-pressed:bg-ink aria-pressed:text-on-ink"
+                  className="h-8 rounded-pill bg-chip px-3 text-sm font-semibold aria-pressed:bg-primary aria-pressed:text-on-primary"
                 >
                   {t(`coupons.sort.${k}`)}
                 </button>

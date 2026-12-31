@@ -54,7 +54,7 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
 
   return (
     <div className="flex flex-col">
-      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-[#12705e] to-stage p-4 text-white">
+      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-card-b to-card-c p-4 text-white">
         <p className="text-sm opacity-80">{t('wallet.balance')}</p>
         <p className="mt-1 text-4xl font-extrabold tabular-nums">
           {money(w.balance)} <span className="text-xl">{t('wallet.currency')}</span>

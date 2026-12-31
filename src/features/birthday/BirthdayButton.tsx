@@ -24,7 +24,7 @@ import { Badges, Board, Friends, Prefs, WeekStrip } from './Sections';
 import { useBirthdayUi } from './ui';
 
 const BUTTON =
-  "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-brand-dark ps-2.5 pe-3 text-sm font-bold text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-['']";
+  "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-top-chip ps-2.5 pe-3 text-sm font-bold text-on-top hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-top after:absolute after:-inset-1 after:content-['']";
 
 /**
  * Header button + the «ميلادي» sheet: set the birthday once, then follow the daily presence.
@@ -48,7 +48,7 @@ export function BirthdayButton({ round = false }: { round?: boolean }) {
         aria-label={t('birthday.button')}
         className={
           round
-            ? 'grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20'
+            ? 'grid size-11 shrink-0 place-items-center rounded-full bg-top-soft text-on-top hover:opacity-80'
             : BUTTON
         }
       >

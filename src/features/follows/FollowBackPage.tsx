@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useBack } from '@/features/shell/scrollMemory';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
 import { followMany, getFollowBack } from '@/api/follows';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -15,7 +15,7 @@ import { useRefreshFollows } from './queries';
 /** «بيتابعوك ولسه مابتتابعهمش»: opened from the 3-day reminder. */
 export function FollowBackPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const back = useBack();
   const errorText = useErrorText();
   const phone = useSession((s) => s.account?.phone);
   const refresh = useRefreshFollows();
@@ -52,7 +52,7 @@ export function FollowBackPage() {
         <button
           type="button"
           aria-label={t('member.back')}
-          onClick={() => void navigate(-1)}
+          onClick={back}
           className="grid size-10 place-items-center rounded-full text-2xl hover:bg-chip"
         >
           ›

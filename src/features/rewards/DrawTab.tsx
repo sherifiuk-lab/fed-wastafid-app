@@ -303,7 +303,7 @@ export function DrawTab({
             type="button"
             aria-pressed={i.rewardId === selected.rewardId}
             onClick={() => void navigate(`/rewards/draw/${i.rewardId}`, { replace: true })}
-            className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-chip bg-chip px-3 text-sm font-semibold whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:bg-chip-hover aria-pressed:bg-ink aria-pressed:text-on-ink"
+            className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-chip bg-chip px-3 text-sm font-semibold whitespace-nowrap after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:bg-chip-hover aria-pressed:bg-primary aria-pressed:text-on-primary"
           >
             {i.status === 'counting' ? (
               <span aria-hidden className="fw-live-dot size-2 rounded-full bg-live" />

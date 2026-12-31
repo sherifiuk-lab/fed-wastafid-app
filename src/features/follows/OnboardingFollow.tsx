@@ -118,7 +118,7 @@ export function OnboardingFollow() {
             type="button"
             disabled={busy || left.length === 0}
             onClick={() => void followAll()}
-            className="h-12 flex-1 rounded-pill bg-ink text-base font-extrabold text-on-ink disabled:opacity-40"
+            className="h-12 flex-1 rounded-pill bg-primary text-base font-extrabold text-on-primary disabled:opacity-40"
           >
             {t('follows.onboarding.all', { n: formatCount(left.length) })}
           </button>

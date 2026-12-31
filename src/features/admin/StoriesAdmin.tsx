@@ -79,7 +79,7 @@ export function StoriesAdmin() {
                 href={s.url}
                 target="_blank"
                 rel="noreferrer"
-                className="relative block aspect-[9/16] overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_40%,#12705e,#06302a_75%)]"
+                className="relative block aspect-[9/16] overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_40%,var(--color-photo-a),var(--color-photo-b)_75%)]"
               >
                 {s.type === 'image' || s.poster ? (
                   <img
@@ -117,7 +117,7 @@ export function StoriesAdmin() {
                   </span>
                 ) : null}
                 {s.hidden ? (
-                  <span className="rounded-chip bg-ink px-2 py-0.5 font-bold text-on-ink">
+                  <span className="rounded-chip bg-primary px-2 py-0.5 font-bold text-on-primary">
                     {t('admin.khawater.hidden')}
                   </span>
                 ) : null}

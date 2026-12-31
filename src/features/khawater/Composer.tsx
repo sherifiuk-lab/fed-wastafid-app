@@ -318,7 +318,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
                   className={cn(
                     'h-7 shrink-0 rounded-pill border px-2.5 text-xs font-bold whitespace-nowrap transition-colors',
                     visibility === v
-                      ? 'border-ink bg-ink text-on-ink'
+                      ? 'border-ink bg-primary text-on-primary'
                       : 'border-line bg-surface text-ink',
                   )}
                 >
@@ -453,7 +453,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
                   }}
                   className={cn(
                     'h-9 rounded-pill px-3 text-sm font-bold',
-                    mood === k ? 'bg-ink text-on-ink' : 'bg-chip text-ink',
+                    mood === k ? 'bg-primary text-on-primary' : 'bg-chip text-ink',
                   )}
                 >
                   {k
@@ -545,7 +545,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
                 }}
                 className={cn(
                   'grid h-10 w-11 shrink-0 place-items-center rounded-full border-2 text-sm font-extrabold transition-colors',
-                  !bg ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface',
+                  !bg ? 'border-ink bg-primary text-on-primary' : 'border-line bg-surface',
                 )}
               >
                 Aa

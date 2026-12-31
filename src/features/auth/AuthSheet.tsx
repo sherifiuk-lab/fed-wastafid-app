@@ -322,7 +322,7 @@ function AuthDialog({ prompt, onClose }: { prompt: AuthPrompt; onClose: () => vo
                 setError(null);
                 switchTo(m);
               }}
-              className="relative h-9 rounded-chip bg-chip px-3 text-sm font-semibold text-ink after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:bg-chip-hover aria-selected:bg-ink aria-selected:text-on-ink"
+              className="relative h-9 rounded-chip bg-chip px-3 text-sm font-semibold text-ink after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:bg-chip-hover aria-selected:bg-primary aria-selected:text-on-primary"
             >
               {m === 'signup' ? t('auth.signupTab') : t('auth.loginTab')}
             </button>

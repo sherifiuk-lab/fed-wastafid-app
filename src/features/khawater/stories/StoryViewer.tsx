@@ -20,9 +20,10 @@ import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { REPORT_REASONS } from '../options';
-import { useRadio } from '../radio/player';
-import { STORY_IMAGE_MS, STORY_VIDEO_MAX_MS } from './media';
+import { holdRadio } from '../radio/player';
+import { STORY_IMAGE_MS } from './media';
 import { dropLocally, firstUnseen, markSeenLocally, storyKeys } from './queries';
+import { StoryVideo } from './StoryVideo';
 import { nextPos, prevPos, type StoryPos } from './nav';
 
 const TICK_MS = 50;
@@ -48,15 +49,18 @@ export function StoryViewer({
   const errorText = useErrorText();
   const qc = useQueryClient();
   const phone = useSession((s) => s.account?.phone ?? '');
-  const radioOn = useRadio((s) => s.status === 'playing' || s.status === 'loading');
   // A copy: the row may refresh while this is open, and its order must not move under the finger.
   const [cards] = useState(initial);
   const [pos, setPos] = useState(start);
   const [progress, setProgress] = useState(0);
   const [hold, setHold] = useState(false);
   const [sheet, setSheet] = useState<'viewers' | 'report' | 'delete' | null>(null);
-  const [muted, setMuted] = useState(radioOn);
+  const [muted, setMuted] = useState(false);
+  // A story the phone would not play with sound: silent, that one only.
+  const [silenced, setSilenced] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The stories have the sound; the radio comes back after them.
+  useEffect(() => holdRadio(), []);
   const elapsed = useRef(0);
   // Width ÷ height of each story once it loads: tall ones fill the screen.
   const [shape, setShape] = useState<Record<string, number>>({});
@@ -65,7 +69,8 @@ export function StoryViewer({
   };
   // A finger that slid up or down is not a tap.
   const swipe = useRef({ y: 0, moved: false, on: false });
-  const video = useRef<HTMLVideoElement>(null);
+  // Tapping back on the very first story plays it again.
+  const [round, setRound] = useState(0);
 
   const card = cards[pos.card];
   const item = card?.items[pos.item];
@@ -85,7 +90,7 @@ export function StoryViewer({
   const prev = useCallback(() => {
     const to = prevPos(pos);
     go(to ?? pos);
-    if (!to && video.current) video.current.currentTime = 0;
+    if (!to) setRound((n) => n + 1);
   }, [pos, go]);
 
   // «شافها» (the copy above keeps its own flags: only this member's cards change).
@@ -111,22 +116,6 @@ export function StoryViewer({
       window.clearInterval(id);
     };
   }, [isImage, paused, next, itemId]);
-
-  // Videos follow their own clock; hold and the sheets pause them.
-  useEffect(() => {
-    const v = video.current;
-    if (!v || isImage) return;
-    if (paused) {
-      v.pause();
-      return;
-    }
-    v.play().catch(() => {
-      // Sound before a touch is refused on some browsers: try again without it.
-      setMuted(true);
-      v.muted = true;
-      void v.play().catch(() => undefined);
-    });
-  }, [paused, isImage, itemId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -162,6 +151,7 @@ export function StoryViewer({
   // blurred copy of itself above and below instead of black.
   const wide = (shape[item.id] ?? 0) > 0.75;
   const backdrop = item.type === 'image' ? item.url : item.poster;
+  const quietNow = muted || silenced === item.id;
   const fit = wide ? 'object-contain' : 'object-cover';
   return (
     <Dialog.Root
@@ -222,33 +212,23 @@ export function StoryViewer({
               className={cn('absolute inset-0 size-full', fit)}
             />
           ) : (
-            <video
-              key={item.id}
-              ref={video}
-              src={item.url}
-              poster={item.poster || undefined}
-              playsInline
-              autoPlay
-              muted={muted}
-              aria-label={label}
-              onLoadedMetadata={(e) => {
-                const v = e.currentTarget;
-                if (v.videoHeight > 0) seeShape(item.id, v.videoWidth / v.videoHeight);
+            <StoryVideo
+              key={`${item.id}:${String(round)}`}
+              id={item.id}
+              url={item.url}
+              poster={item.poster}
+              label={label}
+              fit={fit}
+              muted={quietNow}
+              paused={paused}
+              onShape={(r) => {
+                seeShape(item.id, r);
               }}
-              onTimeUpdate={(e) => {
-                const v = e.currentTarget;
-                const total = Math.min(
-                  Number.isFinite(v.duration) && v.duration > 0
-                    ? v.duration * 1000
-                    : STORY_VIDEO_MAX_MS,
-                  STORY_VIDEO_MAX_MS,
-                );
-                const f = (v.currentTime * 1000) / total;
-                if (f >= 1) next();
-                else setProgress(f);
+              onProgress={setProgress}
+              onEnd={next}
+              onSilenced={() => {
+                setSilenced(item.id);
               }}
-              onEnded={next}
-              className={cn('absolute inset-0 size-full', fit)}
             />
           )}
           <button
@@ -297,13 +277,17 @@ export function StoryViewer({
                 {item.type === 'video' ? (
                   <button
                     type="button"
-                    aria-label={muted ? t('khawater.stories.unmute') : t('khawater.stories.mute')}
+                    aria-label={
+                      quietNow ? t('khawater.stories.unmute') : t('khawater.stories.mute')
+                    }
                     onClick={() => {
-                      setMuted((m) => !m);
+                      // A touch here lets the phone play the sound.
+                      setSilenced(null);
+                      setMuted(!quietNow);
                     }}
                     className="grid size-10 place-items-center rounded-full text-xl hover:bg-white/15"
                   >
-                    <span aria-hidden>{muted ? '🔇' : '🔊'}</span>
+                    <span aria-hidden>{quietNow ? '🔇' : '🔊'}</span>
                   </button>
                 ) : null}
                 {fromPost ? null : (

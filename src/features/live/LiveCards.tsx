@@ -21,7 +21,7 @@ export function LiveCard({
       aria-label={t('live.open', { name: s.host.name, n: s.viewers })}
       className={cn(
         className,
-        'block bg-[radial-gradient(circle_at_50%_40%,#12705e,#06302a_75%)] text-white',
+        'block bg-[radial-gradient(circle_at_50%_40%,var(--color-photo-a),var(--color-photo-b)_75%)] text-white',
       )}
     >
       {s.host.avatar ? (
@@ -34,7 +34,7 @@ export function LiveCard({
       <span className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80" />
       <span className="absolute inset-x-0 top-9 grid place-items-center">
         <span className="rounded-full bg-[#ff0033] p-[3px]">
-          <span className="block rounded-full border-2 border-[#0a4439]">
+          <span className="block rounded-full border-2 border-photo-b">
             <MemberFace card={s.host} size={60} />
           </span>
         </span>

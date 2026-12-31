@@ -47,7 +47,7 @@ function Disc({ on }: { on: boolean }) {
   return (
     <span className="relative grid size-[104px] place-items-center rounded-full shadow-[0_10px_24px_rgb(0_0_0/0.45)]">
       <span aria-hidden className={cn('fw-disc absolute inset-0 rounded-full', on && 'fw-turn')} />
-      <span className="relative grid size-12 place-items-center rounded-full bg-gradient-to-br from-air to-[#0c8a70] text-stage">
+      <span className="relative grid size-12 place-items-center rounded-full bg-gradient-to-br from-air to-disc text-on-air">
         {on ? (
           <span aria-hidden className="fw-eq flex h-4 items-end gap-[3px]">
             <span className="h-2.5 w-1 bg-current" />
@@ -86,10 +86,10 @@ export function HomeButtons({ radioOpen }: { radioOpen: boolean }) {
         <Ring share={share}>
           {board ? (
             <span className="text-center">
-              <span className="block text-[17px] leading-5 font-extrabold text-[#ffd257] tabular-nums">
+              <span className="block text-[17px] leading-5 font-extrabold text-top-gold tabular-nums">
                 {money(board.left)}
               </span>
-              <span className="block text-[11px] leading-4 text-mint">
+              <span className="block text-[11px] leading-4 text-top-sub">
                 {t('khawater.home.pounds')}
               </span>
             </span>
@@ -109,7 +109,7 @@ export function HomeButtons({ radioOpen }: { radioOpen: boolean }) {
           aria-current={radioOpen ? 'true' : undefined}
           className="flex flex-col items-center gap-1.5 transition-transform active:scale-95"
         >
-          <span className={cn('rounded-full p-1.5', radioOpen ? 'bg-air' : 'bg-white/10')}>
+          <span className={cn('rounded-full p-1.5', radioOpen ? 'bg-air' : 'bg-top-soft')}>
             <Disc on={on} />
           </span>
           <span className={cn(NAME, 'max-w-28 truncate')}>
@@ -123,7 +123,7 @@ export function HomeButtons({ radioOpen }: { radioOpen: boolean }) {
           aria-pressed={on}
           aria-label={on ? t('khawater.radio.mute') : t('khawater.radio.unmute')}
           onClick={toggle}
-          className="absolute -start-1 -top-1 grid size-10 place-items-center rounded-full border-[3px] border-[#0a4035] bg-[#17604f] text-white hover:bg-[#1f7462]"
+          className="absolute -start-1 -top-1 grid size-10 place-items-center rounded-full border-[3px] border-top-mid bg-flip-a text-white hover:bg-flip-b"
         >
           <HomeIcon name={on ? 'sound' : 'quiet'} size={19} />
         </button>
@@ -138,10 +138,10 @@ export function HomeButtons({ radioOpen }: { radioOpen: boolean }) {
       >
         <span
           className={cn(
-            'relative grid place-items-center rounded-full text-white',
+            'relative grid place-items-center rounded-full',
             unread > 0
-              ? 'bg-[radial-gradient(circle_at_35%_25%,#ff4767,#c10a30_60%,#8f0a26)]'
-              : 'bg-white/10',
+              ? 'bg-[radial-gradient(circle_at_35%_25%,#ff4767,#c10a30_60%,#8f0a26)] text-white'
+              : 'bg-top-soft',
           )}
           style={{ width: SIDE, height: SIDE }}
         >
@@ -149,7 +149,7 @@ export function HomeButtons({ radioOpen }: { radioOpen: boolean }) {
           {unread > 0 ? (
             <span
               aria-hidden
-              className="absolute -end-1 -top-0.5 grid h-7 min-w-7 place-items-center rounded-full border-[3px] border-[#0a4035] bg-white px-1 text-[13px] font-extrabold text-[#a8001f] tabular-nums"
+              className="absolute -end-1 -top-0.5 grid h-7 min-w-7 place-items-center rounded-full border-[3px] border-top-mid bg-white px-1 text-[13px] font-extrabold text-[#a8001f] tabular-nums"
             >
               {unread > 99 ? '99+' : unread}
             </span>

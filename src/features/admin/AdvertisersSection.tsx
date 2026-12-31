@@ -364,7 +364,7 @@ export function AdvertisersSection() {
             onClick={() => {
               setTab(k);
             }}
-            className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-chip px-4 text-sm font-semibold whitespace-nowrap aria-selected:bg-ink aria-selected:text-on-ink"
+            className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-pill bg-chip px-4 text-sm font-semibold whitespace-nowrap aria-selected:bg-primary aria-selected:text-on-primary"
           >
             {t(`admin.advertisers.tabs.${k}`)}
             {k === 'requests' && pending ? (

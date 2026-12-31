@@ -4,4 +4,5 @@
     <string name="title_activity_main">فيد واستفيد</string>
     <string name="package_name">com.fedwastafid.app</string>
     <string name="custom_url_scheme">com.fedwastafid.app</string>
+    <string name="radio_channel">إذاعاتي</string>
 </resources>

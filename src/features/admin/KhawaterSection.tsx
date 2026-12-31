@@ -64,7 +64,7 @@ export function KhawaterSection() {
             }}
             className={cn(
               'h-9 shrink-0 rounded-pill px-3.5 text-sm font-bold',
-              filter === f ? 'bg-ink text-on-ink' : 'bg-chip',
+              filter === f ? 'bg-primary text-on-primary' : 'bg-chip',
             )}
           >
             {t(`admin.khawater.filters.${f}`)}
@@ -145,7 +145,7 @@ export function KhawaterSection() {
                         </span>
                       ))}
                       {p.hidden ? (
-                        <span className="rounded-chip bg-ink px-2 py-0.5 font-bold text-on-ink">
+                        <span className="rounded-chip bg-primary px-2 py-0.5 font-bold text-on-primary">
                           {t('admin.khawater.hidden')}
                         </span>
                       ) : null}

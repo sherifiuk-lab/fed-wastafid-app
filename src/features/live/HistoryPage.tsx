@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
+import { useBack } from '@/features/shell/scrollMemory';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { getLiveSummary, getMyLiveActivity, getMyLives } from '@/api/live';
 import { Button } from '@/components/ui/Button';
 import { useErrorText } from '@/features/account/useErrorText';
@@ -15,14 +16,14 @@ import { REACTIONS } from './reactions';
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const back = useBack();
   return (
     <div className="flex min-h-[70vh] flex-col bg-surface">
       <header className="flex items-center gap-2 border-b border-line px-2 py-2">
         <button
           type="button"
           aria-label={t('member.back')}
-          onClick={() => void navigate(-1)}
+          onClick={back}
           className="grid size-11 place-items-center rounded-full text-2xl hover:bg-chip"
         >
           ›

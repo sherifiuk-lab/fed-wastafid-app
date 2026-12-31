@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import { setRadioStopper } from './leave';
+import { keepAlive } from './background';
+import { setRadioStopper, useRadioButton } from './leave';
 import { randomStation, STATIONS, type Station } from './stations';
 
 export type RadioStatus = 'idle' | 'loading' | 'playing' | 'error';
@@ -34,8 +35,22 @@ const readVolume = (): number => {
 
 /** One audio element for the whole app: the station keeps playing between the feed tabs. */
 let audio: HTMLAudioElement | null = null;
-/** Paused because the app went to the background; plays again when it comes back. */
-let resumeOnShow = false;
+/** The phone paused it (a call, another app's sound): it plays again when the app is opened. */
+let interrupted = false;
+/** The next «pause» event is ours, not the phone's. */
+let ours = false;
+/** Something else in the app has the sound now (a video, a story): the radio waits for them all. */
+const holders = new Set<symbol>();
+/** It was playing when the first of them came. */
+let heldOn = false;
+const HELD_MS = 500;
+let heldTimer = 0;
+
+function quiet() {
+  if (!audio || audio.paused) return;
+  ours = true;
+  audio.pause();
+}
 /** A station picked for the member (on opening or 🔀) that does not answer: try another, a few times. */
 let skipsLeft = 0;
 /** The stream that failed last (the error event and play() both report it: one skip only). */
@@ -88,28 +103,27 @@ function element(): HTMLAudioElement {
   };
   a.addEventListener('playing', () => {
     skipsLeft = 0;
+    interrupted = false;
+    ours = false;
     useRadio.setState({ status: 'playing', blocked: false });
   });
   a.addEventListener('waiting', () => {
     if (!a.paused) set('loading');
   });
   a.addEventListener('pause', () => {
+    interrupted = !ours;
+    ours = false;
     if (useRadio.getState().status !== 'error') set('idle');
   });
   a.addEventListener('error', () => {
     failed(a.getAttribute('src') ?? '');
   });
-  // Only heard inside «خواطر»: the app in the background is outside it.
+  // Locked, or in another app: it goes on. A call may have stopped it: carry on once back.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (!a.paused) {
-        resumeOnShow = true;
-        a.pause();
-      }
-    } else if (resumeOnShow) {
-      resumeOnShow = false;
-      if (a.getAttribute('src') && !useRadio.getState().muted) useRadio.getState().play();
-    }
+    if (document.hidden || !interrupted) return;
+    interrupted = false;
+    if (a.getAttribute('src') && a.paused && holders.size === 0 && !useRadio.getState().muted)
+      useRadio.getState().play();
   });
   audio = a;
   return a;
@@ -143,8 +157,7 @@ export const useRadio = create<RadioState>()((set, get) => ({
   },
   choose: (s) => {
     if (get().station?.id === s.id) return;
-    const a = audio;
-    if (a && !a.paused) a.pause();
+    quiet();
     set({ station: s, status: 'idle' });
   },
   play: (s) => {
@@ -174,8 +187,9 @@ export const useRadio = create<RadioState>()((set, get) => ({
     });
   },
   pause: () => {
-    audio?.pause();
-    resumeOnShow = false;
+    quiet();
+    interrupted = false;
+    heldOn = false;
     set({ status: 'idle', muted: true, blocked: false });
     write(MUTED_KEY, '1');
   },
@@ -205,11 +219,15 @@ export function pinnedStation(): Station | null {
  */
 export function startRadio(): void {
   const { status, lastId, muted, choose, play } = useRadio.getState();
-  if (status === 'playing' || status === 'loading') return;
+  if (status === 'playing' || status === 'loading' || heldOn) return;
   const pinned = pinnedStation();
   const station = pinned ?? randomStation(lastId);
   if (muted) choose(station);
-  else {
+  else if (holders.size > 0) {
+    // Something else is heard now: this one after it.
+    choose(station);
+    heldOn = true;
+  } else {
     // The pinned one is wanted: say it does not answer rather than play another.
     skipsLeft = pinned ? 0 : 3;
     play(station);
@@ -240,13 +258,68 @@ export function retryBlockedRadio(target: EventTarget | null): void {
 
 /** Stops the radio and lets the stream go (leaving «خواطر»). */
 export function stopRadio(): void {
-  resumeOnShow = false;
+  interrupted = false;
+  heldOn = false;
   useRadio.setState({ blocked: false });
   if (!audio) return;
-  audio.pause();
+  quiet();
   audio.removeAttribute('src');
   audio.load();
   useRadio.setState({ status: 'idle' });
 }
 
 setRadioStopper(stopRadio);
+
+/**
+ * Quiet while something else is heard; call what it returns when that is over. Not remembered as
+ * turned off by hand.
+ */
+export function holdRadio(): () => void {
+  const me = Symbol('hold');
+  window.clearTimeout(heldTimer);
+  if (holders.size === 0 && !heldOn) {
+    const { status } = useRadio.getState();
+    heldOn = status === 'playing' || status === 'loading';
+  }
+  holders.add(me);
+  quiet();
+  return () => {
+    if (!holders.delete(me) || holders.size > 0) return;
+    // A moment: the next video may start right after this one.
+    heldTimer = window.setTimeout(() => {
+      if (holders.size > 0 || !heldOn) return;
+      heldOn = false;
+      useRadio.getState().play();
+    }, HELD_MS);
+  };
+}
+
+/** Any video or voice in the page that plays with sound holds the radio until it stops. */
+const heard = new WeakMap<HTMLMediaElement, () => void>();
+function listen(e: Event) {
+  const m = e.target;
+  if (!(m instanceof HTMLMediaElement) || m === audio) return;
+  const loud = !m.paused && !m.ended && !m.muted && m.volume > 0;
+  const release = heard.get(m);
+  if (loud && !release) heard.set(m, holdRadio());
+  if (!loud && release) {
+    heard.delete(m);
+    release();
+  }
+  if (loud && !release)
+    // On the element itself: one that left the page no longer reaches the document.
+    for (const type of ['pause', 'ended', 'emptied'] as const)
+      m.addEventListener(type, listen, { once: true });
+}
+for (const type of ['playing', 'volumechange', 'pause', 'ended'])
+  document.addEventListener(type, listen, true);
+
+useRadio.subscribe(({ status, station, toggle }) => {
+  const on = status === 'playing' || status === 'loading';
+  const was = useRadioButton.getState();
+  if (was.on !== on || was.toggle !== toggle)
+    useRadioButton.setState({ on, toggle, used: was.used || on });
+  keepAlive(on ? (station?.name ?? '') : null, () => {
+    useRadio.getState().pause();
+  });
+});

@@ -253,7 +253,7 @@ function FilterChip({
       onClick={onClick}
       className={cn(
         'inline-flex h-8 shrink-0 items-center rounded-pill px-3 text-xs font-semibold whitespace-nowrap',
-        active ? 'bg-ink text-on-ink' : 'bg-chip hover:bg-chip-hover',
+        active ? 'bg-primary text-on-primary' : 'bg-chip hover:bg-chip-hover',
       )}
     >
       {children}

@@ -45,6 +45,8 @@ export function useFeed(target: { scope?: FeedScope; author?: string }) {
       last.items.length === FEED_PAGE ? last.items[last.items.length - 1]?.created_at : undefined,
     enabled: Boolean(phone),
     staleTime: 30_000,
+    // Back from a long visit elsewhere: the same posts, so the same place.
+    gcTime: 30 * 60_000,
   });
 }
 

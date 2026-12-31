@@ -39,7 +39,7 @@ export function LiveTabs({ on }: { on: 'mine' | 'activity' }) {
           aria-current={k === on ? 'page' : undefined}
           className={cn(
             'grid h-11 flex-1 place-items-center rounded-pill text-sm font-bold',
-            k === on ? 'bg-ink text-on-ink' : 'bg-chip text-ink hover:bg-chip-hover',
+            k === on ? 'bg-primary text-on-primary' : 'bg-chip text-ink hover:bg-chip-hover',
           )}
         >
           {t(`live.${k}`)}

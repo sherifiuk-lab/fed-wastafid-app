@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useLocation, useParams } from 'react-router';
 import type { FollowListKind, ProfileCard } from '@/api/follows';
 import { Button } from '@/components/ui/Button';
 import { PhotoViewer } from '@/components/ui/PhotoViewer';
@@ -18,6 +18,7 @@ import { FollowListSheet } from './FollowListSheet';
 import { MemberFace, MemberLink } from './MemberFace';
 import { useIsOnline } from './online';
 import { MemberBadge } from './MemberBadge';
+import { useBack } from '@/features/shell/scrollMemory';
 import { rememberFollow } from './onboarding';
 import { ProfileCard as PublicProfile } from './ProfileCard';
 import { useMemberPhoto, useMemberProfile } from './queries';
@@ -134,24 +135,29 @@ function MemberPosts({ id, name }: { id: string; name: string }) {
   );
 }
 
+type Tab = 'posts' | 'tree';
+/** The tab each visit was left on: coming back finds it open. */
+const tabs = new Map<string, Tab>();
+
 /** «بروفايل العضو»: any registered member, followed or not, and the people in their tree. */
 export function MemberPage() {
   const { t } = useTranslation();
   const errorText = useErrorText();
-  const navigate = useNavigate();
+  const back = useBack();
+  const { key } = useLocation();
   const { id = '' } = useParams();
   const phone = useSession((s) => s.account?.phone);
   const q = useMemberProfile(id);
   const p = q.data;
-  const [tab, setTab] = useState<'posts' | 'tree'>('posts');
+  const [tab, setTab] = useState<Tab>(() => tabs.get(key) ?? 'posts');
+  const openTab = (k: Tab) => {
+    tabs.set(key, k);
+    setTab(k);
+  };
   const [photoOpen, setPhotoOpen] = useState(false);
   const [list, setList] = useState<FollowListKind | null>(null);
   const photo = useMemberPhoto(id, p?.avatar ?? '');
   const tree = useActionableFirst(p?.tree ?? [], id);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [id]);
 
   if (!phone) return <VisitorView id={id} />;
   if (p?.me) return <Navigate to="/tree" replace />;
@@ -164,7 +170,7 @@ export function MemberPage() {
         <Button
           variant="secondary"
           onClick={() => {
-            void navigate(-1);
+            back();
           }}
         >
           {t('member.back')}
@@ -178,7 +184,7 @@ export function MemberPage() {
     { key: 'followers', value: p.followers_count, open: () => setList('followers') },
     { key: 'following', value: p.following_count, open: () => setList('following') },
     { key: 'posts', value: p.posts_count, open: null },
-    { key: 'tree', value: p.tree.length, open: () => setTab('tree') },
+    { key: 'tree', value: p.tree.length, open: () => openTab('tree') },
   ] as const;
   const joined = p.joined_at
     ? new Date(p.joined_at).toLocaleDateString('ar-EG', {
@@ -195,7 +201,7 @@ export function MemberPage() {
           type="button"
           aria-label={t('member.back')}
           onClick={() => {
-            void navigate(-1);
+            back();
           }}
           className="relative flex h-10 items-center gap-1.5 rounded-pill border border-line bg-surface ps-3 pe-4 text-sm font-bold text-ink shadow-sm transition-colors hover:bg-chip after:absolute after:-inset-1 after:content-['']"
         >
@@ -282,7 +288,7 @@ export function MemberPage() {
             role="tab"
             aria-selected={tab === k}
             onClick={() => {
-              setTab(k);
+              openTab(k);
             }}
             className={cn(
               'h-12 flex-1 border-b-[3px]',

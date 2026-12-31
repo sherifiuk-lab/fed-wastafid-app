@@ -107,7 +107,7 @@ export function AdminPage() {
             aria-current={key === current ? 'page' : undefined}
             className={
               key === current
-                ? 'relative inline-flex h-9 shrink-0 items-center rounded-chip bg-ink px-3 text-sm font-semibold whitespace-nowrap text-on-ink'
+                ? 'relative inline-flex h-9 shrink-0 items-center rounded-chip bg-primary px-3 text-sm font-semibold whitespace-nowrap text-on-primary'
                 : 'relative inline-flex h-9 shrink-0 items-center rounded-chip bg-chip px-3 text-sm font-semibold whitespace-nowrap hover:bg-chip-hover'
             }
           >

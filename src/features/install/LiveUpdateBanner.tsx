@@ -18,7 +18,7 @@ export function LiveUpdateBanner() {
       <p className="flex-1 text-sm font-semibold">{t('install.liveUpdate.text')}</p>
       <Button onClick={() => apply?.()}>{t('install.liveUpdate.now')}</Button>
       <Button
-        variant="primary"
+        className="bg-transparent! text-on-ink!"
         size="sm"
         onClick={() => {
           setLater(ready);

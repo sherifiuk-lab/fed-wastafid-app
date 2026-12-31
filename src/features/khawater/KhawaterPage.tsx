@@ -82,7 +82,7 @@ export function KhawaterPage() {
     <div className="fw-home min-h-dvh bg-canvas pb-24 text-ink">
       <h2 className="sr-only">{t('khawater.title')}</h2>
       <div className="bg-surface">
-        <div className="rounded-b-[50%_44px] bg-gradient-to-b from-stage via-[#0a4035] to-[#0f5a4b] pt-3 text-white">
+        <div className="rounded-b-[50%_44px] bg-gradient-to-b from-top via-top-mid to-top-end pt-3 text-on-top">
           <FlipCard />
           <HomeButtons radioOpen={radio} />
         </div>

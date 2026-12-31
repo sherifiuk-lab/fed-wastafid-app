@@ -591,8 +591,27 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await expect(pin).toHaveAttribute('aria-pressed', 'true');
   await expect(radio.getByText('مثبّتة، هتفتح عليها كل مرة')).toBeVisible();
   await snap(page, info, '86-khawater-radio-pinned', false);
+  // On another page it goes on, with its button in the header; it can be turned off there.
   await page.goto('/#/ads');
+  const mute = page.getByRole('banner').getByRole('button', { name: 'اكتم الإذاعة' });
+  await expect(mute).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await sounding()).toBe(true);
+  // Locked, or in another app: still on.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(300);
+  expect(await sounding()).toBe(true);
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await mute.click();
   await expect.poll(sounding).toBe(false);
+  await page.getByRole('banner').getByRole('button', { name: 'شغّل صوت الإذاعة' }).click();
+  await expect.poll(sounding).toBe(true);
   await page.goto('/#/khawater');
   await bar.getByRole('link', { name: 'إذاعاتي', exact: true }).click();
   await expect(radio.getByRole('heading', { name: pinnedName })).toBeVisible();
@@ -635,12 +654,12 @@ test('«📻 إذاعاتي»: plays with «خواطر», 🔊 on the button, th
   await bar.getByRole('link', { name: 'إذاعاتي', exact: true }).click();
   await expect(volume).toHaveValue('60');
 
-  // A post's page is still «خواطر»; the home page is not.
+  // Only a broadcast stops it.
   await page.goto('/#/khawater/post-1');
   await expect(page.getByRole('region', { name: 'التعليقات' })).toBeVisible();
   await page.waitForTimeout(200);
   expect(await sounding()).toBe(true);
-  await page.goto('/#/ads');
+  await page.goto('/#/live/none');
   await expect.poll(sounding).toBe(false);
 });
 
