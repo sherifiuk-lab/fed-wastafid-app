@@ -265,6 +265,7 @@ const myRewardsSchema = z.array(
     status: z.enum(['open', 'counting', 'drawn', 'cancelled']),
     joined: z.coerce.number(),
     min: z.coerce.number(),
+    live_only: z.boolean().default(false),
   }),
 );
 /** The prizes I may pin to my broadcast. */

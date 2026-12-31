@@ -236,7 +236,11 @@ test('rewards: edit draw settings and secret codes, draw now', async ({ page }, 
   await form.getByLabel('ساعات').fill('2');
   await form.getByLabel('دقايق').fill('30');
   await form.getByLabel(/أكواد الجايزة/).fill('CODE-1\nCODE-2');
+  await expect(form.getByRole('radio', { name: 'عام' })).toBeChecked();
+  await form.getByRole('radio', { name: 'مخصص للبث' }).check();
   await snap(page, info, '43-admin-reward-form', false);
+  await form.getByLabel('اسم الجايزة').scrollIntoViewIfNeeded();
+  await snap(page, info, '198-admin-prize-where', false);
   await form.getByRole('button', { name: 'احفظ الجايزة' }).click();
   await expect(page.getByText('اتحفظت الجايزة ✓')).toBeVisible();
   expect(calls(state, 'PATCH', '/rest/v1/rewards').at(-1)?.body).toMatchObject({
@@ -244,6 +248,7 @@ test('rewards: edit draw settings and secret codes, draw now', async ({ page }, 
     min_participants: 10,
     points: 5,
     countdown_minutes: 150,
+    live_only: true,
   });
   expect(calls(state, 'POST', '/rest/v1/reward_secrets').at(-1)?.body).toMatchObject({
     reward_id: 'rw-1',

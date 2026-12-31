@@ -200,7 +200,7 @@ test('an advertiser edits a live prize: it waits for the admin and keeps running
   await form.getByRole('button', { name: 'احفظ التعديل' }).click();
   await expect(page.getByText('اتبعت التعديل للإدارة ✓')).toBeVisible();
   await expect(list.getByText('تعديل مستني موافقة')).toBeVisible();
-  expect(state.calls.find((c) => c.fn === 'member_edit_reward')?.args).toMatchObject({
+  expect(state.calls.find((c) => c.fn === 'member_edit_reward_v2')?.args).toMatchObject({
     p_id: 'r1',
     p_winners: 2,
     // Its codes stay until the owner changes them.

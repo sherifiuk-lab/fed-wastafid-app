@@ -127,7 +127,7 @@ test('an advertiser publishes an ad with a required end date, and it waits for r
 
 test('«⋮» keeps the lists; «أنشئ» buttons are on the page, and nothing is there twice', async ({
   page,
-}) => {
+}, info) => {
   const state = await open(page, (s) => {
     s.roles = { advertiser: true, rewards: true, needs_approval: true };
   });
@@ -156,16 +156,24 @@ test('«⋮» keeps the lists; «أنشئ» buttons are on the page, and nothing
   await form.getByLabel('اسم الجايزة').fill('كارت 100');
   await form.getByLabel('ساعات').fill('1');
   await form.getByLabel('دقايق').fill('30');
+  // Where members join: anywhere, unless the advertiser keeps it for their broadcast.
+  await expect(form.getByRole('radio', { name: 'عام' })).toBeChecked();
+  await form.getByRole('radio', { name: 'مخصص للبث' }).check();
+  await expect(form.getByText(/ابدأ البث وثبّت الجايزة/)).toBeVisible();
+  await form.getByLabel('اسم الجايزة').scrollIntoViewIfNeeded();
+  await snap(page, info, '195-prize-where', false);
+  await expectAccessible(page);
   await form.getByRole('button', { name: 'ابعت الجايزة' }).click();
   await expect(page.getByText('اتبعتت الجايزة للإدارة ✓')).toBeVisible();
-  expect(state.calls.find((c) => c.fn === 'member_submit_reward_v2')?.args).toMatchObject({
+  expect(state.calls.find((c) => c.fn === 'member_submit_reward_v3')?.args).toMatchObject({
     p_title: 'كارت 100',
     p_countdown: 90,
     p_points: 10,
+    p_live_only: true,
   });
-  await expect(
-    page.getByRole('dialog', { name: 'جوايزي' }).getByText('مستني موافقة'),
-  ).toBeVisible();
+  const mine = page.getByRole('dialog', { name: 'جوايزي' });
+  await expect(mine.getByText('مستني موافقة')).toBeVisible();
+  await expect(mine.getByText('🔴 للبث بس')).toBeVisible();
 });
 
 test('the ads feed comes without photos; each advertiser photo is asked for once', async ({

@@ -9,6 +9,7 @@ import { buildSegments, formatClock } from '@/lib/wheel';
 import { useSession } from '@/state/session';
 import { formatCountdownLength, formatDateTime } from './format';
 import { JoinSheet } from './JoinSheet';
+import { LiveOnlyJoin } from './JoinWhere';
 import { ParticipantsList } from './ParticipantsList';
 import { PrizeSheet } from './PrizeSheet';
 import { canJoin, isDrawing } from './status';
@@ -183,7 +184,9 @@ function DrawStage({ item, balance, now }: { item: DrawItem; balance: number; no
           {t('rewards.draw.joinedBadge')}
         </p>
       ) : canJoin(item, now) ? (
-        !signedIn || balance >= item.points ? (
+        item.liveOnly ? (
+          <LiveOnlyJoin item={item} className="self-center text-center" />
+        ) : !signedIn || balance >= item.points ? (
           <Button
             variant="primary"
             className="self-center"

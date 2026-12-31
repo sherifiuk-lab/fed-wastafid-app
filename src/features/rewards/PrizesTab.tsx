@@ -9,6 +9,7 @@ import { ShareItemButton } from '@/features/engagement/ShareItemButton';
 import { useSession } from '@/state/session';
 import { formatDateTime } from './format';
 import { JoinSheet } from './JoinSheet';
+import { LiveOnlyChip, LiveOnlyJoin } from './JoinWhere';
 import { useMyDraws } from './queries';
 import { isDrawing } from './status';
 
@@ -67,6 +68,7 @@ function RewardRow({
   else if (item.meJoined) action = <Button onClick={openDraw}>{t('rewards.button.joined')}</Button>;
   else if (isDrawing(item, now))
     action = <Button onClick={openDraw}>{t('rewards.button.drawing')}</Button>;
+  else if (item.liveOnly) action = <LiveOnlyJoin item={item} />;
   else if (!signedIn || enough)
     action = (
       <Button
@@ -108,6 +110,7 @@ function RewardRow({
               : t('rewards.winnersOne')}
           </span>
           <StatusChip item={item} now={now} />
+          {item.liveOnly ? <LiveOnlyChip /> : null}
         </div>
         {signedIn ? (
           <div>

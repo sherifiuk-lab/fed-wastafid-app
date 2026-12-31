@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { Sheet } from '@/components/ui/Sheet';
 import { formatCountdownLength, formatDateTime } from '@/features/rewards/format';
+import { JoinWherePicker, LiveOnlyChip } from '@/features/rewards/JoinWhere';
 import { useServerNow } from '@/features/rewards/queries';
 import { digitsOnly } from '@/lib/phone';
 import { prizeCodes } from '@/lib/prizeCodes';
@@ -29,6 +30,7 @@ import { AdLinkPicker } from '@/features/advertiser/AdLinkPicker';
 import { useAdminMutation } from './useAdminMutation';
 
 interface RewardDraft {
+  liveOnly: boolean;
   adId: string;
   title: string;
   description: string;
@@ -74,6 +76,7 @@ function RewardForm({
   const { t } = useTranslation();
   const ads = useQuery({ queryKey: ['admin', 'ads'], queryFn: listAdsAdmin });
   const [d, setD] = useState<RewardDraft>({
+    liveOnly: reward?.live_only ?? false,
     adId: reward?.ad_id ?? '',
     title: reward?.title ?? '',
     description: reward?.description ?? '',
@@ -118,6 +121,7 @@ function RewardForm({
           deduct_points: d.deduct,
           countdown_minutes: countdownMinutes(d) ?? 59,
           ad_id: d.adId || null,
+          live_only: d.liveOnly,
         },
         { codes: d.codes.trim(), link: d.link.trim() },
         nextSort,
@@ -153,6 +157,7 @@ function RewardForm({
         value={d.description}
         onChange={(e) => set({ description: e.target.value })}
       />
+      <JoinWherePicker liveOnly={d.liveOnly} onChange={(liveOnly) => set({ liveOnly })} />
       <div className="grid grid-cols-3 gap-2">
         <TextField
           label={t('admin.rewards.points')}
@@ -345,7 +350,8 @@ function RewardRequests({ owners }: { owners: Record<string, OwnerInfo> }) {
               <p className="text-xs text-sub">
                 {t('rewards.points', { count: r.points })} • {t('admin.rewards.min')}:{' '}
                 {r.min_participants} • {t('admin.rewards.winners')}: {r.winners_count} •{' '}
-                {t('admin.rewards.countdownShort')}: {formatCountdownLength(t, r.countdown_minutes)}
+                {t('admin.rewards.countdownShort')}: {formatCountdownLength(t, r.countdown_minutes)}{' '}
+                {r.live_only ? <LiveOnlyChip /> : null}
               </p>
               {r.description ? <p className="text-sm">{r.description}</p> : null}
               <div className="mt-1 flex gap-2">
@@ -470,7 +476,10 @@ export function RewardsSection() {
                       • {t('admin.rewards.min')}: {r.min_participants} •{' '}
                       {t('admin.rewards.countdownShort')}:{' '}
                       {formatCountdownLength(t, r.countdown_minutes)}
-                      {r.sponsor_name ? ` • ${t('rewards.sponsor', { name: r.sponsor_name })}` : ''}
+                      {r.sponsor_name
+                        ? ` • ${t('rewards.sponsor', { name: r.sponsor_name })}`
+                        : ''}{' '}
+                      {r.live_only ? <LiveOnlyChip /> : null}
                     </p>
                   </div>
                   <div className="flex shrink-0 gap-1.5">
