@@ -61,7 +61,7 @@ export function ReactionBar({
             onTap(r.kind);
           }}
           className={cn(
-            'grid size-12 place-items-center rounded-full text-[28px] active:scale-110',
+            'grid size-12 place-items-center rounded-full fs-28 active:scale-110',
             r.kind === 'heart' && 'bg-white text-[#e11d48]',
           )}
         >

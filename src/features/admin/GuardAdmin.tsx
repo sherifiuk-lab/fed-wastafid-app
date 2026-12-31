@@ -35,7 +35,7 @@ function Toggle({
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="min-w-0">
-        <p className="text-[15px] font-bold">{label}</p>
+        <p className="fs-15 font-bold">{label}</p>
         <p className="text-sm text-sub">{t(`admin.khawater.guard.${what}OnHint`)}</p>
         {children}
       </div>
@@ -108,7 +108,7 @@ function AddWords() {
         onChange={(e) => {
           setText(e.target.value);
         }}
-        className="w-full rounded-chip border border-line bg-surface p-3 text-[16px] outline-none placeholder:text-sub focus:border-ink"
+        className="w-full rounded-chip border border-line bg-surface p-3 fs-16 outline-none placeholder:text-sub focus:border-ink"
       />
       <p className="text-xs text-sub">{t('admin.khawater.guard.starHint')}</p>
       <Button type="submit" variant="primary" disabled={!text.trim() || add.isPending}>
@@ -175,7 +175,7 @@ function Words({ words }: { words: string[] }) {
   const shown = words.filter((w) => w.includes(find.trim().toLowerCase()));
   return (
     <section aria-label={t('admin.khawater.guard.words', { n: '' })} className={BOX}>
-      <h3 className="text-[15px] font-bold">
+      <h3 className="fs-15 font-bold">
         {t('admin.khawater.guard.words', { n: formatCount(words.length) })}
       </h3>
       <AddWords />
@@ -232,7 +232,7 @@ function Refused({ list }: { list: Guard['refused'] }) {
   const { t } = useTranslation();
   return (
     <section aria-label={t('admin.khawater.guard.refused')} className="ps-4 pe-4 py-4">
-      <h3 className="text-[15px] font-bold">{t('admin.khawater.guard.refused')}</h3>
+      <h3 className="fs-15 font-bold">{t('admin.khawater.guard.refused')}</h3>
       {list.length === 0 ? (
         <p className="mt-2 text-sm text-sub">{t('admin.khawater.guard.refusedNone')}</p>
       ) : (

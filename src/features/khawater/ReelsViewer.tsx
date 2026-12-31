@@ -458,7 +458,7 @@ function ReelSlide({
             }}
           >
             {r && r.key !== 'love' ? (
-              <span className="fw-press text-[30px] leading-none">{r.emoji}</span>
+              <span className="fw-press fs-30 leading-none">{r.emoji}</span>
             ) : (
               <HeartIcon on={Boolean(r)} />
             )}
@@ -485,9 +485,7 @@ function ReelSlide({
                 <MemberFace card={post.author} size={38} />
               </span>
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-[15px] font-extrabold drop-shadow">
-                  {name}
-                </span>
+                <span className="block truncate fs-15 font-extrabold drop-shadow">{name}</span>
                 <time dateTime={post.created_at} className="block text-xs text-white/80">
                   {relativeTime(post.created_at)}
                 </time>
@@ -506,7 +504,7 @@ function ReelSlide({
                 setOpen((v) => !v);
               }}
               className={cn(
-                'text-start text-[14.5px] leading-6 font-semibold drop-shadow [overflow-wrap:anywhere]',
+                'text-start fs-14.5 leading-6 font-semibold drop-shadow [overflow-wrap:anywhere]',
                 open ? 'max-h-[40dvh] overflow-y-auto' : 'line-clamp-2',
               )}
             >
@@ -558,7 +556,7 @@ function RailButton({
         {children}
       </span>
       {count ? (
-        <span aria-hidden className="text-[12.5px] font-bold tabular-nums drop-shadow">
+        <span aria-hidden className="fs-12.5 font-bold tabular-nums drop-shadow">
           {formatCount(count)}
         </span>
       ) : null}

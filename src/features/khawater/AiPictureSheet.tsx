@@ -106,7 +106,7 @@ function AiForm({
             setWords(e.target.value);
           }}
           placeholder={base ? t('khawater.ai.editPlaceholder') : t('khawater.ai.placeholder')}
-          className="w-full resize-none rounded-chip border border-line bg-surface px-3 py-2.5 text-[15px] leading-relaxed outline-none focus:border-air"
+          className="w-full resize-none rounded-chip border border-line bg-surface px-3 py-2.5 fs-15 leading-relaxed outline-none focus:border-air"
         />
       </label>
 
@@ -123,7 +123,7 @@ function AiForm({
                 setStyle(s);
               }}
               className={cn(
-                'h-9 rounded-pill border px-3 text-[13px] font-bold',
+                'h-9 rounded-pill border px-3 fs-13 font-bold',
                 style === s
                   ? 'border-ink bg-primary text-on-primary'
                   : 'border-line bg-surface text-ink',

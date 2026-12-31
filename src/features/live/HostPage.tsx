@@ -555,7 +555,7 @@ export function HostPage() {
           <div className="mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-6 overflow-y-auto pt-4">
             <div className="flex items-center gap-4">
               <div className="min-w-0 flex-1">
-                <h2 className="text-[26px] leading-snug font-extrabold">{t('live.overHost')}</h2>
+                <h2 className="fs-26 leading-snug font-extrabold">{t('live.overHost')}</h2>
                 <p className="text-mint">
                   {stopped
                     ? t('live.byGuard')
@@ -581,7 +581,7 @@ export function HostPage() {
               ].map(([label, n]) => (
                 <div key={label} className="flex flex-col-reverse justify-end">
                   <dt className="text-sm text-mint">{label}</dt>
-                  <dd className="text-[28px] leading-tight font-extrabold tabular-nums">
+                  <dd className="fs-28 leading-tight font-extrabold tabular-nums">
                     {formatCount(n)}
                   </dd>
                 </div>
@@ -792,7 +792,7 @@ export function HostPage() {
               if (camera === 'on') begin();
             }}
           >
-            <h2 className="text-[28px] leading-snug font-extrabold">{t('live.ask')}</h2>
+            <h2 className="fs-28 leading-snug font-extrabold">{t('live.ask')}</h2>
             <input
               value={title}
               maxLength={80}

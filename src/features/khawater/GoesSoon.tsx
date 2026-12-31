@@ -26,7 +26,7 @@ export function GoesSoon({ post }: { post: Post }) {
   const days = Math.ceil((Date.parse(post.goes_at) - now) / DAY);
   return (
     <div className="mx-4 mt-2 mb-2 flex items-center gap-3 rounded-chip bg-gold-soft py-2 ps-3 pe-2 text-gold-ink">
-      <p className="min-w-0 flex-1 text-[13px] leading-5 font-bold">
+      <p className="min-w-0 flex-1 fs-13 leading-5 font-bold">
         {t(`khawater.goes.${days <= 1 ? 'soon' : days === 2 ? 'two' : 'days'}`, { n: days })}
       </p>
       <button

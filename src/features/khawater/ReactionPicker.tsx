@@ -61,7 +61,7 @@ export function ReactionPicker({
             onPick(r.key);
           }}
           className={cn(
-            'grid size-11 place-items-center rounded-full text-[30px] transition-transform hover:-translate-y-1 hover:scale-125 focus-visible:scale-125',
+            'grid size-11 place-items-center rounded-full fs-30 transition-transform hover:-translate-y-1 hover:scale-125 focus-visible:scale-125',
             current === r.key && 'bg-chip',
           )}
         >

@@ -47,7 +47,7 @@ export function ReactButton({
         className={cn(
           'select-none [-webkit-touch-callout:none]',
           variant === 'post'
-            ? 'flex h-10 w-full items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold hover:bg-chip'
+            ? 'flex h-10 w-full items-center justify-center gap-1.5 rounded-chip fs-14.5 font-bold hover:bg-chip'
             : 'relative font-bold after:absolute after:-inset-2',
           !r && (variant === 'post' ? 'text-sub' : ''),
           r && 'fw-press',

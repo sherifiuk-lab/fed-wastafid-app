@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { tellDid } from './did';
 import type { Database } from '@/types/database';
 
 let memberToken: string | null = null;
@@ -9,10 +10,12 @@ export function setMemberToken(token: string | null): void {
   memberToken = token;
 }
 
-const withMemberToken: typeof fetch = (input, init) => {
+const withMemberToken: typeof fetch = async (input, init) => {
   const headers = new Headers(init?.headers);
   if (memberToken) headers.set('x-fw-token', memberToken);
-  return fetch(input, { ...init, headers });
+  const res = await fetch(input, { ...init, headers });
+  tellDid(input instanceof Request ? input.url : String(input), res.ok);
+  return res;
 };
 
 /** Lazily created so tests and builds don't need the env vars. Uses the public anon key only. */

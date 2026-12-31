@@ -143,7 +143,7 @@ function Create({ file, onDone }: { file: File; onDone: () => void }) {
             setCaption(e.target.value);
           }}
           placeholder={t('khawater.stories.caption')}
-          className="h-12 rounded-chip border border-line bg-surface px-4 text-[15px]"
+          className="h-12 rounded-chip border border-line bg-surface px-4 fs-15"
         />
       </label>
       <label className="flex min-h-11 items-center gap-3 rounded-chip bg-chip px-4 text-sm font-bold">

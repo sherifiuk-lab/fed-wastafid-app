@@ -37,10 +37,10 @@ export function HomeTop() {
         aria-label={t('app.points', { count: points })}
         className={cn('relative min-w-0 flex-1 rounded-2xl', text && 'fw-glow')}
       >
-        <span className="block truncate text-[13px] leading-5 text-top-sub">
+        <span className="block truncate fs-13 leading-5 text-top-sub">
           {t('home.hello', { name: firstName(account.name) })}
         </span>
-        <span className="flex items-center gap-1.5 text-[25px] leading-8 font-extrabold text-top-gold tabular-nums">
+        <span className="flex items-center gap-1.5 fs-25 leading-8 font-extrabold text-top-gold tabular-nums">
           {formatCount(points)}
           <span aria-hidden className="text-base">
             ★

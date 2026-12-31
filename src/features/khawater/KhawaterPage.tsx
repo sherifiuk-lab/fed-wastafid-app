@@ -7,6 +7,7 @@ import { firstName } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { HomeNoticeCard } from '@/features/notifications/HomeNoticeCard';
 import { PhotoRefreshCard } from '@/features/profile/PhotoRefreshCard';
+import { DayLine } from '@/features/journey/DayLine';
 import { FlipCard } from './FlipCard';
 import { HomeButtons } from './HomeButtons';
 import { HomeIcon } from './homeBits';
@@ -103,6 +104,7 @@ export function KhawaterPage() {
       ) : (
         <>
           <div className="divide-y divide-line bg-surface">
+            <DayLine />
             <HomeNoticeCard />
             <PhotoRefreshCard />
           </div>
@@ -116,7 +118,7 @@ export function KhawaterPage() {
             onClick={() => {
               show();
             }}
-            className="h-11 min-w-0 flex-1 truncate rounded-pill bg-chip px-4 text-start text-[15px] text-sub hover:bg-chip-hover"
+            className="h-11 min-w-0 flex-1 truncate rounded-pill bg-chip px-4 text-start fs-15 text-sub hover:bg-chip-hover"
           >
             {t('khawater.placeholder', { name: firstName(account.name) })}
           </button>

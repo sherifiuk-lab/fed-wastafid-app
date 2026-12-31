@@ -64,7 +64,7 @@ export function DevicesSection() {
               {formatCount(first.kinds[k].members)}
             </span>
             <span className="text-xs font-bold">{t(`admin.devices.kinds.${k}`)}</span>
-            <span className="text-[11px] text-sub">
+            <span className="fs-11 text-sub">
               {t('admin.devices.visitors', { n: formatCount(first.kinds[k].visitors) })}
             </span>
           </button>
@@ -98,7 +98,7 @@ export function DevicesSection() {
                   <span
                     key={u.kind}
                     className={cn(
-                      'rounded-pill px-2 py-0.5 text-[11px] font-bold whitespace-nowrap',
+                      'rounded-pill px-2 py-0.5 fs-11 font-bold whitespace-nowrap',
                       TONE[u.kind],
                     )}
                   >

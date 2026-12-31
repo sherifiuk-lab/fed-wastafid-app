@@ -221,7 +221,7 @@ export function CommentsPanel({
                       onClick={() => {
                         setOpen((s) => new Set(s).add(c.id));
                       }}
-                      className="ms-11 self-start text-[13.5px] font-bold text-sub"
+                      className="ms-11 self-start fs-13.5 font-bold text-sub"
                     >
                       ↩︎{' '}
                       {t('khawater.thread.moreReplies', {
@@ -239,7 +239,7 @@ export function CommentsPanel({
                   onClick={() => {
                     setShown((n) => n + MORE);
                   }}
-                  className="text-[14px] font-bold text-sub hover:underline"
+                  className="fs-14 font-bold text-sub hover:underline"
                 >
                   {t('khawater.thread.more', { n: formatCount(top.length - visible.length) })}
                 </button>
@@ -259,7 +259,7 @@ export function CommentsPanel({
         {replyTo || editing ? (
           <p
             className={cn(
-              'mb-2 flex items-center justify-between gap-2 rounded-chip px-3 py-1.5 text-[13px] font-bold',
+              'mb-2 flex items-center justify-between gap-2 rounded-chip px-3 py-1.5 fs-13 font-bold',
               privately && !editing ? 'bg-gold-soft text-gold-ink' : 'bg-read-soft text-read',
             )}
           >
@@ -302,7 +302,7 @@ export function CommentsPanel({
                   setText((v) => (v + e).slice(0, 300));
                   box.current?.focus();
                 }}
-                className="grid size-10 place-items-center rounded-chip text-[24px] hover:bg-chip"
+                className="grid size-10 place-items-center rounded-chip fs-24 hover:bg-chip"
               >
                 {e}
               </button>
@@ -314,7 +314,7 @@ export function CommentsPanel({
             card={{ id: account.phone, name: account.name, avatar: account.avatar }}
             size={32}
           />
-          <div className="flex min-h-10 flex-1 items-end gap-1 rounded-[20px] bg-chip ps-4 pe-1.5 py-0.5">
+          <div className="flex min-h-10 min-w-0 flex-1 items-end gap-1 rounded-[20px] bg-chip ps-4 pe-1.5 py-0.5">
             <textarea
               id={boxId}
               ref={box}
@@ -327,7 +327,7 @@ export function CommentsPanel({
               onChange={(e) => {
                 setText(e.target.value);
               }}
-              className="max-h-[120px] min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[16px] leading-6 outline-none placeholder:text-sub"
+              className="max-h-[120px] min-h-9 min-w-0 flex-1 resize-none bg-transparent py-1.5 fs-16 leading-6 outline-none placeholder:text-sub"
             />
             <button
               type="button"
@@ -393,7 +393,7 @@ export function CommentsPanel({
                     });
                   }}
                   className={cn(
-                    'grid size-12 place-items-center rounded-full text-[30px]',
+                    'grid size-12 place-items-center rounded-full fs-30',
                     menu.my_reaction === r.key && 'bg-chip',
                   )}
                 >
@@ -425,7 +425,7 @@ export function CommentsPanel({
                     type="button"
                     onClick={() => void act(k, menu)}
                     className={cn(
-                      'flex h-14 w-full items-center gap-4 px-5 text-[16px] font-semibold hover:bg-chip',
+                      'flex h-14 w-full items-center gap-4 px-5 fs-16 font-semibold hover:bg-chip',
                       (k === 'report' || k === 'delete') && 'text-danger',
                     )}
                   >

@@ -266,14 +266,14 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </Dialog.Close>
-        <Dialog.Title className="min-w-0 flex-1 truncate text-center text-[17px] font-extrabold">
+        <Dialog.Title className="min-w-0 flex-1 truncate text-center fs-17 font-extrabold">
           {title}
         </Dialog.Title>
         <button
           type="button"
           disabled={!canPublish}
           onClick={() => void submit()}
-          className="h-9 min-w-[72px] shrink-0 rounded-pill bg-brand px-4 text-[15px] font-extrabold text-white transition-colors active:scale-95 disabled:bg-chip disabled:text-sub"
+          className="h-9 min-w-[72px] shrink-0 rounded-pill bg-brand px-4 fs-15 font-extrabold text-white transition-colors active:scale-95 disabled:bg-chip disabled:text-sub"
         >
           {busy ? (
             <span
@@ -300,7 +300,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
             size={44}
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[15.5px] font-extrabold">{account.name}</p>
+            <p className="truncate fs-15.5 font-extrabold">{account.name}</p>
             <div
               role="radiogroup"
               aria-label={t('khawater.whoSees')}
@@ -341,7 +341,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
               onClick={() => {
                 setMoodRow(true);
               }}
-              className="h-8 rounded-pill bg-gold-soft px-3 text-[13px] font-bold text-gold-ink"
+              className="h-8 rounded-pill bg-gold-soft px-3 fs-13 font-bold text-gold-ink"
             >
               {moodNow.emoji} {t(`khawater.moods.${moodNow.key}`)}
             </button>
@@ -370,10 +370,10 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
             className={cn(
               'relative block w-full resize-none bg-transparent outline-none',
               card
-                ? 'text-center text-[25px] leading-[1.7] font-extrabold text-white placeholder:text-white/75'
+                ? 'text-center fs-25 leading-[1.7] font-extrabold text-white placeholder:text-white/75'
                 : image
-                  ? 'min-h-[56px] text-[18px] leading-[1.75] placeholder:text-sub'
-                  : 'min-h-[160px] text-[20px] leading-[1.75] placeholder:text-sub',
+                  ? 'min-h-[56px] fs-18 leading-[1.75] placeholder:text-sub'
+                  : 'min-h-[160px] fs-20 leading-[1.75] placeholder:text-sub',
             )}
           />
           {card ? (
@@ -481,7 +481,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
                 insert(e);
               }}
               className={cn(
-                'grid size-10 shrink-0 place-items-center rounded-full text-[22px] active:scale-90 transition-transform',
+                'grid size-10 shrink-0 place-items-center rounded-full fs-22 active:scale-90 transition-transform',
                 suggested.includes(e) ? 'bg-gold-soft' : 'hover:bg-chip',
               )}
             >
@@ -521,7 +521,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
               }}
               tint="#b07d00"
             >
-              <span className="text-[19px] leading-none">✨</span>
+              <span className="fs-19 leading-none">✨</span>
             </Tool>
           ) : null}
           {!image ? (
@@ -534,7 +534,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
                 }}
                 tint="#6c4ab6"
               >
-                <span className="text-[19px] leading-none">🎲</span>
+                <span className="fs-19 leading-none">🎲</span>
               </Tool>
               <button
                 type="button"
@@ -558,9 +558,9 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
             onClick={() => {
               setMoodRow((v) => !v);
             }}
-            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-chip ps-2.5 pe-3.5 text-[13.5px] font-bold hover:bg-chip-hover"
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-chip ps-2.5 pe-3.5 fs-13.5 font-bold hover:bg-chip-hover"
           >
-            <span aria-hidden className="text-[18px] leading-none">
+            <span aria-hidden className="fs-18 leading-none">
               {moodNow?.emoji ?? '😊'}
             </span>
             {moodNow ? t(`khawater.moods.${moodNow.key}`) : t('khawater.composer.mood')}
@@ -568,7 +568,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
           <button
             type="button"
             onClick={tidy}
-            className="h-10 shrink-0 rounded-full bg-read-soft px-3.5 text-[13.5px] font-extrabold text-read"
+            className="h-10 shrink-0 rounded-full bg-read-soft px-3.5 fs-13.5 font-extrabold text-read"
           >
             {t('khawater.composer.tidy')}
           </button>
@@ -650,7 +650,7 @@ function Tool({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-chip ps-2 pe-3.5 text-[13.5px] font-bold transition-transform hover:bg-chip-hover active:scale-95 disabled:opacity-50"
+      className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-chip ps-2 pe-3.5 fs-13.5 font-bold transition-transform hover:bg-chip-hover active:scale-95 disabled:opacity-50"
     >
       <span
         aria-hidden

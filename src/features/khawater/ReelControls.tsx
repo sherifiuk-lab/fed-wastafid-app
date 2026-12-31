@@ -115,7 +115,7 @@ export function ReelBar({
           backgroundImage: `linear-gradient(to right, #fff ${String(done)}%, rgb(255 255 255 / 0.35) ${String(done)}%)`,
         }}
       />
-      <span className="shrink-0 text-[12.5px] font-bold tabular-nums drop-shadow">
+      <span className="shrink-0 fs-12.5 font-bold tabular-nums drop-shadow">
         {length > 0 ? `${clock(at)} / ${clock(length)}` : clock(at)}
       </span>
     </div>

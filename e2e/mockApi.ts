@@ -247,6 +247,8 @@ export interface MockState {
   };
   /** delete_my_account succeeded. */
   accountDeleted?: boolean;
+  /** The day's line on «الرئيسية» (my_day). */
+  day: Record<string, unknown>;
   checkin: { already: boolean; streak: number; awarded: number; bonus?: boolean; frozen?: boolean };
   /** Member ids the one time ping says are online (the green dot). */
   onlineIds: string[];
@@ -611,6 +613,7 @@ export function defaultState(): MockState {
     uploadBodies: {},
     sharePictures: {},
     stories: [],
+    day: { mode: 'off' },
     checkin: { already: true, streak: 3, awarded: 0 },
     onlineIds: [],
     homeFaces: [],
@@ -1716,6 +1719,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           ].sort((a, b) => b.at.localeCompare(a.at)),
         });
       }
+      case 'my_day':
+        return json(route, state.day);
+      case 'journey_gift':
+        state.day = { mode: 'week', total: 7, fruits: 7, gift: 300, tip: null };
+        return json(route, { awarded: 300 });
       case 'daily_checkin':
         return json(route, state.checkin);
       case 'my_birthday':

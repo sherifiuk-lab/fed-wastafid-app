@@ -21,7 +21,7 @@ export function LiveNumbers({ post, live }: { post: string; live: NonNullable<Po
     <div
       role="group"
       aria-label={t('khawater.fromLive.label')}
-      className="mx-4 mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-chip bg-chip px-3 py-1.5 text-[13px] font-bold"
+      className="mx-4 mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-chip bg-chip px-3 py-1.5 fs-13 font-bold"
     >
       <span className="text-danger">{t('khawater.fromLive.title')}</span>
       {parts.map((k) => {
@@ -72,7 +72,7 @@ function Comments({ post }: { post: string }) {
             <MemberLink id={c.member} className="text-sm font-bold">
               {c.name}
             </MemberLink>
-            <p dir="auto" className="text-[15px] break-words">
+            <p dir="auto" className="fs-15 break-words">
               {c.body}
             </p>
           </div>

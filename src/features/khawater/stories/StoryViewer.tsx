@@ -267,8 +267,8 @@ export function StoryViewer({
             <div className="flex items-center gap-2.5">
               <MemberFace card={card.author} size={38} />
               <div className="min-w-0 flex-1 leading-tight [text-shadow:0_1px_2px_rgb(0_0_0/0.5)]">
-                <p className="truncate text-[15px] font-extrabold">{name}</p>
-                <p className="text-[12.5px] text-white/80">
+                <p className="truncate fs-15 font-extrabold">{name}</p>
+                <p className="fs-12.5 text-white/80">
                   <time dateTime={item.created_at}>{relativeTime(item.created_at)}</time>
                   {item.pinned ? ` · 📌 ${t('khawater.stories.pinned')}` : null}
                 </p>
@@ -320,7 +320,7 @@ export function StoryViewer({
                 )}
                 <Dialog.Close
                   aria-label={t('common.close')}
-                  className="grid size-10 place-items-center rounded-full text-[28px] leading-none hover:bg-white/15"
+                  className="grid size-10 place-items-center rounded-full fs-28 leading-none hover:bg-white/15"
                 >
                   <span aria-hidden>×</span>
                 </Dialog.Close>
@@ -330,7 +330,7 @@ export function StoryViewer({
 
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-3 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-5 pt-16 pb-[calc(env(safe-area-inset-bottom)+18px)]">
             {item.caption ? (
-              <p className="text-center text-[16px] leading-[1.6] font-bold [overflow-wrap:anywhere] [text-shadow:0_1px_3px_rgb(0_0_0/0.55)]">
+              <p className="text-center fs-16 leading-[1.6] font-bold [overflow-wrap:anywhere] [text-shadow:0_1px_3px_rgb(0_0_0/0.55)]">
                 {item.caption}
               </p>
             ) : null}
@@ -346,7 +346,7 @@ export function StoryViewer({
                 <span aria-hidden className="text-xs leading-none opacity-90">
                   ⌃
                 </span>
-                <span aria-hidden className="text-[15px] tabular-nums">
+                <span aria-hidden className="fs-15 tabular-nums">
                   👁 {formatCount(item.views ?? 0)}
                 </span>
               </button>

@@ -99,7 +99,7 @@ export function PostCard({
           </Link>
         )}
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-x-1.5 text-[15px] font-bold">
+          <p className="flex flex-wrap items-center gap-x-1.5 fs-15 font-bold">
             {post.mine ? (
               <span>{a.name}</span>
             ) : (
@@ -108,17 +108,17 @@ export function PostCard({
               </Link>
             )}
             {friends ? (
-              <span className="rounded-chip bg-read-soft px-1.5 text-[11px] font-bold text-read">
+              <span className="rounded-chip bg-read-soft px-1.5 fs-11 font-bold text-read">
                 {t('follows.friends')}
               </span>
             ) : null}
             {a.advertiser ? (
-              <span className="rounded-chip bg-gold-soft px-1.5 text-[11px] font-bold text-gold-ink">
+              <span className="rounded-chip bg-gold-soft px-1.5 fs-11 font-bold text-gold-ink">
                 {t('khawater.advertiser')}
               </span>
             ) : null}
           </p>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-sub">
+          <p className="flex flex-wrap items-center gap-x-1.5 fs-12.5 text-sub">
             <Link to={href}>
               <time dateTime={post.created_at}>{relativeTime(post.created_at)}</time>
             </Link>
@@ -177,7 +177,7 @@ export function PostCard({
       {post.live ? <LiveNumbers post={post.id} live={post.live} /> : null}
 
       {line || post.comments > 0 || post.shares > 0 || post.views > 0 ? (
-        <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2 text-[14px] text-sub">
+        <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2 fs-14 text-sub">
           {line ? (
             <button
               type="button"
@@ -235,7 +235,7 @@ export function PostCard({
         <button
           type="button"
           onClick={writeComment}
-          className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold text-sub hover:bg-chip"
+          className="flex h-10 items-center justify-center gap-1.5 rounded-chip fs-14.5 font-bold text-sub hover:bg-chip"
         >
           <span aria-hidden>💬</span>
           {t('khawater.comment')}
@@ -244,7 +244,7 @@ export function PostCard({
           <button
             type="button"
             onClick={() => void share(post)}
-            className="flex h-10 items-center justify-center gap-1.5 rounded-chip text-[14.5px] font-bold whitespace-nowrap text-sub hover:bg-chip"
+            className="flex h-10 items-center justify-center gap-1.5 rounded-chip fs-14.5 font-bold whitespace-nowrap text-sub hover:bg-chip"
           >
             <ShareIcon />
             {t('khawater.shareButton')}

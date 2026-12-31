@@ -47,7 +47,7 @@ export function PlanCard({ plan: p }: { plan: LivePlan }) {
       <MemberFace card={p.host} size={44} />
       <div className="min-w-40 flex-1">
         <p className="truncate font-extrabold">{p.host.name}</p>
-        <p className="text-[13px] font-bold text-danger">
+        <p className="fs-13 font-bold text-danger">
           {t('live.planSoon', { date: formatDateTime(p.starts_at) })}
         </p>
         {p.title ? <p className="text-sm break-words">{p.title}</p> : null}

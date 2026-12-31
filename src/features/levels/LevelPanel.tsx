@@ -67,7 +67,7 @@ export function LevelPanel() {
             { k: 'followers' as const, v: formatCount(d.followers) },
           ].map((s) => (
             <div key={s.k} className="flex flex-col-reverse gap-0.5 py-3">
-              <dt className="text-[11px] opacity-90">{t(`levels.stats.${s.k}`)}</dt>
+              <dt className="fs-11 opacity-90">{t(`levels.stats.${s.k}`)}</dt>
               <dd className="text-lg font-extrabold tabular-nums">{s.v}</dd>
             </div>
           ))}
@@ -157,7 +157,7 @@ export function LevelPanel() {
                   style={{ height: `${String((w.ad / max) * 100)}%` }}
                 />
               </span>
-              <span className="text-[10px] text-sub">{DAY(w.day)}</span>
+              <span className="fs-10 text-sub">{DAY(w.day)}</span>
             </li>
           ))}
         </ol>

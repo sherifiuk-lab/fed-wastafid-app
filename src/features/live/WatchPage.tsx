@@ -237,7 +237,7 @@ function Watch({ id }: { id: string }) {
       {message !== null ? (
         <div className="m-auto flex w-full max-w-md flex-col items-center gap-3 overflow-y-auto p-5 text-center">
           {info ? <WheelFace card={info.host} size={172} /> : null}
-          <h2 className="mt-2 text-[28px] leading-snug font-extrabold">{message}</h2>
+          <h2 className="mt-2 fs-28 leading-snug font-extrabold">{message}</h2>
           {state?.status === 'ended' && info ? (
             <>
               <p className="text-mint">{t('live.overThanks', { name: info.host.name })}</p>

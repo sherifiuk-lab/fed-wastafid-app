@@ -84,7 +84,7 @@ function People({ post, tab, setTab }: { post: Post; tab: Tab; setTab: (t: Tab) 
               setTab(x.key);
             }}
             className={cn(
-              'h-11 shrink-0 border-b-[3px] px-3 text-[14.5px] font-bold whitespace-nowrap',
+              'h-11 shrink-0 border-b-[3px] px-3 fs-14.5 font-bold whitespace-nowrap',
               tab === x.key ? 'border-like text-like' : 'border-transparent text-sub',
             )}
           >
@@ -111,14 +111,14 @@ function People({ post, tab, setTab }: { post: Post; tab: Tab; setTab: (t: Tab) 
                     {r ? (
                       <span
                         aria-hidden
-                        className="absolute -bottom-1 -start-1 grid size-5 place-items-center rounded-full bg-surface text-[13px]"
+                        className="absolute -bottom-1 -start-1 grid size-5 place-items-center rounded-full bg-surface fs-13"
                       >
                         {r.emoji}
                       </span>
                     ) : null}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-bold">{p.name}</span>
+                    <span className="block truncate fs-15 font-bold">{p.name}</span>
                     {p.governorate ? (
                       <span className="block truncate text-xs text-sub">{p.governorate}</span>
                     ) : null}
@@ -152,7 +152,7 @@ function Sharer({ person: p }: { person: PostPerson }) {
         >
           <MemberFace card={p} size={44} />
           <span className="min-w-0">
-            <span className="block truncate text-[15px] font-bold">{p.name}</span>
+            <span className="block truncate fs-15 font-bold">{p.name}</span>
             <span className="block truncate text-xs text-sub">
               {t('khawater.sharer.times', { n: formatCount(p.times) })}
               <span aria-hidden> {open ? '▴' : '▾'}</span>
@@ -162,7 +162,7 @@ function Sharer({ person: p }: { person: PostPerson }) {
         {p.me ? null : <FollowButton member={p} small />}
       </div>
       {open ? (
-        <div className="mt-2 flex flex-col gap-1.5 rounded-chip bg-chip px-3 py-2.5 text-[13.5px]">
+        <div className="mt-2 flex flex-col gap-1.5 rounded-chip bg-chip px-3 py-2.5 fs-13.5">
           {p.last_at ? <p>{t('khawater.sharer.last', { when: relativeTime(p.last_at) })}</p> : null}
           {apps.map(([app, n]) => (
             <p key={app} className="flex justify-between gap-3">

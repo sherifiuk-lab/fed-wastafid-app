@@ -9,7 +9,7 @@ import { HomeIcon } from './homeBits';
 import { useRadio } from './radio/player';
 
 const BUTTON = 'mt-1 flex flex-col items-center gap-1.5 transition-transform active:scale-95';
-const NAME = 'text-[13px] leading-5 font-bold';
+const NAME = 'fs-13 leading-5 font-bold';
 const SIDE = 86;
 
 /** The month's money: the lit part of the ring is what is left. */
@@ -86,10 +86,10 @@ export function HomeButtons({ radioOpen }: { radioOpen: boolean }) {
         <Ring share={share}>
           {board ? (
             <span className="text-center">
-              <span className="block text-[17px] leading-5 font-extrabold text-top-gold tabular-nums">
+              <span className="block fs-17 leading-5 font-extrabold text-top-gold tabular-nums">
                 {money(board.left)}
               </span>
-              <span className="block text-[11px] leading-4 text-top-sub">
+              <span className="block fs-11 leading-4 text-top-sub">
                 {t('khawater.home.pounds')}
               </span>
             </span>
@@ -149,7 +149,7 @@ export function HomeButtons({ radioOpen }: { radioOpen: boolean }) {
           {unread > 0 ? (
             <span
               aria-hidden
-              className="absolute -end-1 -top-0.5 grid h-7 min-w-7 place-items-center rounded-full border-[3px] border-top-mid bg-white px-1 text-[13px] font-extrabold text-[#a8001f] tabular-nums"
+              className="absolute -end-1 -top-0.5 grid h-7 min-w-7 place-items-center rounded-full border-[3px] border-top-mid bg-white px-1 fs-13 font-extrabold text-[#a8001f] tabular-nums"
             >
               {unread > 99 ? '99+' : unread}
             </span>
