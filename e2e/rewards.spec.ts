@@ -238,3 +238,33 @@ test('after adding the photo the join confirmation follows and the area is saved
     p_area: 'أبو تيج',
   });
 });
+
+test('a prize kept for the broadcast: no joining here, only the way in while it is on', async ({
+  page,
+}, info) => {
+  const state = await open(page, '/#/rewards', (s) => {
+    s.draws[0].live_only = true;
+  });
+  const { title, reward_id } = state.draws[0];
+  const row = page.getByRole('listitem').filter({ hasText: title });
+  await expect(row.getByText('🔴 للبث بس')).toBeVisible();
+  await expect(row.getByText('الانضمام هيفتح جوه البث المباشر')).toBeVisible();
+  await expect(row.getByRole('button', { name: 'انضم للسحب' })).toHaveCount(0);
+  await expectNoHorizontalScroll(page);
+  await expectAccessible(page);
+  await snap(page, info, '196-prize-live-only', false);
+
+  await page.goto(`/#/rewards/draw/${reward_id}`);
+  await expect(page.getByText('الانضمام هيفتح جوه البث المباشر')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^انضم للسحب/ })).toHaveCount(0);
+
+  state.draws[0].live_id = 'live-1';
+  await page.goto('/#/rewards');
+  await page.reload();
+  const enter = row.getByRole('button', { name: 'ادخل البث وانضم' });
+  await expect(enter).toBeVisible();
+  await snap(page, info, '197-prize-live-now', false);
+  await enter.click();
+  await expect(page).toHaveURL(/#\/live\/live-1$/);
+  expect(state.calls.some((c) => c.fn.startsWith('draw_join'))).toBe(false);
+});

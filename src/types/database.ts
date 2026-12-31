@@ -2715,6 +2715,7 @@ export type Database = {
           deduct_points: boolean;
           description: string;
           id: string;
+          live_only: boolean;
           min_participants: number;
           owner_phone: string;
           points: number;
@@ -2737,6 +2738,7 @@ export type Database = {
           deduct_points?: boolean;
           description?: string;
           id?: string;
+          live_only?: boolean;
           min_participants?: number;
           owner_phone: string;
           points: number;
@@ -2758,6 +2760,7 @@ export type Database = {
           deduct_points?: boolean;
           description?: string;
           id?: string;
+          live_only?: boolean;
           min_participants?: number;
           owner_phone?: string;
           points?: number;
@@ -2824,6 +2827,7 @@ export type Database = {
           deduct_points: boolean;
           description: string;
           id: string;
+          live_only: boolean;
           min_participants: number;
           owner_phone: string | null;
           points: number;
@@ -2841,6 +2845,7 @@ export type Database = {
           deduct_points?: boolean;
           description?: string;
           id?: string;
+          live_only?: boolean;
           min_participants?: number;
           owner_phone?: string | null;
           points: number;
@@ -2857,6 +2862,7 @@ export type Database = {
           deduct_points?: boolean;
           description?: string;
           id?: string;
+          live_only?: boolean;
           min_participants?: number;
           owner_phone?: string | null;
           points?: number;
@@ -3648,6 +3654,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      _watching_prize: { Args: { p_phone: string; p_reward: string }; Returns: boolean };
       _wave_delay: { Args: { p_n: number; p_total: number }; Returns: string };
       _wave_members: {
         Args: { p_skip_owner: string };
@@ -4158,6 +4165,24 @@ export type Database = {
         };
         Returns: Json;
       };
+      member_edit_reward_v2: {
+        Args: {
+          p_ad_id: string;
+          p_codes: string;
+          p_countdown: number;
+          p_description: string;
+          p_email: string;
+          p_id: string;
+          p_link: string;
+          p_live_only: boolean;
+          p_min: number;
+          p_phone: string;
+          p_points: number;
+          p_title: string;
+          p_winners: number;
+        };
+        Returns: Json;
+      };
       member_follow_list: {
         Args: { p_kind: string; p_offset?: number; p_phone: string; p_target: string };
         Returns: Json;
@@ -4189,6 +4214,24 @@ export type Database = {
           p_description: string;
           p_email: string;
           p_link: string;
+          p_min: number;
+          p_phone: string;
+          p_points: number;
+          p_title: string;
+          p_winners: number;
+        };
+        Returns: Json;
+      };
+      member_submit_reward_v3: {
+        Args: {
+          p_ad_id: string;
+          p_codes: string;
+          p_countdown: number;
+          p_deduct: boolean;
+          p_description: string;
+          p_email: string;
+          p_link: string;
+          p_live_only: boolean;
           p_min: number;
           p_phone: string;
           p_points: number;

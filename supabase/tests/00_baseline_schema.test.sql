@@ -86,7 +86,7 @@ select columns_are('public', 'ads', array[
 select columns_are('public', 'rewards', array[
   'id', 'title', 'description', 'points', 'sort_order', 'created_at',
   'min_participants', 'winners_count', 'sponsor_name', 'deduct_points', 'countdown_minutes',
-  'owner_phone', 'contact_email', 'ad_id'
+  'owner_phone', 'contact_email', 'ad_id', 'live_only'
 ], 'rewards columns');
 select columns_are('public', 'draw_rounds', array[
   'id', 'reward_id', 'status', 'reward_title', 'points', 'deduct_points', 'min_participants',
@@ -206,6 +206,7 @@ select functions_are('public', array[
   -- the owner edits a coupon or a prize
   '_coupon_waiting', 'my_coupon_offers_v2', 'advertiser_edit_coupon', '_reward_has_entrants',
   '_check_reward_edit', 'my_reward_requests_v2', 'member_edit_reward',
+  '_watching_prize', 'member_submit_reward_v3', 'member_edit_reward_v2',
   -- scanning a buyer's coupon QR
   'peek_coupon_code',
   -- who handed each coupon over
@@ -301,7 +302,7 @@ select is(
     'live_pin_coupon', 'live_pin_note', 'live_pin_reward', 'live_plan_cancel', 'live_plan_create', 'live_poll', 'live_poll_close', 'live_poll_remove', 'live_poll_vote',
     'live_published', 'live_react', 'live_remind', 'live_report', 'live_share_card', 'live_shared', 'live_show_draw',
     'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_spoke', 'live_start', 'live_state', 'live_summary', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
-    'mark_notifications_read', 'media_look', 'media_refused', 'media_scan_page', 'media_sweep_step', 'member_edit_reward', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2',
+    'mark_notifications_read', 'media_look', 'media_refused', 'media_scan_page', 'media_sweep_step', 'member_edit_reward', 'member_edit_reward_v2', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2', 'member_submit_reward_v3',
     'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_offers_v2', 'my_coupon_report',
     'my_coupons', 'my_coupons_v2', 'my_day', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',

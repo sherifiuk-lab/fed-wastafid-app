@@ -44,6 +44,7 @@ import { useRoles } from './roles';
 import { useAdvertiserSheets } from './sheetsStore';
 import { categoryForSave, NO_CATEGORY } from './category';
 import { MyAdLinkPicker } from './AdLinkPicker';
+import { JoinWherePicker, LiveOnlyChip } from '@/features/rewards/JoinWhere';
 import { MyAdsList } from './MyAdsList';
 import { CategoryPicker, GovernoratePicker } from './pickers';
 import { AdvertiserRequestForm } from './requestSheet';
@@ -369,6 +370,7 @@ function RewardForm({ editing, onDone }: { editing: MyRewardRequest | null; onDo
     link: editing?.link ?? '',
     email: editing?.email ?? '',
     adId: editing?.ad_id ?? '',
+    liveOnly: editing?.live_only ?? false,
   }));
   // Codes follow the number of winners until the creator edits them by hand (a saved prize already
   // has its own).
@@ -400,6 +402,7 @@ function RewardForm({ editing, onDone }: { editing: MyRewardRequest | null; onDo
         link: d.link.trim(),
         email: d.email.trim(),
         adId: d.adId || null,
+        liveOnly: d.liveOnly,
       };
       return editing ? editMyReward(phone, editing.id, input) : submitMyReward(phone, input);
     },
@@ -462,6 +465,10 @@ function RewardForm({ editing, onDone }: { editing: MyRewardRequest | null; onDo
         value={d.description}
         onChange={(e) => set({ description: e.target.value })}
       />
+      {/* Only advertisers may broadcast. */}
+      {roles.advertiser || d.liveOnly ? (
+        <JoinWherePicker liveOnly={d.liveOnly} onChange={(liveOnly) => set({ liveOnly })} />
+      ) : null}
       <div className="grid grid-cols-3 gap-2">
         <TextField
           label={t('admin.rewards.points')}
@@ -639,7 +646,8 @@ function MyRewards() {
                 </span>
               </div>
               <p className="text-xs text-sub">
-                {t('rewards.points', { count: r.points })} • {formatDateTime(r.created_at)}
+                {t('rewards.points', { count: r.points })} • {formatDateTime(r.created_at)}{' '}
+                {r.live_only ? <LiveOnlyChip /> : null}
               </p>
               {r.status === 'rejected' && r.reward_id ? (
                 <p className="text-sm text-danger">{t('advertiser.rewardEdit.rejected')}</p>

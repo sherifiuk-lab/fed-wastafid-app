@@ -83,6 +83,8 @@ export interface MockDraw {
   drawnAtMin: number | null;
   joined: number;
   me_joined: boolean;
+  live_only?: boolean;
+  live_id?: string | null;
   wheel: { n: string; k: string }[];
   winners: { rank: number; name: string; phone_hint: string; k: string; me: boolean }[];
 }
@@ -195,6 +197,7 @@ export interface MockState {
     link: string;
     email: string;
     ad_id: string | null;
+    live_only?: boolean;
     reward_id: string | null;
     locked: boolean;
     status: 'pending' | 'approved' | 'rejected';
@@ -1981,10 +1984,15 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           });
         return json(route, { id: args.p_id, status: c?.status });
       }
-      case 'member_edit_reward': {
+      case 'member_edit_reward_v2': {
         const r = state.myRewards.find((x) => x.id === args.p_id);
         if (r)
-          Object.assign(r, { title: args.p_title, winners: args.p_winners, status: 'pending' });
+          Object.assign(r, {
+            title: args.p_title,
+            winners: args.p_winners,
+            live_only: args.p_live_only,
+            status: 'pending',
+          });
         return json(route, { id: args.p_id, status: 'pending' });
       }
       case 'confirm_coupon_code':
@@ -2257,6 +2265,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             status: d.status,
             joined: d.joined,
             min: d.min,
+            live_only: d.live_only ?? false,
             draw_at: null,
           })),
         );
@@ -2593,8 +2602,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
         if (b) b.used_at = new Date().toISOString();
         return json(route, { id: args.p_redemption_id, used_at: b?.used_at });
       }
-      case 'member_submit_reward':
-      case 'member_submit_reward_v2': {
+      case 'member_submit_reward_v3': {
         const status = state.roles.needs_approval ? 'pending' : 'approved';
         state.myRewards.unshift({
           id: crypto.randomUUID(),
@@ -2609,6 +2617,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           email: String(args.p_email),
           ad_id: null,
           reward_id: null,
+          live_only: args.p_live_only === true,
           locked: false,
           status,
           review_note: '',

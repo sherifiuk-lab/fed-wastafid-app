@@ -454,6 +454,7 @@ export type RewardInput = Pick<
   | 'deduct_points'
   | 'countdown_minutes'
   | 'ad_id'
+  | 'live_only'
 >;
 
 export async function saveReward(

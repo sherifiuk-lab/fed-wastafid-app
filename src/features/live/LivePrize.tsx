@@ -15,6 +15,7 @@ import { ConfirmSheet } from '@/components/ui/ConfirmSheet';
 import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { JoinSheet } from '@/features/rewards/JoinSheet';
+import { LiveOnlyChip } from '@/features/rewards/JoinWhere';
 import { PrizeSheet } from '@/features/rewards/PrizeSheet';
 import { canJoin, isDrawing } from '@/features/rewards/status';
 import { useReveal, wasSeen } from '@/features/rewards/useReveal';
@@ -736,6 +737,11 @@ export function PrizeChoices({
           <span className="min-w-0 flex-1">
             {r.title}
             <span className="block text-xs font-normal text-sub">
+              {r.live_only ? (
+                <>
+                  <LiveOnlyChip />{' '}
+                </>
+              ) : null}
               {r.id === current
                 ? t('live.prizeOff')
                 : r.status === 'drawn'

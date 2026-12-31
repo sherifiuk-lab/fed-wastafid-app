@@ -267,6 +267,8 @@ export interface MemberRewardInput {
   email: string;
   /** Own ad to link it to (its button on the home page). */
   adId?: string | null;
+  /** Joined only from inside a live broadcast. */
+  liveOnly: boolean;
 }
 
 export async function submitMyReward(
@@ -290,9 +292,10 @@ export async function submitMyReward(
   // No ad (null) behaves exactly like the older version did; the generated types don't know
   // the argument may be null, hence the cast.
   const raw = await call(
-    getSupabase().rpc('member_submit_reward_v2', {
+    getSupabase().rpc('member_submit_reward_v3', {
       ...args,
       p_ad_id: input.adId ?? null,
+      p_live_only: input.liveOnly,
     } as never),
   );
   return z.object({ status: z.enum(['pending', 'approved']) }).parse(raw).status;
@@ -305,7 +308,7 @@ export async function editMyReward(
   input: MemberRewardInput,
 ): Promise<'pending' | 'approved'> {
   const raw = await call(
-    getSupabase().rpc('member_edit_reward', {
+    getSupabase().rpc('member_edit_reward_v2', {
       p_phone: phone,
       p_id: id,
       p_title: input.title,
@@ -318,6 +321,7 @@ export async function editMyReward(
       p_link: input.link,
       p_email: input.email,
       p_ad_id: input.adId ?? null,
+      p_live_only: input.liveOnly,
     } as never),
   );
   return z.object({ status: z.enum(['pending', 'approved']) }).parse(raw).status;
@@ -338,6 +342,7 @@ const myRewardSchema = z.object({
   ad_id: z.string().nullable(),
   /** Set once it is live; a waiting row with it is an edit. */
   reward_id: z.string().nullable(),
+  live_only: z.boolean().default(false),
   /** Members joined its draw: name, details and price are kept for them. */
   locked: z.boolean(),
   status: z.enum(['pending', 'approved', 'rejected']),
