@@ -142,4 +142,30 @@ describe('live function', () => {
     });
     expect(calls).toHaveLength(0);
   });
+
+  it('looks at a still, and the second bad one cuts the broadcast', async () => {
+    kind = 'look';
+    let said = 'warn';
+    const plain = globalThis.fetch;
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) =>
+      url.endsWith('live_looked')
+        ? Promise.resolve(new Response(JSON.stringify(said)))
+        : plain(url, init),
+    );
+    const AI = { run: () => Promise.resolve({ answers: { sexual: { noul: 0.99 } } }) };
+    const look = () =>
+      handleLive(
+        new Request('https://rontab.com/api/live/look', {
+          method: 'POST',
+          body: JSON.stringify({ ticket: TICKET, image: 'AQID' }),
+        }),
+        { ...env, AI },
+        'look',
+      );
+    expect(await (await look()).json()).toEqual({ result: 'warn' });
+    expect(calls.some((c) => c.url.endsWith('/tracks/close'))).toBe(false);
+    said = 'stop';
+    expect(await (await look()).json()).toEqual({ result: 'stop' });
+    expect(calls.some((c) => c.url.endsWith('host-session/tracks/close'))).toBe(true);
+  });
 });

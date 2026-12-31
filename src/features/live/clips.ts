@@ -1,3 +1,4 @@
+import { ApiError } from '@/api/errors';
 import { createLiveClip } from '@/api/live';
 import { uploadStoryFile } from '@/api/stories';
 import { compressVideo } from '@/features/admin/compressVideo';
@@ -86,7 +87,7 @@ export async function postClip(phone: string, stream: string, piece: Blob): Prom
       try {
         return await run();
       } catch (e) {
-        if (n >= 2) throw e;
+        if (n >= 2 || (e instanceof ApiError && e.kind === 'refused')) throw e;
         await new Promise((r) => setTimeout(r, 3000 * (n + 1)));
       }
     }

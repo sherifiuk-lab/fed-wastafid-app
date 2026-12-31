@@ -1,5 +1,6 @@
 import { Share } from '@capacitor/share';
 import { useTranslation } from 'react-i18next';
+import { sharedLive } from '@/api/live';
 import { toastError } from '@/components/ui/toast';
 import { usePublicBase } from '@/features/account/queries';
 import { buildPersonalLink } from '@/lib/links';
@@ -28,12 +29,14 @@ export function useShareLive() {
     try {
       if ((await Share.canShare()).value) {
         await Share.share({ title: t('live.label'), text, url });
+        void sharedLive(phone, id).catch(() => undefined);
         return;
       }
     } catch (e) {
       // Closed the share sheet: nothing else to do.
       if (e instanceof Error && /cancel|abort/i.test(e.message)) return;
     }
+    void sharedLive(phone, id).catch(() => undefined);
     openExternal(whatsAppShareUrl(`${text}\n${url}`));
   };
 }

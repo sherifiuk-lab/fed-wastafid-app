@@ -28,7 +28,7 @@ export function LiveChat({
   rail,
   idle,
   after,
-  short = false,
+  room = 'full',
 }: {
   id: string;
   comments: LiveComment[];
@@ -43,8 +43,8 @@ export function LiveChat({
   idle?: ReactNode;
   /** After the box. */
   after?: ReactNode;
-  /** The wheel or a question needs the room: the last comment or two only. */
-  short?: boolean;
+  /** A question takes some of the room (`some`); the wheel leaves the last comment only (`line`). */
+  room?: 'full' | 'some' | 'line';
 }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
@@ -81,7 +81,11 @@ export function LiveChat({
           tabIndex={0}
           className={cn(
             'flex min-w-0 flex-1 touch-pan-y flex-col items-start gap-2.5 overflow-y-auto [scrollbar-width:none]',
-            short ? 'max-h-12' : 'max-h-[30dvh] short:max-h-28',
+            {
+              full: 'max-h-[30dvh] short:max-h-28',
+              some: 'max-h-[22dvh] short:max-h-16',
+              line: 'max-h-12',
+            }[room],
           )}
         >
           {comments.map((c) => {
@@ -128,7 +132,15 @@ export function LiveChat({
             );
           })}
         </ul>
-        <div className={cn('flex shrink-0 gap-2.5', !short && 'flex-col')}>{rail}</div>
+        <div
+          className={cn(
+            'flex shrink-0 gap-2.5',
+            room !== 'line' && 'flex-col',
+            room === 'some' && 'short:flex-row',
+          )}
+        >
+          {rail}
+        </div>
       </div>
       <form
         className="flex items-center gap-2.5"

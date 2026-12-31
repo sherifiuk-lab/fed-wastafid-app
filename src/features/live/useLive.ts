@@ -110,31 +110,49 @@ export function useAwake(on: boolean) {
 
 interface Box {
   top: number;
-  height: number;
+  /** Only while the keyboard is up; otherwise the layer's own full height. */
+  height: number | undefined;
 }
+
+const typing = () =>
+  document.activeElement?.matches('input:not([type=checkbox]), textarea, select') ?? false;
 
 /**
  * The part of the screen that is really visible. The iPhone's keyboard slides fixed layers up
- * and sometimes leaves them there: following this keeps «×» and the comment box in sight.
+ * and sometimes leaves them there: following this keeps «×» and the comment box in sight. The
+ * height is followed only while something is being typed: a phone may never say that the keyboard
+ * went, and the broadcast would stay in half of the screen.
  */
 export function useVisibleBox(): Box | undefined {
   const [box, setBox] = useState<Box>();
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
+    let later: ReturnType<typeof setTimeout> | undefined;
     const read = () => {
-      // Pinched in: leave the layer alone.
-      if (vv.scale > 1.01) return;
-      const top = Math.max(0, Math.round(vv.offsetTop));
-      const height = Math.round(vv.height);
+      const keys = typing();
+      // Pinched in: the whole screen, wherever the fingers go.
+      const pinched = vv.scale > 1.01;
+      const top = pinched && !keys ? 0 : Math.max(0, Math.round(vv.offsetTop));
+      const height = keys ? Math.round(vv.height) : undefined;
       setBox((b) => (b?.top === top && b.height === height ? b : { top, height }));
+    };
+    // The keyboard takes a moment to come and go.
+    const soon = () => {
+      clearTimeout(later);
+      later = setTimeout(read, 350);
     };
     read();
     vv.addEventListener('resize', read);
     vv.addEventListener('scroll', read);
+    document.addEventListener('focusin', soon);
+    document.addEventListener('focusout', soon);
     return () => {
+      clearTimeout(later);
       vv.removeEventListener('resize', read);
       vv.removeEventListener('scroll', read);
+      document.removeEventListener('focusin', soon);
+      document.removeEventListener('focusout', soon);
     };
   }, []);
   return box;

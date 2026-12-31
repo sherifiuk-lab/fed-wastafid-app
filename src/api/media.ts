@@ -1,6 +1,7 @@
 import { getSupabase } from './client';
 import { ApiError } from './errors';
 import { needsResolve } from '@/lib/ads';
+import { stillsOf } from '@/lib/stills';
 
 /**
  * Upload endpoint on Cloudflare (functions/api/media/upload.ts) that stores ad files in R2.
@@ -10,8 +11,43 @@ export function mediaUploadUrl(): string {
   return import.meta.env.VITE_MEDIA_UPLOAD_URL ?? '';
 }
 
+const refusal = (status: number, error: unknown): ApiError =>
+  new ApiError(typeof error === 'string' ? error : '', status === 422 ? 'refused' : 'server');
+
+/** A member's video, or a moving picture: a few stills of it are looked at before it goes up. */
+async function checkStills(path: string, file: Blob): Promise<void> {
+  if (!path.startsWith('members/') || !/^video\/|^image\/gif$/.test(file.type)) return;
+  const stills = await stillsOf(file).catch(() => null);
+  if (!stills) return;
+  const { signal, done } = timeoutSignal(LOOK_TIMEOUT_MS);
+  let res: Response;
+  try {
+    res = await fetch(
+      new URL(`/api/media/look?path=${encodeURIComponent(path)}`, mediaUploadUrl()).toString(),
+      { method: 'POST', body: stills, headers: { 'Content-Type': 'image/jpeg' }, signal },
+    );
+  } catch {
+    // Nobody could look: the upload goes on.
+    return;
+  } finally {
+    done();
+  }
+  if (res.status !== 422) return;
+  const body = (await res.json().catch(() => null)) as { error?: unknown } | null;
+  throw refusal(422, body?.error);
+}
+
+/** Which model checks pictures now; null when the check does not answer. */
+export async function mediaGuard(): Promise<string | null> {
+  if (!mediaUploadUrl()) return null;
+  const res = await fetch(new URL('/api/media/look', mediaUploadUrl()).toString());
+  const body = (await res.json().catch(() => null)) as { by?: unknown } | null;
+  return res.ok && typeof body?.by === 'string' ? body.by : null;
+}
+
 /** Sends one file for a ticket path and returns its public address on R2. */
 export async function putMediaFile(path: string, file: Blob): Promise<string> {
+  await checkStills(path, file);
   let res: Response;
   try {
     res = await fetch(`${mediaUploadUrl()}?path=${encodeURIComponent(path)}`, {
@@ -24,7 +60,7 @@ export async function putMediaFile(path: string, file: Blob): Promise<string> {
   }
   const body = (await res.json().catch(() => null)) as { url?: unknown; error?: unknown } | null;
   if (!res.ok || typeof body?.url !== 'string') {
-    throw new ApiError(typeof body?.error === 'string' ? body.error : '');
+    throw refusal(res.status, body?.error);
   }
   return body.url;
 }
@@ -66,6 +102,9 @@ export async function resolveAdLink(url: string, timeoutMs = RESOLVE_TIMEOUT_MS)
     done();
   }
 }
+
+/** Longer than both models together (functions/shared/guard.ts). */
+const LOOK_TIMEOUT_MS = 20_000;
 
 /** A slow resolve (Facebook without a cached answer) must not hold the ads back. */
 export const RESOLVE_TIMEOUT_MS = 2500;

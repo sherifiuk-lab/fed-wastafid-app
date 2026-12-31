@@ -119,6 +119,8 @@ export interface MockPost {
   views?: number;
   /** Will be deleted for its age in so many hours. */
   goesInHours?: number;
+  /** Cut from a broadcast: its numbers then. */
+  live?: { viewers: number; taps: number; comments: number; shares: number };
   /** How many members shared it. */
   shares?: number;
   /** Pinned by the admin: minutes since the pin (smaller = newer pin). */
@@ -1027,6 +1029,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
               p.goesInHours && p.author === me
                 ? new Date(Date.now() + p.goesInHours * 3_600_000).toISOString()
                 : null,
+            live: p.live ?? null,
             shares: p.shares ?? 0,
             image_w: p.image?.w ?? 0,
             image_h: p.image?.h ?? 0,
@@ -2117,6 +2120,17 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           };
         }
         return json(route, 'poll-9');
+      case 'live_poll_remove':
+        if (state.live) state.live.poll = null;
+        return json(route, null);
+      case 'live_shared':
+      case 'live_look_ticket':
+        return json(route, null);
+      case 'live_clip_comments':
+        return json(route, [
+          { id: 1, member: 'p-2', name: 'كريم سعد', avatar: '', body: 'السعر كام؟' },
+          { id: 2, member: 'p-3', name: 'منى علي', avatar: '', body: 'مبروك للفايز 🎉' },
+        ]);
       case 'live_poll_close':
         if (state.live?.poll) state.live.poll.open = false;
         return json(route, null);

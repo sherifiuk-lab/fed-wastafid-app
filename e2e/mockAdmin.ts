@@ -46,6 +46,7 @@ const verifiedFactor = (id: string): MockFactor => ({
 
 export interface AdminMock {
   /** Posts the admin pinned to the top of «الكل». */
+  guard: { words_on: boolean; media_on: boolean; words: string[] };
   pinnedPosts?: string[];
   keptPosts?: string[];
   /** Stories the admin hid (the reported one starts hidden by its 3 reports). */
@@ -105,6 +106,11 @@ export function adminState(): AdminMock {
   const iso = (minAgo: number) => new Date(now - minAgo * 60_000).toISOString();
   return {
     factors: { [NOT_ADMIN.id]: [verifiedFactor('f-usr-2')] },
+    guard: {
+      words_on: true,
+      media_on: true,
+      words: ['ابن الكلب', 'خول', 'شرموط*', 'kosomak'],
+    },
     calls: [],
     payouts: [
       {
@@ -697,6 +703,38 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         state.pinnedPosts = now;
         return json(route, { pinned: Boolean(args.p_pin), count: now.length });
       }
+      if (fn === 'admin_guard')
+        return json(route, {
+          words_on: state.guard.words_on,
+          media_on: state.guard.media_on,
+          words: state.guard.words,
+          refused: [
+            {
+              id: 1,
+              kind: 'photo',
+              at: new Date(Date.now() - 3_600_000).toISOString(),
+              name: 'سامح فؤاد',
+              phone: '01055555555',
+            },
+          ],
+        });
+      if (fn === 'admin_bad_words_add') {
+        const fresh = String(args.p_words)
+          .split(/[\n,،]+/)
+          .map((w) => w.trim())
+          .filter((w) => w && !state.guard.words.includes(w));
+        state.guard.words.push(...fresh);
+        return json(route, fresh.length);
+      }
+      if (fn === 'admin_bad_word_remove') {
+        state.guard.words = state.guard.words.filter((w) => w !== args.p_word);
+        return json(route, null);
+      }
+      if (fn === 'admin_bad_word_try')
+        return json(
+          route,
+          state.guard.words.find((w) => String(args.p_text).includes(w.replace('*', ''))) ?? null,
+        );
       if (fn === 'admin_post_info')
         return json(route, {
           pinned: (state.pinnedPosts ?? []).includes(args.p_post as string),

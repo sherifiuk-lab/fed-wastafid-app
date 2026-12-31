@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   closeLivePoll,
+  removeLivePoll,
   setLiveGoal,
   startLivePoll,
   timeLiveCoupon,
@@ -79,7 +80,33 @@ export function GoalBar({ goal }: { goal: LiveState['goal'] }) {
   );
 }
 
-/** The host's question: a tap votes, then everyone sees how it stands. */
+/** A result nobody touched steps aside by itself. */
+const RESULT_MS = 10_000;
+
+/** Whether this screen has the question put aside. A new one, or its result, comes out again. */
+function useAside(poll: LivePoll): [boolean, (aside: boolean) => void] {
+  const [mine, setMine] = useState<{ open: boolean; aside: boolean } | null>(null);
+  useEffect(() => {
+    if (poll.open) return;
+    const timer = setTimeout(() => {
+      setMine((m) => (m && !m.open ? m : { open: false, aside: true }));
+    }, RESULT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [poll.open]);
+  return [
+    mine?.open === poll.open && mine.aside,
+    (aside) => {
+      setMine({ open: poll.open, aside });
+    },
+  ];
+}
+
+/**
+ * The host's question: a tap votes, then everyone sees how it stands. Anyone can put it aside
+ * and bring it back; the host can take it off every screen once it is closed.
+ */
 export function PollCard({
   id,
   poll,
@@ -95,34 +122,62 @@ export function PollCard({
   const phone = useSession((s) => s.account?.phone ?? '');
   const run = useRun(onDone);
   const total = poll.votes.reduce((a, b) => a + b, 0);
+  const [aside, setAside] = useAside(poll);
   const results = host || !poll.open || Boolean(poll.mine);
+  if (aside)
+    return (
+      <button
+        type="button"
+        aria-expanded={false}
+        onClick={() => {
+          setAside(false);
+        }}
+        className="flex h-11 items-center gap-2 self-start rounded-pill bg-stage/90 px-4 text-sm font-bold ring-1 ring-white/20 ring-inset"
+      >
+        <LiveIcon name="poll" size={18} />
+        {t(poll.open ? 'live.pollShow' : 'live.pollShowResult')}
+      </button>
+    );
   return (
     <section
       aria-label={t('live.poll')}
       className="rounded-3xl bg-stage/90 p-3 ring-1 ring-white/20 ring-inset"
     >
       <div className="flex items-center gap-2 pb-2">
-        <h3 dir="auto" className="min-w-0 flex-1 text-sm font-bold break-words">
-          {poll.question}
-        </h3>
-        {host && poll.open ? (
+        <div className="min-w-0 flex-1">
+          <h3 dir="auto" className="text-sm font-bold break-words">
+            {poll.question}
+          </h3>
+          {results ? (
+            <p className="text-xs text-mint">
+              {poll.open
+                ? t('live.pollVotes', { n: formatCount(total) })
+                : t('live.pollOver', { n: formatCount(total) })}
+            </p>
+          ) : null}
+        </div>
+        {host ? (
           <button
             type="button"
             disabled={run.isPending}
             onClick={() => {
-              run.mutate(() => closeLivePoll(phone, id));
+              run.mutate(() => (poll.open ? closeLivePoll : removeLivePoll)(phone, id));
             }}
             className="h-11 shrink-0 rounded-pill bg-white/15 px-3 text-xs font-bold"
           >
-            {t('live.pollClose')}
+            {t(poll.open ? 'live.pollClose' : 'live.pollRemove')}
           </button>
-        ) : results ? (
-          <span className="shrink-0 text-xs text-mint">
-            {poll.open
-              ? t('live.pollVotes', { n: formatCount(total) })
-              : t('live.pollOver', { n: formatCount(total) })}
-          </span>
         ) : null}
+        <button
+          type="button"
+          aria-label={t('live.pollAside')}
+          onClick={() => {
+            setAside(true);
+          }}
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15"
+        >
+          <LiveIcon name="down" size={20} />
+        </button>
       </div>
       {results ? (
         <ul className="grid grid-cols-2 gap-2">

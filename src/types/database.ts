@@ -140,26 +140,32 @@ export type Database = {
         Row: {
           bytes: number | null;
           created_at: string;
+          looks: number;
           mime: string | null;
           path: string;
           phone: string;
+          refused_at: string | null;
           uploaded_at: string | null;
         };
         ComputedFields: never;
         Insert: {
           bytes?: number | null;
           created_at?: string;
+          looks?: number;
           mime?: string | null;
           path: string;
           phone: string;
+          refused_at?: string | null;
           uploaded_at?: string | null;
         };
         Update: {
           bytes?: number | null;
           created_at?: string;
+          looks?: number;
           mime?: string | null;
           path?: string;
           phone?: string;
+          refused_at?: string | null;
           uploaded_at?: string | null;
         };
         Relationships: [];
@@ -366,6 +372,25 @@ export type Database = {
           member_id?: string | null;
           platform?: string;
           version?: string;
+        };
+        Relationships: [];
+      };
+      bad_words: {
+        Row: {
+          created_at: string;
+          norm: string;
+          word: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          norm: string;
+          word: string;
+        };
+        Update: {
+          created_at?: string;
+          norm?: string;
+          word?: string;
         };
         Relationships: [];
       };
@@ -1113,6 +1138,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      guard_log: {
+        Row: {
+          created_at: string;
+          id: number;
+          kind: string;
+          phone: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: never;
+          kind: string;
+          phone?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: never;
+          kind?: string;
+          phone?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'guard_log_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+        ];
+      };
       khawater_awards: {
         Row: {
           awarded: number;
@@ -1353,6 +1408,7 @@ export type Database = {
           id: string;
           options: string[];
           question: string;
+          removed_at: string | null;
           stream_id: string;
         };
         ComputedFields: never;
@@ -1362,6 +1418,7 @@ export type Database = {
           id?: string;
           options: string[];
           question: string;
+          removed_at?: string | null;
           stream_id: string;
         };
         Update: {
@@ -1370,6 +1427,7 @@ export type Database = {
           id?: string;
           options?: string[];
           question?: string;
+          removed_at?: string | null;
           stream_id?: string;
         };
         Relationships: [
@@ -1446,6 +1504,40 @@ export type Database = {
           },
         ];
       };
+      live_shares: {
+        Row: {
+          created_at: string;
+          phone: string;
+          stream_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          phone: string;
+          stream_id: string;
+        };
+        Update: {
+          created_at?: string;
+          phone?: string;
+          stream_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'live_shares_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+          {
+            foreignKeyName: 'live_shares_stream_id_fkey';
+            columns: ['stream_id'];
+            isOneToOne: false;
+            referencedRelation: 'live_streams';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       live_speakers: {
         Row: {
           phone: string;
@@ -1492,6 +1584,7 @@ export type Database = {
       live_streams: {
         Row: {
           again_at: string | null;
+          bad_looks: number;
           clips: number;
           coupon_id: string | null;
           coupon_until: string | null;
@@ -1521,6 +1614,7 @@ export type Database = {
           _live_draw_ready: boolean | null;
           _live_goal_check: {
             again_at: string | null;
+            bad_looks: number;
             clips: number;
             coupon_id: string | null;
             coupon_until: string | null;
@@ -1553,6 +1647,7 @@ export type Database = {
           '_live_again_from' | '_live_draw_ready' | '_live_goal_check' | '_live_seconds';
         Insert: {
           again_at?: string | null;
+          bad_looks?: number;
           clips?: number;
           coupon_id?: string | null;
           coupon_until?: string | null;
@@ -1581,6 +1676,7 @@ export type Database = {
         };
         Update: {
           again_at?: string | null;
+          bad_looks?: number;
           clips?: number;
           coupon_id?: string | null;
           coupon_until?: string | null;
@@ -2378,6 +2474,7 @@ export type Database = {
           image_url: string;
           image_w: number;
           kept: boolean;
+          live_stats: Json | null;
           mood: string | null;
           pinned_at: string | null;
           question_id: string | null;
@@ -2404,6 +2501,7 @@ export type Database = {
           image_url?: string;
           image_w?: number;
           kept?: boolean;
+          live_stats?: Json | null;
           mood?: string | null;
           pinned_at?: string | null;
           question_id?: string | null;
@@ -2427,6 +2525,7 @@ export type Database = {
           image_url?: string;
           image_w?: number;
           kept?: boolean;
+          live_stats?: Json | null;
           mood?: string | null;
           pinned_at?: string | null;
           question_id?: string | null;
@@ -3030,6 +3129,7 @@ export type Database = {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
       _ai_images_today: { Args: { p_phone: string }; Returns: number };
       _approve_reward_request: { Args: { p_id: string }; Returns: string };
+      _bad_word: { Args: { p_text: string }; Returns: string };
       _cairo_day_start: { Args: Record<PropertyKey, never>; Returns: string };
       _cairo_month_start: { Args: Record<PropertyKey, never>; Returns: string };
       _cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
@@ -3055,6 +3155,7 @@ export type Database = {
         Returns: undefined;
       };
       _clean_links: { Args: { p_links: Json }; Returns: Json };
+      _clean_words: { Args: { p_text: string }; Returns: undefined };
       _comment_seen: {
         Args: {
           c: Omit<
@@ -3172,6 +3273,7 @@ export type Database = {
         };
         Returns: {
           again_at: string | null;
+          bad_looks: number;
           clips: number;
           coupon_id: string | null;
           coupon_until: string | null;
@@ -3211,6 +3313,7 @@ export type Database = {
         Args: { p_phone: string; p_stream: string };
         Returns: {
           again_at: string | null;
+          bad_looks: number;
           clips: number;
           coupon_id: string | null;
           coupon_until: string | null;
@@ -3260,6 +3363,7 @@ export type Database = {
         Returns: number;
       };
       _live_speak_room: { Args: { p_but: string; p_stream: string }; Returns: undefined };
+      _live_stats: { Args: { p_stream: string }; Returns: Json };
       _live_sweep: { Args: Record<PropertyKey, never>; Returns: undefined };
       _live_taps: { Args: { p_stream: string }; Returns: number };
       _live_ticket: { Args: { p_kind: string; p_stream: string }; Returns: string };
@@ -3335,6 +3439,7 @@ export type Database = {
         Returns: undefined;
       };
       _online_member_ids: { Args: { p_viewer: string }; Returns: Json };
+      _plain: { Args: { p_text: string }; Returns: string };
       _platform_kind: { Args: { p_platform: string }; Returns: string };
       _points_on: { Args: { p_key: string }; Returns: boolean };
       _points_reason: { Args: { p_insert: boolean; p_new_member: boolean }; Returns: string };
@@ -3441,6 +3546,7 @@ export type Database = {
           image_url: string;
           image_w: number;
           kept: boolean;
+          live_stats: Json | null;
           mood: string | null;
           pinned_at: string | null;
           question_id: string | null;
@@ -3490,6 +3596,9 @@ export type Database = {
         Args: { p_kind?: string; p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
       };
+      admin_bad_word_remove: { Args: { p_word: string }; Returns: undefined };
+      admin_bad_word_try: { Args: { p_text: string }; Returns: string };
+      admin_bad_words_add: { Args: { p_words: string }; Returns: number };
       admin_birthday_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_broadcast: { Args: { p_body: string; p_title: string }; Returns: number };
       admin_broadcast_v2: {
@@ -3532,6 +3641,7 @@ export type Database = {
         Args: { p_permission: string; p_phone: string };
         Returns: undefined;
       };
+      admin_guard: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_hide_comment: { Args: { p_comment: string; p_hide: boolean }; Returns: Json };
       admin_hide_post: { Args: { p_hide: boolean; p_post: string }; Returns: Json };
       admin_hide_story: { Args: { p_hide: boolean; p_story: string }; Returns: Json };
@@ -3823,6 +3933,7 @@ export type Database = {
         };
         Returns: string;
       };
+      live_clip_comments: { Args: { p_phone: string; p_post: string }; Returns: Json };
       live_comment: {
         Args: { p_body: string; p_phone: string; p_stream: string };
         Returns: undefined;
@@ -3855,6 +3966,8 @@ export type Database = {
         Args: { p_member: string; p_phone: string; p_stream: string };
         Returns: undefined;
       };
+      live_look_ticket: { Args: { p_phone: string; p_stream: string }; Returns: string };
+      live_looked: { Args: { p_bad: boolean; p_ticket: string }; Returns: string };
       live_my_rewards: { Args: { p_phone: string }; Returns: Json };
       live_now: { Args: { p_phone: string }; Returns: Json };
       live_pin_coupon: {
@@ -3879,6 +3992,7 @@ export type Database = {
         Returns: string;
       };
       live_poll_close: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
+      live_poll_remove: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_poll_vote: {
         Args: { p_choice: number; p_phone: string; p_poll: string };
         Returns: undefined;
@@ -3897,6 +4011,7 @@ export type Database = {
         Returns: undefined;
       };
       live_share_card: { Args: { p_stream: string }; Returns: Json };
+      live_shared: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
       live_show_draw: {
         Args: { p_on: boolean; p_phone: string; p_stream: string };
         Returns: undefined;
@@ -3932,6 +4047,8 @@ export type Database = {
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       logout_session: { Args: Record<PropertyKey, never>; Returns: undefined };
       mark_notifications_read: { Args: { p_ids?: string[]; p_phone: string }; Returns: number };
+      media_look: { Args: { p_path: string }; Returns: string };
+      media_refused: { Args: { p_path: string }; Returns: undefined };
       media_scan_page: {
         Args: { p_done: boolean; p_files: Json; p_ticket: string };
         Returns: undefined;

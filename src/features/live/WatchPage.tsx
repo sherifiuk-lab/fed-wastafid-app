@@ -425,7 +425,7 @@ function Watch({ id }: { id: string }) {
                   refresh={refresh}
                   drop={drop}
                   faces={faces}
-                  short={drawing !== null || poll !== null}
+                  room={drawing ? 'line' : poll ? 'some' : 'full'}
                   idle={
                     <button
                       type="button"
