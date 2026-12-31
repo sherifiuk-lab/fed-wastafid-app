@@ -1,5 +1,5 @@
 /**
- * POST /api/live/{publish|watch|speak|hear|answer|close}, GET /api/live/status  (Cloudflare Pages Function)
+ * POST /api/live/{publish|watch|speak|hear|answer|look|close}, GET /api/live/status  (Cloudflare Pages Function)
  *
  * «البث المباشر» through Cloudflare Realtime (SFU). The browser never sees the app's secret:
  * it sends a one-time ticket from the database, and this function talks to the SFU.
@@ -9,6 +9,8 @@
  *   speak    {ticket, sdp, tracks}                  a viewer's microphone           -> {sdp}
  *   hear     {ticket}                              that viewer's voice for others  -> {sdp, session}
  *   answer   {session, sdp}                        the viewer's answer to that offer
+ *   look     {ticket, image}                       a still of the host's picture, as base64 JPEG:
+ *                                                  two bad ones in a row stop it -> {result}
  *   close    {ticket}                              the admin cuts a broadcast
  *   status                                         which of the two secrets is not set (names only)
  *
@@ -16,7 +18,10 @@
  * under Realtime > Serverless SFU). Never put them in wrangler.toml.
  */
 
+import { lookAt, type AiBinding } from '../../shared/guard';
+
 export interface Env {
+  AI?: AiBinding;
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
   LIVE_APP_ID?: string;
@@ -28,6 +33,8 @@ const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const SESSION_RE = /^[A-Za-z0-9_-]{8,128}$/;
 const MID_RE = /^[A-Za-z0-9_-]{1,16}$/;
 const MAX_SDP = 60_000;
+/** A still is about 60 KB; as base64 a third more. */
+const MAX_STILL = 400_000;
 const FAILED = 'البث مش راضي يوصل، جرّب تاني';
 
 const CORS = {
@@ -168,6 +175,15 @@ async function pull(env: Env, from: string, kinds: readonly Kind[]) {
   return { sdp: sdpOf(out), session: await sign(env, session) };
 }
 
+/** Takes the host's picture and sound off the air, whatever their phone does. */
+async function cut(env: Env, host: { session: string; mids: string[] }): Promise<void> {
+  if (!host.session) return;
+  await sfu(env, 'PUT', `${host.session}/tracks/close`, {
+    tracks: host.mids.map((mid) => ({ mid })),
+    force: true,
+  });
+}
+
 type Body = Record<string, unknown>;
 
 const ACTIONS: Record<string, (env: Env, body: Body) => Promise<Record<string, unknown>>> = {
@@ -220,12 +236,21 @@ const ACTIONS: Record<string, (env: Env, body: Body) => Promise<Record<string, u
 
   async close(env, body) {
     const host = await claim(env, body.ticket, 'close');
-    if (host.session)
-      await sfu(env, 'PUT', `${host.session}/tracks/close`, {
-        tracks: host.mids.map((mid) => ({ mid })),
-        force: true,
-      });
+    await cut(env, host);
     return { ok: true };
+  },
+
+  async look(env, body) {
+    const image = typeof body.image === 'string' ? body.image : '';
+    if (!image || image.length > MAX_STILL || !/^[A-Za-z0-9+/]+=*$/.test(image))
+      throw new Refused(400, FAILED);
+    const host = await claim(env, body.ticket, 'look');
+    const still = Uint8Array.from(atob(image), (c) => c.charCodeAt(0));
+    const verdict = await lookAt(env.AI, still, 'image/jpeg');
+    if (!verdict) return { result: 'ok' };
+    const result = await rpc(env, 'live_looked', { p_ticket: host.ticket, p_bad: verdict.bad });
+    if (result === 'stop') await cut(env, host);
+    return { result };
   },
 };
 

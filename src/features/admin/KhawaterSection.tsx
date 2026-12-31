@@ -13,6 +13,7 @@ import { cn } from '@/components/ui/cn';
 import { bgCss } from '@/features/khawater/backgrounds';
 import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
+import { GuardAdmin } from './GuardAdmin';
 import { LimitsAdmin } from './LimitsAdmin';
 import { LiveAdmin } from './LiveAdmin';
 import { QuestionsAdmin } from './QuestionsAdmin';
@@ -20,7 +21,7 @@ import { StoriesAdmin } from './StoriesAdmin';
 import { useAdminMutation } from './useAdminMutation';
 
 const POST_FILTERS = ['reported', 'recent', 'hidden', 'pinned'] as const;
-const FILTERS = [...POST_FILTERS, 'limits', 'stories', 'live', 'questions'] as const;
+const FILTERS = [...POST_FILTERS, 'guard', 'limits', 'stories', 'live', 'questions'] as const;
 type Filter = (typeof FILTERS)[number];
 
 /**
@@ -74,6 +75,8 @@ export function KhawaterSection() {
         <QuestionsAdmin />
       ) : filter === 'stories' ? (
         <StoriesAdmin />
+      ) : filter === 'guard' ? (
+        <GuardAdmin />
       ) : filter === 'limits' ? (
         <LimitsAdmin />
       ) : filter === 'live' ? (

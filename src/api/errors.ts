@@ -3,10 +3,11 @@ export const SESSION_EXPIRED_CODE = '28000';
 
 /**
  * An error the user can read. Database messages are already Egyptian Arabic (they are part
- * of the RPC contract), so they are shown as-is; `kind` lets the UI react to known cases.
+ * of the RPC contract), so they are shown as-is; `kind` lets the UI react to known cases
+ * (`refused`: the picture is not fit to show, so trying again is no use).
  */
 export class ApiError extends Error {
-  readonly kind: 'session-expired' | 'network' | 'server';
+  readonly kind: 'session-expired' | 'network' | 'server' | 'refused';
 
   constructor(message: string, kind: ApiError['kind'] = 'server') {
     super(message);

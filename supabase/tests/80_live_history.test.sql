@@ -2,7 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(54);
+select plan(57);
 
 create function pg_temp.as_(p_who text) returns void language plpgsql as $$
 begin
@@ -95,11 +95,16 @@ select live_poll_vote('01000000802', (select id from p), 1);
 select is(pg_temp.st('01000000802') -> 'poll' -> 'votes', '[0, 1]'::jsonb, 'one vote each, kept');
 select is((pg_temp.st('01000000802') -> 'poll' ->> 'mine')::int, 2, 'mine');
 select pg_temp.as_('h'); select live_poll_close('01000000801', (select id from s));
-select is((pg_temp.st('01000000801') -> 'poll' ->> 'open')::boolean, false, 'closed, its result stays a minute');
+select is((pg_temp.st('01000000801') -> 'poll' ->> 'open')::boolean, false, 'closed, its result stays');
 select pg_temp.as_('b');
 select throws_ok($$select live_poll_vote('01000000803', (select id from p), 1)$$, 'P0001', 'التصويت ده خلص', 'too late');
 update live_polls set closed_at = now() - interval '2 minutes';
-select is(pg_temp.st('01000000803') -> 'poll', 'null'::jsonb, 'then it goes');
+select is((pg_temp.st('01000000803') -> 'poll' ->> 'open')::boolean, false, 'as long as the host leaves it');
+select throws_ok($$select live_poll_remove('01000000803', (select id from s))$$, 'P0001', 'البث ده مش بتاعك', 'not for a viewer to take off');
+select pg_temp.as_('h'); select live_poll_remove('01000000801', (select id from s));
+select is(pg_temp.st('01000000801') -> 'poll', 'null'::jsonb, 'then the host takes it off');
+select pg_temp.as_('b');
+select is(pg_temp.st('01000000803') -> 'poll', 'null'::jsonb, 'for everybody');
 
 -- The second round.
 select pg_temp.as_('h'); select live_pin_reward('01000000801', (select id from s), '00000000-0000-0000-0000-000000000801');

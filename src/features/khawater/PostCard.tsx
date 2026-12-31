@@ -15,6 +15,7 @@ import { moodOf } from './moods';
 import { VIS_ICON } from './options';
 import { PeopleSheet } from './PeopleSheet';
 import { PinIcon } from './PinIcon';
+import { LiveNumbers } from './LiveNumbers';
 import { PostBody } from './PostBody';
 import { GoesSoon } from './GoesSoon';
 import { PostMenu } from './PostMenu';
@@ -171,6 +172,8 @@ export function PostCard({
           {pinOn === 'media' ? <PinBadge /> : null}
         </div>
       ) : null}
+
+      {post.live ? <LiveNumbers post={post.id} live={post.live} /> : null}
 
       {line || post.comments > 0 || post.shares > 0 || post.views > 0 ? (
         <div className="flex items-center justify-between gap-3 px-4 pt-2.5 pb-2 text-[14px] text-sub">

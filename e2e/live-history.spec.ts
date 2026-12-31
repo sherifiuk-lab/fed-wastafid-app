@@ -81,8 +81,28 @@ test('the host asks, times the coupon, sets a goal, and gives the top fans a gif
   await expectAccessible(page);
   await expectNoHorizontalScroll(page);
   await snap(page, info, '122-live-host-poll', false);
+  // The comments keep some room beside the question.
+  await expect(room.getByText('السعر كام؟')).toBeInViewport();
   await poll.getByRole('button', { name: 'اقفل التصويت' }).click();
   await expect(poll).toContainText('خلص');
+  // Put aside, brought back, then off everybody's screen.
+  await poll.getByRole('button', { name: 'اركن السؤال على جنب' }).click();
+  await expect(poll).toHaveCount(0);
+  await expectAccessible(page);
+  await snap(page, info, '122b-live-poll-aside', false);
+  await room.getByRole('button', { name: 'نتيجة السؤال' }).click();
+  await poll.getByRole('button', { name: 'شيله من البث' }).click();
+  await expect(poll).toHaveCount(0);
+  await expect(room.getByRole('button', { name: 'نتيجة السؤال' })).toHaveCount(0);
+  expect(state.calls.some((c) => c.fn === 'live_poll_remove')).toBe(true);
+
+  // A closed microphone is hard to miss.
+  await room.getByRole('button', { name: 'اقفل الميكروفون' }).click();
+  await expect(room.getByText('صوتك مقفول، دوس عشان يسمعوك')).toBeVisible();
+  await expectAccessible(page);
+  await snap(page, info, '122c-live-muted', false);
+  await room.getByText('صوتك مقفول، دوس عشان يسمعوك').click();
+  await expect(room.getByText('صوتك مقفول، دوس عشان يسمعوك')).toHaveCount(0);
 
   await room.getByRole('button', { name: 'أنهي البث' }).click();
   await sheet.getByRole('button', { name: 'أنهي البث' }).click();
@@ -130,7 +150,8 @@ test('a viewer votes, sees the goal fill, and the coupon leaves on time', async 
   };
   await open(page, state, '/live/live-1');
   const poll = page.getByRole('region', { name: 'سؤال البث' });
-  await expect(poll.getByRole('button')).toHaveCount(3);
+  // Three answers, and «put it aside».
+  await expect(poll.getByRole('button')).toHaveCount(4);
   await expect(page.getByText(/في البث لحد 2:\d\d/)).toBeVisible();
   await expect(page.getByText('فاضل 4 بس')).toBeVisible();
   await expect(page.getByRole('status', { name: /وصلنا 3,200 من 5,000 تفاعل/ })).toBeVisible();
@@ -139,7 +160,7 @@ test('a viewer votes, sees the goal fill, and the coupon leaves on time', async 
   await snap(page, info, '125-live-watch-poll', false);
   await poll.getByRole('button', { name: 'الأزرق' }).click();
   await expect(poll.getByRole('listitem').nth(1)).toContainText('25%');
-  await expect(poll.getByRole('button')).toHaveCount(0);
+  await expect(poll.getByRole('button')).toHaveCount(1);
   expect(state.calls.find((c) => c.fn === 'live_poll_vote')?.args.p_choice).toBe(2);
   await expectAccessible(page);
   await snap(page, info, '126-live-watch-voted', false);

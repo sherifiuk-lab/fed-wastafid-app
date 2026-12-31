@@ -49,6 +49,16 @@ const postSchema = z.object({
   reads: z.coerce.number(),
   /** «شاهدها»: every time the post came into view on someone's screen. */
   views: z.coerce.number().default(0),
+  /** A saved piece of a broadcast: what the broadcast had reached when it was posted. */
+  live: z
+    .object({
+      viewers: z.coerce.number().default(0),
+      taps: z.coerce.number().default(0),
+      comments: z.coerce.number().default(0),
+      shares: z.coerce.number().default(0),
+    })
+    .nullable()
+    .default(null),
   /** How many members shared it. */
   shares: z.coerce.number().default(0),
   comments: z.coerce.number(),
@@ -399,6 +409,22 @@ export async function adminKeepPost(id: string, keep: boolean): Promise<void> {
 
 export async function adminDeletePost(id: string): Promise<void> {
   await rpc('admin_delete_post', { p_post: id });
+}
+
+const liveCommentsSchema = z.array(
+  z.object({
+    id: z.coerce.number(),
+    member: z.string(),
+    name: z.string(),
+    avatar: z.string().default(''),
+    body: z.string(),
+  }),
+);
+/** What people wrote during the broadcast this post was cut from. */
+export async function getClipComments(phone: string, post: string) {
+  return liveCommentsSchema.parse(
+    await rpc('live_clip_comments', { p_phone: phone, p_post: post }),
+  );
 }
 
 /** Posts one member may make in a day; 0 = no limit. */

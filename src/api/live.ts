@@ -338,6 +338,28 @@ export async function startLivePoll(
     p_options: options,
   });
 }
+/** Counts my share of the broadcast. */
+export async function sharedLive(phone: string, stream: string): Promise<void> {
+  await rpc('live_shared', { p_phone: phone, p_stream: stream });
+}
+
+/** Shows a still of my broadcast to the check. `stop`: it was the second bad one, it is over. */
+export async function lookAtLive(
+  phone: string,
+  stream: string,
+  image: string,
+): Promise<'ok' | 'warn' | 'stop'> {
+  const ticket = await rpc('live_look_ticket', { p_phone: phone, p_stream: stream });
+  if (!ticket) return 'ok';
+  const { result } = await liveCall('look', { ticket, image });
+  return result === 'warn' || result === 'stop' ? result : 'ok';
+}
+
+/** Takes the last question off everybody's screen, with its result. */
+export async function removeLivePoll(phone: string, stream: string): Promise<void> {
+  await rpc('live_poll_remove', { p_phone: phone, p_stream: stream });
+}
+
 export async function closeLivePoll(phone: string, id: string): Promise<void> {
   await rpc('live_poll_close', { p_phone: phone, p_stream: id });
 }
@@ -451,7 +473,7 @@ export async function createLiveClip(
 
 /** One call to functions/api/live, next to the upload endpoint (the app is on another origin). */
 export async function liveCall(
-  action: 'publish' | 'watch' | 'speak' | 'hear' | 'answer' | 'close' | 'status',
+  action: 'publish' | 'watch' | 'speak' | 'hear' | 'answer' | 'look' | 'close' | 'status',
   body?: unknown,
 ): Promise<Record<string, unknown>> {
   const url = new URL(`/api/live/${action}`, mediaUploadUrl() || window.location.origin);

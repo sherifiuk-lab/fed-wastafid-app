@@ -4,8 +4,11 @@
  * Stores one ad photo or video in the R2 bucket. The permission is the one-time path the
  * database handed out (request_ad_upload / admin_request_upload): we ask the database to
  * claim it (claim_media_upload, called with the public publishable key) and only then write
- * the file. No secret key is involved. Settings live in wrangler.toml.
+ * the file. Members' pictures are looked at first (functions/shared/guard.ts).
+ * No secret key is involved. Settings live in wrangler.toml.
  */
+
+import { guardPicture, MAX_LOOK, REFUSED, type AiBinding } from '../../shared/guard';
 
 interface R2PutOptions {
   httpMetadata?: { contentType?: string; cacheControl?: string };
@@ -20,6 +23,7 @@ export interface MediaBucket {
 }
 
 export interface Env {
+  AI?: AiBinding;
   MEDIA: MediaBucket;
   SUPABASE_URL: string;
   SUPABASE_PUBLISHABLE_KEY: string;
@@ -43,6 +47,9 @@ export const TYPES: Record<string, string> = {
   ogv: 'video/ogg',
   '3gp': 'video/3gpp',
 };
+
+/** The pictures the check can read; a GIF or a video sends stills first (look.ts). */
+const LOOK_RE = /^image\/(jpeg|png|webp)$/;
 
 const PATH_RE = /^(members|admin)\/[0-9a-f-]{36}\.([a-z0-9]{2,4})$/;
 
@@ -103,6 +110,12 @@ export async function handleUpload(request: Request, env: Env): Promise<Response
   }
   if (bytes < 1) return reply(411, { error: 'الملف فاضي' });
   if (bytes > MAX_BYTES) return reply(413, { error: 'الملف أكبر من 50 ميجا' });
+
+  if (path.startsWith('members/') && LOOK_RE.test(type) && bytes <= MAX_LOOK) {
+    if (!(body instanceof ArrayBuffer)) body = await request.arrayBuffer();
+    const no = await guardPicture(env, path, new Uint8Array(body), type);
+    if (no) return reply(no === REFUSED ? 422 : 403, { error: no });
+  }
 
   const refused = await claim(env, path, bytes, type);
   if (refused) return reply(403, { error: refused });

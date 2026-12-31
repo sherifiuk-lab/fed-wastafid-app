@@ -355,6 +355,21 @@
   }
 }
 
+/*
+ * An iPhone zooms the page in for a field smaller than 16px, and leaves it zoomed afterwards.
+ * Outside the layers, so it wins over text-base and smaller.
+ */
+@media (pointer: coarse) {
+  :is(input, textarea, select):not(
+    [class*='text-lg'],
+    [class*='text-xl'],
+    [class*='text-2xl'],
+    [class*='text-3xl']
+  ) {
+    font-size: 16px;
+  }
+}
+
 /* The broadcast on a phone with little height: everything on it still has its own place. */
 @custom-variant short (@media (max-height: 680px));
 

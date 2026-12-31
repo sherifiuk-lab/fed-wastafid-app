@@ -9,6 +9,7 @@ import {
   getMyLiveRewards,
   hostTicket,
   letSpeak,
+  lookAtLive,
   pinLiveReward,
   startLive,
   type LiveState,
@@ -41,6 +42,7 @@ import { useReactions } from './useReactions';
 import { VoiceStrips } from './Voice';
 import { onLost, openCamera, publish, type Facing } from './rtc';
 import { useFaces } from './useFaces';
+import { stillOf } from '@/lib/stills';
 import { useShareLive } from './shareLive';
 import { useAwake, useLiveNow, useLiveState, useVisibleBox } from './useLive';
 
@@ -77,6 +79,8 @@ async function connect(link: Link, phone: string, stream: string, ticket: string
     })();
   });
 }
+
+const LOOK_MS = 30_000;
 
 /** «ابدأ بث مباشر»: the camera first, then the title and «ابدأ», then the broadcast itself. */
 export function HostPage() {
@@ -302,6 +306,26 @@ export function HostPage() {
     };
   }, [stage, count]);
 
+  // Every half minute a small still goes to the check.
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => {
+    if (stage !== 'live' || !id) return;
+    const look = async () => {
+      const image = video.current ? stillOf(video.current) : null;
+      if (!image) return;
+      const result = await lookAtLive(phone, id, image).catch(() => 'ok');
+      if (result === 'warn') toastError(t('live.guardWarn'));
+      if (result === 'stop') {
+        setStopped(true);
+        await refresh();
+      }
+    };
+    const timer = setInterval(() => void look(), LOOK_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [stage, id, phone, refresh, t]);
+
   const finish = () => {
     shutDown();
     const was = live.current;
@@ -378,18 +402,21 @@ export function HostPage() {
       <LiveIcon name="flip" />
     </button>
   );
+  const mute = (off: boolean) => {
+    media.current?.getAudioTracks().forEach((x) => {
+      x.enabled = !off;
+    });
+    setMuted(off);
+  };
   const muteButton = (look: string) => (
     <button
       type="button"
-      className={cn(look, muted && 'bg-white text-[#a8001f] hover:bg-white')}
+      className={cn(look, muted && 'bg-white! text-[#a8001f]!')}
       aria-pressed={muted}
       aria-label={t('live.mute')}
       disabled={camera !== 'on'}
       onClick={() => {
-        media.current?.getAudioTracks().forEach((x) => {
-          x.enabled = muted;
-        });
-        setMuted(!muted);
+        mute(!muted);
       }}
     >
       <LiveIcon name={muted ? 'micOff' : 'mic'} />
@@ -530,11 +557,13 @@ export function HostPage() {
               <div className="min-w-0 flex-1">
                 <h2 className="text-[26px] leading-snug font-extrabold">{t('live.overHost')}</h2>
                 <p className="text-mint">
-                  {state?.ended_by === 'admin'
-                    ? t('live.byAdmin')
-                    : state?.ended_by === 'limit'
-                      ? t('live.byLimit')
-                      : title.trim()}
+                  {stopped
+                    ? t('live.byGuard')
+                    : state?.ended_by === 'admin'
+                      ? t('live.byAdmin')
+                      : state?.ended_by === 'limit'
+                        ? t('live.byLimit')
+                        : title.trim()}
                 </p>
               </div>
               <WheelFace card={me} size={92} />
@@ -641,6 +670,18 @@ export function HostPage() {
                 {t('live.unmute')}
               </button>
             ) : null}
+            {muted ? (
+              <button
+                type="button"
+                onClick={() => {
+                  mute(false);
+                }}
+                className="flex h-12 items-center gap-2 self-center rounded-pill bg-white px-4 text-sm font-bold whitespace-nowrap text-[#a8001f]"
+              >
+                <LiveIcon name="micOff" />
+                {t('live.youAreMuted')}
+              </button>
+            ) : null}
             {state && state.asks > 0 ? (
               <button
                 type="button"
@@ -664,7 +705,7 @@ export function HostPage() {
                   refresh={refresh}
                   drop={drop}
                   faces={faces}
-                  short={drawing !== null || poll !== null}
+                  room={drawing ? 'line' : poll ? 'some' : 'full'}
                   rail={
                     <>
                       {drawing ? null : (
