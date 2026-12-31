@@ -16,10 +16,9 @@ export function LiveUpdateBanner() {
       className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md items-center gap-2 rounded-xl bg-ink p-3 text-on-ink shadow-lg"
     >
       <p className="flex-1 text-sm font-semibold">{t('install.liveUpdate.text')}</p>
-      <Button variant="primary" size="sm" onClick={() => apply?.()}>
-        {t('install.liveUpdate.now')}
-      </Button>
+      <Button onClick={() => apply?.()}>{t('install.liveUpdate.now')}</Button>
       <Button
+        variant="primary"
         size="sm"
         onClick={() => {
           setLater(ready);
