@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(26);
+-- Whatever the hour these run at.
+update settings set value = '0'::jsonb where key = 'push_quiet_default';
 
 -- These checks count from the old single starting point (welcome points: 16_welcome_and_waves).
 update settings set value = '1'::jsonb where key = 'welcome_points';
@@ -30,8 +32,8 @@ select pg_temp.hdr(null, '8.8.8.1');
 select track_open('01000000001', null, 'device-notif-1');
 select is(pg_temp.kinds('01000000001'), array['points'], 'a rewarded link open notifies the link owner');
 select is((select title from user_notifications where phone = '01000000001'), 'كسبت +1 نقطة', 'with the points');
-select ok((select push from user_notifications where phone = '01000000001'),
-  'the first points of the half hour reach the phone (migration 20261210)');
+select ok(not (select push from user_notifications where phone = '01000000001'),
+  'points wait for the day''s message (migration 20270310)');
 select track_open('01000000001', null, 'device-notif-2');
 select is((select count(*)::int from user_notifications where phone = '01000000001'), 1,
   'an open that earns nothing (same network) does not notify');

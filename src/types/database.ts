@@ -803,6 +803,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      daily_pushes: {
+        Row: {
+          day: string;
+          kind: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          kind: string;
+          phone: string;
+        };
+        Update: {
+          day?: string;
+          kind?: string;
+          phone?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'daily_pushes_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: false;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+        ];
+      };
       daily_question_notices: {
         Row: {
           created_at: string;
@@ -3046,10 +3073,12 @@ export type Database = {
       user_notifications: {
         Row: {
           body: string;
+          counted: boolean;
           created_at: string;
           data: NonNullable<Json>;
           id: string;
           kind: string;
+          opened_at: string | null;
           phone: string;
           push: boolean;
           push_at: string | null;
@@ -3060,10 +3089,12 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           body?: string;
+          counted?: boolean;
           created_at?: string;
           data?: NonNullable<Json>;
           id?: string;
           kind: string;
+          opened_at?: string | null;
           phone: string;
           push?: boolean;
           push_at?: string | null;
@@ -3073,10 +3104,12 @@ export type Database = {
         };
         Update: {
           body?: string;
+          counted?: boolean;
           created_at?: string;
           data?: NonNullable<Json>;
           id?: string;
           kind?: string;
+          opened_at?: string | null;
           phone?: string;
           push?: boolean;
           push_at?: string | null;
@@ -3162,6 +3195,10 @@ export type Database = {
       _account_payload: { Args: { p_phone: string; p_token: string }; Returns: Json };
       _ai_images_today: { Args: { p_phone: string }; Returns: number };
       _approve_reward_request: { Args: { p_id: string }; Returns: string };
+      _ar_count: {
+        Args: { n: number; p_few: string; p_many: string; p_one: string; p_two: string };
+        Returns: string;
+      };
       _bad_word: { Args: { p_text: string }; Returns: string };
       _cairo_day_start: { Args: Record<PropertyKey, never>; Returns: string };
       _cairo_month_start: { Args: Record<PropertyKey, never>; Returns: string };
@@ -3202,6 +3239,7 @@ export type Database = {
       };
       _convertible_points: { Args: { p_phone: string }; Returns: number };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
+      _counted_today: { Args: { p_phone: string }; Returns: number };
       _coupon_waiting: { Args: { p_id: string }; Returns: boolean };
       _day_tip: { Args: { p_phone: string }; Returns: Json };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
@@ -3451,6 +3489,7 @@ export type Database = {
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
       _member_level: { Args: { p_phone: string }; Returns: Json };
       _member_monetize_rules: { Args: { p_phone: string }; Returns: Json };
+      _missed: { Args: { p_phone: string; p_since: string }; Returns: string };
       _monetize_room: { Args: { p_phone: string }; Returns: Json };
       _monetize_rules: { Args: Record<PropertyKey, never>; Returns: Json };
       _month_base: { Args: { p_month: string }; Returns: number };
@@ -3536,6 +3575,7 @@ export type Database = {
       };
       _prize_code: { Args: Record<PropertyKey, never>; Returns: string };
       _prune_notifications: { Args: Record<PropertyKey, never>; Returns: undefined };
+      _push_class: { Args: { p_data: Json; p_kind: string }; Returns: string };
       _question_for: { Args: { p_day: string }; Returns: string };
       _rate_ok: { Args: { p_cap: number; p_kind: string }; Returns: boolean };
       _reaction_emoji: { Args: { p_kind: string }; Returns: string };
@@ -3740,6 +3780,7 @@ export type Database = {
       admin_pin_story: { Args: { p_pin: boolean; p_story: string }; Returns: Json };
       admin_post_info: { Args: { p_post: string }; Returns: Json };
       admin_posts: { Args: { p_filter?: string }; Returns: Json };
+      admin_push_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_registered: {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
@@ -4313,6 +4354,7 @@ export type Database = {
       };
       prize_contact: { Args: { p_round_id: string }; Returns: Json };
       public_member_card: { Args: { p_id: string }; Returns: Json };
+      push_opened: { Args: { p_id: string; p_phone: string }; Returns: undefined };
       push_unread_counts: {
         Args: { p_phones: string[] };
         Returns: {
@@ -4366,6 +4408,7 @@ export type Database = {
       request_story_media: { Args: { p_ext: string; p_phone: string }; Returns: string };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
+      send_daily_push: { Args: { p_now?: string }; Returns: number };
       send_daily_question_notice: { Args: { p_force?: boolean }; Returns: number };
       send_followback_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       send_live_reminders: { Args: Record<PropertyKey, never>; Returns: number };
@@ -4459,6 +4502,7 @@ export type Database = {
         };
         Returns: Json;
       };
+      web_push_key: { Args: Record<PropertyKey, never>; Returns: string };
     };
     Enums: {
       [_ in never]: never;

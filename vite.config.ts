@@ -21,7 +21,7 @@ const NATIVE_LEVEL = (
 ).level;
 // Site-only files the app never needs.
 const NOT_IN_APP =
-  /^(live\/|sw\.js$|workbox-|registerSW|\.well-known\/|_headers$|_redirects$|privacy\/|terms\/|delete-account\/|og-image|404\.html$)/;
+  /^(live\/|sw\.js$|push-sw\.js$|workbox-|registerSW|\.well-known\/|_headers$|_redirects$|privacy\/|terms\/|delete-account\/|og-image|404\.html$)/;
 
 function liveManifest(): Plugin {
   let outDir = 'dist';
@@ -149,6 +149,8 @@ export default defineConfig({
           '**/mediabunny-*.js',
           // Only the site's server answers with it.
           '404.html',
+          // Part of the service worker itself.
+          'push-sw.js',
           // Static legal pages are served by the site, never by the app shell.
           'privacy/**',
           'terms/**',
@@ -164,6 +166,8 @@ export default defineConfig({
           /^\/(privacy|terms|delete-account)(\/|$)/,
           /^\/app\.apk$/,
         ],
+        // Notifications on the site: public/push-sw.js.
+        importScripts: ['push-sw.js'],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
       },

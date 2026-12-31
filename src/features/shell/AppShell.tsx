@@ -18,6 +18,7 @@ import { StoryCreateSheet } from '@/features/khawater/stories/StoryCreateSheet';
 import { leaveRadio } from '@/features/khawater/radio/leave';
 import { showAppBadge } from '@/lib/appBadge';
 import { startPush } from '@/features/notifications/push';
+import { PushAsk } from '@/features/notifications/PushAsk';
 import { WebUpdateBanner } from '@/features/install/WebUpdateBanner';
 import { LiveUpdateBanner } from '@/features/install/LiveUpdateBanner';
 import { ApkPromptSheet } from '@/features/install/ApkPromptSheet';
@@ -139,7 +140,7 @@ export function AppShell() {
   usePendingFollow();
   useLevelTracker();
   const phone = account?.phone;
-  // Native push: register this device for the signed-in member.
+  // Notifications on the phone, for the signed-in member.
   useEffect(() => {
     if (phone) void startPush(phone, (route) => void navigate(route));
   }, [phone, navigate]);
@@ -207,6 +208,7 @@ export function AppShell() {
       <InstallSheet />
       <AppUpdateSheet />
       <ApkPromptSheet />
+      <PushAsk />
       <WebUpdateBanner />
       <LiveUpdateBanner />
       <AdvertiserSheets />

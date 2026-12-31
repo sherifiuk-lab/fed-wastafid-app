@@ -1,6 +1,8 @@
-// Sends pending pushes (user_notifications.push and not yet pushed) through FCM HTTP v1.
+// Sends pending pushes (user_notifications.push and not yet pushed): FCM HTTP v1 for the app, Web Push
+// for browsers and iPhones.
 // Called every minute by public.dispatch_push() (pg_cron + pg_net) with x-dispatch-secret.
-// Secrets (never in the repo): PUSH_DISPATCH_SECRET, FCM_SERVICE_ACCOUNT (JSON).
+// Secrets (never in the repo): PUSH_DISPATCH_SECRET, FCM_SERVICE_ACCOUNT (JSON),
+// WEB_PUSH_KEY (made in «الإدارة» ← «رجوع الأعضاء»; without it browsers are left out).
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided to Edge Functions by Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 import {
@@ -11,6 +13,7 @@ import {
   type PendingNotification,
   type ServiceAccount,
 } from '../_shared/fcm.ts';
+import { parseSubscription, readVapidKey, sendWebPush, webMessage } from '../_shared/webpush.ts';
 
 // Ids/phones per request: keeps each URL a few KB.
 const CHUNK = 100;
@@ -92,32 +95,60 @@ Deno.serve(async (req) => {
     ]),
   );
 
-  const bearer = await accessToken(account);
+  // One of the two not working (a wrong key, Google down) must not stop the other.
+  const bearer = tokens.some((t) => !t.token.startsWith('{'))
+    ? await accessToken(account).catch((e: unknown) => {
+        console.error('fcm sign-in failed', String(e));
+        return null;
+      })
+    : null;
+  const webSecret = Deno.env.get('WEB_PUSH_KEY');
+  const webKey = webSecret
+    ? await readVapidKey(webSecret).catch(() => {
+        console.error('WEB_PUSH_KEY is not valid');
+        return null;
+      })
+    : null;
   let sent = 0;
   let failed = 0;
   const dead: string[] = [];
-  // A new ad goes to every member at once: send 20 at a time instead of one by one.
+
+  const send = async (n: PendingNotification & { phone: string }, token: string) => {
+    const count = unread.get(n.phone) ?? 0;
+    const browser = parseSubscription(token);
+    if (browser === 'bad') return { ok: false, dead: true };
+    if (browser) {
+      if (!webKey) return { ok: false, dead: false };
+      const res = await sendWebPush(webKey, browser, webMessage(n, count));
+      if (!res.ok && !res.dead) console.error('web push refused', res.status);
+      return res;
+    }
+    if (!bearer) return { ok: false, dead: false };
+    const res = await fetch(sendUrl(account.project_id), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildMessage(token, n, count)),
+    });
+    return res.ok
+      ? { ok: true, dead: false }
+      : { ok: false, dead: isDeadToken(res.status, await res.text()) };
+  };
+
+  // A message for everyone goes to many at once: send 20 at a time instead of one by one.
   const jobs = claimed.flatMap((n) =>
     tokens.filter((x) => x.phone === n.phone).map((t) => ({ n, token: t.token })),
   );
   for (let i = 0; i < jobs.length; i += 20) {
     await Promise.all(
       jobs.slice(i, i + 20).map(async ({ n, token }) => {
-        const res = await fetch(sendUrl(account.project_id), {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${bearer}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify(buildMessage(token, n, unread.get(n.phone) ?? 0)),
-        });
-        if (res.ok) {
-          sent += 1;
-          return;
-        }
-        failed += 1;
-        if (isDeadToken(res.status, await res.text())) dead.push(token);
+        const res = await send(n, token).catch(() => ({ ok: false, dead: false }));
+        if (res.ok) sent += 1;
+        else failed += 1;
+        if (res.dead) dead.push(token);
       }),
     );
   }
-  for (const part of chunks(dead, CHUNK))
-    await supabase.from('push_tokens').delete().in('token', part);
+  // One request each: a browser's token is ~400 characters, too long for a list in one URL.
+  for (const token of new Set(dead)) await supabase.from('push_tokens').delete().eq('token', token);
   return json({ sent, failed, removedTokens: dead.length });
 });

@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(12);
+-- Whatever the hour these run at.
+update settings set value = '0'::jsonb where key = 'push_quiet_default';
 
 create function pg_temp.admin(p_on boolean) returns void language sql as $$
   select set_config('request.jwt.claim.sub', case when p_on then '00000000-0000-0000-0000-0000000000ad' else '' end, true),

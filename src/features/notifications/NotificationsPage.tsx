@@ -12,8 +12,10 @@ import { Button } from '@/components/ui/Button';
 import { cn } from '@/components/ui/cn';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { MemberFace } from '@/features/follows/MemberFace';
+import { firstName } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { CATEGORY_LOOK, dayGroup, iconOf, type DayGroup } from './categories';
+import { groupNotifications, pointsOf, type GroupKind } from './group';
 import { NotificationSettings } from './NotificationSettings';
 import { notificationKeys, useNotifications } from './queries';
 import { promoOf } from './promo';
@@ -67,10 +69,153 @@ function Face({ n }: { n: MemberNotification }) {
   );
 }
 
+function Row({ n }: { n: MemberNotification }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const route = routeOf(n);
+  const promo = promoOf(n.data);
+  const text = (
+    <span className="min-w-0 flex-1 text-start">
+      <span className="block text-sm font-bold">{n.title}</span>
+      {n.body ? <span className="block text-sm text-sub">{n.body}</span> : null}
+      <span className="mt-0.5 flex items-center gap-1.5 text-xs text-sub">
+        {!n.read ? (
+          <span className="rounded-chip bg-brand px-1.5 font-bold text-white">
+            {t('notifications.unread')}
+          </span>
+        ) : null}
+        <time dateTime={n.created_at}>{relativeTime(n.created_at)}</time>
+      </span>
+    </span>
+  );
+  return (
+    <li className={cn('flex items-start gap-3 ps-4 pe-4 py-3', !n.read && 'bg-chip')}>
+      {route && !promo ? (
+        <button
+          type="button"
+          onClick={() => void navigate(route)}
+          className="flex min-w-0 flex-1 items-start gap-3"
+        >
+          <Face n={n} />
+          {text}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex items-start gap-3">
+            <Face n={n} />
+            {text}
+          </div>
+          {promo ? (
+            <div className="ps-14">
+              <PromoCard promo={promo} />
+            </div>
+          ) : null}
+        </div>
+      )}
+      {n.actor && !n.actor.following ? (
+        <span className="self-center">
+          <FollowButton member={n.actor} small />
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+/** Several of one kind in a day: one line, opened in its place. */
+function GroupRow({ kind, items }: { kind: GroupKind; items: MemberNotification[] }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const newest = items[0];
+  if (!newest) return null;
+  const fresh = items.some((n) => !n.read);
+  // Who followed twice is one follower.
+  const people = [
+    ...new Map(items.flatMap((n) => (n.actor ? [[n.actor.id, n.actor]] : []))).values(),
+  ];
+  const look = CATEGORY_LOOK[newest.category] ?? CATEGORY_LOOK.system;
+  const [a, b] = people.map((x) => firstName(x.name));
+  const title =
+    kind === 'follows'
+      ? people.length < 2
+        ? newest.title
+        : people.length === 2
+          ? t('notifications.many.follows2', { a, b })
+          : t('notifications.many.follows', { a, b, count: people.length - 2 })
+      : kind === 'points'
+        ? t('notifications.many.points', { n: items.reduce((sum, n) => sum + pointsOf(n), 0) })
+        : t(`notifications.many.${kind}`, { count: items.length });
+  const body =
+    kind === 'follows'
+      ? t('notifications.many.followsHint')
+      : kind === 'points'
+        ? t('notifications.many.pointsHint', { count: items.length })
+        : kind === 'likes'
+          ? newest.title
+          : items
+              .slice(0, 3)
+              .map((n) => n.body)
+              .filter(Boolean)
+              .join('، ');
+  return (
+    <li className={cn(fresh && 'bg-chip')}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen((o) => !o);
+        }}
+        className="flex w-full items-start gap-3 px-4 py-3 text-start"
+      >
+        {people.length > 1 ? (
+          <span className="flex shrink-0">
+            {people.slice(0, 3).map((x) => (
+              <span key={x.id} className="rounded-full border-2 border-surface not-first:-ms-4">
+                <MemberFace card={x} size={34} />
+              </span>
+            ))}
+          </span>
+        ) : (
+          <span
+            aria-hidden
+            className="grid size-11 shrink-0 place-items-center rounded-full text-xl"
+            style={{ background: look?.bg }}
+          >
+            {iconOf(newest.kind, newest.category)}
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">{title}</span>
+          <span className="line-clamp-2 text-sm text-sub">{body}</span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-xs text-sub">
+            {fresh ? (
+              <span className="rounded-chip bg-brand px-1.5 font-bold text-white">
+                {t('notifications.unread')}
+              </span>
+            ) : null}
+            <time dateTime={newest.created_at}>{relativeTime(newest.created_at)}</time>
+          </span>
+        </span>
+        <span
+          aria-hidden
+          className={cn('self-center text-sub transition-transform', open && 'rotate-180')}
+        >
+          ⌄
+        </span>
+      </button>
+      {open ? (
+        <ul className="border-s-2 border-line ms-4">
+          {items.map((n) => (
+            <Row key={n.id} n={n} />
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
 /** «الإشعارات» under the bell: grouped by day, filters, the follower's photo, and settings. */
 export function NotificationsPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const phone = useSession((s) => s.account?.phone);
   const openAuth = useSession((s) => s.openAuth);
@@ -179,58 +324,13 @@ export function NotificationsPage() {
               {t(`notifications.groups.${g}`)}
             </h3>
             <ul>
-              {items.map((n) => {
-                const route = routeOf(n);
-                const promo = promoOf(n.data);
-                const text = (
-                  <span className="min-w-0 flex-1 text-start">
-                    <span className="block text-sm font-bold">{n.title}</span>
-                    {n.body ? <span className="block text-sm text-sub">{n.body}</span> : null}
-                    <span className="mt-0.5 flex items-center gap-1.5 text-xs text-sub">
-                      {!n.read ? (
-                        <span className="rounded-chip bg-brand px-1.5 font-bold text-white">
-                          {t('notifications.unread')}
-                        </span>
-                      ) : null}
-                      <time dateTime={n.created_at}>{relativeTime(n.created_at)}</time>
-                    </span>
-                  </span>
-                );
-                return (
-                  <li
-                    key={n.id}
-                    className={cn('flex items-start gap-3 ps-4 pe-4 py-3', !n.read && 'bg-chip')}
-                  >
-                    {route && !promo ? (
-                      <button
-                        type="button"
-                        onClick={() => void navigate(route)}
-                        className="flex min-w-0 flex-1 items-start gap-3"
-                      >
-                        <Face n={n} />
-                        {text}
-                      </button>
-                    ) : (
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <div className="flex items-start gap-3">
-                          <Face n={n} />
-                          {text}
-                        </div>
-                        {promo ? (
-                          <div className="ps-14">
-                            <PromoCard promo={promo} />
-                          </div>
-                        ) : null}
-                      </div>
-                    )}
-                    {n.actor && !n.actor.following ? (
-                      <span className="self-center">
-                        <FollowButton member={n.actor} small />
-                      </span>
-                    ) : null}
-                  </li>
-                );
-              })}
+              {groupNotifications(items).map((x) =>
+                x.kind ? (
+                  <GroupRow key={x.items[0]?.id} kind={x.kind} items={x.items} />
+                ) : (
+                  x.items.map((n) => <Row key={n.id} n={n} />)
+                ),
+              )}
             </ul>
           </div>
         ))

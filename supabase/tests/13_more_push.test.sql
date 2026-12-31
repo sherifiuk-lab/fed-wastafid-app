@@ -4,6 +4,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(12);
+-- Whatever the hour these run at.
+update settings set value = '0'::jsonb where key = 'push_quiet_default';
 
 -- These checks count from the old single starting point (welcome points: 16_welcome_and_waves).
 update settings set value = '1'::jsonb where key = 'welcome_points';
@@ -23,16 +25,16 @@ select register_account('متجر', '01000000063', null, '3333', null);
 insert into members (name, phone) values ('رقم في شجرة', '01000000064');   -- never registered
 insert into follows (follower_phone, advertiser_phone) values ('01000000062', '01000000063');
 
--- Points: the first one rings, the next ones within 30 minutes stay in the app.
+-- Points stay in the app: the day's message tells them (20270310000000_push_everyone.sql).
 select _notify('01000000061', 'points', '+1 نقطة', 'حد فتح رابطك');
 select _notify('01000000061', 'points', '+1 نقطة', 'حد فتح رابطك');
-select is(pg_temp.pushed('01000000061', 'points'), 1::bigint, 'points: one push per 30 minutes');
+select is(pg_temp.pushed('01000000061', 'points'), 0::bigint, 'points do not ring');
 select is((select count(*) from user_notifications where phone = '01000000061' and kind = 'points'),
   2::bigint, 'and every one is still in the app');
 update user_notifications set created_at = now() - interval '31 minutes'
  where phone = '01000000061' and kind = 'points';
 select _notify('01000000061', 'points', '+1 نقطة', 'حد فتح رابطك');
-select is(pg_temp.pushed('01000000061', 'points'), 2::bigint, 'after 30 minutes it rings again');
+select is(pg_temp.pushed('01000000061', 'points'), 0::bigint, 'nor later');
 
 select _notify('01000000061', 'draw_join', 'دخلت السحب', '');
 select is(pg_temp.pushed('01000000061', 'draw_join'), 0::bigint, 'joining a draw stays in the app');
@@ -52,9 +54,9 @@ select ok(not exists (select 1 from user_notifications where kind = 'ad_new' and
 select is((select body from user_notifications where kind = 'ad_new' and phone = '01000000061'),
   'خصم الشتا', 'the message is the ad title');
 
--- Several ads together: one ring per 10 minutes.
+-- Ads wait for the day's message too.
 insert into ads (url, title, status) values ('https://youtu.be/dQw4w9WgXcQ', 'تاني', 'published');
-select is(pg_temp.pushed('01000000061', 'ad_new'), 1::bigint, 'two new ads ring once');
+select is(pg_temp.pushed('01000000061', 'ad_new'), 0::bigint, 'new ads do not ring');
 
 -- An advertiser's ad waiting for review: nothing until it is approved; followers aren't told twice.
 insert into ads (url, title, status, owner_phone)

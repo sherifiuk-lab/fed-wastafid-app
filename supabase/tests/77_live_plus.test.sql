@@ -3,6 +3,8 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(28);
+-- Whatever the hour these run at.
+update settings set value = '0'::jsonb where key = 'push_quiet_default';
 
 create function pg_temp.as_(p_who text) returns void language plpgsql as $$
 begin
