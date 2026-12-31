@@ -58,7 +58,7 @@ select tables_are('public', array[
   -- «حالات»
   'stories', 'story_views', 'story_reports',
   -- «البث المباشر»
-  'bad_words', 'guard_log', 'live_shares', 'journeys', 'khawater_days', 'media_files', 'media_scans', 'media_sweeps',
+  'bad_words', 'guard_log', 'live_shares', 'journeys', 'daily_pushes', 'khawater_days', 'media_files', 'media_scans', 'media_sweeps',
   'live_streams', 'live_viewers', 'live_comments', 'live_reports', 'live_tickets',
   'live_reactions', 'live_plans', 'live_plan_reminders', 'live_speakers', 'live_draws', 'live_polls', 'live_poll_votes'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
@@ -243,7 +243,8 @@ select functions_are('public', array[
   'live_poll_vote', 'live_summary', 'my_live_activity',
   '_live_draw_ready', '_live_own_reward', 'live_my_rewards', 'live_pin_reward', 'live_show_draw',
   'live_draw_now', 'live_draw',
-  '_day_tip', '_journey_state', '_journey_steps', 'admin_return_stats', 'journey_gift', 'my_day',
+  '_push_class', '_push_cap', '_counted_today', '_ar_count', '_missed', 'send_daily_push', 'push_opened', 'web_push_key',
+  'admin_push_stats', '_day_tip', '_journey_state', '_journey_steps', 'admin_return_stats', 'journey_gift', 'my_day',
   '_khawater_max', '_khawater_count', 'khawater_can', '_upload_cap', 'admin_post_info', 'admin_keep_post',
   'admin_delete_post', '_media_cleanup_on', '_post_due_at', '_post_goes_at', '_media_tell', '_media_posts_go', '_media_left_behind',
   '_media_sweep_start', 'media_sweep_step', '_prune_notifications',
@@ -309,13 +310,13 @@ select is(
     'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_set_share_image', 'post_share_award', 'post_share_award_v2', 'post_share_card', 'post_update', 'post_views_add', 'posts_feed', 'posts_pinned',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
-    'public_member_card', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
+    'public_member_card', 'push_opened', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
     'request_ad_upload', 'request_advertiser', 'request_avatar_upload', 'request_post_photo', 'request_story_media', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_avatar_v3', 'set_my_birthday',
     'set_notification_prefs', 'set_show_online', 'share_item', 'stories_feed', 'story_create', 'story_delete',
     'story_report', 'story_seen', 'story_viewers', 'track_open', 'unregister_push_token',
-    'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw'
+    'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw', 'web_push_key'
   ],
   'anon can execute exactly the public + member RPCs');
 
@@ -329,7 +330,7 @@ select ok(has_function_privilege('authenticated', 'public.admin_draws()', 'execu
 -- Seed data ----------------------------------------------------------
 select set_eq(
   $$select key from public.settings$$,
-  array['journey_on', 'daily_tip_on', 'journey_days', 'journey_follow', 'journey_post', 'journey_comment', 'journey_story',
+  array['push_digest_on', 'push_away_on', 'push_digest_hour', 'push_daily_max', 'push_quiet_default', 'journey_on', 'daily_tip_on', 'journey_days', 'journey_follow', 'journey_post', 'journey_comment', 'journey_story',
         'journey_draw', 'journey_invite', 'guard_words_on', 'guard_media_on', 'khawater_max_texts', 'khawater_max_photos', 'khawater_max_videos', 'media_cleanup_on', 'media_video_days', 'media_photo_days', 'admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
         'points_per_signup', 'daily_points_cap', 'member_content_needs_approval',
         'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',

@@ -84,8 +84,8 @@ test('filters, follow back from a notice, and push settings with quiet hours', a
 
   await page.getByRole('button', { name: 'إعدادات الإشعارات' }).click();
   const sheet = page.getByRole('dialog', { name: 'إعدادات الإشعارات' });
-  await sheet.getByRole('switch', { name: 'عروض المعلنين' }).click();
-  await expect.poll(() => state.notificationPrefs.muted).toEqual(['offers']);
+  await sheet.getByRole('switch', { name: 'الردود والتعليقات' }).click();
+  await expect.poll(() => state.notificationPrefs.muted).toEqual(['posts']);
   await sheet.getByRole('switch', { name: 'وقت الهدوء' }).click();
   await expect.poll(() => state.notificationPrefs.quiet_on).toBe(true);
   await sheet.getByLabel('لحد الساعة').selectOption({ label: '07:00' });

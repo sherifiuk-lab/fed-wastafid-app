@@ -21,13 +21,14 @@ select pg_temp.keep('a', register_account('أحمد علي', '01000000001', null
 select pg_temp.keep('b', register_account('بسمة زكي', '01000000002', null, '2222', null));
 select pg_temp.keep('c', register_account('كريم سامي', '01000000003', null, '3333', null));
 
--- «أحمد» mutes follows; «بسمة» follows him: still under the bell, not on the phone.
+-- «أحمد» mutes posts: a comment is still under the bell, not on the phone.
 select pg_temp.hdr(pg_temp.t('a'));
-select set_notification_prefs('01000000001', array['follows', 'nonsense'], false, 1380, 480);
-select is(my_notification_prefs('01000000001') -> 'muted', '["follows"]'::jsonb, 'unknown kinds are dropped');
+select set_notification_prefs('01000000001', array['posts', 'nonsense'], false, 1380, 480);
+select is(my_notification_prefs('01000000001') -> 'muted', '["posts"]'::jsonb, 'unknown kinds are dropped');
 select pg_temp.hdr(pg_temp.t('b'));
 select follow_member('01000000002', pg_temp.id('01000000001'));
-select is((select push from user_notifications where phone = '01000000001' and data ? 'follow'), false,
+select _notify('01000000001', 'system', 'تعليق', '', '{"post": "x", "comment": "y"}'::jsonb, true);
+select is((select push from user_notifications where phone = '01000000001' and data ? 'comment'), false,
   'a muted kind is not pushed');
 
 select pg_temp.hdr(pg_temp.t('a'));
@@ -43,10 +44,9 @@ select pg_temp.hdr(pg_temp.t('c'));
 select set_notification_prefs('01000000003', '{}', true,
   ((extract(hour from now() at time zone 'Africa/Cairo') * 60 + extract(minute from now() at time zone 'Africa/Cairo'))::int + 1430) % 1440,
   ((extract(hour from now() at time zone 'Africa/Cairo') * 60 + extract(minute from now() at time zone 'Africa/Cairo'))::int + 60) % 1440);
-select pg_temp.hdr(pg_temp.t('b'));
-select follow_member('01000000002', pg_temp.id('01000000003'));
+select _notify('01000000003', 'system', 'تعليق', '', '{"post": "x", "comment": "y"}'::jsonb, true);
 select ok((select push and push_at > now() + interval '50 minutes' from user_notifications
-            where phone = '01000000003' and data ? 'follow'), 'quiet hours hold the push until they end');
+            where phone = '01000000003' and data ? 'comment'), 'quiet hours hold the push until they end');
 
 select is(_notif_category('draw_win', '{}'), 'system', 'a win always reaches the phone');
 select pg_temp.hdr(pg_temp.t('c'));

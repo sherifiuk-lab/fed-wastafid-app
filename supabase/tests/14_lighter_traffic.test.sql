@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(18);
+-- Whatever the hour these run at.
+update settings set value = '0'::jsonb where key = 'push_quiet_default';
 
 create function pg_temp.hdr(p_token text) returns void language sql as $$
   select set_config('request.headers',
@@ -60,17 +62,13 @@ select is((community_stats() ->> 'online')::int, 2, 'two devices, a repeated one
 update online_devices set seen_at = now() - interval '3 minutes' where device_id = 'device-bbbb-2222';
 select is((community_stats() ->> 'online')::int, 1, 'a device silent for 3 minutes is no longer online');
 
--- 4. A new ad's push is spread over 2 minutes -------------------------------------------------
+-- 4. A new ad waits for the day's message (20270310000000_push_everyone.sql) -------------------
 delete from user_notifications;
 insert into members (name, phone, pin_hash)
 select 'مسجل ' || g, '0150' || lpad(g::text, 7, '0'), 'x' from generate_series(1, 40) g;
 insert into ads (url, title, status) values ('https://youtu.be/dQw4w9WgXcQ', 'إعلان جديد للكل', 'published');
-select ok((select bool_and(push_at >= now() and push_at <= now() + interval '2 minutes 1 second')
-             from user_notifications where kind = 'ad_new' and push),
-  'every new-ad push is due within 2 minutes');
-select ok((select max(push_at) - min(push_at) < interval '1 second'
-             from user_notifications where kind = 'ad_new' and push),
-  'up to 100 members all hear at once (waves: 16_welcome_and_waves)');
+select ok((select count(*) > 40 from user_notifications where kind = 'ad_new'), 'every member finds the new ad in the bell');
+select ok(not exists (select 1 from user_notifications where kind = 'ad_new' and push), 'and no phone rings for it');
 select ok(not exists (select 1 from user_notifications where kind <> 'ad_new' and push_at is not null),
   'only new ads are delayed');
 insert into user_notifications (phone, kind, title, push) values ('01000000083', 'draw_win', 'كسبت', true);

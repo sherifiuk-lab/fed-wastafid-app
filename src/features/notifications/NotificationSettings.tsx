@@ -3,15 +3,16 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   getNotificationPrefs,
-  NOTIFICATION_CATEGORIES,
   setNotificationPrefs,
   type NotificationPrefs,
 } from '@/api/notifications';
 import { Sheet } from '@/components/ui/Sheet';
-import { toastError } from '@/components/ui/toast';
+import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
-import { CATEGORY_LOOK, hhmm } from './categories';
+import { CATEGORY_LOOK, hhmm, hour12 } from './categories';
+import { pushState, turnOffPush, turnOnPush } from './push';
+import { IphoneSteps } from './PushAsk';
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h * 60);
 
@@ -47,7 +48,102 @@ function Switch({
   );
 }
 
-/** ⚙️ under the bell: which kinds reach the phone, and quiet hours. */
+/** What may ring at once. «البث المباشر» was part of following: off there is off here too. */
+const NOW: { key: 'posts' | 'draws' | 'live'; also?: string }[] = [
+  { key: 'posts' },
+  { key: 'draws' },
+  { key: 'live', also: 'follows' },
+];
+
+const mute = (muted: string[], key: string, on: boolean, also?: string) =>
+  on ? muted.filter((x) => x !== key && x !== also) : [...muted, key];
+
+function Choice({
+  icon,
+  bg,
+  label,
+  hint,
+  on,
+  onChange,
+}: {
+  icon: string;
+  bg?: string | undefined;
+  label: string;
+  hint: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <li className="flex items-center gap-3 py-3">
+      <span
+        aria-hidden
+        className="grid size-9 shrink-0 place-items-center rounded-chip text-lg"
+        style={{ background: bg }}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold">{label}</span>
+        <span className="block text-xs text-sub">{hint}</span>
+      </span>
+      <Switch on={on} label={label} onChange={onChange} />
+    </li>
+  );
+}
+
+/** Notifications on this very phone; the steps for an iPhone that has none yet. */
+function DeviceSwitch() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const q = useQuery({ queryKey: ['push-state'], queryFn: pushState, staleTime: 0 });
+  const [busy, setBusy] = useState(false);
+  const [steps, setSteps] = useState(false);
+  const state = q.data;
+  if (!state || state === 'none') return null;
+  const change = async (on: boolean) => {
+    if (busy) return;
+    if (state === 'install') {
+      setSteps((s) => !s);
+      return;
+    }
+    setBusy(true);
+    try {
+      if (!on) await turnOffPush();
+      else if (!(await turnOnPush())) toast(t('push.refused'));
+    } catch {
+      toast(t('push.failed'));
+    } finally {
+      setBusy(false);
+      await queryClient.invalidateQueries({ queryKey: ['push-state'] });
+    }
+  };
+  return (
+    <section className="rounded-sheet bg-chip p-4">
+      <div className="flex items-center gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold">{t('push.device')}</span>
+          <span className="block text-xs text-sub">{t(`push.state.${state}`)}</span>
+        </span>
+        {state === 'blocked' ? null : (
+          <Switch
+            on={state === 'on'}
+            label={t('push.device')}
+            onChange={(v) => {
+              void change(v);
+            }}
+          />
+        )}
+      </div>
+      {steps ? (
+        <div className="mt-3">
+          <IphoneSteps />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** ⚙️ under the bell: this phone, what rings at once, the day's message, and quiet hours. */
 export function NotificationSettings({
   open,
   onOpenChange,
@@ -91,40 +187,42 @@ export function NotificationSettings({
         </p>
       ) : (
         <div className="flex flex-col gap-4 pb-4" aria-busy={saving}>
-          <p className="text-sm text-sub">{t('notifications.settings.hint')}</p>
-          <ul className="divide-y divide-line">
-            {NOTIFICATION_CATEGORIES.map((c) => {
-              const on = !prefs.muted.includes(c);
-              const label = t(`notifications.settings.cat.${c}`);
-              return (
-                <li key={c} className="flex items-center gap-3 py-3">
-                  <span
-                    aria-hidden
-                    className="grid size-9 shrink-0 place-items-center rounded-chip text-lg"
-                    style={{ background: CATEGORY_LOOK[c]?.bg }}
-                  >
-                    {CATEGORY_LOOK[c]?.icon}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold">{label}</span>
-                    <span className="block text-xs text-sub">
-                      {t(`notifications.settings.catHint.${c}`)}
-                    </span>
-                  </span>
-                  <Switch
-                    on={on}
-                    label={label}
-                    onChange={(v) => {
-                      void save({
-                        ...prefs,
-                        muted: v ? prefs.muted.filter((x) => x !== c) : [...prefs.muted, c],
-                      });
-                    }}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+          <DeviceSwitch />
+          <div>
+            <h3 className="text-sm font-bold text-sub">{t('notifications.settings.now')}</h3>
+            <ul className="divide-y divide-line">
+              {NOW.map(({ key: c, also }) => (
+                <Choice
+                  key={c}
+                  icon={c === 'live' ? '🔴' : (CATEGORY_LOOK[c]?.icon ?? '')}
+                  bg={CATEGORY_LOOK[c === 'live' ? 'follows' : c]?.bg}
+                  label={t(`notifications.settings.cat.${c}`)}
+                  hint={t(`notifications.settings.catHint.${c}`)}
+                  on={!prefs.muted.includes(c) && !(also && prefs.muted.includes(also))}
+                  onChange={(v) => {
+                    void save({ ...prefs, muted: mute(prefs.muted, c, v, also) });
+                  }}
+                />
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold text-sub">{t('notifications.settings.together')}</h3>
+            <ul>
+              <Choice
+                icon="🌳"
+                bg={CATEGORY_LOOK.follows?.bg}
+                label={t('notifications.settings.cat.digest')}
+                hint={t('notifications.settings.catHint.digest', {
+                  hour: hour12(prefs.digest_hour),
+                })}
+                on={!prefs.muted.includes('digest')}
+                onChange={(v) => {
+                  void save({ ...prefs, muted: mute(prefs.muted, 'digest', v) });
+                }}
+              />
+            </ul>
+          </div>
           <p className="text-xs text-sub">{t('notifications.settings.always')}</p>
 
           <section className="rounded-sheet bg-chip p-4">

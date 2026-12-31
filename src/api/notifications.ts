@@ -66,21 +66,26 @@ export async function unregisterPushToken(token: string) {
   await call(getSupabase().rpc('unregister_push_token', { p_token: token }));
 }
 
-export const NOTIFICATION_CATEGORIES = [
-  'follows',
-  'posts',
-  'draws',
-  'points',
-  'offers',
-  'birthday',
-] as const;
-export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+/** What browsers ask with; null: the admin has not set notifications on the site up yet. */
+export async function getWebPushKey(): Promise<string | null> {
+  return z
+    .string()
+    .nullable()
+    .parse(await call(getSupabase().rpc('web_push_key')));
+}
+
+/** A notification on the phone was tapped (counted for the admin). */
+export async function pushOpened(phone: string, id: string): Promise<void> {
+  await call(getSupabase().rpc('push_opened', { p_phone: phone, p_id: id }));
+}
 
 const prefsSchema = z.object({
   muted: z.array(z.string()).default([]),
   quiet_on: z.boolean(),
   quiet_from: z.coerce.number(),
   quiet_to: z.coerce.number(),
+  /** When the day's one message goes out (Cairo). */
+  digest_hour: z.coerce.number().default(19),
 });
 export type NotificationPrefs = z.infer<typeof prefsSchema>;
 

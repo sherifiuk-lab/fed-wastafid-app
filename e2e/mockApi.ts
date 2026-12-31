@@ -157,6 +157,8 @@ export interface MockStory {
 export interface MockState {
   member: MockMember;
   notifications: MockNotification[];
+  /** Null: notifications on the site were never set up. */
+  webPushKey: string | null;
   notificationPrefs: { muted: string[]; quiet_on: boolean; quiet_from: number; quiet_to: number };
   posts: MockPost[];
   draws: MockDraw[];
@@ -453,6 +455,7 @@ export function defaultState(): MockState {
         read: true,
       },
     ],
+    webPushKey: null,
     notificationPrefs: { muted: [], quiet_on: false, quiet_from: 1380, quiet_to: 480 },
     posts: [
       {
@@ -1427,6 +1430,12 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             };
           }),
         });
+      case 'web_push_key':
+        return json(route, state.webPushKey);
+      case 'push_opened':
+      case 'register_push_token':
+      case 'unregister_push_token':
+        return json(route, null);
       case 'my_notification_prefs':
         return json(route, state.notificationPrefs);
       case 'set_notification_prefs':

@@ -47,6 +47,8 @@ const verifiedFactor = (id: string): MockFactor => ({
 export interface AdminMock {
   /** Posts the admin pinned to the top of «الكل». */
   guard: { words_on: boolean; media_on: boolean; words: string[] };
+  /** The browsers' sending key was already made. */
+  webPushKey?: string;
   pinnedPosts?: string[];
   keptPosts?: string[];
   /** Stories the admin hid (the reported one starts hidden by its 3 reports). */
@@ -837,6 +839,14 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         state.live = { on: state.live?.on ?? false, stopped: args.p_stream as string };
         return json(route, 'ticket-close');
       }
+      if (fn === 'admin_push_stats')
+        return json(route, {
+          android: 131,
+          web: 210,
+          ios: 64,
+          key: Boolean(state.webPushKey),
+          week: { digest: 300, digest_opened: 54, away: 80, away_opened: 9 },
+        });
       if (fn === 'admin_return_stats')
         return json(route, {
           weeks: [

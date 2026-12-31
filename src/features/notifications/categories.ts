@@ -36,3 +36,6 @@ export function dayGroup(iso: string, now = new Date()): DayGroup {
 /** 23:00 ⇄ 1380 minutes after midnight. */
 export const hhmm = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+
+/** 19 ⇄ «7:00 م». */
+export const hour12 = (h: number) => `${String(h % 12 || 12)}:00 ${h < 12 ? 'ص' : 'م'}`;

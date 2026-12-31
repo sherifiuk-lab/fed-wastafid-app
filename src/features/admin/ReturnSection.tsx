@@ -13,10 +13,14 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/Field';
 import { formatCount } from '@/lib/format';
 import { digitsOnly } from '@/lib/phone';
+import { PushPanel } from './PushPanel';
+import { Share } from './Share';
 import { useAdminMutation } from './useAdminMutation';
 
-const SWITCHES = ['journey_on', 'daily_tip_on'] as const;
+const SWITCHES = ['journey_on', 'daily_tip_on', 'push_digest_on', 'push_away_on'] as const;
 const NUMBERS = [
+  'push_digest_hour',
+  'push_daily_max',
   'streak_bonus',
   'journey_days',
   'journey_follow',
@@ -27,30 +31,6 @@ const NUMBERS = [
   'journey_invite',
 ] as const;
 
-/** «19% (98 من 508)», as a bar. */
-function Share({ label, n, of }: { label: string; n: number; of: number }) {
-  const { t } = useTranslation();
-  const p = of > 0 ? Math.round((n / of) * 100) : null;
-  return (
-    <div>
-      <p className="flex justify-between gap-2 text-sm">
-        <span>{label}</span>
-        <span className="font-bold tabular-nums">
-          {p === null
-            ? t('admin.back.early')
-            : t('admin.back.share', { p, n: formatCount(n), of: formatCount(of) })}
-        </span>
-      </p>
-      <span aria-hidden className="mt-1 block h-2 overflow-hidden rounded-pill bg-chip">
-        <span
-          className="block h-full rounded-pill bg-air"
-          style={{ width: `${String(p ?? 0)}%` }}
-        />
-      </span>
-    </div>
-  );
-}
-
 function Numbers({ s }: { s: ReturnStats }) {
   const { t } = useTranslation();
   const day = (iso: string) =>
@@ -58,7 +38,6 @@ function Numbers({ s }: { s: ReturnStats }) {
   return (
     <div className="divide-y divide-line">
       <section className="flex flex-col gap-3 px-4 py-4">
-        <Share label={t('admin.back.push')} n={s.push} of={s.members} />
         <Share label={t('admin.back.finished')} n={s.finished} of={s.started} />
         <p className="text-sm text-sub">
           {t('admin.back.now', { active: formatCount(s.active), started: formatCount(s.started) })}
@@ -95,7 +74,7 @@ function Form({ initial }: { initial: DaySettings }) {
       className="flex flex-col gap-3 border-b border-line px-4 py-4"
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate(v);
+        save.mutate({ ...v, push_digest_hour: Math.min(23, v.push_digest_hour) });
       }}
     >
       {SWITCHES.map((k) => (
@@ -141,6 +120,7 @@ export function ReturnSection() {
   const settings = useQuery({ queryKey: ['admin', 'day-settings'], queryFn: getDaySettings });
   return (
     <div>
+      {stats.data ? <PushPanel members={stats.data.members} /> : null}
       {settings.data ? <Form initial={settings.data} /> : null}
       {stats.data ? (
         <Numbers s={stats.data} />
