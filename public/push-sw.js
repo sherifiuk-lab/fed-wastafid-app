@@ -1,3 +1,4 @@
+/* global self */
 /* Notifications on the site (loaded by the service worker, see vite.config.ts): shows what
    supabase/functions/push-dispatch sent, and opens its page when tapped. */
 self.addEventListener('push', (event) => {
