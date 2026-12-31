@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { safeToApply } from '@/lib/autoApply';
-import { useWebUpdate, watchForUpdates } from '@/lib/webUpdate';
+import { switchToWaiting, useWebUpdate, watchForUpdates } from '@/lib/webUpdate';
 import { whenSettled } from '@/lib/whenSettled';
 
 /**
@@ -25,7 +25,7 @@ export function registerServiceWorker(): void {
   const startServiceWorker = () =>
     import('virtual:pwa-register').then(({ registerSW }) => {
       const apply = () => {
-        void update(true);
+        switchToWaiting();
       };
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
@@ -35,7 +35,7 @@ export function registerServiceWorker(): void {
         if (waiting && safeToApply({ now: Date.now(), openedAt, touched, hiddenAt })) apply();
         hiddenAt = null;
       });
-      const update = registerSW({
+      registerSW({
         immediate: true,
         onNeedRefresh() {
           waiting = true;

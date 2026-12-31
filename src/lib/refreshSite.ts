@@ -3,6 +3,14 @@
  * whose browser keeps showing an old version and never says there is a new one.
  */
 export async function refreshSite(): Promise<void> {
+  // A phone that never answers about its saved copies must not hold the reload.
+  await Promise.race([forget(), new Promise((resolve) => window.setTimeout(resolve, 3000))]);
+  const url = new URL(window.location.href);
+  url.searchParams.set('u', String(Date.now()));
+  window.location.replace(url.toString());
+}
+
+async function forget(): Promise<void> {
   try {
     const registrations = await navigator.serviceWorker.getRegistrations();
     await Promise.all(registrations.map((r) => r.unregister()));
@@ -15,7 +23,4 @@ export async function refreshSite(): Promise<void> {
   } catch {
     // no Cache API
   }
-  const url = new URL(window.location.href);
-  url.searchParams.set('u', String(Date.now()));
-  window.location.replace(url.toString());
 }

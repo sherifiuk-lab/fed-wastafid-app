@@ -1,3 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join, normalize } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { expectAccessible, snap } from './helpers';
 import { defaultState, mockApi, signedIn } from './mockApi';
@@ -170,4 +174,72 @@ test('the site opened from the home screen is offered the Android app too', asyn
   // Already on the home screen: no «ثبّت من الموقع».
   await expect(prompt.getByRole('button', { name: 'ثبّت من الموقع' })).toHaveCount(0);
   await snap(page, info, 'app-offer', false);
+});
+
+/** The built site with a sw.js that can change: the browser fetches that file past any mock. */
+async function siteWithNewVersions() {
+  const root = join(process.cwd(), 'dist-e2e');
+  const types: Record<string, string> = {
+    '.html': 'text/html',
+    '.js': 'text/javascript',
+    '.css': 'text/css',
+    '.svg': 'image/svg+xml',
+    '.webmanifest': 'application/manifest+json',
+  };
+  let version = 1;
+  const server = createServer((req, res) => {
+    const path = new URL(req.url ?? '/', 'http://x').pathname;
+    const file = normalize(join(root, path === '/' ? 'index.html' : path));
+    readFile(file.startsWith(root) ? file : root).then(
+      (data) => {
+        res.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
+        res.end(path === '/sw.js' ? `${data.toString()}\n// ${String(version)}` : data);
+      },
+      () => res.writeHead(404).end(),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}/`,
+    publish: () => {
+      version += 1;
+    },
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+
+test.describe('a newer version of the site', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('«حدّث دلوقتي» switches to it, also in the tab of the first visit', async ({
+    page,
+  }, info) => {
+    const site = await siteWithNewVersions();
+    const state = defaultState();
+    await mockApi(page, state);
+    await signedIn(page, state);
+    await page.goto(site.url);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    // A touch: from now on it asks instead of switching by itself.
+    await page.mouse.click(2, 2);
+    site.publish();
+    await page.evaluate(async () => {
+      (window as unknown as { old: boolean }).old = true;
+      await (await navigator.serviceWorker.getRegistration())?.update();
+    });
+    const banner = page.getByRole('status').filter({ hasText: 'في نسخة جديدة' });
+    await expect(banner).toBeVisible();
+    await snap(page, info, '143-web-update', false);
+    await banner.getByRole('button', { name: 'حدّث دلوقتي' }).click();
+    // Within the seconds of a real switch, not of the way out when nothing answers.
+    await page.waitForFunction(() => !(window as unknown as { old?: boolean }).old, null, {
+      timeout: 3500,
+    });
+    expect(page.url()).not.toContain('u=');
+    await expect(banner).toHaveCount(0);
+    site.close();
+  });
 });
