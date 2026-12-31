@@ -4,9 +4,8 @@
  * until then a newer one is still found whenever GitHub answers.
  */
 export const KNOWN_RELEASE = {
-  versionCode: 11,
-  versionName: '1.0.10',
-  notes:
-    'البث المباشر بقى يشتغل من جوه التطبيق للمعلنين (الكاميرا والميكروفون)، ومعاه تفاعلات وكوبونات جوه البث وتذكير بمواعيده',
-  bytes: 8_981_023,
+  versionCode: 12,
+  versionName: '1.0.11',
+  notes: 'الإذاعة بتفضل شغالة والشاشة مقفولة أو وانت في تطبيق تاني، ومعاها إشعار فيه زر «وقّف»',
+  bytes: 9_136_407,
 };
