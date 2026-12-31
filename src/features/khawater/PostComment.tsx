@@ -5,7 +5,7 @@ import { toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { MemberFace, MemberLink } from '@/features/follows/MemberFace';
 import { relativeTime } from '@/features/notifications/relativeTime';
-import { formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { ReactButton } from './ReactButton';
 import { reactionOf } from './reactions';
@@ -100,7 +100,7 @@ export function Comment({
                   </span>
                 ) : null,
               )}
-              {c.likes > 1 ? formatCount(c.likes) : null}
+              {c.likes > 1 ? formatCompact(c.likes) : null}
             </span>
           ) : null}
         </div>

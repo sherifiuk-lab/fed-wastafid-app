@@ -5,7 +5,7 @@ import { getClipComments, type Post } from '@/api/posts';
 import { Sheet } from '@/components/ui/Sheet';
 import { useErrorText } from '@/features/account/useErrorText';
 import { MemberFace, MemberLink } from '@/features/follows/MemberFace';
-import { formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
 
 /**
@@ -25,7 +25,7 @@ export function LiveNumbers({ post, live }: { post: string; live: NonNullable<Po
     >
       <span className="text-danger">{t('khawater.fromLive.title')}</span>
       {parts.map((k) => {
-        const text = t(`khawater.fromLive.${k}`, { n: formatCount(live[k]) });
+        const text = t(`khawater.fromLive.${k}`, { n: formatCompact(live[k]) });
         return k === 'comments' ? (
           <button
             key={k}

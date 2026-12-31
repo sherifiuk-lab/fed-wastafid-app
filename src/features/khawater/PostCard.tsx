@@ -7,7 +7,7 @@ import { cn } from '@/components/ui/cn';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { relativeTime } from '@/features/notifications/relativeTime';
-import { formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { bgCss } from './backgrounds';
 import { CommentsPanel } from './CommentsPanel';
@@ -200,7 +200,7 @@ export function PostCard({
                 aria-expanded={comments}
                 className="hover:underline"
               >
-                {t('khawater.commentsShort', { n: formatCount(post.comments) })}
+                {t('khawater.commentsShort', { n: formatCompact(post.comments) })}
               </button>
             ) : null}
             {post.comments > 0 && post.shares > 0 ? <span aria-hidden>·</span> : null}
@@ -212,14 +212,14 @@ export function PostCard({
                 }}
                 className="hover:underline"
               >
-                {t('khawater.sharesCount', { n: formatCount(post.shares) })}
+                {t('khawater.sharesCount', { n: formatCompact(post.shares) })}
               </button>
             ) : null}
             {(post.comments > 0 || post.shares > 0) && post.views > 0 ? (
               <span aria-hidden>·</span>
             ) : null}
             {post.views > 0 ? (
-              <span>{t('khawater.viewsCount', { n: formatCount(post.views) })}</span>
+              <span>{t('khawater.viewsCount', { n: formatCompact(post.views) })}</span>
             ) : null}
           </span>
         </div>

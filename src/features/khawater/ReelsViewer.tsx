@@ -17,7 +17,7 @@ import { cn } from '@/components/ui/cn';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { relativeTime } from '@/features/notifications/relativeTime';
-import { formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 import { CommentsPanel } from './CommentsPanel';
 import { isTall } from './photo';
 import { PostMenu } from './PostMenu';
@@ -557,7 +557,7 @@ function RailButton({
       </span>
       {count ? (
         <span aria-hidden className="fs-12.5 font-bold tabular-nums drop-shadow">
-          {formatCount(count)}
+          {formatCompact(count)}
         </span>
       ) : null}
     </button>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EyeIcon } from '@/components/icons';
 import { cn } from '@/components/ui/cn';
-import { formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 
 /** The round buttons over the video. */
 export const ROUND =
@@ -16,7 +16,7 @@ export function LiveBadge({ viewers }: { viewers: number }) {
       <span className="rounded-md bg-[#d6002b] px-2 py-0.5">{t('live.badge')}</span>
       <span className="flex items-center gap-1 tabular-nums">
         <EyeIcon size={15} />
-        <span aria-hidden>{formatCount(viewers)}</span>
+        <span aria-hidden>{formatCompact(viewers)}</span>
         <span className="sr-only">{t('live.viewers', { n: viewers })}</span>
       </span>
     </span>

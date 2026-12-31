@@ -17,7 +17,7 @@ import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { relativeTime } from '@/features/notifications/relativeTime';
-import { formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { REPORT_REASONS } from '../options';
 import { holdRadio } from '../radio/player';
@@ -337,7 +337,7 @@ export function StoryViewer({
             {card.mine && !fromPost ? (
               <button
                 type="button"
-                aria-label={t('khawater.stories.views', { n: formatCount(item.views ?? 0) })}
+                aria-label={t('khawater.stories.views', { n: formatCompact(item.views ?? 0) })}
                 onClick={() => {
                   setSheet('viewers');
                 }}
@@ -347,7 +347,7 @@ export function StoryViewer({
                   ⌃
                 </span>
                 <span aria-hidden className="fs-15 tabular-nums">
-                  👁 {formatCount(item.views ?? 0)}
+                  👁 {formatCompact(item.views ?? 0)}
                 </span>
               </button>
             ) : null}

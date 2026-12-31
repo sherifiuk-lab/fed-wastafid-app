@@ -33,14 +33,14 @@ test('a clip of a broadcast shows what the broadcast had reached', async ({ page
   const state = defaultState();
   const post = state.posts.find((p) => p.id === 'post-1');
   if (!post) throw new Error('no post');
-  post.live = { viewers: 38, taps: 1240, comments: 2, shares: 6 };
+  post.live = { viewers: 38, taps: 179_821, comments: 2, shares: 6 };
   await mockApi(page, state);
   await signedIn(page, state);
   await page.goto('/#/khawater');
   const card = page.getByRole('article', { name: 'خاطرة هالة محمود' });
   const live = card.getByRole('group', { name: 'أرقام البث' });
   await expect(live).toContainText('38 شافوه');
-  await expect(live).toContainText('1,240 تفاعل');
+  await expect(live).toContainText('179.8k تفاعل');
   await live.scrollIntoViewIfNeeded();
   await expectAccessible(page);
   await expectNoHorizontalScroll(page);

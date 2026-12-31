@@ -9,7 +9,7 @@ import { relativeTime } from '@/features/notifications/relativeTime';
 import { useErrorText } from '@/features/account/useErrorText';
 import { FollowButton } from '@/features/follows/FollowButton';
 import { MemberFace, MemberLink } from '@/features/follows/MemberFace';
-import { formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { reactionOf, topKinds } from './reactions';
 
@@ -56,13 +56,13 @@ function People({ post, tab, setTab }: { post: Post; tab: Tab; setTab: (t: Tab) 
   });
   const kinds = topKinds(post.reaction_counts, 6);
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'all', label: t('khawater.stats.all', { n: formatCount(post.reactors_count) }) },
+    { key: 'all', label: t('khawater.stats.all', { n: formatCompact(post.reactors_count) }) },
     ...kinds.map((k) => ({
       key: k,
-      label: `${reactionOf(k)?.emoji ?? ''} ${formatCount(post.reaction_counts[k] ?? 0)}`,
+      label: `${reactionOf(k)?.emoji ?? ''} ${formatCompact(post.reaction_counts[k] ?? 0)}`,
     })),
     ...(post.shares > 0
-      ? [{ key: 'shares', label: t('khawater.sharesCount', { n: formatCount(post.shares) }) }]
+      ? [{ key: 'shares', label: t('khawater.sharesCount', { n: formatCompact(post.shares) }) }]
       : []),
   ];
   const people = (q.data ?? []).filter(
@@ -154,7 +154,7 @@ function Sharer({ person: p }: { person: PostPerson }) {
           <span className="min-w-0">
             <span className="block truncate fs-15 font-bold">{p.name}</span>
             <span className="block truncate text-xs text-sub">
-              {t('khawater.sharer.times', { n: formatCount(p.times) })}
+              {t('khawater.sharer.times', { n: formatCompact(p.times) })}
               <span aria-hidden> {open ? '▴' : '▾'}</span>
             </span>
           </span>
@@ -167,7 +167,7 @@ function Sharer({ person: p }: { person: PostPerson }) {
           {apps.map(([app, n]) => (
             <p key={app} className="flex justify-between gap-3">
               <span>{t(`khawater.sharer.apps.${app as ShareApp}`)}</span>
-              <span className="font-bold tabular-nums">{formatCount(n)}</span>
+              <span className="font-bold tabular-nums">{formatCompact(n)}</span>
             </p>
           ))}
           {p.me ? null : (

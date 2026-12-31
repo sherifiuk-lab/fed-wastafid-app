@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { formatCount } from '@/lib/format';
+import { formatCompact } from '@/lib/format';
 import type { LiveNow } from '@/api/live';
 import { cn } from '@/components/ui/cn';
 import { HomeIcon } from '@/features/khawater/homeBits';
@@ -41,7 +41,7 @@ export function LiveCard({
       </span>
       <span className="absolute inset-x-2 top-2 flex items-center justify-between fs-11 font-extrabold">
         <span className="rounded bg-[#d6002b] px-1.5 py-0.5">{t('live.badge')}</span>
-        <span className="rounded bg-black/70 px-1.5 py-0.5">👁 {formatCount(s.viewers)}</span>
+        <span className="rounded bg-black/70 px-1.5 py-0.5">👁 {formatCompact(s.viewers)}</span>
       </span>
       <span className="absolute inset-x-2 bottom-2 text-start">
         <span className="line-clamp-2 fs-12.5 leading-4 font-extrabold">{s.host.name}</span>
