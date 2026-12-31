@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { checkPostLimit } from '@/api/posts';
 import { createStory, uploadStoryFile } from '@/api/stories';
 import { Button } from '@/components/ui/Button';
 import { Sheet } from '@/components/ui/Sheet';
@@ -79,6 +80,7 @@ function Create({ file, onDone }: { file: File; onDone: () => void }) {
     if (!ready || busy) return;
     setBusy(true);
     try {
+      await checkPostLimit(phone, ready.type === 'video' ? 'video' : 'photo');
       const url = await uploadStoryFile(phone, ready.blob, ready.ext);
       const poster = ready.poster
         ? await uploadStoryFile(phone, ready.poster, 'jpg').catch(() => '')

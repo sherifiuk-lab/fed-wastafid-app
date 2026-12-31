@@ -1,32 +1,19 @@
-import { Capacitor } from '@capacitor/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Post } from '@/api/posts';
-import { toastError } from '@/components/ui/toast';
+import { toast, toastError } from '@/components/ui/toast';
+import { saveFile, type Saved } from '@/lib/saveFile';
 
 const DAY = 86_400_000;
 
-/** Web: the browser saves it. App: the phone's own sheet, to keep it or send it somewhere. */
-async function keepFile(url: string): Promise<void> {
+/** The post's file on the phone; on the web from an address that downloads instead of playing. */
+function keepFile(url: string): Promise<Saved> {
   const path = /(?:members|admin)\/[0-9a-f-]{36}\.[a-z0-9]{2,4}$/.exec(url)?.[0];
-  if (!Capacitor.isNativePlatform()) {
-    const a = document.createElement('a');
-    a.href = path ? `/api/media/file?path=${encodeURIComponent(path)}` : url;
-    a.download = '';
-    a.click();
-    return;
-  }
-  const [{ Directory, Filesystem }, { Share }] = await Promise.all([
-    import('@capacitor/filesystem'),
-    import('@capacitor/share'),
-  ]);
-  const name = `khatra-${String(Date.now())}.${url.split('.').pop() ?? 'jpg'}`;
-  // The newer plugin needs a new APK; this one is already in every installed app.
-  // eslint-disable-next-line @typescript-eslint/no-deprecated
-  await Filesystem.downloadFile({ url, path: name, directory: Directory.Cache });
-  const { uri } = await Filesystem.getUri({ path: name, directory: Directory.Cache });
-  // Closing the sheet without choosing is not a failure.
-  await Share.share({ files: [uri] }).catch(() => undefined);
+  return saveFile(
+    url,
+    `khatra.${/\.([a-z0-9]{2,4})$/i.exec(url)?.[1] ?? 'jpg'}`,
+    path && `/api/media/file?path=${encodeURIComponent(path)}`,
+  );
 }
 
 /** On my own post that is about to be deleted: how long is left, and a button to keep its file. */
@@ -48,6 +35,9 @@ export function GoesSoon({ post }: { post: Post }) {
         onClick={() => {
           setBusy(true);
           keepFile(url)
+            .then((how) => {
+              if (how === 'saved') toast(t('khawater.goes.saved'));
+            })
             .catch(() => {
               toastError(t('khawater.goes.failed'));
             })

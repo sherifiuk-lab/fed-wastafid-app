@@ -47,6 +47,7 @@ const verifiedFactor = (id: string): MockFactor => ({
 export interface AdminMock {
   /** Posts the admin pinned to the top of «الكل». */
   pinnedPosts?: string[];
+  keptPosts?: string[];
   /** Stories the admin hid (the reported one starts hidden by its 3 reports). */
   hiddenStories?: string[];
   pinnedStories?: string[];
@@ -696,6 +697,22 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         state.pinnedPosts = now;
         return json(route, { pinned: Boolean(args.p_pin), count: now.length });
       }
+      if (fn === 'admin_post_info')
+        return json(route, {
+          pinned: (state.pinnedPosts ?? []).includes(args.p_post as string),
+          kept: (state.keptPosts ?? []).includes(args.p_post as string),
+          hidden: false,
+          media: true,
+          public: true,
+          reports: 2,
+          phone: '01033333333',
+          name: 'هالة محمود',
+        });
+      if (fn === 'admin_keep_post') {
+        state.keptPosts = args.p_keep ? [args.p_post as string] : [];
+        return json(route, null);
+      }
+      if (fn === 'admin_delete_post') return json(route, null);
       if (fn === 'admin_hide_post' || fn === 'admin_hide_comment') return json(route, { ok: true });
       if (fn === 'admin_stories') {
         const hidden = (state.hiddenStories ??= ['story-9']);

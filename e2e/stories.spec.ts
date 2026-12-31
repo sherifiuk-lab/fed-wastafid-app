@@ -340,3 +340,20 @@ test('«حالة» from the writing box: the box gives way to «حالة جدي�
   await expect(page.getByText('نزلت حالتك ✓')).toBeVisible();
   expect(state.calls.some((c) => c.fn === 'story_create')).toBe(true);
 });
+
+test('today’s photos used up: told before anything is uploaded', async ({ page }) => {
+  const state = withStories(defaultState());
+  state.postLimit = 'وصلت لحد الصور النهارده (30)، كمّل بكرة';
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/khawater');
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'أضف حالة' }).click();
+  await (
+    await chooser
+  ).setFiles({ name: 'p.png', mimeType: 'image/png', buffer: await picture(page, 200, 300) });
+  const sheet = page.getByRole('dialog', { name: 'حالة جديدة' });
+  await sheet.getByRole('button', { name: 'نزّل الحالة' }).click();
+  await expect(page.getByText(state.postLimit)).toBeVisible();
+  expect(state.uploads).toHaveLength(0);
+});

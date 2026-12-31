@@ -204,6 +204,8 @@ export interface MockState {
   /** What each upload sent (the request body), by path. */
   uploadBodies: Record<string, Buffer>;
   /** Link-preview pictures saved for words-only posts. */
+  /** Set: today's posts are used up, with this reason. */
+  postLimit?: string;
   sharePictures: Record<string, string>;
   stories: MockStory[];
   /** «البث المباشر»: who is on air and what this member may do. */
@@ -2387,6 +2389,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           })),
         ]);
       }
+      case 'khawater_can':
+        return state.postLimit ? json(route, { message: state.postLimit }, 400) : json(route, null);
       case 'request_story_media':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
       case 'story_create': {

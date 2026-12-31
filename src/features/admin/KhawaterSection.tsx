@@ -13,12 +13,15 @@ import { cn } from '@/components/ui/cn';
 import { bgCss } from '@/features/khawater/backgrounds';
 import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCount } from '@/lib/format';
+import { LimitsAdmin } from './LimitsAdmin';
 import { LiveAdmin } from './LiveAdmin';
 import { QuestionsAdmin } from './QuestionsAdmin';
 import { StoriesAdmin } from './StoriesAdmin';
 import { useAdminMutation } from './useAdminMutation';
 
-type Filter = 'reported' | 'recent' | 'hidden' | 'pinned' | 'stories' | 'live' | 'questions';
+const POST_FILTERS = ['reported', 'recent', 'hidden', 'pinned'] as const;
+const FILTERS = [...POST_FILTERS, 'limits', 'stories', 'live', 'questions'] as const;
+type Filter = (typeof FILTERS)[number];
 
 /**
  * «الخواطر» in the admin: reported posts and comments, hide or bring back, and pin up to 3
@@ -27,13 +30,11 @@ type Filter = 'reported' | 'recent' | 'hidden' | 'pinned' | 'stories' | 'live' |
 export function KhawaterSection() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<Filter>('reported');
+  const postFilter = POST_FILTERS.find((f) => f === filter);
   const q = useQuery({
     queryKey: ['admin', 'posts', filter],
-    queryFn: () =>
-      getAdminPosts(
-        filter === 'questions' || filter === 'stories' || filter === 'live' ? 'reported' : filter,
-      ),
-    enabled: filter !== 'questions' && filter !== 'stories' && filter !== 'live',
+    queryFn: () => getAdminPosts(postFilter ?? 'reported'),
+    enabled: postFilter !== undefined,
   });
   const hidePost = useAdminMutation(
     ({ id, hide }: { id: string; hide: boolean }) => adminHidePost(id, hide),
@@ -52,29 +53,29 @@ export function KhawaterSection() {
   return (
     <div>
       <div className="flex gap-2 overflow-x-auto ps-4 pe-4 py-3">
-        {(['reported', 'recent', 'hidden', 'pinned', 'stories', 'live', 'questions'] as const).map(
-          (f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={filter === f}
-              onClick={() => {
-                setFilter(f);
-              }}
-              className={cn(
-                'h-9 shrink-0 rounded-pill px-3.5 text-sm font-bold',
-                filter === f ? 'bg-ink text-on-ink' : 'bg-chip',
-              )}
-            >
-              {t(`admin.khawater.filters.${f}`)}
-            </button>
-          ),
-        )}
+        {FILTERS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={filter === f}
+            onClick={() => {
+              setFilter(f);
+            }}
+            className={cn(
+              'h-9 shrink-0 rounded-pill px-3.5 text-sm font-bold',
+              filter === f ? 'bg-ink text-on-ink' : 'bg-chip',
+            )}
+          >
+            {t(`admin.khawater.filters.${f}`)}
+          </button>
+        ))}
       </div>
       {filter === 'questions' ? (
         <QuestionsAdmin />
       ) : filter === 'stories' ? (
         <StoriesAdmin />
+      ) : filter === 'limits' ? (
+        <LimitsAdmin />
       ) : filter === 'live' ? (
         <LiveAdmin />
       ) : !d ? (

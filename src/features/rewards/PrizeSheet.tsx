@@ -1,6 +1,5 @@
 import { Clipboard } from '@capacitor/clipboard';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getMyPrize } from '@/api/draws';
 import { getPrizeContact, type PrizeContact } from '@/api/engagement';
@@ -11,8 +10,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { firstName } from '@/lib/format';
-import { renderCertificate, shareOrDownload } from './certificate';
-import { formatDate } from './format';
+import { PrizePicture } from './PrizePicture';
 
 const linkBtn =
   "relative inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-pill px-4 text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']";
@@ -76,7 +74,6 @@ function ContactBlock({ contact, title }: { contact: PrizeContact; title: string
 export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClose: () => void }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
-  const [busy, setBusy] = useState(false);
   const prize = useQuery({
     queryKey: ['prize', roundId],
     queryFn: () => getMyPrize(roundId ?? ''),
@@ -101,21 +98,6 @@ export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClo
     }
   };
 
-  const certificate = async () => {
-    if (!p) return;
-    setBusy(true);
-    try {
-      const blob = await renderCertificate(t, p, formatDate(p.drawnAt ?? new Date().toISOString()));
-      if ((await shareOrDownload(blob, t('rewards.prize.card.fileName'))) === 'downloaded') {
-        toast(t('rewards.prize.certificateSaved'));
-      }
-    } catch (e) {
-      toastError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <Sheet
       open={roundId !== null}
@@ -131,14 +113,12 @@ export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClo
         ) : null}
         {p ? (
           <>
-            <div aria-hidden className="text-5xl">
-              🏆
-            </div>
             <p className="text-base">
               {p.sponsor
                 ? t('rewards.prize.wonSponsor', { title: p.title, sponsor: p.sponsor })
                 : t('rewards.prize.won', { title: p.title })}
             </p>
+            <PrizePicture prize={p} />
             {p.code ? (
               <>
                 <p className="text-sm text-sub">{t('rewards.prize.code')}</p>
@@ -166,9 +146,6 @@ export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClo
               </a>
             ) : null}
             {contact.data ? <ContactBlock contact={contact.data} title={p.title} /> : null}
-            <Button variant="primary" block disabled={busy} onClick={() => void certificate()}>
-              {t('rewards.prize.certificate')}
-            </Button>
             <Button block onClick={onClose}>
               {t('rewards.prize.done')}
             </Button>

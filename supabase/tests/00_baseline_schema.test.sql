@@ -58,7 +58,7 @@ select tables_are('public', array[
   -- «حالات»
   'stories', 'story_views', 'story_reports',
   -- «البث المباشر»
-  'media_files', 'media_scans', 'media_sweeps',
+  'khawater_days', 'media_files', 'media_scans', 'media_sweeps',
   'live_streams', 'live_viewers', 'live_comments', 'live_reports', 'live_tickets',
   'live_reactions', 'live_plans', 'live_plan_reminders', 'live_speakers', 'live_draws', 'live_polls', 'live_poll_votes'
 ], 'public tables match HANDOFF §6.1 (+ notifications)');
@@ -243,7 +243,8 @@ select functions_are('public', array[
   'live_poll_vote', 'live_summary', 'my_live_activity',
   '_live_draw_ready', '_live_own_reward', 'live_my_rewards', 'live_pin_reward', 'live_show_draw',
   'live_draw_now', 'live_draw',
-  '_media_cleanup_on', '_post_due_at', '_post_goes_at', '_media_tell', '_media_posts_go', '_media_left_behind',
+  '_khawater_max', '_khawater_count', 'khawater_can', '_upload_cap', 'admin_post_info', 'admin_keep_post',
+  'admin_delete_post', '_media_cleanup_on', '_post_due_at', '_post_goes_at', '_media_tell', '_media_posts_go', '_media_left_behind',
   '_media_sweep_start', 'media_sweep_step', '_prune_notifications',
   '_media_scan_start', 'media_scan_page', '_media_path', '_media_used', '_media_trial',
   '_live_me', '_live_can_host', '_live_month_used', '_live_count', '_live_sweep', '_live_visible', '_live_ticket',
@@ -290,7 +291,7 @@ select is(
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
     'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
-    'get_my_points', 'home_faces', 'is_admin', 'leaderboard', 'live_again', 'live_clip', 'live_comment', 'live_coupon_timer', 'live_draw', 'live_draw_now', 'live_end', 'live_fans', 'live_gift', 'live_goal', 'live_hear_ticket', 'live_hide_comment', 'live_history', 'live_host_ticket', 'live_join', 'live_kick', 'live_my_rewards', 'live_now',
+    'get_my_points', 'home_faces', 'is_admin', 'khawater_can', 'leaderboard', 'live_again', 'live_clip', 'live_comment', 'live_coupon_timer', 'live_draw', 'live_draw_now', 'live_end', 'live_fans', 'live_gift', 'live_goal', 'live_hear_ticket', 'live_hide_comment', 'live_history', 'live_host_ticket', 'live_join', 'live_kick', 'live_my_rewards', 'live_now',
     'live_pin_coupon', 'live_pin_note', 'live_pin_reward', 'live_plan_cancel', 'live_plan_create', 'live_poll', 'live_poll_close', 'live_poll_vote',
     'live_published', 'live_react', 'live_remind', 'live_report', 'live_share_card', 'live_show_draw',
     'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_spoke', 'live_start', 'live_state', 'live_summary', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
@@ -323,7 +324,7 @@ select ok(has_function_privilege('authenticated', 'public.admin_draws()', 'execu
 -- Seed data ----------------------------------------------------------
 select set_eq(
   $$select key from public.settings$$,
-  array['media_cleanup_on', 'media_video_days', 'media_photo_days', 'admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
+  array['khawater_max_texts', 'khawater_max_photos', 'khawater_max_videos', 'media_cleanup_on', 'media_video_days', 'media_photo_days', 'admin_phone', 'public_url', 'points_per_contact', 'points_per_open',
         'points_per_signup', 'daily_points_cap', 'member_content_needs_approval',
         'advertiser_min_reward_points', 'points_per_checkin', 'streak_bonus', 'leaderboard_prize',
         'media_base_url', 'welcome_points', 'coupon_daily_limit', 'points_per_share',
