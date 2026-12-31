@@ -837,6 +837,35 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
         state.live = { on: state.live?.on ?? false, stopped: args.p_stream as string };
         return json(route, 'ticket-close');
       }
+      if (fn === 'admin_return_stats')
+        return json(route, {
+          weeks: [
+            {
+              from: '2026-12-25',
+              to: '2026-12-31',
+              members: 212,
+              next_of: 190,
+              next_day: 61,
+              later_of: 0,
+              later: 0,
+            },
+            {
+              from: '2026-12-18',
+              to: '2026-12-24',
+              members: 240,
+              next_of: 240,
+              next_day: 46,
+              later_of: 215,
+              later: 31,
+            },
+          ],
+          members: 1310,
+          push: 131,
+          started: 402,
+          finished: 57,
+          active: 300,
+          steps: { follow: 310, post: 201, comment: 160, story: 98, draw: 90, invite: 61 },
+        });
       if (fn === 'admin_story_settings') return json(route, storySettings());
       if (fn === 'admin_set_story_hours') {
         const h = Number(args.p_hours);

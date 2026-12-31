@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cardKey, type StoryCard } from '@/api/stories';
 import { cn } from '@/components/ui/cn';
@@ -8,6 +8,7 @@ import { useLiveNow } from '@/features/live/useLive';
 import { useSession } from '@/state/session';
 import { firstUnseen, useStories } from './queries';
 import { allowReelSound } from '../reelVideos';
+import { setStoryPicker } from './pickStory';
 import { StoryViewer } from './StoryViewer';
 import { useStoryDraft } from './storyDraft';
 
@@ -26,6 +27,12 @@ export function StoriesRow() {
   const [open, setOpen] = useState<{ card: number; item: number } | null>(null);
   const pick = useStoryDraft((s) => s.pick);
   const picker = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    setStoryPicker(() => picker.current?.click());
+    return () => {
+      setStoryPicker(null);
+    };
+  }, []);
   if (!account) return null;
   const cards = q.data ?? [];
   return (

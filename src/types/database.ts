@@ -1168,6 +1168,39 @@ export type Database = {
           },
         ];
       };
+      journeys: {
+        Row: {
+          done: string[];
+          finished_at: string | null;
+          gift: number;
+          phone: string;
+          started_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          done?: string[];
+          finished_at?: string | null;
+          gift?: number;
+          phone: string;
+          started_on: string;
+        };
+        Update: {
+          done?: string[];
+          finished_at?: string | null;
+          gift?: number;
+          phone?: string;
+          started_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'journeys_phone_fkey';
+            columns: ['phone'];
+            isOneToOne: true;
+            referencedRelation: 'members';
+            referencedColumns: ['phone'];
+          },
+        ];
+      };
       khawater_awards: {
         Row: {
           awarded: number;
@@ -3170,6 +3203,7 @@ export type Database = {
       _convertible_points: { Args: { p_phone: string }; Returns: number };
       _countdown_text: { Args: { p_minutes: number }; Returns: string };
       _coupon_waiting: { Args: { p_id: string }; Returns: boolean };
+      _day_tip: { Args: { p_phone: string }; Returns: Json };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
       _deliverer_name: { Args: { p_by: string }; Returns: string };
       _doubled: { Args: { p_base: number; p_cap: number; p_factor: number }; Returns: number };
@@ -3222,6 +3256,16 @@ export type Database = {
       _erase_member: { Args: { p_phone: string }; Returns: undefined };
       _follow_badge: { Args: { p_phone: string }; Returns: string };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
+      _journey_state: { Args: { p_phone: string }; Returns: Json };
+      _journey_steps: {
+        Args: { p_phone: string };
+        Returns: {
+          key: string;
+          n: number;
+          need: number;
+          ord: number;
+        }[];
+      };
       _khawater_award: {
         Args: { p_kind: string; p_phone: string; p_post: string };
         Returns: number;
@@ -3704,6 +3748,7 @@ export type Database = {
       admin_reset_birthday: { Args: { p_phone: string }; Returns: Json };
       admin_reset_level_device: { Args: { p_phone: string }; Returns: undefined };
       admin_reset_pin: { Args: { p_phone: string }; Returns: undefined };
+      admin_return_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_review_advertiser_request: {
         Args: { p_approve: boolean; p_id: string; p_note?: string };
         Returns: undefined;
@@ -3919,6 +3964,7 @@ export type Database = {
       get_my_points__impl: { Args: { p_phone: string }; Returns: number };
       home_faces: { Args: { p_phone: string }; Returns: Json };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      journey_gift: { Args: { p_phone: string }; Returns: Json };
       khawater_can: { Args: { p_kind: string; p_phone: string }; Returns: undefined };
       leaderboard: { Args: { p_governorate?: string }; Returns: Json };
       live_again: { Args: { p_phone: string; p_stream: string }; Returns: undefined };
@@ -4143,6 +4189,7 @@ export type Database = {
       my_coupon_report: { Args: { p_phone: string }; Returns: Json };
       my_coupons: { Args: { p_phone: string }; Returns: Json };
       my_coupons_v2: { Args: { p_phone: string }; Returns: Json };
+      my_day: { Args: { p_phone: string }; Returns: Json };
       my_draws: { Args: { p_phone: string }; Returns: Json };
       my_followback: { Args: { p_phone: string }; Returns: Json };
       my_follower_count: { Args: { p_phone: string }; Returns: number };

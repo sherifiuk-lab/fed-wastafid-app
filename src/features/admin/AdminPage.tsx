@@ -22,12 +22,14 @@ import { OnlineSection } from './OnlineSection';
 import { OverviewSection } from './OverviewSection';
 import { PointsSourcesSection } from './PointsSourcesSection';
 import { RegisteredSection } from './RegisteredSection';
+import { ReturnSection } from './ReturnSection';
 import { RewardsSection } from './RewardsSection';
 import { useTwoDevices } from './useTwoDevices';
 
 const SECTIONS = {
   overview: OverviewSection,
   online: OnlineSection,
+  back: ReturnSection,
   devices: DevicesSection,
   registered: RegisteredSection,
   numbers: NumbersSection,
