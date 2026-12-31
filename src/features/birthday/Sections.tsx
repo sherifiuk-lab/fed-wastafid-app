@@ -109,7 +109,7 @@ export function Board() {
         setScope(value);
       }}
       className={`relative h-9 flex-1 rounded-pill text-sm font-semibold after:absolute after:-inset-1 after:content-[''] ${
-        scope === value ? 'bg-ink text-on-ink' : 'bg-surface text-ink'
+        scope === value ? 'bg-primary text-on-primary' : 'bg-surface text-ink'
       }`}
     >
       {label}

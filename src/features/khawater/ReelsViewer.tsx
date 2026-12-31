@@ -21,7 +21,7 @@ import { formatCount } from '@/lib/format';
 import { CommentsPanel } from './CommentsPanel';
 import { isTall } from './photo';
 import { PostMenu } from './PostMenu';
-import { useRadio } from './radio/player';
+import { holdRadio } from './radio/player';
 import { ReelBar, ReelButtons } from './ReelControls';
 import { reactionOf } from './reactions';
 import { releaseReelVideo, takeReelVideo } from './reelVideos';
@@ -104,14 +104,7 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
   }, [more, idx, posts.length]);
 
   // The radio pauses for the reels and comes back after them.
-  useEffect(() => {
-    const r = useRadio.getState();
-    const wasOn = r.status === 'playing' || r.status === 'loading';
-    if (wasOn) r.pause();
-    return () => {
-      if (wasOn) useRadio.getState().play();
-    };
-  }, []);
+  useEffect(() => holdRadio(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

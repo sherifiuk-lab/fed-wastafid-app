@@ -1,5 +1,6 @@
+import { useBack } from '@/features/shell/scrollMemory';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { cn } from '@/components/ui/cn';
 import { LevelPanel } from '@/features/levels/LevelPanel';
 import { MonthPanel } from './MonthPanel';
@@ -15,7 +16,7 @@ const ICONS: Record<Tab, string> = { month: '💰', wallet: '👛', level: '📈
  */
 export function BudgetPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const back = useBack();
   const [params, setParams] = useSearchParams();
   const tab = TABS.find((k) => k === params.get('tab')) ?? 'month';
   const open = (k: Tab) => {
@@ -30,7 +31,7 @@ export function BudgetPage() {
           <button
             type="button"
             aria-label={t('member.back')}
-            onClick={() => void navigate(-1)}
+            onClick={back}
             className="grid size-10 place-items-center rounded-full text-2xl hover:bg-chip"
           >
             ›

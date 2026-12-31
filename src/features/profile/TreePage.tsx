@@ -139,7 +139,7 @@ export function TreePage() {
               aria-selected={tab === id}
               aria-controls="tree-panel"
               onClick={() => setTab(id)}
-              className="h-10 flex-1 rounded-pill bg-chip px-3 text-sm font-bold tabular-nums ring-offset-2 ring-offset-surface aria-selected:bg-ink aria-selected:text-on-ink"
+              className="h-10 flex-1 rounded-pill bg-chip px-3 text-sm font-bold tabular-nums ring-offset-2 ring-offset-surface aria-selected:bg-primary aria-selected:text-on-primary"
             >
               {id === 'ads'
                 ? t('tree.tabAds', { count: formatCount(myAds.data?.length ?? 0) })

@@ -49,7 +49,7 @@ export function LevelPanel() {
         </p>
       ) : null}
 
-      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-[#00a884] via-[#008069] to-[#075e54] p-4 text-center text-white">
+      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-card-a via-card-b to-card-c p-4 text-center text-white">
         <span
           aria-hidden
           className="mx-auto grid size-24 place-items-center rounded-full bg-white/15 text-5xl ring-4 ring-gold"

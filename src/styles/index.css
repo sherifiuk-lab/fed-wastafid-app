@@ -17,6 +17,11 @@
   --color-chip-hover: var(--fw-chip-hover);
   --color-surface: var(--fw-surface);
   --color-on-ink: var(--fw-on-ink);
+  /* The main button and the chosen chip. */
+  --color-primary: var(--fw-primary);
+  --color-on-primary: var(--fw-on-primary);
+  --color-radio-a: var(--fw-radio-a);
+  --color-radio-b: var(--fw-radio-b);
   --color-gold: var(--fw-gold);
   --color-gold-ink: var(--fw-gold-ink);
   --color-gold-soft: var(--fw-gold-soft);
@@ -45,8 +50,33 @@
   /* «البث المباشر»: the dark green stage, its quiet text, and the ring of a voice. */
   --color-stage: #06302a;
   --color-mint: #bff0df;
-  --color-air: #5ff0b5;
+  --color-air: var(--fw-air);
   --color-live-soft: var(--fw-live-soft);
+  /* Text on `air`. */
+  --color-on-air: var(--fw-on-air);
+  /* The header above every page and the top of «الرئيسية». */
+  --color-top: var(--fw-top);
+  --color-on-top: var(--fw-on-top);
+  --color-top-sub: var(--fw-top-sub);
+  --color-top-chip: var(--fw-top-chip);
+  --color-top-soft: var(--fw-top-soft);
+  --color-top-mid: var(--fw-top-mid);
+  --color-top-end: var(--fw-top-end);
+  --color-top-gold: var(--fw-top-gold);
+  --color-disc: var(--fw-disc);
+  /* A strong colour under white text: from `a` to `b` (the community card, messages). */
+  --color-flip-a: var(--fw-flip-a);
+  --color-flip-b: var(--fw-flip-b);
+  --color-flip-sub: var(--fw-flip-sub);
+  /* The big cards of «الميزانية» and «المستوى», under white text. */
+  --color-card-a: var(--fw-card-a);
+  --color-card-b: var(--fw-card-b);
+  --color-card-c: var(--fw-card-c);
+  /* Behind a picture that has not come yet, and the ring of a new «حالة». */
+  --color-photo-a: var(--fw-photo-a);
+  --color-photo-b: var(--fw-photo-b);
+  --color-ring-a: var(--fw-ring-a);
+  --color-ring-b: var(--fw-ring-b);
 
   --color-wheel-1: #008069;
   --color-wheel-2: #f2b100;
@@ -76,8 +106,9 @@
 }
 
 /*
- * One look for the whole app, on light and dark phones alike: the dark green of the broadcast.
- * `brand` is for filled buttons under white text; for green text and borders use `air`.
+ * «الأساسي»: the dark green of the broadcast, on light and dark phones alike. The member may pick
+ * another look (src/lib/theme.ts); the broadcast itself always keeps this one.
+ * `brand` is for filled buttons under white text; for coloured text and borders use `air`.
  */
 :root {
   color-scheme: dark;
@@ -85,6 +116,10 @@
   --fw-brand-dark: #114a40;
   --fw-ink: #f3fbf8;
   --fw-on-ink: #06302a;
+  --fw-primary: #f3fbf8;
+  --fw-on-primary: #06302a;
+  --fw-radio-a: #0b3d33;
+  --fw-radio-b: #071f1a;
   --fw-sub: #a6cfc3;
   --fw-line: #1f5f52;
   --fw-chip: #114a40;
@@ -104,6 +139,130 @@
   --fw-love-soft: #4a2036;
   --fw-read: #8ff0cd;
   --fw-read-soft: #14604f;
+  --fw-tab: #ffffff;
+  --fw-air: #5ff0b5;
+  --fw-on-air: #06302a;
+  --fw-bar: #06302a;
+  --fw-top: #06302a;
+  --fw-on-top: #ffffff;
+  --fw-top-sub: #bff0df;
+  --fw-top-chip: #114a40;
+  --fw-top-soft: rgb(255 255 255 / 0.1);
+  --fw-top-mid: #0a4035;
+  --fw-top-end: #0f5a4b;
+  --fw-top-gold: #ffd257;
+  --fw-disc: #0c8a70;
+  --fw-flip-a: #17604f;
+  --fw-flip-b: #0d4a3e;
+  --fw-flip-sub: #bff0df;
+  --fw-card-a: #00a884;
+  --fw-card-b: #008069;
+  --fw-card-c: #075e54;
+  --fw-photo-a: #12705e;
+  --fw-photo-b: #06302a;
+  --fw-ring-a: #25d366;
+  --fw-ring-b: #008069;
+}
+
+/* «فاتح»: Facebook's own light colours. */
+:root[data-theme='light']:not([data-live]) {
+  color-scheme: light;
+  --fw-brand: #0866ff;
+  --fw-brand-dark: #0450c2;
+  --fw-ink: #080809;
+  --fw-on-ink: #ffffff;
+  --fw-primary: #0866ff;
+  --fw-on-primary: #ffffff;
+  --fw-radio-a: #0450c2;
+  --fw-radio-b: #02306f;
+  --fw-sub: #606266;
+  --fw-line: #ced0d4;
+  --fw-chip: #e4e6eb;
+  --fw-chip-hover: #d8dadf;
+  --fw-surface: #ffffff;
+  --fw-gold: #f7b928;
+  --fw-gold-ink: #7a4f00;
+  --fw-gold-soft: #fff3cf;
+  --fw-ok: #1c6b2c;
+  --fw-live-soft: #ffe3e8;
+  --fw-danger: #c00d2c;
+  --fw-canvas: #f0f2f5;
+  --fw-like: #0059bd;
+  --fw-like-soft: #e7f3ff;
+  --fw-love: #b81d49;
+  --fw-love-soft: #ffe8ee;
+  --fw-read: #0059bd;
+  --fw-read-soft: #e7f3ff;
+  --fw-tab: #0059bd;
+  --fw-air: #0059bd;
+  --fw-on-air: #ffffff;
+  --fw-bar: #0866ff;
+  --fw-top: #ffffff;
+  --fw-on-top: #080809;
+  --fw-top-sub: #606266;
+  --fw-top-chip: #e4e6eb;
+  --fw-top-soft: #e4e6eb;
+  --fw-top-mid: #ffffff;
+  --fw-top-end: #e7f3ff;
+  --fw-top-gold: #7a4f00;
+  --fw-disc: #0450c2;
+  --fw-flip-a: #0866ff;
+  --fw-flip-b: #0450c2;
+  --fw-flip-sub: #ffffff;
+  --fw-card-a: #0866ff;
+  --fw-card-b: #075ce5;
+  --fw-card-c: #0450c2;
+  --fw-photo-a: #6b7685;
+  --fw-photo-b: #2f3640;
+  --fw-ring-a: #0866ff;
+  --fw-ring-b: #0866ff;
+}
+
+/* «مظلم»: Facebook's own dark colours. */
+:root[data-theme='dark']:not([data-live]) {
+  --fw-brand: #0866ff;
+  --fw-brand-dark: #0a3f94;
+  --fw-ink: #e4e6eb;
+  --fw-on-ink: #18191a;
+  --fw-primary: #0866ff;
+  --fw-on-primary: #ffffff;
+  --fw-radio-a: #303234;
+  --fw-radio-b: #18191a;
+  --fw-sub: #b0b3b8;
+  --fw-line: #3e4042;
+  --fw-chip: #3a3b3c;
+  --fw-chip-hover: #4e4f50;
+  --fw-surface: #242526;
+  --fw-gold: #f7b928;
+  --fw-gold-soft: #3d3414;
+  --fw-ok: #6fdc8c;
+  --fw-canvas: #18191a;
+  --fw-like: #7ab8ff;
+  --fw-like-soft: #263951;
+  --fw-read: #7ab8ff;
+  --fw-read-soft: #263951;
+  --fw-tab: #7ab8ff;
+  --fw-air: #7ab8ff;
+  --fw-on-air: #18191a;
+  --fw-bar: #242526;
+  --fw-top: #242526;
+  --fw-on-top: #e4e6eb;
+  --fw-top-sub: #b0b3b8;
+  --fw-top-chip: #3a3b3c;
+  --fw-top-soft: #3a3b3c;
+  --fw-top-mid: #242526;
+  --fw-top-end: #303234;
+  --fw-disc: #0866ff;
+  --fw-flip-a: #3a3b3c;
+  --fw-flip-b: #46484a;
+  --fw-flip-sub: #ccd0d5;
+  --fw-card-a: #0a5be0;
+  --fw-card-b: #0b4db8;
+  --fw-card-c: #0a3a8a;
+  --fw-photo-a: #4e4f50;
+  --fw-photo-b: #18191a;
+  --fw-ring-a: #0866ff;
+  --fw-ring-b: #0866ff;
 }
 
 @layer base {
@@ -464,6 +623,16 @@
 @layer components {
   .fw-home {
     font-family: 'Alexandria Variable', var(--font-sans);
+  }
+  /* Behind the phone's clock, which is white in the installed app whatever the look. */
+  .fw-safe {
+    background-image: linear-gradient(var(--fw-bar), var(--fw-bar));
+    background-repeat: no-repeat;
+    background-size: 100% env(safe-area-inset-top);
+  }
+  /* A white header over a white page needs its edge. */
+  :root:is([data-theme='light'], [data-theme='dark']) .fw-top {
+    box-shadow: 0 1px 0 var(--fw-line);
   }
   .fw-disc {
     background:

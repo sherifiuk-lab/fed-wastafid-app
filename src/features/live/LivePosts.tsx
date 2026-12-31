@@ -37,7 +37,7 @@ export function LivePosts() {
           {s.title ? <p className="px-4 pb-3 font-bold break-words">{s.title}</p> : null}
           <Link
             to={`/live/${s.id}`}
-            className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,#12705e,#06302a_75%)] text-white"
+            className="relative grid aspect-[4/3] place-items-center overflow-hidden bg-[radial-gradient(circle_at_50%_40%,var(--color-photo-a),var(--color-photo-b)_75%)] text-white"
           >
             {s.host.avatar ? (
               <img
@@ -47,7 +47,7 @@ export function LivePosts() {
               />
             ) : null}
             <span aria-hidden className="relative rounded-full bg-[#ff0033] p-1">
-              <span className="block rounded-full border-2 border-[#0a4439]">
+              <span className="block rounded-full border-2 border-photo-b">
                 <MemberFace card={s.host} size={96} />
               </span>
             </span>

@@ -29,7 +29,7 @@ export function LeadersTab() {
             onClick={() => {
               setBoard(k);
             }}
-            className="h-10 flex-1 rounded-pill bg-chip text-sm font-bold aria-selected:bg-ink aria-selected:text-on-ink"
+            className="h-10 flex-1 rounded-pill bg-chip text-sm font-bold aria-selected:bg-primary aria-selected:text-on-primary"
           >
             {t(`leaders.boards.${k}`)}
           </button>

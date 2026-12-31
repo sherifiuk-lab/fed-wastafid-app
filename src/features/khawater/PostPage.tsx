@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Button } from '@/components/ui/Button';
 import { useErrorText } from '@/features/account/useErrorText';
 import { useSession } from '@/state/session';
+import { useBack } from '@/features/shell/scrollMemory';
 import { PostCard } from './PostCard';
 import { usePostDetail } from './queries';
 
@@ -10,16 +11,11 @@ import { usePostDetail } from './queries';
 export function PostPage() {
   const { t } = useTranslation();
   const errorText = useErrorText();
-  const navigate = useNavigate();
+  const back = useBack();
   const { id = '' } = useParams();
   const account = useSession((s) => s.account);
   const openAuth = useSession((s) => s.openAuth);
   const q = usePostDetail(id);
-
-  const back = () => {
-    if (window.history.length > 1) void navigate(-1);
-    else void navigate('/khawater', { replace: true });
-  };
 
   if (!account)
     return (

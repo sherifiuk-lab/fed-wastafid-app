@@ -12,6 +12,7 @@ import { formatCount } from '@/lib/format';
 import { getRank } from '@/lib/rank';
 import { legalUrl } from '@/lib/legal';
 import { refreshSite } from '@/lib/refreshSite';
+import { THEMES, useTheme } from '@/lib/theme';
 import { checkNow, runningVersion } from '@/lib/liveUpdate';
 import { toast, toastError } from '@/components/ui/toast';
 
@@ -78,6 +79,38 @@ function LiveMenuItems() {
   );
 }
 
+const THEME_ICON = { light: '☀️', basic: '🌿', dark: '🌙', device: '📱' } as const;
+
+/** Light, basic, dark, or as the phone is. The menu stays open: the change is seen at once. */
+function ThemeItems() {
+  const { t } = useTranslation();
+  const theme = useTheme((s) => s.theme);
+  const setTheme = useTheme((s) => s.setTheme);
+  return (
+    <>
+      <Menu.Label className="ps-3 pe-3 pt-2 pb-1 text-sm font-bold">{t('theme.title')}</Menu.Label>
+      <Menu.RadioGroup value={theme} className="grid grid-cols-4 gap-1 px-1.5 pb-1.5">
+        {THEMES.map((k) => (
+          <Menu.RadioItem
+            key={k}
+            value={k}
+            onSelect={(e) => {
+              e.preventDefault();
+              setTheme(k);
+            }}
+            className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-transparent bg-chip text-xs font-bold outline-none select-none data-[highlighted]:bg-chip-hover data-[state=checked]:border-air"
+          >
+            <span aria-hidden className="text-lg leading-6">
+              {THEME_ICON[k]}
+            </span>
+            {t(`theme.${k}`)}
+          </Menu.RadioItem>
+        ))}
+      </Menu.RadioGroup>
+    </>
+  );
+}
+
 /** «⋮» next to the profile photo: rank, level, sharing, the member's coupons/prizes, and settings. */
 export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) => void }) {
   const { t } = useTranslation();
@@ -109,6 +142,8 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
             {t('follows.share.button')}
           </Menu.Item>
           <LiveMenuItems />
+          <Menu.Separator className="my-1 h-px bg-line" />
+          <ThemeItems />
           <Menu.Separator className="my-1 h-px bg-line" />
           {roles.advertiser ? (
             <>

@@ -7,6 +7,23 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#06302a" />
+    <script>
+      // The member's look (src/lib/theme.ts) before the first paint: no flash of another colour.
+      try {
+        var look = localStorage.getItem('fw_theme');
+        if (look === 'device')
+          look = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (look === 'light' || look === 'dark') {
+          document.documentElement.setAttribute('data-theme', look);
+          document.documentElement.style.background = look === 'light' ? '#ffffff' : '#242526';
+          document
+            .querySelector('meta[name="theme-color"]')
+            .setAttribute('content', look === 'light' ? '#ffffff' : '#242526');
+        }
+      } catch (e) {
+        /* the basic look */
+      }
+    </script>
     <title>فيد واستفيد</title>
     <meta
       name="description"

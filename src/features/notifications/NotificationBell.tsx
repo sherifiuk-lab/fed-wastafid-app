@@ -26,8 +26,8 @@ export function NotificationBell() {
         unread > 0 ? t('notifications.unreadTab', { count: unread }) : t('notifications.title')
       }
       className={({ isActive }) =>
-        `relative grid size-9 shrink-0 place-items-center rounded-full hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white after:absolute after:-inset-1 after:content-[''] ${
-          isActive ? 'bg-white text-stage' : 'bg-brand-dark text-white'
+        `relative grid size-9 shrink-0 place-items-center rounded-full hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-top after:absolute after:-inset-1 after:content-[''] ${
+          isActive ? 'bg-on-top text-top' : 'bg-top-chip text-on-top'
         }`
       }
     >
@@ -37,7 +37,7 @@ export function NotificationBell() {
       {unread > 0 ? (
         <span
           aria-hidden
-          className="absolute -top-1.5 -end-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-stage bg-gold px-1 text-[11px] font-extrabold text-on-gold tabular-nums"
+          className="absolute -top-1.5 -end-1.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-top bg-gold px-1 text-[11px] font-extrabold text-on-gold tabular-nums"
         >
           {unread > 99 ? '99+' : unread}
         </span>

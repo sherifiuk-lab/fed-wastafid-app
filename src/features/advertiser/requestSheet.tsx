@@ -22,7 +22,7 @@ function Choice({
   onSelect: () => void;
 }) {
   return (
-    <label className="flex min-h-11 items-center gap-2 rounded-chip bg-chip px-3 text-sm font-semibold has-checked:bg-ink has-checked:text-on-ink">
+    <label className="flex min-h-11 items-center gap-2 rounded-chip bg-chip px-3 text-sm font-semibold has-checked:bg-primary has-checked:text-on-primary">
       <input type="radio" checked={checked} onChange={onSelect} className="size-4 accent-current" />
       {label}
     </label>

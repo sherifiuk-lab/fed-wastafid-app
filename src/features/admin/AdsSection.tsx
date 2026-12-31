@@ -245,7 +245,7 @@ function AdForm({
                 type="button"
                 aria-pressed={draft.source === s}
                 onClick={() => set({ source: s })}
-                className="relative h-9 rounded-chip bg-chip px-3 text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] aria-pressed:bg-ink aria-pressed:text-on-ink"
+                className="relative h-9 rounded-chip bg-chip px-3 text-sm font-semibold after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] aria-pressed:bg-primary aria-pressed:text-on-primary"
               >
                 {t(`admin.ads.${s}`)}
               </button>

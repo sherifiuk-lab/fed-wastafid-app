@@ -93,7 +93,7 @@ export function MyAdsList({ createButton = true }: { createButton?: boolean }) {
                 type="button"
                 aria-pressed={sort === s}
                 onClick={() => setSort(s)}
-                className="h-8 shrink-0 rounded-pill bg-chip px-3 text-sm font-semibold ring-offset-2 ring-offset-surface aria-pressed:bg-ink aria-pressed:text-on-ink"
+                className="h-8 shrink-0 rounded-pill bg-chip px-3 text-sm font-semibold ring-offset-2 ring-offset-surface aria-pressed:bg-primary aria-pressed:text-on-primary"
               >
                 {t(`advertiser.sort.${s}`)}
               </button>

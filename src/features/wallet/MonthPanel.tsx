@@ -85,7 +85,7 @@ export function MonthPanel() {
         </p>
       ) : null}
 
-      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-[#00a884] via-[#008069] to-[#075e54] px-4 pt-[18px] pb-4 text-white">
+      <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-card-a via-card-b to-card-c px-4 pt-[18px] pb-4 text-white">
         <p className="text-[13.5px] opacity-90">{t('budget.hero.label', { month })}</p>
         <p className="mt-0.5 text-[40px] leading-tight font-black tabular-nums">
           {money(b.budget)} <span className="text-xl">{cur}</span>

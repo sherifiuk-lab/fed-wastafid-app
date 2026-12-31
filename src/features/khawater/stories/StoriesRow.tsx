@@ -7,6 +7,7 @@ import { GoLiveCard, LiveCard } from '@/features/live/LiveCards';
 import { useLiveNow } from '@/features/live/useLive';
 import { useSession } from '@/state/session';
 import { firstUnseen, useStories } from './queries';
+import { allowReelSound } from '../reelVideos';
 import { StoryViewer } from './StoryViewer';
 import { useStoryDraft } from './storyDraft';
 
@@ -80,6 +81,8 @@ export function StoriesRow() {
             <Thumb
               card={c}
               onOpen={() => {
+                // Their videos may play with sound from here on.
+                allowReelSound();
                 setOpen({ card: i, item: firstUnseen(c) });
               }}
             />
@@ -118,7 +121,10 @@ function Thumb({ card, onOpen }: { card: StoryCard; onOpen: () => void }) {
                 n: card.items.length,
               })
       }
-      className={cn(CARD, 'block bg-[radial-gradient(circle_at_50%_40%,#12705e,#06302a_75%)]')}
+      className={cn(
+        CARD,
+        'block bg-[radial-gradient(circle_at_50%_40%,var(--color-photo-a),var(--color-photo-b)_75%)]',
+      )}
     >
       {item.type === 'image' ? (
         <img src={item.url} alt="" loading="lazy" className="size-full object-cover" />
@@ -137,10 +143,10 @@ function Thumb({ card, onOpen }: { card: StoryCard; onOpen: () => void }) {
       <span
         className={cn(
           'absolute start-2 top-2 rounded-full p-[2px]',
-          card.all_seen ? 'bg-white/60' : 'bg-gradient-to-br from-[#25d366] to-[#008069]',
+          card.all_seen ? 'bg-white/60' : 'bg-gradient-to-br from-ring-a to-ring-b',
         )}
       >
-        <span className="block rounded-full border-2 border-[#0a4439]">
+        <span className="block rounded-full border-2 border-photo-b">
           <MemberFace card={card.author} size={32} />
         </span>
       </span>

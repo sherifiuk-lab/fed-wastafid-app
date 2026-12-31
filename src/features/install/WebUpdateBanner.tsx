@@ -20,7 +20,7 @@ export function WebUpdateBanner() {
       <Button disabled={busy} onClick={() => apply?.()}>
         {t(busy ? 'install.webUpdate.busy' : 'install.webUpdate.now')}
       </Button>
-      <Button variant="primary" size="sm" onClick={snooze}>
+      <Button className="bg-transparent! text-on-ink!" size="sm" onClick={snooze}>
         {t('install.later')}
       </Button>
     </div>

@@ -37,7 +37,7 @@ export function RadioPanel() {
   return (
     <section
       aria-label={t('khawater.radio.title')}
-      className="mx-3 mt-3 overflow-hidden rounded-[24px] bg-gradient-to-b from-[#0b3d33] to-[#071f1a] px-5 pt-6 pb-5 text-white shadow-[0_10px_30px_rgb(0_40_32/0.35)]"
+      className="mx-3 mt-3 overflow-hidden rounded-[24px] bg-gradient-to-b from-radio-a to-radio-b px-5 pt-6 pb-5 text-white shadow-[0_10px_30px_rgb(0_40_32/0.35)]"
     >
       <div className="flex flex-col items-center text-center">
         <div

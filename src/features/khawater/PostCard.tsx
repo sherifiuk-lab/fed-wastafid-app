@@ -76,6 +76,7 @@ export function PostCard({
   return (
     <article
       ref={box}
+      data-post={post.id}
       aria-label={t('khawater.postBy', { name: a.name })}
       className="border-y border-line bg-surface"
     >

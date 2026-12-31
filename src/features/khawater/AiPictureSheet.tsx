@@ -124,7 +124,9 @@ function AiForm({
               }}
               className={cn(
                 'h-9 rounded-pill border px-3 text-[13px] font-bold',
-                style === s ? 'border-ink bg-ink text-on-ink' : 'border-line bg-surface text-ink',
+                style === s
+                  ? 'border-ink bg-primary text-on-primary'
+                  : 'border-line bg-surface text-ink',
               )}
             >
               {t(`khawater.ai.styles.${s}`)}

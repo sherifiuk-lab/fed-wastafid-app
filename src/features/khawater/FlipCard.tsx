@@ -67,14 +67,14 @@ export function FlipCard() {
           onClick={() => {
             setTurns((n) => n + 1);
           }}
-          className={`${FACE} w-full bg-gradient-to-l from-[#17604f] to-[#0d4a3e] ps-3 pe-4 text-white`}
+          className={`${FACE} w-full bg-gradient-to-l from-flip-a to-flip-b ps-3 pe-4 text-white`}
         >
           {faces.length > 0 ? (
             <span aria-hidden className="flex shrink-0">
               {faces.map((f, i) => (
                 <span
                   key={f.id}
-                  className={`-ms-3.5 rounded-full border-2 border-[#14584a] first:ms-0 ${i === 3 ? 'max-[389px]:hidden' : ''}`}
+                  className={`-ms-3.5 rounded-full border-2 border-flip-a first:ms-0 ${i === 3 ? 'max-[389px]:hidden' : ''}`}
                 >
                   <MemberFace card={f} size={42} />
                 </span>
@@ -84,14 +84,14 @@ export function FlipCard() {
           {community ? (
             <span className="min-w-0 flex-1 ps-1">
               <span className="flex items-center gap-2 text-[16px] leading-7 font-extrabold tabular-nums">
-                <span aria-hidden className="relative size-2.5 shrink-0 rounded-full bg-air">
-                  <span className="absolute inset-0 animate-ping rounded-full bg-air motion-reduce:hidden" />
+                <span aria-hidden className="relative size-2.5 shrink-0 rounded-full bg-[#5ff0b5]">
+                  <span className="absolute inset-0 animate-ping rounded-full bg-[#5ff0b5] motion-reduce:hidden" />
                 </span>
                 <span className="truncate">
                   {t('khawater.home.online', { n: formatCount(community.online ?? 0) })}
                 </span>
               </span>
-              <span className="block truncate text-[11.5px] leading-5 text-mint tabular-nums">
+              <span className="block truncate text-[11.5px] leading-5 text-flip-sub tabular-nums">
                 {t('khawater.home.community', {
                   members: formatCompact(community.members),
                   registered: formatCompact(community.registered),

@@ -152,7 +152,9 @@ export function NotificationsPage() {
               }}
               className={cn(
                 'h-9 shrink-0 rounded-pill px-3.5 text-sm font-bold whitespace-nowrap',
-                filter === f ? 'bg-ink text-on-ink' : 'bg-chip text-ink hover:bg-chip-hover',
+                filter === f
+                  ? 'bg-primary text-on-primary'
+                  : 'bg-chip text-ink hover:bg-chip-hover',
               )}
             >
               {t(`notifications.filters.${f}`)}

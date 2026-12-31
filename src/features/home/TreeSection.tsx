@@ -326,7 +326,7 @@ export function TreeSection() {
               setFilter(f);
               setLimit(PAGE);
             }}
-            className="relative h-9 rounded-chip bg-chip px-3 text-sm font-semibold text-ink after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:bg-chip-hover aria-pressed:bg-ink aria-pressed:text-on-ink"
+            className="relative h-9 rounded-chip bg-chip px-3 text-sm font-semibold text-ink after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] hover:bg-chip-hover aria-pressed:bg-primary aria-pressed:text-on-primary"
           >
             {t(`home.tree.filter.${f}`)}{' '}
             <span className="tabular-nums">({formatCount(counts[f])})</span>

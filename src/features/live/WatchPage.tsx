@@ -48,7 +48,7 @@ export function WatchPage({ id }: { id: string }) {
           onClick={() => {
             openAuth();
           }}
-          className="h-11 rounded-pill bg-ink px-5 font-bold text-on-ink"
+          className="h-11 rounded-pill bg-primary px-5 font-bold text-on-primary"
         >
           {t('app.signIn')}
         </button>
