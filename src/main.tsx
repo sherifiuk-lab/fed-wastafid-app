@@ -13,6 +13,7 @@ import { watchForBlankScreen } from './lib/blankWatch';
 import { useSession } from './state/session';
 import { reportAppOpen } from './lib/appOpen';
 import { setupNativeChrome } from './lib/native/chrome';
+import { startTextLook } from './lib/textLook';
 import { startTheme } from './lib/theme';
 import { startLiveUpdates } from './lib/liveUpdate';
 import { registerServiceWorker } from './pwa';
@@ -24,6 +25,7 @@ if (!root) throw new Error('Missing #root element');
 
 listenForClientErrors();
 startTheme();
+startTextLook();
 listenForInstall();
 unmuteAdsOnFirstInteraction();
 listenForAppLinks();

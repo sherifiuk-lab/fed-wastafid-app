@@ -25,6 +25,7 @@ import { getMyProfile } from '@/api/account';
 import { AvatarEditor } from './AvatarEditor';
 import { LinkRow } from './LinkRow';
 import { ChangePinSheet } from './ChangePinSheet';
+import { TextLookSheet } from './TextLookSheet';
 import { EditProfileSheet } from './EditProfileSheet';
 import { LogoutSheet } from './LogoutSheet';
 
@@ -238,6 +239,7 @@ export function TreePage() {
 
       <ShareProfileSheet open={sheet === 'share'} onClose={close} />
       <EditProfileSheet open={sheet === 'edit'} onClose={close} />
+      <TextLookSheet open={sheet === 'text'} onClose={close} />
       <ChangePinSheet open={sheet === 'pin'} onClose={close} />
       <LogoutSheet open={sheet === 'logout'} onClose={close} />
       <DeleteAccountSheet open={sheet === 'delete'} onClose={close} />

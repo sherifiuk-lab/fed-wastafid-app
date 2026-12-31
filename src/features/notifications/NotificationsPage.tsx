@@ -57,7 +57,7 @@ function Face({ n }: { n: MemberNotification }) {
       {n.actor ? (
         <span
           aria-hidden
-          className="absolute -bottom-1 -start-1 grid size-5 place-items-center rounded-full border-2 border-surface text-[10px]"
+          className="absolute -bottom-1 -start-1 grid size-5 place-items-center rounded-full border-2 border-surface fs-10"
           style={{ background: look?.bg }}
         >
           {look?.icon}

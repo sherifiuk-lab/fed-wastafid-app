@@ -39,7 +39,7 @@ export function PostPage() {
         >
           <span aria-hidden>›</span>
         </button>
-        <h1 className="text-[17px] font-bold">{t('khawater.thread.post')}</h1>
+        <h1 className="fs-17 font-bold">{t('khawater.thread.post')}</h1>
       </div>
       {q.isPending ? (
         <p className="py-10 text-center text-sm text-sub">{t('common.loading')}</p>

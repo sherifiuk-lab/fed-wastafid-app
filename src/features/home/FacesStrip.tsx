@@ -69,7 +69,7 @@ function Face({ face }: { face: HomeFace }) {
             <span
               aria-hidden
               className={cn(
-                'absolute -start-1 -bottom-0.5 grid size-[18px] place-items-center rounded-full border-2 border-surface text-[9px] leading-none',
+                'absolute -start-1 -bottom-0.5 grid size-[18px] place-items-center rounded-full border-2 border-surface fs-9 leading-none',
                 mark.className,
               )}
             >

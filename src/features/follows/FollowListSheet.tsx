@@ -160,7 +160,7 @@ function List({
             >
               <MemberFace card={p} size={44} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-bold">
+                <span className="block truncate fs-15 font-bold">
                   {p.name}
                   {p.me ? ` (${t('birthday.you')})` : null}
                   {p.me ? null : <FollowBadge following={p.following} followsMe={p.follows_me} />}

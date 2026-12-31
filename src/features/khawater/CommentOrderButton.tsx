@@ -23,7 +23,7 @@ export function CommentOrderButton({
         onClick={() => {
           setOpen(true);
         }}
-        className="mb-2 flex h-9 items-center gap-1 text-[14.5px] font-bold text-sub"
+        className="mb-2 flex h-9 items-center gap-1 fs-14.5 font-bold text-sub"
       >
         {t(`khawater.order.${order}`)}
         <svg aria-hidden viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
@@ -45,8 +45,8 @@ export function CommentOrderButton({
               className="flex min-h-16 w-full items-center gap-3 px-5 py-2.5 text-start hover:bg-chip"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-[16px] font-bold">{t(`khawater.order.${o}`)}</span>
-                <span className="block text-[13.5px] text-sub">{t(`khawater.order.${o}Hint`)}</span>
+                <span className="block fs-16 font-bold">{t(`khawater.order.${o}`)}</span>
+                <span className="block fs-13.5 text-sub">{t(`khawater.order.${o}Hint`)}</span>
               </span>
               <span
                 aria-hidden

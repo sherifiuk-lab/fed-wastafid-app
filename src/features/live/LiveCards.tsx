@@ -39,13 +39,13 @@ export function LiveCard({
           </span>
         </span>
       </span>
-      <span className="absolute inset-x-2 top-2 flex items-center justify-between text-[11px] font-extrabold">
+      <span className="absolute inset-x-2 top-2 flex items-center justify-between fs-11 font-extrabold">
         <span className="rounded bg-[#d6002b] px-1.5 py-0.5">{t('live.badge')}</span>
         <span className="rounded bg-black/70 px-1.5 py-0.5">👁 {formatCount(s.viewers)}</span>
       </span>
       <span className="absolute inset-x-2 bottom-2 text-start">
-        <span className="line-clamp-2 text-[12.5px] leading-4 font-extrabold">{s.host.name}</span>
-        {s.title ? <span className="block truncate text-[11px]">{s.title}</span> : null}
+        <span className="line-clamp-2 fs-12.5 leading-4 font-extrabold">{s.host.name}</span>
+        {s.title ? <span className="block truncate fs-11">{s.title}</span> : null}
       </span>
       <span
         aria-hidden
@@ -63,7 +63,7 @@ export function GoLiveCard({ className }: { className: string }) {
       to="/live/new"
       className={cn(
         className,
-        'flex flex-col items-center justify-center gap-3 bg-chip px-2 text-center text-[12.5px] font-extrabold text-ink hover:bg-chip-hover',
+        'flex flex-col items-center justify-center gap-3 bg-chip px-2 text-center fs-12.5 font-extrabold text-ink hover:bg-chip-hover',
       )}
     >
       <span

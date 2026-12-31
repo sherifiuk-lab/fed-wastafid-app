@@ -48,7 +48,7 @@ export function StoriesRow() {
                 size={64}
               />
             </span>
-            <span className="relative flex h-14 flex-col items-center justify-end pb-2 text-[12.5px] font-extrabold">
+            <span className="relative flex h-14 flex-col items-center justify-end pb-2 fs-12.5 font-extrabold">
               <span
                 aria-hidden
                 className="absolute -top-4 grid size-8 place-items-center rounded-full border-[3px] border-surface bg-brand text-lg leading-none text-white"
@@ -153,7 +153,7 @@ function Thumb({ card, onOpen }: { card: StoryCard; onOpen: () => void }) {
       {card.pinned ? (
         <span
           aria-hidden
-          className="absolute end-1.5 top-1.5 rounded-pill bg-gold px-1.5 py-0.5 text-[11px] font-extrabold text-[#3a2a00]"
+          className="absolute end-1.5 top-1.5 rounded-pill bg-gold px-1.5 py-0.5 fs-11 font-extrabold text-[#3a2a00]"
         >
           📌
         </span>
@@ -162,7 +162,7 @@ function Thumb({ card, onOpen }: { card: StoryCard; onOpen: () => void }) {
           ▶
         </span>
       ) : null}
-      <span className="absolute inset-x-2 bottom-2 line-clamp-2 text-start text-[12.5px] leading-4 font-extrabold text-white drop-shadow">
+      <span className="absolute inset-x-2 bottom-2 line-clamp-2 text-start fs-12.5 leading-4 font-extrabold text-white drop-shadow">
         {name}
       </span>
     </button>

@@ -68,7 +68,7 @@ export function FollowLeaders() {
             <span aria-hidden className="text-xl">
               {BADGES[k].emoji}
             </span>
-            <span className="text-[10px] font-bold leading-tight">{t(`badges.${k}`)}</span>
+            <span className="fs-10 font-bold leading-tight">{t(`badges.${k}`)}</span>
           </li>
         ))}
       </ul>

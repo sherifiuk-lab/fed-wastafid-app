@@ -12,11 +12,12 @@ import { formatCount } from '@/lib/format';
 import { getRank } from '@/lib/rank';
 import { legalUrl } from '@/lib/legal';
 import { refreshSite } from '@/lib/refreshSite';
+import { useTextLook } from '@/lib/textLook';
 import { THEMES, useTheme } from '@/lib/theme';
 import { checkNow, runningVersion } from '@/lib/liveUpdate';
 import { toast, toastError } from '@/components/ui/toast';
 
-export type AccountAction = 'share' | 'edit' | 'pin' | 'logout' | 'delete';
+export type AccountAction = 'share' | 'text' | 'edit' | 'pin' | 'logout' | 'delete';
 
 const item =
   'flex min-h-tap cursor-pointer items-center rounded-lg ps-3 pe-3 text-base outline-none select-none data-[highlighted]:bg-chip';
@@ -114,6 +115,7 @@ function ThemeItems() {
 /** «⋮» next to the profile photo: rank, level, sharing, the member's coupons/prizes, and settings. */
 export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) => void }) {
   const { t } = useTranslation();
+  const font = useTextLook((s) => s.font);
   const roles = useRoles();
   const openSheet = useAdvertiserSheets((s) => s.open);
   const lookForUpdate = async () => {
@@ -144,6 +146,10 @@ export function AccountMenu({ onSelect }: { onSelect: (action: AccountAction) =>
           <LiveMenuItems />
           <Menu.Separator className="my-1 h-px bg-line" />
           <ThemeItems />
+          <Menu.Item className={cn(item, 'gap-2')} onSelect={() => onSelect('text')}>
+            <span className="flex-1">{t('textLook.title')}</span>
+            <span className="text-sm text-sub">{t(`textLook.fonts.${font}`)}</span>
+          </Menu.Item>
           <Menu.Separator className="my-1 h-px bg-line" />
           {roles.advertiser ? (
             <>

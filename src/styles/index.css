@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './fonts.css' layer(theme);
 
 @source not '../../legacy';
 @source not '../../docs';
@@ -96,13 +97,34 @@
 
   --font-sans: -apple-system, 'SF Arabic', 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
 
-  --text-xs: 12px;
-  --text-sm: 13.5px;
-  --text-base: 15px;
-  --text-lg: 17px;
-  --text-xl: 22px;
-  --text-2xl: 30px;
+  --text-xs: calc(12px * var(--fs));
+  --text-sm: calc(13.5px * var(--fs));
+  --text-base: calc(15px * var(--fs));
+  --text-lg: calc(17px * var(--fs));
+  --text-xl: calc(22px * var(--fs));
+  --text-2xl: calc(30px * var(--fs));
   --text-3xl: 44px;
+}
+
+/* The size of the words, picked by the member. The broadcast has a fixed place for everything. */
+:root {
+  --fs: 1;
+}
+:root[data-size='s'] {
+  --fs: 0.92;
+}
+:root[data-size='l'] {
+  --fs: 1.12;
+}
+:root[data-size='xl'] {
+  --fs: 1.25;
+}
+:root[data-live] {
+  --fs: 1;
+}
+/* `fs-15`: 15px at the usual size. */
+@utility fs-* {
+  font-size: calc(--value(number) * 1px * var(--fs));
 }
 
 /*
@@ -525,7 +547,7 @@
     [class*='text-2xl'],
     [class*='text-3xl']
   ) {
-    font-size: 16px;
+    font-size: max(16px, calc(16px * var(--fs)));
   }
 }
 
@@ -537,7 +559,7 @@
  * the same two numbers, so the one video element only moves and never starts again.
  */
 @layer components {
-  html[data-live] body {
+  html[data-live]:not([data-font]) body {
     font-family: 'Alexandria Variable', var(--font-sans);
   }
   .fw-live {
@@ -621,8 +643,11 @@
 
 /* «الرئيسية» and the header above every page: the typeface of the broadcast, and its record. */
 @layer components {
-  .fw-home {
+  html:not([data-font]) .fw-home {
     font-family: 'Alexandria Variable', var(--font-sans);
+  }
+  .fw-font-app {
+    font-family: -apple-system, 'SF Arabic', 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
   }
   /* Behind the phone's clock, which is white in the installed app whatever the look. */
   .fw-safe {

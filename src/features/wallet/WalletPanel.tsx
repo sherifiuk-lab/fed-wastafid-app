@@ -66,7 +66,7 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
             { k: 'pending' as const, v: w.pending, c: '' },
           ].map((x) => (
             <div key={x.k} className="flex flex-col-reverse rounded-chip bg-white/10 py-2.5">
-              <dt className="text-[11px] opacity-80">{t(`wallet.parts.${x.k}`)}</dt>
+              <dt className="fs-11 opacity-80">{t(`wallet.parts.${x.k}`)}</dt>
               <dd className={cn('text-lg font-extrabold tabular-nums', x.c)}>{money(x.v)}</dd>
             </div>
           ))}

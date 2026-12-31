@@ -43,7 +43,7 @@ export function CreateButtons() {
           key={kind}
           type="button"
           onClick={() => (allowed(roles, kind) ? open(kind) : openAbout(kind))}
-          className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[13px] font-bold text-ink hover:opacity-90 ${tint}`}
+          className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 fs-13 font-bold text-ink hover:opacity-90 ${tint}`}
         >
           <span className="text-xl leading-none" aria-hidden>
             {emoji}

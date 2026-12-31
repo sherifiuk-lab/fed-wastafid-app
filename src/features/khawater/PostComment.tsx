@@ -64,27 +64,27 @@ export function Comment({
           {...hold}
           className="relative inline-block max-w-full rounded-[18px] bg-chip px-3 py-2 select-none [-webkit-touch-callout:none]"
         >
-          <p className="flex items-center gap-1.5 text-[13.5px] font-bold">
+          <p className="flex items-center gap-1.5 fs-13.5 font-bold">
             <MemberLink id={c.author.id}>{c.author.name}</MemberLink>
             {c.is_author ? (
-              <span className="rounded-chip bg-read-soft px-1.5 text-[10.5px] font-bold text-read">
+              <span className="rounded-chip bg-read-soft px-1.5 fs-10.5 font-bold text-read">
                 {t('khawater.thread.author')}
               </span>
             ) : null}
             {fresh ? (
-              <span className="rounded-chip bg-brand px-1.5 text-[10.5px] font-bold text-white">
+              <span className="rounded-chip bg-brand px-1.5 fs-10.5 font-bold text-white">
                 {t('khawater.thread.new')}
               </span>
             ) : null}
             {c.private ? (
-              <span className="rounded-chip bg-gold-soft px-1.5 text-[10.5px] font-bold text-gold-ink">
+              <span className="rounded-chip bg-gold-soft px-1.5 fs-10.5 font-bold text-gold-ink">
                 🔒 {t('khawater.thread.private')}
               </span>
             ) : null}
           </p>
           <p
             dir="auto"
-            className="text-[15px] leading-relaxed break-words whitespace-pre-line select-text"
+            className="fs-15 leading-relaxed break-words whitespace-pre-line select-text"
           >
             {c.body}
           </p>
@@ -95,7 +95,7 @@ export function Comment({
             >
               {top.map((r) =>
                 r ? (
-                  <span key={r.key} className="grid size-4 place-items-center text-[13px]">
+                  <span key={r.key} className="grid size-4 place-items-center fs-13">
                     {r.emoji}
                   </span>
                 ) : null,
@@ -106,7 +106,7 @@ export function Comment({
         </div>
         <p
           className={cn(
-            'flex items-center gap-5 ps-3 text-[12.5px] font-bold text-sub',
+            'flex flex-wrap items-center gap-x-5 ps-3 fs-12.5 font-bold text-sub',
             c.likes > 0 ? 'mt-4' : 'mt-1.5',
           )}
         >

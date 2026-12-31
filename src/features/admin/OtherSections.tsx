@@ -91,7 +91,7 @@ function BroadcastForm() {
           maxLength={300}
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          className="w-full rounded-chip border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink"
+          className="w-full rounded-chip border border-line bg-surface p-3 fs-16 outline-none focus:border-ink"
         />
       </label>
       {advertisers.data?.length ? (

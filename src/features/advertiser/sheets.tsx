@@ -292,7 +292,7 @@ function AdForm({ editing, onDone }: { editing: MyAd | null; onDone: () => void 
           maxLength={2000}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          className="w-full rounded-chip border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink"
+          className="w-full rounded-chip border border-line bg-surface p-3 fs-16 outline-none focus:border-ink"
         />
       </label>
       <TextField
@@ -518,7 +518,7 @@ function RewardForm({ editing, onDone }: { editing: MyRewardRequest | null; onDo
             setCodesEdited(true);
             set({ codes: e.target.value });
           }}
-          className="w-full rounded-chip border border-line bg-surface p-3 font-mono text-[16px] outline-none focus:border-ink"
+          className="w-full rounded-chip border border-line bg-surface p-3 font-mono fs-16 outline-none focus:border-ink"
         />
         <span className="text-xs text-sub">{t('advertiser.codesHint')}</span>
       </label>

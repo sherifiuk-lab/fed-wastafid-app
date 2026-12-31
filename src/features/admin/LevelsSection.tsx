@@ -219,7 +219,7 @@ export function LevelsSection() {
                     })}
                   </span>
                   {m.capped_days >= 5 ? (
-                    <span className="mt-0.5 inline-block rounded-pill bg-gold-soft px-2 text-[11px] font-bold text-gold-ink">
+                    <span className="mt-0.5 inline-block rounded-pill bg-gold-soft px-2 fs-11 font-bold text-gold-ink">
                       ⚠️ {t('admin.levels.capped', { n: formatCount(m.capped_days) })}
                     </span>
                   ) : null}

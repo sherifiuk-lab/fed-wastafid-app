@@ -13,7 +13,7 @@ export function PostBody({ post, full = false }: { post: Post; full?: boolean })
   if (css)
     return (
       <div
-        className="fw-card-bg relative mt-3 grid min-h-[240px] place-items-center overflow-hidden px-6 py-8 text-center text-[24px] leading-[1.7] font-extrabold break-words whitespace-pre-line text-white"
+        className="fw-card-bg relative mt-3 grid min-h-[240px] place-items-center overflow-hidden px-6 py-8 text-center fs-24 leading-[1.7] font-extrabold break-words whitespace-pre-line text-white"
         style={{ background: css }}
         dir="auto"
       >
@@ -29,7 +29,7 @@ export function PostBody({ post, full = false }: { post: Post; full?: boolean })
       >
         ”
       </span>
-      <p dir="auto" className="relative text-[17px] leading-[1.85] break-words whitespace-pre-line">
+      <p dir="auto" className="relative fs-17 leading-[1.85] break-words whitespace-pre-line">
         {long ? `${post.body.slice(0, LONG).trimEnd()}… ` : post.body}
         {long ? (
           <button

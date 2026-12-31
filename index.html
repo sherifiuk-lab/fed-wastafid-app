@@ -20,6 +20,11 @@
             .querySelector('meta[name="theme-color"]')
             .setAttribute('content', look === 'light' ? '#ffffff' : '#242526');
         }
+        // The typeface and size (src/lib/textLook.ts).
+        var font = localStorage.getItem('fw_font');
+        var size = localStorage.getItem('fw_text_size');
+        if (font && font !== 'app') document.documentElement.setAttribute('data-font', font);
+        if (size && size !== 'm') document.documentElement.setAttribute('data-size', size);
       } catch (e) {
         /* the basic look */
       }

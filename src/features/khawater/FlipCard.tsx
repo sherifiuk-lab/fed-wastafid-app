@@ -83,7 +83,7 @@ export function FlipCard() {
           ) : null}
           {community ? (
             <span className="min-w-0 flex-1 ps-1">
-              <span className="flex items-center gap-2 text-[16px] leading-7 font-extrabold tabular-nums">
+              <span className="flex items-center gap-2 fs-16 leading-7 font-extrabold tabular-nums">
                 <span aria-hidden className="relative size-2.5 shrink-0 rounded-full bg-[#5ff0b5]">
                   <span className="absolute inset-0 animate-ping rounded-full bg-[#5ff0b5] motion-reduce:hidden" />
                 </span>
@@ -91,7 +91,7 @@ export function FlipCard() {
                   {t('khawater.home.online', { n: formatCount(community.online ?? 0) })}
                 </span>
               </span>
-              <span className="block truncate text-[11.5px] leading-5 text-flip-sub tabular-nums">
+              <span className="block truncate fs-11.5 leading-5 text-flip-sub tabular-nums">
                 {t('khawater.home.community', {
                   members: formatCompact(community.members),
                   registered: formatCompact(community.registered),
@@ -111,10 +111,10 @@ export function FlipCard() {
               💡
             </span>
             <div className="min-w-0 flex-1">
-              <span className="block text-[11px] leading-4 text-[#6b4e00]">
+              <span className="block fs-11 leading-4 text-[#6b4e00]">
                 {t('khawater.question.label')}
               </span>
-              <h3 className="line-clamp-2 text-[13px] leading-[18px] font-bold">{q.body}</h3>
+              <h3 className="line-clamp-2 fs-13 leading-[18px] font-bold">{q.body}</h3>
             </div>
             <button
               type="button"

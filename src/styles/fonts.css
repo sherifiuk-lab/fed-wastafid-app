@@ -1,0 +1,284 @@
+/*
+ * The typefaces a member can pick (src/lib/textLook.ts), all under the Open Font License. The
+ * phone downloads only the one in use, or all of them when it opens the list.
+ */
+@font-face {
+  font-family: 'fw-cairo';
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url('@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-cairo';
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url('@fontsource-variable/cairo/files/cairo-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-readex';
+  font-display: swap;
+  font-weight: 160 700;
+  src: url('@fontsource-variable/readex-pro/files/readex-pro-arabic-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-readex';
+  font-display: swap;
+  font-weight: 160 700;
+  src: url('@fontsource-variable/readex-pro/files/readex-pro-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-kufi';
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/noto-kufi-arabic/files/noto-kufi-arabic-arabic-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-kufi';
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/noto-kufi-arabic/files/noto-kufi-arabic-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-changa';
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/changa/files/changa-arabic-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-changa';
+  font-display: swap;
+  font-weight: 200 800;
+  src: url('@fontsource-variable/changa/files/changa-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-messiri';
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/el-messiri/files/el-messiri-arabic-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-messiri';
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/el-messiri/files/el-messiri-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-baloo';
+  font-display: swap;
+  font-weight: 400 800;
+  src: url('@fontsource-variable/baloo-bhaijaan-2/files/baloo-bhaijaan-2-arabic-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-baloo';
+  font-display: swap;
+  font-weight: 400 800;
+  src: url('@fontsource-variable/baloo-bhaijaan-2/files/baloo-bhaijaan-2-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-naskh';
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/noto-naskh-arabic/files/noto-naskh-arabic-arabic-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-naskh';
+  font-display: swap;
+  font-weight: 400 700;
+  src: url('@fontsource-variable/noto-naskh-arabic/files/noto-naskh-arabic-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-tajawal';
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/tajawal/files/tajawal-arabic-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-tajawal';
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/tajawal/files/tajawal-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-tajawal';
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/tajawal/files/tajawal-arabic-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-tajawal';
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/tajawal/files/tajawal-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-almarai';
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/almarai/files/almarai-arabic-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-almarai';
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/almarai/files/almarai-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-almarai';
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/almarai/files/almarai-arabic-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-almarai';
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/almarai/files/almarai-latin-700-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-plex';
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-plex';
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-400-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+@font-face {
+  font-family: 'fw-plex';
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: 'fw-plex';
+  font-display: swap;
+  font-weight: 700;
+  src: url('@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-700-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-200B, U+2010-206F,
+    U+20AC, U+2122, U+2212;
+}
+
+/* On the page: the whole app. On one line of the list: that line only. */
+[data-font='cairo'] {
+  --font-sans: 'fw-cairo', -apple-system, Roboto, sans-serif;
+}
+[data-font='readex'] {
+  --font-sans: 'fw-readex', -apple-system, Roboto, sans-serif;
+}
+[data-font='kufi'] {
+  --font-sans: 'fw-kufi', -apple-system, Roboto, sans-serif;
+}
+[data-font='changa'] {
+  --font-sans: 'fw-changa', -apple-system, Roboto, sans-serif;
+}
+[data-font='messiri'] {
+  --font-sans: 'fw-messiri', -apple-system, Roboto, sans-serif;
+}
+[data-font='baloo'] {
+  --font-sans: 'fw-baloo', -apple-system, Roboto, sans-serif;
+}
+[data-font='naskh'] {
+  --font-sans: 'fw-naskh', -apple-system, Roboto, sans-serif;
+}
+[data-font='tajawal'] {
+  --font-sans: 'fw-tajawal', -apple-system, Roboto, sans-serif;
+}
+[data-font='almarai'] {
+  --font-sans: 'fw-almarai', -apple-system, Roboto, sans-serif;
+}
+[data-font='plex'] {
+  --font-sans: 'fw-plex', -apple-system, Roboto, sans-serif;
+}

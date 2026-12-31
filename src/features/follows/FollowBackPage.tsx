@@ -89,7 +89,7 @@ export function FollowBackPage() {
               <MemberLink id={p.id} className="flex min-w-0 flex-1 items-center gap-3">
                 <MemberFace card={p} size={52} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 text-[15px] font-bold">
+                  <span className="flex items-center gap-1.5 fs-15 font-bold">
                     <span className="truncate">{p.name}</span>
                     <MemberBadge badge={p.badge} />
                   </span>

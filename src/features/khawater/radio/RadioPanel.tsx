@@ -61,7 +61,7 @@ export function RadioPanel() {
             </span>
           ) : null}
         </p>
-        <h2 className="mt-1 text-[22px] leading-tight font-extrabold">{station.name}</h2>
+        <h2 className="mt-1 fs-22 leading-tight font-extrabold">{station.name}</h2>
         <p role="status" className="mt-2 flex h-6 items-center gap-2 text-sm text-white/75">
           {status === 'playing' ? (
             <>
@@ -215,7 +215,7 @@ export function RadioPanel() {
                           pickStation(s);
                         }}
                         className={cn(
-                          'flex h-12 min-w-0 flex-1 items-center gap-3 ps-4 text-start text-[15px] font-semibold',
+                          'flex h-12 min-w-0 flex-1 items-center gap-3 ps-4 text-start fs-15 font-semibold',
                           current && 'text-air',
                         )}
                       >

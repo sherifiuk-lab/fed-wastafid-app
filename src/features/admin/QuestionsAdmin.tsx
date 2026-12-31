@@ -207,7 +207,7 @@ export function QuestionsAdmin() {
                 onChange={(e) => {
                   setDraft({ ...draft, body: e.target.value });
                 }}
-                className="w-full rounded-chip border border-line bg-surface p-3 text-[16px] outline-none focus:border-ink"
+                className="w-full rounded-chip border border-line bg-surface p-3 fs-16 outline-none focus:border-ink"
               />
               <span className="text-xs text-sub" dir="ltr">
                 {draft.body.length} / {MAX}
@@ -253,7 +253,7 @@ export function QuestionsAdmin() {
                   onChange={(e) => {
                     setDraft({ ...draft, day: e.target.value });
                   }}
-                  className="h-11 rounded-chip border border-line bg-surface px-3 text-[16px]"
+                  className="h-11 rounded-chip border border-line bg-surface px-3 fs-16"
                 />
               ) : null}
             </fieldset>

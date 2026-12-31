@@ -96,7 +96,7 @@ export function PostMenu({
         className={cn(
           "relative grid shrink-0 place-items-center rounded-full after:absolute after:-inset-1 after:content-['']",
           tone === 'dark'
-            ? 'size-11 text-[28px] text-white drop-shadow-[0_1px_4px_rgb(0_0_0/0.55)] active:bg-white/15'
+            ? 'size-11 fs-28 text-white drop-shadow-[0_1px_4px_rgb(0_0_0/0.55)] active:bg-white/15'
             : 'size-9 text-xl text-sub hover:bg-chip',
         )}
       >

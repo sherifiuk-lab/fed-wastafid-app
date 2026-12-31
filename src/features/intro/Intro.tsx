@@ -111,7 +111,7 @@ export function Intro() {
           </g>
         </svg>
       </div>
-      <p className="fw-i-name mt-4 text-[34px] leading-tight font-extrabold">{t('app.name')}</p>
+      <p className="fw-i-name mt-4 fs-34 leading-tight font-extrabold">{t('app.name')}</p>
       <p className="fw-i-tagline text-base font-semibold text-white/90">{t('intro.tagline')}</p>
     </div>
   );

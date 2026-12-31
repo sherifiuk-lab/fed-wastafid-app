@@ -29,7 +29,7 @@ function Card({
 }) {
   return (
     <section className={cn('mx-3 mt-3 rounded-sheet bg-surface p-4 shadow-sm', className)}>
-      <h2 className="mb-3 text-[15.5px] font-extrabold">{title}</h2>
+      <h2 className="mb-3 fs-15.5 font-extrabold">{title}</h2>
       {children}
     </section>
   );
@@ -86,12 +86,12 @@ export function MonthPanel() {
       ) : null}
 
       <section className="mx-3 mt-3 rounded-sheet bg-gradient-to-br from-card-a via-card-b to-card-c px-4 pt-[18px] pb-4 text-white">
-        <p className="text-[13.5px] opacity-90">{t('budget.hero.label', { month })}</p>
+        <p className="fs-13.5 opacity-90">{t('budget.hero.label', { month })}</p>
         <p className="mt-0.5 text-[40px] leading-tight font-black tabular-nums">
           {money(b.budget)} <span className="text-xl">{cur}</span>
         </p>
         {b.carried_in > 0 ? (
-          <p className="mt-1 mb-3 inline-flex flex-wrap items-center gap-1.5 rounded-pill bg-white/15 px-2.5 py-1 text-[12.5px] tabular-nums">
+          <p className="mt-1 mb-3 inline-flex flex-wrap items-center gap-1.5 rounded-pill bg-white/15 px-2.5 py-1 fs-12.5 tabular-nums">
             {t('budget.hero.base', { m: money(b.base) })}
             <b>
               {t('budget.hero.carried', { m: money(b.carried_in), month: monthName(b.month, -1) })}
@@ -108,10 +108,7 @@ export function MonthPanel() {
           <span className="bg-white" style={{ width: `${String(parts.paid)}%` }} />
           <span className="bg-gold" style={{ width: `${String(parts.held)}%` }} />
         </div>
-        <div
-          aria-hidden
-          className="mt-2 flex justify-between text-[12.5px] tabular-nums opacity-95"
-        >
+        <div aria-hidden className="mt-2 flex justify-between fs-12.5 tabular-nums opacity-95">
           <span>{t('budget.hero.paid', { n: parts.paid })}</span>
           <span>{t('budget.hero.held', { n: parts.held })}</span>
           <span>{t('budget.hero.left', { n: parts.left })}</span>
@@ -137,14 +134,14 @@ export function MonthPanel() {
           { k: 'left' as const, v: b.left, dot: 'bg-line', c: '', sub: t('budget.tiles.leftSub') },
         ].map((x) => (
           <div key={x.k} className="flex flex-col rounded-sheet bg-surface px-2.5 py-3 shadow-sm">
-            <dt className="order-1 flex items-center gap-1.5 text-[11.5px] text-sub">
+            <dt className="order-1 flex items-center gap-1.5 fs-11.5 text-sub">
               <i aria-hidden className={cn('size-2.5 rounded-[3px]', x.dot)} />
               {t(`budget.tiles.${x.k}`)}
             </dt>
-            <dd className={cn('order-2 mt-1 text-[19px] font-black tabular-nums', x.c)}>
+            <dd className={cn('order-2 mt-1 fs-19 font-black tabular-nums', x.c)}>
               {money(x.v)} {cur}
             </dd>
-            <dd className="order-3 text-[11.5px] text-sub">{x.sub}</dd>
+            <dd className="order-3 fs-11.5 text-sub">{x.sub}</dd>
           </div>
         ))}
       </dl>
@@ -168,7 +165,7 @@ export function MonthPanel() {
             · {t('budget.held.walletsCount', { count: b.wallet_members })}
           </span>
         </Row>
-        <p className="mt-1.5 text-[13px] leading-relaxed text-sub">{t('budget.held.note')}</p>
+        <p className="mt-1.5 fs-13 leading-relaxed text-sub">{t('budget.held.note')}</p>
       </Card>
 
       <Card title={t('budget.today.title', { day: b.day, days: b.days })}>
@@ -185,13 +182,13 @@ export function MonthPanel() {
             + {money(b.from_yesterday)} {cur}
           </b>
         </Row>
-        <p className="mt-2 flex justify-between rounded-xl bg-read-soft px-3 py-2.5 text-[14.5px] font-extrabold text-read tabular-nums">
+        <p className="mt-2 flex justify-between rounded-xl bg-read-soft px-3 py-2.5 fs-14.5 font-extrabold text-read tabular-nums">
           <span>{t('budget.today.available')}</span>
           <span>
             {money(b.today_left)} {cur}
           </span>
         </p>
-        <p className="mt-2.5 flex items-start gap-2 text-[13px] leading-relaxed text-sub">
+        <p className="mt-2.5 flex items-start gap-2 fs-13 leading-relaxed text-sub">
           <span aria-hidden className="text-lg leading-none">
             ⏭️
           </span>
@@ -209,10 +206,10 @@ export function MonthPanel() {
       <Card title={t('budget.next.title')}>
         <div className="flex items-center gap-2.5 tabular-nums">
           <div className="flex-1 rounded-sheet bg-canvas p-2.5 text-center">
-            <p className="text-[13px] text-sub">
+            <p className="fs-13 text-sub">
               {t('budget.next.base', { month: monthName(b.month, 1) })}
             </p>
-            <b className="text-[17px]">
+            <b className="fs-17">
               {money(b.next_base)} {cur}
             </b>
           </div>
@@ -220,11 +217,11 @@ export function MonthPanel() {
             +
           </b>
           <div className="flex-1 rounded-sheet bg-gold-soft p-2.5 text-center text-gold-ink">
-            <p className="text-[13px]">{t('budget.next.carried', { month })}</p>
-            <b className="text-[17px]">{t('budget.next.upTo', { m: money(b.left) })}</b>
+            <p className="fs-13">{t('budget.next.carried', { month })}</p>
+            <b className="fs-17">{t('budget.next.upTo', { m: money(b.left) })}</b>
           </div>
         </div>
-        <p className="mt-2.5 text-[13px] leading-relaxed text-sub">
+        <p className="mt-2.5 fs-13 leading-relaxed text-sub">
           {t('budget.next.note', { month, next: monthName(b.month, 1) })}
         </p>
       </Card>
@@ -239,17 +236,15 @@ export function MonthPanel() {
               <span
                 aria-hidden
                 className={cn(
-                  'grid size-[38px] flex-none place-items-center rounded-xl text-[19px]',
+                  'grid size-[38px] flex-none place-items-center rounded-xl fs-19',
                   s.bg,
                 )}
               >
                 {s.icon}
               </span>
               <div>
-                <h3 className="mb-0.5 text-[14.5px] font-extrabold">{t(`budget.fair.${s.k}`)}</h3>
-                <p className="text-[13px] leading-relaxed text-sub">
-                  {t(`budget.fair.${s.k}Text`)}
-                </p>
+                <h3 className="mb-0.5 fs-14.5 font-extrabold">{t(`budget.fair.${s.k}`)}</h3>
+                <p className="fs-13 leading-relaxed text-sub">{t(`budget.fair.${s.k}Text`)}</p>
               </div>
             </li>
           ))}
@@ -305,10 +300,10 @@ function OurMessage() {
       aria-labelledby="fw-our-message"
       className="mx-3 mt-3 rounded-sheet bg-surface p-5 shadow-sm ring-1 ring-[#f2b100]/40"
     >
-      <h2 id="fw-our-message" className="mb-3 text-[17px] font-extrabold text-ok">
+      <h2 id="fw-our-message" className="mb-3 fs-17 font-extrabold text-ok">
         {t('budget.message.title')}
       </h2>
-      <div className="flex flex-col gap-3 text-[14.5px] leading-[1.9]">
+      <div className="flex flex-col gap-3 fs-14.5 leading-[1.9]">
         {BEFORE.map((k) => (
           <p key={k}>{t(`budget.message.${k}`)}</p>
         ))}
@@ -330,7 +325,7 @@ function OurMessage() {
         {AFTER.map((k) => (
           <p key={k}>{t(`budget.message.${k}`)}</p>
         ))}
-        <p className="mt-1 rounded-xl bg-gold-soft px-4 py-3 text-center text-[15px] font-extrabold text-gold-ink">
+        <p className="mt-1 rounded-xl bg-gold-soft px-4 py-3 text-center fs-15 font-extrabold text-gold-ink">
           {t('budget.message.motto')}
         </p>
       </div>

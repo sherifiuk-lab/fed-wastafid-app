@@ -31,7 +31,7 @@ export function LivePosts() {
               <MemberLink id={s.host.id} className="block truncate font-extrabold">
                 {s.host.name}
               </MemberLink>
-              <p className="text-[13px] font-bold text-danger">{t('live.now')}</p>
+              <p className="fs-13 font-bold text-danger">{t('live.now')}</p>
             </div>
           </header>
           {s.title ? <p className="px-4 pb-3 font-bold break-words">{s.title}</p> : null}
