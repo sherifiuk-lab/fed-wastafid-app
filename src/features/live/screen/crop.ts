@@ -23,22 +23,19 @@ function ticker(each: () => void): () => void {
   };
 }
 
-/** Firefox and Safari: the part is painted on a canvas. */
-function cutOnCanvas(screen: HTMLVideoElement, area: Area): Cut | null {
+/** Firefox and Safari: the picture is painted on a canvas, again and again. */
+export function onCanvas(
+  paint: (canvas: HTMLCanvasElement, g: CanvasRenderingContext2D) => void,
+): Cut | null {
   const canvas = document.createElement('canvas');
   const g = canvas.getContext('2d');
   if (!g || !('captureStream' in canvas)) return null;
-  const paint = () => {
-    if (!screen.videoWidth) return;
-    const p = pixelsOf(area, screen.videoWidth, screen.videoHeight);
-    if (canvas.width !== p.width) canvas.width = p.width;
-    if (canvas.height !== p.height) canvas.height = p.height;
-    g.drawImage(screen, p.x, p.y, p.width, p.height, 0, 0, p.width, p.height);
-  };
-  paint();
+  paint(canvas, g);
   const track = canvas.captureStream(FPS).getVideoTracks()[0];
   if (!track) return null;
-  const quiet = ticker(paint);
+  const quiet = ticker(() => {
+    paint(canvas, g);
+  });
   return {
     track,
     stop: () => {
@@ -47,6 +44,15 @@ function cutOnCanvas(screen: HTMLVideoElement, area: Area): Cut | null {
     },
   };
 }
+
+const cutOnCanvas = (screen: HTMLVideoElement, area: Area) =>
+  onCanvas((canvas, g) => {
+    if (!screen.videoWidth) return;
+    const p = pixelsOf(area, screen.videoWidth, screen.videoHeight);
+    if (canvas.width !== p.width) canvas.width = p.width;
+    if (canvas.height !== p.height) canvas.height = p.height;
+    g.drawImage(screen, p.x, p.y, p.width, p.height, 0, 0, p.width, p.height);
+  });
 
 /**
  * A track with this part of the screen only: what is outside of it never leaves the device.

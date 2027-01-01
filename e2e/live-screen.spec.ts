@@ -156,6 +156,88 @@ test.describe('from a computer', () => {
     expect(state.calls.filter((c) => c.fn === 'live_start')).toHaveLength(1);
   });
 
+  test('the face of the host goes over the screen: dragged, square, bigger, and off', async ({
+    page,
+  }, info) => {
+    const state = await host(page);
+    await page.goto('/#/live/new');
+    const room = page.getByRole('region', { name: 'ابدأ بث مباشر' });
+    await expect(room.getByRole('button', { name: /ابدأ البث/ })).toBeEnabled();
+    await room.getByRole('button', { name: 'شاشة الجهاز' }).click();
+    await room.getByRole('button', { name: 'ظهّر الكاميرا' }).click();
+    const face = room.getByRole('button', { name: 'صورتك، اسحبها لأي مكان' });
+    await expect(face).toBeVisible();
+    await snap(page, info, '124-live-face-ready', false);
+    await expectAccessible(page);
+    await room.getByRole('button', { name: /ابدأ البث/ }).click();
+    await expect(room.getByText('مباشر', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect.poll(() => made(page)).toBe('1280x720');
+    await expect.poll(() => sent(page), { timeout: 20_000 }).toBeCloseTo(1280 / 720, 1);
+
+    // The white ring is painted in the picture itself, exactly under the handle.
+    const ringAt = async () => {
+      const box = await face.boundingBox();
+      if (!box) throw new Error('no face');
+      return page.locator('section.fw-live > video').evaluate(
+        (v: HTMLVideoElement, at) => {
+          const r = v.getBoundingClientRect();
+          const k = Math.min(r.width / v.videoWidth, r.height / v.videoHeight);
+          const x = (at.x - r.x - (r.width - v.videoWidth * k) / 2) / k;
+          const y = (at.y - r.y) / k;
+          const c = document.createElement('canvas');
+          c.width = v.videoWidth;
+          c.height = v.videoHeight;
+          const g = c.getContext('2d');
+          g?.drawImage(v, 0, 0);
+          return Math.min(...(g?.getImageData(Math.round(x), Math.round(y) + 2, 1, 1).data ?? [0]));
+        },
+        { x: box.x + box.width / 2, y: box.y },
+      );
+    };
+    await expect.poll(ringAt).toBeGreaterThan(200);
+    const was = await face.boundingBox();
+    if (!was) throw new Error('no face');
+    await page.mouse.move(was.x + was.width / 2, was.y + was.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(was.x - 90, was.y + was.height / 2 + 30, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => (await face.boundingBox())?.x).toBeLessThan(was.x - 80);
+    await expect.poll(ringAt).toBeGreaterThan(200);
+    // A drag is not a swipe: the comments stay.
+    await expect(room.getByRole('textbox', { name: /اكتب تعليق/ })).toBeVisible();
+
+    // A tap on the face has its tools.
+    await face.click();
+    await room.getByRole('button', { name: 'مربع' }).click();
+    await room.getByRole('slider', { name: 'الحجم' }).fill('45');
+    await expect
+      .poll(async () => (await face.boundingBox())?.width)
+      .toBeGreaterThan(was.width * 1.3);
+    await expect.poll(ringAt).toBeGreaterThan(200);
+    await snap(page, info, '125-live-face-host', false);
+    await expectAccessible(page);
+    await expectNoHorizontalScroll(page);
+
+    // With part of the screen only, and from the sheet.
+    await room.getByRole('button', { name: 'الشاشة والصوت' }).click();
+    const panel = page.getByRole('dialog');
+    await panel.getByRole('button', { name: 'جزء منه' }).click();
+    await expect(panel.getByRole('button', { name: /صورتك/ })).toBeVisible();
+    await snap(page, info, '126-live-face-panel', false);
+    await expectAccessible(page);
+    await panel.getByRole('switch', { name: /كاميرتك فوق الشاشة/ }).click();
+    await expect.poll(() => made(page)).toBe('1344x756');
+    await panel.getByRole('switch', { name: /كاميرتك فوق الشاشة/ }).click();
+    await expect.poll(() => made(page)).toBe('1280x720');
+    await page.keyboard.press('Escape');
+    if (!(await room.getByRole('button', { name: 'اخفي الكاميرا' }).isVisible()))
+      await face.click();
+    await room.getByRole('button', { name: 'اخفي الكاميرا' }).click();
+    await expect(face).toHaveCount(0);
+    await expect(room.getByRole('button', { name: 'ظهّر الكاميرا' })).toBeVisible();
+    expect(state.calls.filter((c) => c.fn === 'live_start')).toHaveLength(1);
+  });
+
   test('sharing that stops is said, and the broadcast goes on; it is saved too', async ({
     page,
   }) => {
@@ -207,6 +289,9 @@ test.describe('from a computer', () => {
     await page.goto('/#/live/new');
     await expect(page.getByText(/محتاجين إذن الكاميرا/)).toBeVisible();
     await page.getByRole('button', { name: 'شاشة الجهاز' }).click();
+    await expect(page.getByRole('button', { name: /ابدأ البث/ })).toBeEnabled();
+    await page.getByRole('button', { name: 'ظهّر الكاميرا' }).click();
+    await expect(page.getByText('الكاميرا مش متاحة، والشاشة شغالة من غيرها')).toBeVisible();
     await expect(page.getByRole('button', { name: /ابدأ البث/ })).toBeEnabled();
   });
 });

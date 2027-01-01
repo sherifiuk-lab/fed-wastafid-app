@@ -51,6 +51,8 @@ import {
   type ScreenSupport,
   type SharedScreen,
 } from './screen/screen';
+import { BUBBLE, type Bubble } from './screen/bubble';
+import { FaceHandle, FaceLook } from './screen/FaceHandle';
 import { ScreenPanel } from './screen/ScreenPanel';
 import { useFaces } from './useFaces';
 import { stillOf } from '@/lib/stills';
@@ -137,6 +139,12 @@ export function HostPage() {
   const [area, setArea] = useState<Area | null>(null);
   const [levels, setLevels] = useState<Levels>(LEVELS);
   const picking = useRef(false);
+  // The host's face over the screen. The picture is painted from the ref, many times a second.
+  const [face, setFace] = useState(false);
+  const [bubble, setBubble] = useState<Bubble>(BUBBLE);
+  const bubbleNow = useRef<Bubble>(BUBBLE);
+  const [faceLook, setFaceLook] = useState(false);
+  const [ratio, setRatio] = useState(16 / 9);
   const [why, setWhy] = useState<Exclude<ScreenSupport, 'yes'> | null>(null);
   const ready = source === 'screen' ? shared !== null : camera === 'on';
   const [title, setTitle] = useState('');
@@ -392,6 +400,39 @@ export function HostPage() {
     roll();
   };
 
+  const changeBubble = (next: Bubble) => {
+    bubbleNow.current = next;
+    setBubble(next);
+  };
+
+  /** False: no camera, and the screen goes on alone. */
+  const putFace = async (s: SharedScreen, on: boolean): Promise<boolean> => {
+    try {
+      const m = await s.setFace(on ? () => bubbleNow.current : null, () => {
+        if (s === screen.current) void changeFace(false);
+      });
+      if (s !== screen.current) return false;
+      await put(m);
+      return on;
+    } catch {
+      if (s === screen.current) toastError(t('live.faceRefused'));
+      return false;
+    }
+  };
+
+  const changeFace = async (on: boolean) => {
+    const s = screen.current;
+    if (!s || picking.current) return;
+    picking.current = true;
+    try {
+      const shown = await putFace(s, on);
+      setFace(shown);
+      setFaceLook(shown);
+    } finally {
+      picking.current = false;
+    }
+  };
+
   const pickScreen = async () => {
     if (support !== 'yes' || picking.current) return;
     picking.current = true;
@@ -430,6 +471,8 @@ export function HostPage() {
       setMuted(!next.levels().micOn);
       setSource('screen');
       setLost(false);
+      // The face stays on over another screen.
+      if (face) setFace(await putFace(next, true));
       if (!next.levels().micOn && !muted) toastError(t('live.screenMicRefused'));
     } catch (e) {
       // Closing the question without choosing is an answer, not an error.
@@ -446,6 +489,9 @@ export function HostPage() {
     picking.current = true;
     setSheet(null);
     try {
+      // A phone opens its camera once at a time.
+      if (face && screen.current) await putFace(screen.current, false);
+      setFace(false);
       const m = await openCamera('user');
       if (gone.current || (stage === 'live' && !live.current)) {
         stopTracks(m);
@@ -525,6 +571,43 @@ export function HostPage() {
 
   const poll = drawing ? null : (state?.poll ?? null);
   const before = step === 'ready' || step === 'count' || step === 'starting';
+  // On the air a wide screen stands under the top bar, clear of the comments and the tools.
+  const up = source === 'screen' && step === 'live' && ratio > 1;
+  const place = up
+    ? 'absolute inset-x-0 top-[calc(env(safe-area-inset-top)+88px)] h-[calc(100%-env(safe-area-inset-top)-88px)] w-full'
+    : 'absolute inset-0 size-full';
+  const faceTools =
+    source !== 'screen' ? null : !face ? (
+      <button
+        type="button"
+        onClick={() => void changeFace(true)}
+        className="flex h-11 items-center gap-2 self-center rounded-pill bg-white px-5 text-sm font-bold text-[#0f2420]"
+      >
+        <LiveIcon name="camera" />
+        {t('live.faceShow')}
+      </button>
+    ) : faceLook ? (
+      <div
+        role="group"
+        aria-label={t('live.face')}
+        // A slide of the size is not a swipe of the comments.
+        onPointerDown={(e) => {
+          e.stopPropagation();
+        }}
+        className="rounded-3xl border border-[#1f5f52] bg-stage p-3 pb-1"
+      >
+        <FaceLook bubble={bubble} ratio={ratio} onChange={changeBubble}>
+          <button
+            type="button"
+            aria-label={t('live.faceHide')}
+            onClick={() => void changeFace(false)}
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-[#2a4d47]"
+          >
+            <LiveIcon name="close" size={20} />
+          </button>
+        </FaceLook>
+      </div>
+    ) : null;
   const end = (
     <button
       type="button"
@@ -575,6 +658,11 @@ export function HostPage() {
       aria-label={t('live.start')}
       style={box}
       {...layer}
+      onPointerDown={(e) => {
+        // Anywhere else puts its tools away: they may be over the face.
+        if (faceLook) setFaceLook(false);
+        layer.onPointerDown(e);
+      }}
       className="fw-live fixed inset-x-0 top-0 z-40 flex h-dvh touch-pan-y flex-col overflow-hidden bg-stage text-white"
     >
       <video
@@ -586,17 +674,51 @@ export function HostPage() {
         onResize={(e) => {
           const { videoWidth, videoHeight } = e.currentTarget;
           fitPicture(pc.current, videoWidth, videoHeight);
+          if (videoHeight) setRatio(videoWidth / videoHeight);
           // A window pulled bigger or a phone turned: a recording keeps one size all along.
           if (stage === 'live' && source === 'screen' && !film.current) roll();
         }}
         className={cn(
-          step === 'live' && drawing ? 'fw-hub' : 'absolute inset-0 size-full',
-          source === 'screen' ? 'object-contain' : 'object-cover',
+          step === 'live' && drawing ? 'fw-hub' : place,
+          source === 'screen'
+            ? up
+              ? 'object-contain object-top'
+              : 'object-contain'
+            : 'object-cover',
           source === 'camera' && facing === 'user' && '-scale-x-100',
           step === 'over' && 'hidden',
         )}
       />
       {step === 'over' || drawing ? null : <Scrim tall={before} />}
+      {face && shared && !drawing && (step === 'ready' || step === 'live') ? (
+        <div
+          className={cn(
+            place,
+            'pointer-events-none grid [container-type:size]',
+            up ? 'place-items-start justify-items-center' : 'place-items-center',
+          )}
+        >
+          <div
+            dir="ltr"
+            className="relative"
+            style={{
+              width: `min(100cqw, calc(100cqh * ${String(ratio)}))`,
+              aspectRatio: String(ratio),
+            }}
+          >
+            <FaceHandle
+              bubble={bubble}
+              ratio={ratio}
+              onChange={changeBubble}
+              onTap={() => {
+                // Before the broadcast the sheet has them, with room to move it.
+                if (step === 'ready') setSheet('screen');
+                else setFaceLook(!faceLook);
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
       {step === 'live' && drawing ? null : step === 'live' && state ? (
         <TopBar
           host={me}
@@ -830,6 +952,7 @@ export function HostPage() {
                 {t('live.unmute')}
               </button>
             ) : null}
+            {drawing ? null : faceTools}
             {lost ? (
               <button
                 type="button"
@@ -1027,16 +1150,30 @@ export function HostPage() {
             ) : null}
             {source === 'screen' ? (
               <>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (lost) void pickScreen();
-                    else setSheet('screen');
-                  }}
-                  className="h-12 rounded-pill bg-white/15 font-bold"
-                >
-                  {lost ? t('live.screenStopped') : t('live.screenSettings')}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (lost) void pickScreen();
+                      else setSheet('screen');
+                    }}
+                    className="h-12 flex-1 rounded-pill bg-white/15 font-bold"
+                  >
+                    {lost ? t('live.screenStopped') : t('live.screenSettings')}
+                  </button>
+                  {lost ? null : (
+                    <button
+                      type="button"
+                      onClick={() => void changeFace(!face)}
+                      className={cn(
+                        'h-12 flex-1 rounded-pill font-bold',
+                        face ? 'bg-white text-[#0f2420]' : 'bg-white/15',
+                      )}
+                    >
+                      {face ? t('live.faceHide') : t('live.faceShow')}
+                    </button>
+                  )}
+                </div>
                 <p className="text-xs text-mint">{t('live.screenSeen')}</p>
               </>
             ) : null}
@@ -1155,6 +1292,10 @@ export function HostPage() {
         shared={shared}
         area={area}
         levels={levels}
+        face={face}
+        bubble={bubble}
+        onFace={(on) => void changeFace(on)}
+        onBubble={changeBubble}
         onArea={changeArea}
         onLevels={changeLevels}
         onPick={() => void pickScreen()}

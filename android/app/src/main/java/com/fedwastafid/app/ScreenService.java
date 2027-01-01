@@ -91,6 +91,8 @@ public class ScreenService extends Service {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
             // The host's own voice from behind a game.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && mayRecord) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+            // And the host's face over it.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && ScreenPlugin.mayFilm(this)) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA;
             ServiceCompat.startForeground(this, ID, notification(intent), type);
 
             release();

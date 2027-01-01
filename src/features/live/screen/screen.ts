@@ -1,6 +1,8 @@
 import { Capacitor } from '@capacitor/core';
-import { openMic } from '../rtc';
+import { openFace, openMic } from '../rtc';
 import type { Area } from './area';
+import type { Bubble } from './bubble';
+import { composeTrack, type Face } from './compose';
 import { cutTrack, type Cut } from './crop';
 import { createDesk, LEVELS, type Levels } from './desk';
 import { openPhoneScreen, phoneCanShare, type RawScreen } from './phoneScreen';
@@ -77,10 +79,25 @@ export interface SharedScreen {
   area: () => Area | null;
   /** This part only (null: all of it); the new stream to send. */
   setArea: (area: Area | null) => MediaStream;
+  /**
+   * The host's face over the screen, or not; the new stream to send. Throws when there is no
+   * camera. `onLost`: the system took the camera away.
+   */
+  setFace: (bubble: (() => Bubble) | null, onLost?: () => void) => Promise<MediaStream>;
   levels: () => Levels;
   /** Opens the microphone the first time it is wanted; false: refused. */
   setLevels: (levels: Levels) => Promise<boolean>;
   stop: () => void;
+}
+
+/** Plays a stream out of sight, for its pictures. */
+function player(media: MediaStream): HTMLVideoElement {
+  const v = document.createElement('video');
+  v.muted = true;
+  v.playsInline = true;
+  v.srcObject = media;
+  void v.play().catch(() => undefined);
+  return v;
 }
 
 /** Call it from a tap. Throws when the host closes the question without choosing. */
@@ -144,30 +161,58 @@ export async function openScreen(
     throw e;
   }
   const whole = new MediaStream([raw.track]);
-  const screen = document.createElement('video');
-  screen.muted = true;
-  screen.playsInline = true;
-  screen.srcObject = whole;
-  void screen.play().catch(() => undefined);
+  const screen = player(whole);
+  let face: Face | null = null;
   let area: Area | null = null;
   let media = new MediaStream([raw.track, desk.track]);
+  const closeFace = () => {
+    face?.track.stop();
+    if (face) face.video.srcObject = null;
+    face = null;
+  };
+  const build = () => {
+    const old = own.cut;
+    own.cut =
+      (face && composeTrack(raw.track, screen, area, face)) ??
+      (area && cutTrack(raw.track, screen, area));
+    old?.stop();
+    if (!own.cut) area = null;
+    media = new MediaStream([own.cut?.track ?? raw.track, desk.track]);
+    return media;
+  };
   return {
     media: () => media,
     whole,
     sound: raw.sound,
     area: () => area,
     setArea: (next) => {
-      own.cut?.stop();
-      own.cut = next && cutTrack(raw.track, screen, next);
-      area = own.cut ? next : null;
-      media = new MediaStream([own.cut?.track ?? raw.track, desk.track]);
-      return media;
+      area = next;
+      return build();
+    },
+    setFace: async (bubble, onLost) => {
+      if (!bubble) {
+        closeFace();
+        return build();
+      }
+      const camera = await openFace();
+      const [track] = camera.getVideoTracks();
+      if (!own.on || !track) {
+        camera.getTracks().forEach((x) => {
+          x.stop();
+        });
+        throw new Error('no camera');
+      }
+      closeFace();
+      if (onLost) track.addEventListener('ended', onLost);
+      face = { track, video: player(camera), bubble };
+      return build();
     },
     levels: () => now,
     setLevels,
     stop: () => {
       own.on = false;
       own.cut?.stop();
+      closeFace();
       raw.stop();
       closeMic();
       desk.close();

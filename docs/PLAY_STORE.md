@@ -57,12 +57,12 @@ Play Console هيسأل عنها في **App content → Foreground service permi
 والسبب: الإذاعة (راديو) بتفضل شغالة والشاشة مقفولة، ومعاها إشعار فيه اسم الإذاعة وزر «وقّف».
 وهيطلب فيديو قصير يوضح ده.
 
-## بث الشاشة (FOREGROUND_SERVICE_MEDIA_PROJECTION وFOREGROUND_SERVICE_MICROPHONE)
+## بث الشاشة (FOREGROUND_SERVICE_MEDIA_PROJECTION وMICROPHONE وCAMERA)
 
-أول نسخة فيها «شاشة الجهاز» في البث محتاجة إقرار للنوعين دول في Play Console ← App content ←
+أول نسخة فيها «شاشة الجهاز» في البث محتاجة إقرار للتلات أنواع دول في Play Console ← App content ←
 Foreground service permissions، ومعاه فيديو قصير: صاحب البث يدوس «شاشة الجهاز»، يوافق على سؤال
 أندرويد، يفتح لعبة والبث شغال، وبعدها «وقّف الشاشة» من الإشعار. السبب: صاحب البث بيشارك شاشته
-وصوته بنفسه مع المشاهدين، والإشعار ظاهر طول الوقت.
+وصوته وصورته بنفسه مع المشاهدين، والإشعار ظاهر طول الوقت.
 
 ## صفحة المتجر (Store listing)
 

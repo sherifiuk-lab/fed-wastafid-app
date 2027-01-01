@@ -130,6 +130,20 @@ export function openMic(): Promise<MediaStream> {
   return devices.getUserMedia({ audio: SOUND });
 }
 
+/** The camera alone, small: the host's face over the screen they share. */
+export function openFace(): Promise<MediaStream> {
+  const devices = navigator.mediaDevices as MediaDevices | undefined;
+  if (!devices) return Promise.reject(new Error('no camera api'));
+  return devices.getUserMedia({
+    video: {
+      facingMode: 'user',
+      width: { ideal: 640 },
+      height: { ideal: 480 },
+      frameRate: { ideal: 24, max: 30 },
+    },
+  });
+}
+
 export function openCamera(facing: Facing): Promise<MediaStream> {
   // Missing on old browsers and on pages without https.
   const devices = navigator.mediaDevices as MediaDevices | undefined;

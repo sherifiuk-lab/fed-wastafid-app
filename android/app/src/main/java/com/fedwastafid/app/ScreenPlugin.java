@@ -84,6 +84,10 @@ public class ScreenPlugin extends Plugin {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     }
 
+    static boolean mayFilm(Context context) {
+        return ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
     static void started(boolean sound) {
         ScreenPlugin plugin = current;
         if (plugin == null || plugin.waiting == null) return;

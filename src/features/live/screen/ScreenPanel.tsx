@@ -1,8 +1,17 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Sheet } from '@/components/ui/Sheet';
 import { cn } from '@/components/ui/cn';
 import { LiveIcon } from '../LiveIcons';
+import type { Bubble } from './bubble';
+import { FaceHandle, FaceLook } from './FaceHandle';
 import { moveArea, pullArea, type Area, type Corner } from './area';
 import type { Levels, SharedScreen } from './screen';
 
@@ -21,6 +30,10 @@ export function ScreenPanel({
   shared,
   area,
   levels,
+  face,
+  bubble,
+  onFace,
+  onBubble,
   onArea,
   onLevels,
   onPick,
@@ -31,6 +44,11 @@ export function ScreenPanel({
   shared: SharedScreen | null;
   area: Area | null;
   levels: Levels;
+  /** The host's camera is over the screen. */
+  face: boolean;
+  bubble: Bubble;
+  onFace: (on: boolean) => void;
+  onBubble: (bubble: Bubble) => void;
   onArea: (area: Area | null) => void;
   onLevels: (levels: Levels) => void;
   onPick: () => void;
@@ -38,6 +56,8 @@ export function ScreenPanel({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const [ratio, setRatio] = useState(16 / 9);
+  const out = area ? (ratio * area.w) / area.h : ratio;
   return (
     <Sheet
       open={open && shared !== null}
@@ -71,10 +91,33 @@ export function ScreenPanel({
                 </button>
               ))}
             </div>
-            <Picture whole={shared.whole} area={area} onArea={onArea} />
+            <Picture whole={shared.whole} area={area} onArea={onArea} onRatio={setRatio}>
+              {face ? <FaceHandle filled bubble={bubble} ratio={out} onChange={onBubble} /> : null}
+            </Picture>
             {area ? <p className="mt-2 text-sm text-sub">{t('live.screenPartHint')}</p> : null}
           </fieldset>
-          <fieldset className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3">
+            <label className="flex min-h-11 items-center gap-3">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-chip">
+                <LiveIcon name="camera" />
+              </span>
+              <span className="min-w-0 flex-1 font-bold">
+                {t('live.face')}
+                <span className="block text-sm font-normal text-sub">{t('live.faceHint')}</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                checked={face}
+                onChange={(e) => {
+                  onFace(e.target.checked);
+                }}
+                className="relative h-7.5 w-12.5 shrink-0 appearance-none rounded-pill bg-white/30 transition-colors before:absolute before:start-[3px] before:top-[3px] before:size-6 before:rounded-full before:bg-white before:transition-transform checked:bg-[#1fbf8f] checked:before:translate-x-5 rtl:checked:before:-translate-x-5"
+              />
+            </label>
+            {face ? <FaceLook bubble={bubble} ratio={out} onChange={onBubble} /> : null}
+          </div>
+          <fieldset className="flex min-w-0 flex-col gap-3">
             <legend className="mb-2 font-bold">{t('live.screenSound')}</legend>
             <Volume
               label={t('live.screenDevice')}
@@ -174,10 +217,15 @@ function Picture({
   whole,
   area,
   onArea,
+  onRatio,
+  children,
 }: {
   whole: MediaStream;
   area: Area | null;
   onArea: (area: Area) => void;
+  onRatio: (ratio: number) => void;
+  /** Over what goes out: the whole picture, or the box. */
+  children: ReactNode;
 }) {
   const { t } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
@@ -248,6 +296,9 @@ function Picture({
         muted
         playsInline
         aria-label={t('live.screenWhole')}
+        onResize={(e) => {
+          onRatio(e.currentTarget.videoWidth / e.currentTarget.videoHeight);
+        }}
         className="block max-h-[38dvh] max-w-full"
       />
       {shown ? (
@@ -285,8 +336,11 @@ function Picture({
               />
             </button>
           ))}
+          {children}
         </div>
-      ) : null}
+      ) : (
+        children
+      )}
     </div>
   );
 }
