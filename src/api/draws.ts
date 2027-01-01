@@ -22,6 +22,8 @@ const itemSchema = z.object({
   /** Joined only from inside a broadcast (missing on a database before 20270311000000). */
   live_only: z.boolean().default(false),
   live_id: z.string().nullish(),
+  /** False once the number is reached (missing on a database before 20270312000000). */
+  takes: z.boolean().default(true),
   /** Countdown length once full, in minutes (59 on databases before the setting existed). */
   countdown: z.coerce.number().default(59),
   wheel: z.array(z.object({ n: z.string(), k: z.string() })),
@@ -58,6 +60,8 @@ export interface DrawItem {
   liveOnly: boolean;
   /** The broadcast showing it now, for a live-only prize. */
   liveId: string | null;
+  /** False once the number is reached: no one else gets in. */
+  takes: boolean;
   /** Minutes the countdown runs once the draw is full (admin setting, up to 23:59). */
   countdownMinutes: number;
   /** Up to 200 entrants (first two words of the name) and a stable key per entrant. */
@@ -86,6 +90,7 @@ export function toItem(raw: unknown): DrawItem {
     meJoined: i.me_joined,
     liveOnly: i.live_only,
     liveId: i.live_id ?? null,
+    takes: i.takes,
     wheel: i.wheel.map((w) => ({ name: w.n, key: w.k })),
     winners: i.winners.map((w) => ({
       rank: w.rank,

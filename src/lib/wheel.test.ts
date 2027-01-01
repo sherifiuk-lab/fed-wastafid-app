@@ -100,5 +100,7 @@ describe('formatClock', () => {
     expect(formatClock(59 * 60 * 1000)).toBe('59:00');
     expect(formatClock(61_001)).toBe('01:02');
     expect(formatClock(-5)).toBe('00:00');
+    expect(formatClock((10 * 60 + 39) * 60_000 + 26_000)).toBe('10:39:26');
+    expect(formatClock(3_600_000)).toBe('1:00:00');
   });
 });

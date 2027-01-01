@@ -84,6 +84,8 @@ export interface MockDraw {
   joined: number;
   me_joined: boolean;
   live_only?: boolean;
+  /** False once the number is reached (20270312000000). */
+  takes?: boolean;
   live_id?: string | null;
   wheel: { n: string; k: string }[];
   winners: { rank: number; name: string; phone_hint: string; k: string; me: boolean }[];
@@ -300,6 +302,8 @@ export interface MockState {
     enabled: boolean;
     points: number;
     converted: { points: number; amount: number; at: string; available_at: string }[];
+    /** What my_wallet() says instead of the usual (newer servers add the round). */
+    extra?: Record<string, unknown>;
     payouts: { status: string; amount: number; method: string; note: string | null; at: string }[];
     profile: {
       full_name: string;
@@ -1729,6 +1733,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             ...w.converted.map((x) => ({ kind: 'convert', ...x })),
             ...w.payouts.map((x) => ({ kind: 'payout', ...x })),
           ].sort((a, b) => b.at.localeCompare(a.at)),
+          ...w.extra,
         });
       }
       case 'my_day':

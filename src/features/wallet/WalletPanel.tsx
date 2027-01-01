@@ -12,6 +12,7 @@ import { pct } from '@/features/levels/trackerMath';
 import { formatCount } from '@/lib/format';
 import { legalUrl } from '@/lib/legal';
 import { useSession } from '@/state/session';
+import { ConvertDeadline } from './ConvertDeadline';
 import { dateText, money } from './money';
 import { budgetKey, useWallet, walletKey } from './queries';
 import { WithdrawSheet } from './WithdrawSheet';
@@ -125,6 +126,7 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
             {t('wallet.convert.cooldown', { date: dateText(w.next_convert_at) })}
           </p>
         ) : null}
+        {r.enabled ? <ConvertDeadline wallet={w} /> : null}
         {r.enabled && w.limit ? (
           <p className="mt-2 text-xs font-bold text-gold-ink">
             {t(`wallet.fair.limit.${w.limit}`)}
@@ -204,6 +206,8 @@ export function WalletPanel({ onConditions }: { onConditions: () => void }) {
         <ul className="mt-2 list-disc space-y-1.5 ps-5 text-sm text-sub">
           <li>{t('wallet.rules.points')}</li>
           <li>{t('wallet.rules.keep', { h: formatCount(r.min_hours) })}</li>
+          <li>{t('wallet.rules.round')}</li>
+          <li>{t('wallet.rules.cooldown')}</li>
           <li>{t('wallet.rules.wait', { d: formatCount(r.wait_days) })}</li>
           <li>{t('wallet.rules.fair')}</li>
           <li>{t('wallet.rules.id')}</li>
@@ -257,7 +261,7 @@ function Eligibility({ wallet: w, onOpen }: { wallet: Wallet; onOpen: () => void
     { k: 'points' as const, p: pct(w.points, r.min_points) },
     {
       k: 'hours' as const,
-      p: pct((w.seconds ?? w.hours * 3600) + extra.level, r.min_hours * 3600),
+      p: w.round?.met ? 100 : pct((w.seconds ?? w.hours * 3600) + extra.level, r.min_hours * 3600),
     },
     { k: 'followers' as const, p: pct(w.followers, r.min_followers) },
   ];

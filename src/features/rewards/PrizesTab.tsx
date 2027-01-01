@@ -11,7 +11,7 @@ import { formatDateTime } from './format';
 import { JoinSheet } from './JoinSheet';
 import { LiveOnlyChip, LiveOnlyJoin } from './JoinWhere';
 import { useMyDraws } from './queries';
-import { isDrawing } from './status';
+import { isDrawing, isFull } from './status';
 
 function StatusChip({ item, now }: { item: DrawItem; now: number }) {
   const { t } = useTranslation();
@@ -68,6 +68,8 @@ function RewardRow({
   else if (item.meJoined) action = <Button onClick={openDraw}>{t('rewards.button.joined')}</Button>;
   else if (isDrawing(item, now))
     action = <Button onClick={openDraw}>{t('rewards.button.drawing')}</Button>;
+  else if (isFull(item, now))
+    action = <Button onClick={openDraw}>{t('rewards.button.full')}</Button>;
   else if (item.liveOnly) action = <LiveOnlyJoin item={item} />;
   else if (!signedIn || enough)
     action = (

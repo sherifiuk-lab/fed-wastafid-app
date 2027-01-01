@@ -115,3 +115,50 @@ test('admin «تحقيق الربح»: the month, the rules, and paying a reques
     .poll(() => state.calls.find((c) => c.path.endsWith('admin_decide_payout'))?.body)
     .toMatchObject({ p_id: 'po-1', p_paid: true });
 });
+
+const inDays = (d: number) =>
+  new Date(Date.now() + d * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+
+test('a round of hours: reached, the days left, what is missing, and the hours from before', async ({
+  page,
+}, info) => {
+  const state = defaultState();
+  const round = (over: object) => ({
+    n: 1,
+    met: true,
+    until: inDays(40),
+    days_left: 40,
+    expired: false,
+    kept_until: null,
+    ...over,
+  });
+  const show = async (extra: Record<string, unknown>) => {
+    state.wallet.extra = extra;
+    await page.reload();
+  };
+  state.wallet.extra = { round: round({ kept_until: inDays(40) }) };
+  await mockApi(page, state);
+  await signedIn(page, state);
+  await page.goto('/#/wallet');
+  await expect(page.getByText(/^✓ كمّلت الساعات، حوّل نقاطك لحد/)).toBeVisible();
+  await show({ round: round({ until: inDays(7), days_left: 7 }) });
+  await expect(page.getByText('⏳ باقي 7 أيام على التحويل')).toBeVisible();
+  await snap(page, info, '79b-wallet-deadline');
+  await expectAccessible(page);
+  await show({ round: round({ days_left: 5 }), points: 9_960, eligible: false });
+  await expect(page.getByText('⏳ باقي 5 أيام، وناقصك 40 نقطة')).toBeVisible();
+  await show({ round: round({ days_left: 0 }) });
+  await expect(page.getByText('⏳ النهارده آخر يوم، حوّل دلوقتي')).toBeVisible();
+  await show({
+    round: round({ met: false, until: null, days_left: null, expired: true }),
+    eligible: false,
+  });
+  await expect(page.getByText('ساعاتك رجعت تتحسب من آخر ٣٠ يوم')).toBeVisible();
+
+  await show({ round: round({ n: 2, kept_until: inDays(40) }) });
+  await page.getByRole('button', { name: /شروط تحقيق الربح/ }).click();
+  await expect(page.getByText('✓ 50 من 50 ساعة')).toBeVisible();
+  await expect(page.getByText(/ساعاتك القديمة محفوظة لك في الشرط الأول والتاني/)).toBeVisible();
+  await snap(page, info, '79c-wallet-conditions');
+  await expectAccessible(page);
+});

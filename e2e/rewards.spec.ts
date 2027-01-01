@@ -268,3 +268,21 @@ test('a prize kept for the broadcast: no joining here, only the way in while it 
   await expect(page).toHaveURL(/#\/live\/live-1$/);
   expect(state.calls.some((c) => c.fn.startsWith('draw_join'))).toBe(false);
 });
+
+test('a full draw takes no one else, and a long countdown shows its hours', async ({
+  page,
+}, info) => {
+  await open(page, '/#/rewards', (s) => {
+    Object.assign(s.draws[1] ?? {}, { takes: false, me_joined: false, drawAtMin: 639 });
+  });
+  const row = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: 'باقة عروض VIP شهرية' }) });
+  await expect(row).toContainText(/10:3\d:\d\d/);
+  await row.getByRole('button', { name: 'اكتمل العدد' }).click();
+  await expect(page.getByText('اكتمل العدد والانضمام اتقفل، استنى الجولة الجاية')).toBeVisible();
+  await expect(page.getByRole('timer')).toHaveText(/^10:3\d:\d\d$/);
+  await expect(page.getByRole('button', { name: /انضم/ })).toHaveCount(0);
+  await snap(page, info, '30b-draw-full');
+  await expectAccessible(page);
+});

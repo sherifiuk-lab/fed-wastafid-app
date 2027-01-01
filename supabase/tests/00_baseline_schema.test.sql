@@ -36,7 +36,7 @@ select tables_are('public', array[
   -- «خواطر»
   'daily_questions', 'daily_question_notices', 'one_time_notices', 'monetize_budget_log', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
   -- «مستواك»
-  'activity_days', 'activity_devices', 'member_levels',
+  'activity_days', 'activity_devices', 'member_levels', 'hours_kept', 'hours_rounds',
   -- «تحقيق الربح»
   'wallet_profiles', 'wallet_tx', 'payout_requests',
   -- wrong PINs per network
@@ -99,6 +99,8 @@ select has_trigger('public', 'rewards', 'rewards_sync_round', 'reward -> open ro
 
 -- Functions ----------------------------------------------------------
 select functions_are('public', array[
+  -- rounds of hours, a full draw
+  '_draw_takes', '_hours_new_round', '_hours_round', '_seconds_since', 'mark_hours_rounds', 'send_convert_reminders',
   -- public
   'is_admin', 'account_status', 'register_account', 'register_user', 'login_account', 'claim_pin',
   'check_phones', 'track_open', 'draws_overview',
@@ -340,7 +342,7 @@ select set_eq(
         'monthly_challenge_days', 'monthly_challenge_points', 'presence_daily_minutes', 'presence_points', 'presence_streak_bonus',
         'ai_images_daily_cap',
         'monetize_cooldown_days', 'monetize_max_hours', 'monetize_max_points',
-        'monetize_max_followers', 'monetize_person_month_cap', 'monetize_carry_from',
+        'monetize_max_followers', 'monetize_person_month_cap', 'monetize_carry_from', 'hours_rounds_from',
         'points_per_post', 'points_per_comment', 'points_per_post_share', 'khawater_daily_points_cap',
         'khawater_daily_posts_cap',
         'live_on', 'live_minutes', 'live_viewers', 'live_month_minutes',
