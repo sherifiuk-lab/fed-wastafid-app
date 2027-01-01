@@ -2657,13 +2657,12 @@ export async function signedIn(
   const m = state.member;
   await page.addInitScript(
     ({ account, consent, tree, looks }) => {
-      // The weekly strips (look, typeface) had their turn: the day's line is on top.
-      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+      // The weekly strips (look, typeface) had their turn yesterday: the day's line is on top.
+      const before = new Date(Date.now() - 86_400_000).toLocaleDateString('en-CA', {
+        timeZone: 'Africa/Cairo',
+      });
       if (!looks)
-        localStorage.setItem(
-          'fw_look_strips',
-          JSON.stringify({ theme: today, font: today, hidden: today }),
-        );
+        localStorage.setItem('fw_look_strips', JSON.stringify({ theme: before, font: before }));
       localStorage.setItem('CapacitorStorage.fw_session_v1', JSON.stringify(account));
       if (consent) {
         localStorage.setItem(

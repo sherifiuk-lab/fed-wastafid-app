@@ -98,7 +98,7 @@ export function FontStrip({ onHide }: { onHide: () => void }) {
     show();
     // The names take their own widths once their typefaces are here.
     void document.fonts.ready.then(show);
-  }, [font]);
+  }, [font, size]);
 
   const resize = (by: 1 | -1, label: string, look: string) => {
     const to = SIZES[at + by];
