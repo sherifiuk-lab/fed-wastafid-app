@@ -58,6 +58,8 @@ describe('media file endpoint', () => {
       handleFile(new Request(`https://rontab.com/api/media/file?path=${path}`), { MEDIA: { get } });
     const res = await file(PATH);
     expect(res.headers.get('Content-Disposition')).toBe('attachment; filename="khatra.mp4"');
+    // The app mixes sounds it reads from here.
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*');
     expect((await file('live/other.mp4')).status).toBe(404);
     expect(get).toHaveBeenCalledTimes(1);
   });

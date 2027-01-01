@@ -129,6 +129,18 @@ export function SoundPanel({
             </li>
           );
         })}
+        {list.length > 0 ? (
+          <li className="py-3 text-center">
+            <a
+              href="https://rontab.com/sounds/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-white/75 underline"
+            >
+              {t('khawater.editor.credits')}
+            </a>
+          </li>
+        ) : null}
       </ul>
       {(['video', 'sound'] as const).map((k) => (
         <label key={k} className="flex items-center gap-3 text-sm font-bold">

@@ -14,7 +14,12 @@ const TONE = fixture('tone.mp3');
 const SOUNDS = [
   { id: 'a', title: 'دعاء السفر', artist: '', category: 'dua' },
   { id: 'b', title: 'Sunny Day', artist: 'فرقة', category: 'foreign' },
-].map((s) => ({ ...s, url: `${API}/sounds/tone.mp3`, duration_ms: 3000, credit: 'CC0' }));
+].map((s) => ({
+  ...s,
+  url: `${API}/sounds/tone.mp3`,
+  duration_ms: 3000,
+  credit: 'Travel – A. Maker (CC BY 4.0)',
+}));
 
 /** Signs in on the home page and keeps every video that goes up. */
 async function home(page: Page, state: MockState): Promise<Buffer[]> {
@@ -143,6 +148,10 @@ test('a long video: a part of it, an added sound and words, all in the file that
   await editor.getByRole('button', { name: 'انشر', exact: true }).click();
   await expect(page.getByText('نزل الفيديو ✓')).toBeVisible({ timeout: 30_000 });
 
+  // Whose sound it is stands under the video.
+  expect(state.calls.find((c) => c.fn === 'story_create')?.args.p_caption).toBe(
+    '🎵 Travel – A. Maker (CC BY 4.0)',
+  );
   expect(up).toHaveLength(1);
   const { file, facts } = look(up[0] ?? Buffer.alloc(0), info);
   const length = Number(facts.format.duration);

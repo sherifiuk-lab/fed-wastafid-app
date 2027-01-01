@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loadSound, type Sound } from '@/api/sounds';
+import { loadSound, soundLine, type Sound } from '@/api/sounds';
 import { cn } from '@/components/ui/cn';
 import { clock } from '@/lib/wheel';
 import { toastError } from '@/components/ui/toast';
@@ -237,6 +237,10 @@ export function VideoEditor({
     return finishVideo(made, 'mp4');
   };
 
+  // Whose sound it is goes under the video, unless it was turned all the way down.
+  const line = sound && volumes.sound > 0 ? soundLine(sound.it) : '';
+  const captionMax = STORY_CAPTION_MAX - (line ? line.length + 1 : 0);
+
   const publish = async () => {
     if (busy || !facts) return;
     const ctrl = new AbortController();
@@ -247,7 +251,11 @@ export function VideoEditor({
       const ready = await make(ctrl.signal);
       if (ctrl.signal.aborted) return;
       setStep('up');
-      await onPublish(ready, caption.trim(), post || asPost);
+      await onPublish(
+        ready,
+        [caption.slice(0, captionMax).trim(), line].filter(Boolean).join('\n'),
+        post || asPost,
+      );
     } catch (e) {
       if (e instanceof CompressCanceled || ctrl.signal.aborted) return;
       if (e instanceof UploadProblem) toastError(t(`khawater.stories.problems.${e.kind}`));
@@ -448,7 +456,7 @@ export function VideoEditor({
                   >
                     <input
                       value={caption}
-                      maxLength={STORY_CAPTION_MAX}
+                      maxLength={captionMax}
                       onChange={(e) => {
                         setCaption(e.target.value);
                       }}

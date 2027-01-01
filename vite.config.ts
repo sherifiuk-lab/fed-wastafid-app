@@ -156,6 +156,7 @@ export default defineConfig({
           // Static legal pages are served by the site, never by the app shell.
           'privacy/**',
           'terms/**',
+          'sounds/**',
           'delete-account/**',
         ],
         navigateFallback: 'index.html',
@@ -165,7 +166,7 @@ export default defineConfig({
           // Shared links: the installed copy opened them as an empty page.
           /^\/(p|l)\//,
           /^\/\.well-known\//,
-          /^\/(privacy|terms|delete-account)(\/|$)/,
+          /^\/(privacy|terms|delete-account|sounds)(\/|$)/,
           /^\/app\.apk$/,
         ],
         // Notifications on the site: public/push-sw.js.

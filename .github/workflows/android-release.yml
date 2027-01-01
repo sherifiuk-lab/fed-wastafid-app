@@ -98,6 +98,8 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           npm run build
+          # «أضف صوت»: 27 MB the app plays from the site.
+          rm -rf dist/sounds
           npx cap sync android
           (cd android && ANDROID_VERSION_NAME="$ANDROID_VERSION_NAME-site${PUSH_TAG:-}.n$NATIVE_LEVEL" \
             ./gradlew assembleRelease --no-daemon --stacktrace)
@@ -111,6 +113,8 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           npm run build
+          # «أضف صوت»: 27 MB the app plays from the site.
+          rm -rf dist/sounds
           npx cap sync android
           (cd android && ANDROID_VERSION_NAME="$ANDROID_VERSION_NAME-play${PUSH_TAG:-}.n$NATIVE_LEVEL" \
             ./gradlew bundleRelease --no-daemon --stacktrace)

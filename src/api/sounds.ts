@@ -28,6 +28,16 @@ const adminSchema = soundSchema.extend({
 });
 export type AdminSound = z.infer<typeof adminSchema>;
 
+/**
+ * The line under a published video that says whose sound it has. A Creative Commons licence asks for
+ * exactly that; any other note of the admin's stays in the app.
+ */
+export const soundLine = (s: Sound): string =>
+  `🎵 ${/\bCC BY\b/.test(s.credit) ? s.credit : [s.title, s.artist].filter(Boolean).join(' – ')}`.slice(
+    0,
+    100,
+  );
+
 export async function getSounds(): Promise<Sound[]> {
   return z.array(soundSchema).parse(await call(getSupabase().rpc('sounds_list')));
 }
