@@ -199,6 +199,8 @@ on conflict do nothing;
 ### نسخة جديدة من التطبيق
 
 Actions ← **Android release** ← **Run workflow** (اكتب اللي اتغيّر لو حابب) ← Run.
+
+عايز تجرّب قبل ما توصل للأعضاء؟ شيل علامة **Publish**: هيطلع APK موقّع بمفتاحك في Artifacts من غير نشر.
 بعد حوالي 10 دقايق:
 
 - **APK للموقع:** بيتنشر لوحده، ورابط التحميل الثابت `https://rontab.com/app.apk` بيجيب أحدث نسخة.

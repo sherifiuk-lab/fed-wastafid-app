@@ -4,6 +4,7 @@
 #   * fed-wastafid.apk: for download from the site (rontab.com/app.apk). It shows
 #     "a new version is out" when a newer release exists.
 #   * fed-wastafid.aab: for Google Play. Google Play updates it, so it never points to the site.
+# With "publish" off nothing reaches members: the signed APK is an artifact to try on a phone.
 # The APK is published as a GitHub release (this repository is public); the AAB stays a
 # workflow artifact to upload to Play Console.
 #
@@ -19,6 +20,11 @@ on:
         description: 'What changed (shown to members in the update message)'
         required: false
         default: 'تحسينات وإصلاحات'
+      publish:
+        description: 'Publish the APK to members now (off: a signed copy to try first)'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: write
@@ -126,12 +132,20 @@ jobs:
           rm -f "$ANDROID_KEYSTORE_FILE"
 
       - name: Publish the APK
+        if: ${{ inputs.publish }}
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ inputs.notes }}
         run: |
           gh release create "app-${ANDROID_VERSION_CODE}" "$RUNNER_TEMP/fed-wastafid.apk" \
             --title "فيد واستفيد ${ANDROID_VERSION_NAME}" --notes "$NOTES" --latest
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.publish }}
+        with:
+          name: fed-wastafid-trial-apk-${{ env.ANDROID_VERSION_NAME }}
+          path: ${{ runner.temp }}/fed-wastafid.apk
+          retention-days: 30
 
       - uses: actions/upload-artifact@v4
         with:
