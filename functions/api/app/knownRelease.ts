@@ -4,9 +4,9 @@
  * until then a newer one is still found whenever GitHub answers.
  */
 export const KNOWN_RELEASE = {
-  versionCode: 14,
-  versionName: '1.0.13',
+  versionCode: 15,
+  versionName: '1.0.14',
   notes:
-    'ابث شاشة موبايلك أو لعبتك في البث المباشر، بصوت الجهاز والمايك، وصورتك فوقها في دائرة أو مربع تحركها زي ما تحب',
-  bytes: 9_953_390,
+    'شغّل صوت الفيديوهات من الرئيسية ويفضل شغال وانت نازل، والفيديوهات بتبدأ أسرع، وغيّر شكل التطبيق والخط من فوق على طول',
+  bytes: 9_956_290,
 };
