@@ -101,3 +101,7 @@ export async function prepareStory(
     poster,
   };
 }
+
+/** By its type, or by its name where the phone gives no type. */
+export const isVideo = (file: File): boolean =>
+  file.type ? file.type.startsWith('video/') : /\.(mp4|m4v|webm|mov|3gp|mkv)$/i.test(file.name);

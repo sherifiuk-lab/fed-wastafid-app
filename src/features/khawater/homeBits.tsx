@@ -26,3 +26,17 @@ export function HomeIcon({ name, size = 22 }: { name: keyof typeof PATHS; size?:
     </svg>
   );
 }
+
+/** A photo or a video, in one button: the photo with a small ▶ on its corner. */
+export function MediaIcon() {
+  return (
+    <span aria-hidden className="relative grid place-items-center">
+      <HomeIcon name="photo" size={24} />
+      <span className="absolute -end-1 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-air ring-2 ring-chip">
+        <svg width="6" height="7" viewBox="0 0 7 8" className="ms-px fill-surface">
+          <path d="M.8.600v6.800L6.500 4z" />
+        </svg>
+      </span>
+    </span>
+  );
+}

@@ -17,6 +17,7 @@ import { useStoryDraft } from './storyDraft';
 export function StoryCreateSheet() {
   const { t } = useTranslation();
   const file = useStoryDraft((s) => s.file);
+  const post = useStoryDraft((s) => s.post);
   const onClose = useStoryDraft((s) => s.clear);
   return (
     <Sheet
@@ -24,16 +25,21 @@ export function StoryCreateSheet() {
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={t('khawater.stories.newTitle')}
+      title={t(post ? 'khawater.video.title' : 'khawater.stories.newTitle')}
     >
       {file ? (
-        <Create key={`${file.name}-${String(file.size)}`} file={file} onDone={onClose} />
+        <Create
+          key={`${file.name}-${String(file.size)}`}
+          file={file}
+          post={post}
+          onDone={onClose}
+        />
       ) : null}
     </Sheet>
   );
 }
 
-function Create({ file, onDone }: { file: File; onDone: () => void }) {
+function Create({ file, post, onDone }: { file: File; post: boolean; onDone: () => void }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const qc = useQueryClient();
@@ -96,7 +102,7 @@ function Create({ file, onDone }: { file: File; onDone: () => void }) {
       });
       await qc.invalidateQueries({ queryKey: storyKeys.all });
       if (asPost) await qc.invalidateQueries({ queryKey: ['posts'] });
-      toast(t('khawater.stories.posted'));
+      toast(t(post ? 'khawater.video.posted' : 'khawater.stories.posted'));
       onDone();
     } catch (e) {
       toastError(errorText(e));
@@ -142,24 +148,39 @@ function Create({ file, onDone }: { file: File; onDone: () => void }) {
           onChange={(e) => {
             setCaption(e.target.value);
           }}
-          placeholder={t('khawater.stories.caption')}
+          placeholder={t(post ? 'khawater.video.caption' : 'khawater.stories.caption')}
           className="h-12 rounded-chip border border-line bg-surface px-4 fs-15"
         />
       </label>
-      <label className="flex min-h-11 items-center gap-3 rounded-chip bg-chip px-4 text-sm font-bold">
-        <input
-          type="checkbox"
-          checked={asPost}
-          onChange={(e) => {
-            setAsPost(e.target.checked);
-          }}
-          className="size-5 accent-brand"
-        />
-        {t('khawater.stories.asPost')}
-      </label>
-      <p className="text-xs text-sub">{t('khawater.stories.hint')}</p>
-      <Button type="button" disabled={busy} onClick={() => void publish()}>
-        {busy ? t('khawater.stories.posting') : t('khawater.stories.post')}
+      {post ? null : (
+        <label className="flex min-h-11 items-center gap-3 rounded-chip bg-chip px-4 text-sm font-bold">
+          <input
+            type="checkbox"
+            checked={asPost}
+            onChange={(e) => {
+              setAsPost(e.target.checked);
+            }}
+            className="size-5 accent-brand"
+          />
+          {t('khawater.stories.asPost')}
+        </label>
+      )}
+      <p className="text-xs text-sub">
+        {t(post ? 'khawater.video.hint' : 'khawater.stories.hint')}
+      </p>
+      <Button
+        type="button"
+        variant={post ? 'primary' : undefined}
+        disabled={busy}
+        onClick={() => void publish()}
+      >
+        {t(
+          busy
+            ? 'khawater.stories.posting'
+            : post
+              ? 'khawater.video.post'
+              : 'khawater.stories.post',
+        )}
       </Button>
     </div>
   );
