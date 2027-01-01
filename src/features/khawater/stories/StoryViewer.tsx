@@ -20,6 +20,7 @@ import { relativeTime } from '@/features/notifications/relativeTime';
 import { formatCompact } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { REPORT_REASONS } from '../options';
+import { holdFeed } from '../feed/videos';
 import { holdRadio } from '../radio/player';
 import { STORY_IMAGE_MS } from './media';
 import { dropLocally, firstUnseen, markSeenLocally, storyKeys } from './queries';
@@ -61,6 +62,7 @@ export function StoryViewer({
   const [busy, setBusy] = useState(false);
   // The stories have the sound; the radio comes back after them.
   useEffect(() => holdRadio(), []);
+  useEffect(() => holdFeed(), []);
   const elapsed = useRef(0);
   // Width ÷ height of each story once it loads: tall ones fill the screen.
   const [shape, setShape] = useState<Record<string, number>>({});

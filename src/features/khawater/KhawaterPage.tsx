@@ -7,7 +7,7 @@ import { firstName } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { HomeNoticeCard } from '@/features/notifications/HomeNoticeCard';
 import { PhotoRefreshCard } from '@/features/profile/PhotoRefreshCard';
-import { DayLine } from '@/features/journey/DayLine';
+import { TopLine } from '@/features/looks/TopLine';
 import { FlipCard } from './FlipCard';
 import { HomeButtons } from './HomeButtons';
 import { HomeIcon } from './homeBits';
@@ -104,7 +104,7 @@ export function KhawaterPage() {
       ) : (
         <>
           <div className="divide-y divide-line bg-surface">
-            <DayLine />
+            <TopLine />
             <HomeNoticeCard />
             <PhotoRefreshCard />
           </div>

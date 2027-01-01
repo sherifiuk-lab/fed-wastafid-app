@@ -1,16 +1,14 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { getMyDay, takeJourneyGift, type DayTip, type MyDay, type StepKey } from '@/api/day';
-import { onDid } from '@/api/did';
+import { takeJourneyGift, type DayTip, type MyDay, type StepKey } from '@/api/day';
 import { cn } from '@/components/ui/cn';
 import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { queryKeys } from '@/features/account/queries';
 import { useErrorText } from '@/features/account/useErrorText';
-import { useStreak } from '@/features/engagement/streak';
 import { useOnboarding } from '@/features/follows/onboarding';
 import { useSendState } from '@/features/home/sendState';
 import { useComposer } from '@/features/khawater/composerState';
@@ -19,6 +17,7 @@ import { firstName, formatCount } from '@/lib/format';
 import { useSession } from '@/state/session';
 import { cairoDay, hide, isHidden, readHidden, writeHidden, type Hidden } from './hide';
 import { Tree } from './Tree';
+import { useMyDay } from './useMyDay';
 
 type Active = Exclude<MyDay, { mode: 'off' }>;
 const THANKS_MS = 3000;
@@ -27,28 +26,6 @@ const THANKS_MS = 3000;
 const todo = (d: Active) =>
   d.mode === 'journey' ? d.today : d.tip && !d.tip.done ? d.tip.kind : null;
 
-function useMyDay() {
-  const phone = useSession((s) => s.account?.phone ?? '');
-  // After today's check-in: the day itself counts.
-  const checkedIn = useStreak((s) => s.days !== null);
-  const queryClient = useQueryClient();
-  const q = useQuery({
-    queryKey: ['my-day', phone],
-    queryFn: () => getMyDay(phone),
-    enabled: Boolean(phone) && checkedIn,
-    staleTime: 60_000,
-    retry: false,
-  });
-  useEffect(
-    () =>
-      onDid(() => {
-        void queryClient.invalidateQueries({ queryKey: ['my-day'] });
-      }),
-    [queryClient],
-  );
-  return q.data && q.data.mode !== 'off' ? q.data : null;
-}
-
 /**
  * One quiet line on «الرئيسية»: the week's tree and one small thing to do. A tap opens it in its
  * place, × hides it until tomorrow, and it goes away by itself once the thing is done.
@@ -56,7 +33,8 @@ function useMyDay() {
 export function DayLine() {
   const { t } = useTranslation();
   const account = useSession((s) => s.account);
-  const day = useMyDay();
+  const { data } = useMyDay();
+  const day = data && data.mode !== 'off' ? data : null;
   const phone = account?.phone ?? '';
   const today = cairoDay();
   const [hidden, setHidden] = useState<Hidden | null>(() => readHidden(phone));

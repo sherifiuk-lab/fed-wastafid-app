@@ -16,7 +16,7 @@ test('«شكل التطبيق» in «شجرتي»: light, basic, dark, or as the
   await page.getByRole('button', { name: 'الحساب' }).click();
   const menu = page.getByRole('menu');
   const pick = (name: string) => menu.getByRole('menuitemradio', { name });
-  await expect(menu.getByRole('menuitemradio')).toHaveText([/فاتح/, /أساسي/, /مظلم/, /الجهاز/]);
+  await expect(menu.getByRole('menuitemradio')).toHaveText([/فاتح/, /أساسي/, /غامق/, /الجهاز/]);
   await expect(pick('أساسي')).toBeChecked();
   expect(await surface(page)).toBe('rgb(8, 54, 47)');
   await pick('فاتح').click();
@@ -24,7 +24,7 @@ test('«شكل التطبيق» in «شجرتي»: light, basic, dark, or as the
   expect(await surface(page)).toBe('rgb(255, 255, 255)');
   await snap(page, info, '150-theme-menu', false);
   await expectAccessible(page);
-  await pick('مظلم').click();
+  await pick('غامق').click();
   expect(await surface(page)).toBe('rgb(36, 37, 38)');
   await pick('الجهاز').click();
   expect(await surface(page)).toBe('rgb(255, 255, 255)');

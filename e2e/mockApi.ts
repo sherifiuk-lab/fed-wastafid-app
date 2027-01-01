@@ -2652,11 +2652,18 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
 export async function signedIn(
   page: Page,
   state: MockState,
-  opts: { consent?: boolean; tree?: unknown[] } = {},
+  opts: { consent?: boolean; tree?: unknown[]; looks?: boolean } = {},
 ) {
   const m = state.member;
   await page.addInitScript(
-    ({ account, consent, tree }) => {
+    ({ account, consent, tree, looks }) => {
+      // The weekly strips (look, typeface) had their turn: the day's line is on top.
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+      if (!looks)
+        localStorage.setItem(
+          'fw_look_strips',
+          JSON.stringify({ theme: today, font: today, hidden: today }),
+        );
       localStorage.setItem('CapacitorStorage.fw_session_v1', JSON.stringify(account));
       if (consent) {
         localStorage.setItem(
@@ -2680,6 +2687,7 @@ export async function signedIn(
       },
       consent: opts.consent ?? true,
       tree: opts.tree ?? null,
+      looks: opts.looks ?? false,
     },
   );
 }

@@ -21,6 +21,7 @@ import { formatCompact } from '@/lib/format';
 import { CommentsPanel } from './CommentsPanel';
 import { isTall } from './photo';
 import { PostMenu } from './PostMenu';
+import { holdFeed, setFeedSound, useFeedSound } from './feed/videos';
 import { holdRadio } from './radio/player';
 import { ReelBar, ReelButtons } from './ReelControls';
 import { reactionOf } from './reactions';
@@ -50,7 +51,8 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
   const [activeId, setActiveId] = useState(first.id);
   const found = posts.findIndex((p) => p.id === activeId);
   const idx = found < 0 ? 0 : found;
-  const [muted, setMuted] = useState(false);
+  // Turned off in the feed by hand: off here too.
+  const [muted, setMuted] = useState(() => useFeedSound.getState().sound === false);
   // A reel the phone would not play with sound (no touch yet): silent, that one only.
   const [silenced, setSilenced] = useState<string | null>(null);
   const activePost = posts[idx];
@@ -105,6 +107,7 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
 
   // The radio pauses for the reels and comes back after them.
   useEffect(() => holdRadio(), []);
+  useEffect(() => holdFeed(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -184,6 +187,8 @@ export function ReelsViewer({ first, onClose }: { first: Post; onClose: () => vo
                 // A touch here lets the phone play the sound.
                 setSilenced(null);
                 setMuted(!quietNow);
+                // The same choice waits in the feed.
+                setFeedSound(quietNow);
               }}
               className="pointer-events-auto grid size-11 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgb(0_0_0/0.6)] active:bg-white/15"
             >
