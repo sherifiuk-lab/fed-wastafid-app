@@ -12,7 +12,7 @@ import { JoinSheet } from './JoinSheet';
 import { LiveOnlyJoin } from './JoinWhere';
 import { ParticipantsList } from './ParticipantsList';
 import { PrizeSheet } from './PrizeSheet';
-import { canJoin, isDrawing } from './status';
+import { canJoin, isDrawing, isFull } from './status';
 import { AUTO_REVEAL_WINDOW_MS, markSeen, useReveal, wasSeen } from './useReveal';
 import { Wheel } from './Wheel';
 
@@ -202,6 +202,10 @@ function DrawStage({ item, balance, now }: { item: DrawItem; balance: number; no
             {t('rewards.draw.needMore', { count: item.points - balance })}
           </Button>
         )
+      ) : isFull(item, now) ? (
+        <p className="self-center rounded-chip bg-chip px-3 py-1 text-center text-sm font-semibold">
+          {t('rewards.draw.full')}
+        </p>
       ) : null}
 
       <Wheel

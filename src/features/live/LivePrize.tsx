@@ -17,7 +17,7 @@ import { useErrorText } from '@/features/account/useErrorText';
 import { JoinSheet } from '@/features/rewards/JoinSheet';
 import { LiveOnlyChip } from '@/features/rewards/JoinWhere';
 import { PrizeSheet } from '@/features/rewards/PrizeSheet';
-import { canJoin, isDrawing } from '@/features/rewards/status';
+import { canJoin, isDrawing, isFull } from '@/features/rewards/status';
 import { useReveal, wasSeen } from '@/features/rewards/useReveal';
 import { Wheel } from '@/features/rewards/Wheel';
 import { formatCount } from '@/lib/format';
@@ -33,6 +33,7 @@ function useJoin({ item, now, balance }: LivePrizeView): { can: boolean; note: s
   const { t } = useTranslation();
   if (item.status === 'drawn') return { can: false, note: '' };
   if (item.meJoined) return { can: false, note: t('live.prizeIn') };
+  if (isFull(item, now)) return { can: false, note: t('live.prizeFull') };
   if (!canJoin(item, now)) return { can: false, note: '' };
   if (balance < item.points)
     return { can: false, note: t('live.needMore', { n: formatCount(item.points - balance) }) };

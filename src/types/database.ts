@@ -1009,8 +1009,9 @@ export type Database = {
           status: string;
           winners_count: number;
           _draw_route: Json | null;
+          _draw_takes: boolean | null;
         };
-        ComputedFields: '_draw_route';
+        ComputedFields: '_draw_route' | '_draw_takes';
         Insert: {
           code_from?: number;
           countdown_minutes?: number;
@@ -1194,6 +1195,65 @@ export type Database = {
             referencedColumns: ['phone'];
           },
         ];
+      };
+      hours_kept: {
+        Row: {
+          day: string;
+          day_seconds: number;
+          phone: string;
+          seconds: number;
+          until_day: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          day: string;
+          day_seconds?: number;
+          phone: string;
+          seconds: number;
+          until_day: string;
+        };
+        Update: {
+          day?: string;
+          day_seconds?: number;
+          phone?: string;
+          seconds?: number;
+          until_day?: string;
+        };
+        Relationships: [];
+      };
+      hours_rounds: {
+        Row: {
+          base_day: string | null;
+          base_seconds: number;
+          met_day: string | null;
+          phone: string;
+          round: number;
+          told_last: boolean;
+          told_week: boolean;
+          until_day: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          base_day?: string | null;
+          base_seconds?: number;
+          met_day?: string | null;
+          phone: string;
+          round?: number;
+          told_last?: boolean;
+          told_week?: boolean;
+          until_day?: string | null;
+        };
+        Update: {
+          base_day?: string | null;
+          base_seconds?: number;
+          met_day?: string | null;
+          phone?: string;
+          round?: number;
+          told_last?: boolean;
+          told_week?: boolean;
+          until_day?: string | null;
+        };
+        Relationships: [];
       };
       journeys: {
         Row: {
@@ -3272,6 +3332,15 @@ export type Database = {
         };
         Returns: Json;
       };
+      _draw_takes: {
+        Args: {
+          p_round: Omit<
+            Database['public']['Tables']['draw_rounds']['Row'],
+            Database['public']['Tables']['draw_rounds']['ComputedFields']
+          >;
+        };
+        Returns: boolean;
+      };
       _ensure_round: {
         Args: { p_reward_id: string };
         Returns: {
@@ -3299,6 +3368,7 @@ export type Database = {
       };
       _erase_member: { Args: { p_phone: string }; Returns: undefined };
       _follow_badge: { Args: { p_phone: string }; Returns: string };
+      _hours_round: { Args: { p_phone: string; p_rules: Json }; Returns: Json };
       _ip_hash: { Args: Record<PropertyKey, never>; Returns: string };
       _journey_state: { Args: { p_phone: string }; Returns: Json };
       _journey_steps: {
@@ -3592,6 +3662,10 @@ export type Database = {
       _require_own_ad: { Args: { p_ad_id: string; p_phone: string }; Returns: undefined };
       _reward_has_entrants: { Args: { p_reward_id: string }; Returns: boolean };
       _run_draw: { Args: { p_round_id: string }; Returns: undefined };
+      _seconds_since: {
+        Args: { p_from: string; p_less: number; p_phone: string };
+        Returns: number;
+      };
       _session_phone: { Args: Record<PropertyKey, never>; Returns: string };
       _setting_int: { Args: { p_default: number; p_key: string }; Returns: number };
       _short_name: { Args: { p_phone: string }; Returns: string };
@@ -4140,6 +4214,7 @@ export type Database = {
       };
       login_account: { Args: { p_phone: string; p_pin: string }; Returns: Json };
       logout_session: { Args: Record<PropertyKey, never>; Returns: undefined };
+      mark_hours_rounds: { Args: Record<PropertyKey, never>; Returns: number };
       mark_notifications_read: { Args: { p_ids?: string[]; p_phone: string }; Returns: number };
       media_look: { Args: { p_path: string }; Returns: string };
       media_refused: { Args: { p_path: string }; Returns: undefined };
@@ -4451,6 +4526,7 @@ export type Database = {
       request_story_media: { Args: { p_ext: string; p_phone: string }; Returns: string };
       run_due_draws: { Args: Record<PropertyKey, never>; Returns: number };
       send_birthday_greetings: { Args: Record<PropertyKey, never>; Returns: number };
+      send_convert_reminders: { Args: Record<PropertyKey, never>; Returns: number };
       send_daily_push: { Args: { p_now?: string }; Returns: number };
       send_daily_question_notice: { Args: { p_force?: boolean }; Returns: number };
       send_followback_reminders: { Args: Record<PropertyKey, never>; Returns: number };

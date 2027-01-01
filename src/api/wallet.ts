@@ -49,6 +49,19 @@ const walletSchema = z.object({
   hours: z.coerce.number(),
   /** The same 30 days in whole seconds (newer servers). */
   seconds: z.coerce.number().optional(),
+  /** The round of hours since the last conversion (servers from 20270312000000). */
+  round: z
+    .object({
+      n: z.coerce.number(),
+      met: z.boolean(),
+      /** The last day the hours stay reached, and the days to it (0: today). */
+      until: z.string().nullable(),
+      days_left: z.coerce.number().nullable(),
+      expired: z.boolean().default(false),
+      /** The hours from before the rounds count until that day. */
+      kept_until: z.string().nullable(),
+    })
+    .optional(),
   followers: z.coerce.number(),
   eligible: z.boolean(),
   /** Set while the cooldown after the last conversion is running. */

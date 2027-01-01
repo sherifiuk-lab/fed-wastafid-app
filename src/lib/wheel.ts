@@ -133,10 +133,11 @@ export function sliceAtPointer(rotation: number, n: number): number {
   return Math.floor(mod(-rotation, 360) / (360 / n)) % n;
 }
 
-/** mm:ss, never negative. */
+/** mm:ss, or h:mm:ss from an hour up; never negative. */
 export function formatClock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  const two = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(total / 3600);
+  const rest = `${two(Math.floor((total % 3600) / 60))}:${two(total % 60)}`;
+  return h ? `${String(h)}:${rest}` : rest;
 }

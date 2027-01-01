@@ -4,6 +4,7 @@ import { cn } from '@/components/ui/cn';
 import { Clock, Meter } from '@/features/levels/LevelBits';
 import { useLiveSeconds } from '@/features/levels/tracker';
 import { formatCount } from '@/lib/format';
+import { dateText } from './money';
 
 /** «شروط تحقيق الربح»: how close this member is, on «تحقيق الربح» and on «الميزانية». */
 export function WalletConditions({ wallet: w }: { wallet: Wallet }) {
@@ -12,6 +13,8 @@ export function WalletConditions({ wallet: w }: { wallet: Wallet }) {
   const r = w.rules;
   // The 30 days in seconds plus what this device counted since: ticks without asking the server.
   const seconds = (w.seconds ?? w.hours * 3600) + extra.level;
+  // Reached: the hours stand still until the conversion, the rest counts for the level only.
+  const done = w.round?.met ?? false;
   return (
     <section className="mx-3 mt-3 rounded-sheet bg-surface p-4 shadow-sm">
       <div className="flex items-center justify-between gap-2">
@@ -34,14 +37,24 @@ export function WalletConditions({ wallet: w }: { wallet: Wallet }) {
           text={t('wallet.of', { v: formatCount(w.points), goal: formatCount(r.min_points) })}
         />
         <Meter
-          label={t('wallet.req.hoursLong')}
-          value={seconds / 3600}
+          label={t(
+            w.round?.kept_until
+              ? 'wallet.req.hoursKept'
+              : (w.round?.n ?? 1) > 1
+                ? 'wallet.req.hoursRound'
+                : 'wallet.req.hoursLong',
+          )}
+          value={done ? r.min_hours : seconds / 3600}
           goal={r.min_hours}
           text={
-            <>
-              <Clock seconds={seconds} ticking={extra.counting} />{' '}
-              {t('wallet.ofGoalHours', { goal: formatCount(r.min_hours) })}
-            </>
+            done ? (
+              t('wallet.req.hoursDone', { goal: formatCount(r.min_hours) })
+            ) : (
+              <>
+                <Clock seconds={seconds} ticking={extra.counting} />{' '}
+                {t('wallet.ofGoalHours', { goal: formatCount(r.min_hours) })}
+              </>
+            )
           }
         />
         <Meter
@@ -55,6 +68,11 @@ export function WalletConditions({ wallet: w }: { wallet: Wallet }) {
           })}
         />
       </div>
+      {w.round?.kept_until ? (
+        <p className="mt-3 rounded-chip bg-gold-soft p-3 text-xs font-bold text-gold-ink">
+          {t('wallet.req.kept', { date: dateText(w.round.kept_until) })}
+        </p>
+      ) : null}
       <p className="mt-3 text-xs text-sub">{t('wallet.req.hint')}</p>
     </section>
   );
