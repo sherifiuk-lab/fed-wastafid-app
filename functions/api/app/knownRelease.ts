@@ -4,8 +4,9 @@
  * until then a newer one is still found whenever GitHub answers.
  */
 export const KNOWN_RELEASE = {
-  versionCode: 12,
-  versionName: '1.0.11',
-  notes: 'الإذاعة بتفضل شغالة والشاشة مقفولة أو وانت في تطبيق تاني، ومعاها إشعار فيه زر «وقّف»',
-  bytes: 9_136_407,
+  versionCode: 14,
+  versionName: '1.0.13',
+  notes:
+    'ابث شاشة موبايلك أو لعبتك في البث المباشر، بصوت الجهاز والمايك، وصورتك فوقها في دائرة أو مربع تحركها زي ما تحب',
+  bytes: 9_953_390,
 };
