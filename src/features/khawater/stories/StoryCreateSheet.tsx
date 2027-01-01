@@ -170,7 +170,7 @@ function Create({ file, post, onDone }: { file: File; post: boolean; onDone: () 
       </p>
       <Button
         type="button"
-        variant={post ? 'primary' : undefined}
+        variant={post ? 'primary' : 'secondary'}
         disabled={busy}
         onClick={() => void publish()}
       >
