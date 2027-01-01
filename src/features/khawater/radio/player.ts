@@ -253,6 +253,11 @@ export function retryBlockedRadio(target: EventTarget | null): void {
   if (!blocked || muted || status === 'loading' || status === 'playing') return;
   // The 🔊 and ▶ buttons start it themselves.
   if (target instanceof Element && target.closest('[data-radio-control]')) return;
+  // Something else is heard: after it.
+  if (holders.size > 0) {
+    heldOn = true;
+    return;
+  }
   play();
 }
 
