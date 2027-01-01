@@ -225,7 +225,8 @@ function Watch({ id }: { id: string }) {
             setPlaying(false);
           }}
           onResize={(e) => {
-            setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight);
+            // Close to a square too: part of a shared screen, and its sides would be cut off.
+            setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight * 0.8);
           }}
           className={
             drawing

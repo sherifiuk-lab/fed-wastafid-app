@@ -40,7 +40,20 @@ import { GuestsSheet } from './Speak';
 import { useChatHide } from './useChatHide';
 import { useReactions } from './useReactions';
 import { VoiceStrips } from './Voice';
-import { onLost, openCamera, publish, type Facing } from './rtc';
+import { fitPicture, onLost, openCamera, publish, type Facing } from './rtc';
+import type { Area } from './screen/area';
+import { phoneCanShare } from './screen/phoneScreen';
+import {
+  LEVELS,
+  openScreen,
+  screenSupport,
+  type Levels,
+  type ScreenSupport,
+  type SharedScreen,
+} from './screen/screen';
+import { BUBBLE, type Bubble } from './screen/bubble';
+import { FaceHandle, FaceLook } from './screen/FaceHandle';
+import { ScreenPanel } from './screen/ScreenPanel';
 import { useFaces } from './useFaces';
 import { stillOf } from '@/lib/stills';
 import { useShareLive } from './shareLive';
@@ -54,7 +67,16 @@ interface Link {
   pc: { current: RTCPeerConnection | null };
   /** The broadcast that is on; null once it is over or the page is closed. */
   live: { current: string | null };
+  /** Where the host sees it: how big the picture is. */
+  video: { current: HTMLVideoElement | null };
 }
+
+const WHY = { app: 'live.screenApp', ios: 'live.screenIos', update: 'live.screenUpdate' } as const;
+const stopTracks = (m: MediaStream | null) => {
+  m?.getTracks().forEach((x) => {
+    x.stop();
+  });
+};
 
 /** Sends the camera up. After a cut: a new connection for the same broadcast, until one works. */
 async function connect(link: Link, phone: string, stream: string, ticket: string): Promise<void> {
@@ -66,6 +88,13 @@ async function connect(link: Link, phone: string, stream: string, ticket: string
   }
   link.pc.current?.close();
   link.pc.current = next;
+  // Another camera or screen was chosen while it was connecting.
+  for (const x of next.getSenders()) {
+    const track = link.media.current.getTracks().find((m) => m.kind === x.track?.kind);
+    if (track && track !== x.track) await x.replaceTrack(track);
+  }
+  const v = link.video.current;
+  if (v) fitPicture(next, v.videoWidth, v.videoHeight);
   onLost(next, () => {
     void (async () => {
       for (let n = 0; n < 10 && link.live.current === stream; n++) {
@@ -79,6 +108,9 @@ async function connect(link: Link, phone: string, stream: string, ticket: string
     })();
   });
 }
+
+/** The app's own answer when the host closes Android's question (ScreenPlugin.java). */
+const isRefusal = (e: unknown) => e instanceof Error && 'code' in e && e.code === 'refused';
 
 const LOOK_MS = 30_000;
 
@@ -97,6 +129,24 @@ export function HostPage() {
   const allowed = now.data?.can_host === true;
   const [facing, setFacing] = useState<Facing>('user');
   const [camera, setCamera] = useState<'asking' | 'on' | 'refused'>('asking');
+  // The camera, or the screen of this device. `lost`: the host or the system stopped sharing it.
+  const [source, setSource] = useState<'camera' | 'screen'>('camera');
+  const wanted = useRef<'camera' | 'screen'>('camera');
+  const [support] = useState<ScreenSupport>(screenSupport);
+  const [shared, setShared] = useState<SharedScreen | null>(null);
+  const screen = useRef<SharedScreen | null>(null);
+  const [lost, setLost] = useState(false);
+  const [area, setArea] = useState<Area | null>(null);
+  const [levels, setLevels] = useState<Levels>(LEVELS);
+  const picking = useRef(false);
+  // The host's face over the screen. The picture is painted from the ref, many times a second.
+  const [face, setFace] = useState(false);
+  const [bubble, setBubble] = useState<Bubble>(BUBBLE);
+  const bubbleNow = useRef<Bubble>(BUBBLE);
+  const [faceLook, setFaceLook] = useState(false);
+  const [ratio, setRatio] = useState(16 / 9);
+  const [why, setWhy] = useState<Exclude<ScreenSupport, 'yes'> | null>(null);
+  const ready = source === 'screen' ? shared !== null : camera === 'on';
   const [title, setTitle] = useState('');
   const [stage, setStep] = useState<'ready' | 'count' | 'starting' | 'live' | 'over'>('ready');
   const [muted, setMuted] = useState(false);
@@ -131,7 +181,7 @@ export function HostPage() {
   const faces = useFaces(state);
   const { floats } = useReactions(stage === 'live' ? id : null, state?.reactions);
   const [sheet, setSheet] = useState<
-    'note' | 'coupon' | 'plan' | 'guests' | 'poll' | 'fans' | null
+    'note' | 'coupon' | 'plan' | 'guests' | 'poll' | 'fans' | 'screen' | null
   >(null);
   const prize = useLivePrize(id, stage === 'live' ? state : null);
   const drawing = prize?.show ? prize : null;
@@ -218,19 +268,18 @@ export function HostPage() {
     mix.current = null;
     pc.current?.close();
     pc.current = null;
-    media.current?.getTracks().forEach((x) => {
-      x.stop();
-    });
+    stopTracks(media.current);
     media.current = null;
+    screen.current?.stop();
+    screen.current = null;
   }, []);
 
   const start = useCallback(() => {
     openCamera('user').then(
       (m) => {
-        if (gone.current) {
-          m.getTracks().forEach((x) => {
-            x.stop();
-          });
+        // Left, or chose the screen meanwhile.
+        if (gone.current || wanted.current !== 'camera') {
+          stopTracks(m);
           return;
         }
         show(m);
@@ -265,7 +314,7 @@ export function HostPage() {
         return;
       }
       live.current = s.id;
-      await connect({ media, pc, live }, phone, s.id, s.ticket);
+      await connect({ media, pc, live, video }, phone, s.id, s.ticket);
       // The page was closed meanwhile: it already ended the broadcast.
       if (live.current !== s.id) return;
       setId(s.id);
@@ -341,6 +390,154 @@ export function HostPage() {
     shutDown();
   }, [ended, shutDown]);
 
+  /** This picture and sound from now on, in the broadcast and in its recording. */
+  const put = async (m: MediaStream) => {
+    for (const s of pc.current?.getSenders() ?? []) {
+      const track = m.getTracks().find((x) => x.kind === s.track?.kind);
+      if (track) await s.replaceTrack(track);
+    }
+    show(m);
+    roll();
+  };
+
+  const changeBubble = (next: Bubble) => {
+    bubbleNow.current = next;
+    setBubble(next);
+  };
+
+  /** False: no camera, and the screen goes on alone. */
+  const putFace = async (s: SharedScreen, on: boolean): Promise<boolean> => {
+    try {
+      const m = await s.setFace(on ? () => bubbleNow.current : null, () => {
+        if (s === screen.current) void changeFace(false);
+      });
+      if (s !== screen.current) return false;
+      await put(m);
+      return on;
+    } catch {
+      if (s === screen.current) toastError(t('live.faceRefused'));
+      return false;
+    }
+  };
+
+  const changeFace = async (on: boolean) => {
+    const s = screen.current;
+    if (!s || picking.current) return;
+    picking.current = true;
+    try {
+      const shown = await putFace(s, on);
+      setFace(shown);
+      setFaceLook(shown);
+    } finally {
+      picking.current = false;
+    }
+  };
+
+  const pickScreen = async () => {
+    if (support !== 'yes' || picking.current) return;
+    picking.current = true;
+    const before = screen.current;
+    // A phone shares one screen at a time.
+    if (phoneCanShare()) before?.stop();
+    const mine: { it: SharedScreen | null } = { it: null };
+    try {
+      const next = await openScreen(
+        {
+          title: t('live.screenNotice'),
+          text: t('live.screenNoticeText'),
+          stop: t('live.screenNoticeStop'),
+        },
+        { ...levels, micOn: source === 'camera' ? !muted : levels.micOn },
+        () => {
+          if (mine.it && mine.it !== screen.current) return;
+          setLost(true);
+          setSheet((now) => (now === 'screen' ? null : now));
+        },
+      );
+      if (gone.current || (stage === 'live' && !live.current)) {
+        next.stop();
+        return;
+      }
+      mine.it = next;
+      const old = before ? null : media.current;
+      wanted.current = 'screen';
+      screen.current = next;
+      await put(next.media());
+      stopTracks(old);
+      before?.stop();
+      setShared(next);
+      setArea(null);
+      setLevels(next.levels());
+      setMuted(!next.levels().micOn);
+      setSource('screen');
+      setLost(false);
+      // The face stays on over another screen.
+      if (face) setFace(await putFace(next, true));
+      if (!next.levels().micOn && !muted) toastError(t('live.screenMicRefused'));
+    } catch (e) {
+      // Closing the question without choosing is an answer, not an error.
+      if (before && phoneCanShare()) setLost(true);
+      if (!(e instanceof DOMException && e.name === 'NotAllowedError') && !isRefusal(e))
+        toastError(t('live.screenFailed'));
+    } finally {
+      picking.current = false;
+    }
+  };
+
+  const toCamera = async () => {
+    if (source === 'camera' || picking.current) return;
+    picking.current = true;
+    setSheet(null);
+    try {
+      // A phone opens its camera once at a time.
+      if (face && screen.current) await putFace(screen.current, false);
+      setFace(false);
+      const m = await openCamera('user');
+      if (gone.current || (stage === 'live' && !live.current)) {
+        stopTracks(m);
+        return;
+      }
+      m.getAudioTracks().forEach((x) => {
+        x.enabled = !muted;
+      });
+      wanted.current = 'camera';
+      await put(m);
+      setFacing('user');
+      setCamera('on');
+    } catch {
+      toastError(t('live.cameraRefused'));
+      // On air the screen goes on; before that the host can try the camera again.
+      if (stage === 'live') return;
+      wanted.current = 'camera';
+      setCamera('refused');
+    } finally {
+      picking.current = false;
+    }
+    screen.current?.stop();
+    screen.current = null;
+    setShared(null);
+    setLost(false);
+    setSource('camera');
+  };
+
+  const changeArea = (next: Area | null) => {
+    const s = screen.current;
+    if (!s) return;
+    void put(s.setArea(next)).catch(() => undefined);
+    setArea(s.area());
+  };
+
+  const changeLevels = (next: Levels) => {
+    setLevels(next);
+    setMuted(!next.micOn);
+    void screen.current?.setLevels(next).then((ok) => {
+      if (ok) return;
+      setLevels((l) => ({ ...l, micOn: false }));
+      setMuted(true);
+      toastError(t('live.screenMicRefused'));
+    });
+  };
+
   const flip = async () => {
     const to: Facing = facing === 'user' ? 'environment' : 'user';
     // Phones open one camera at a time: the old one goes off first.
@@ -354,15 +551,8 @@ export function HostPage() {
       m.getAudioTracks().forEach((x) => {
         x.enabled = !muted;
       });
-      for (const s of pc.current?.getSenders() ?? []) {
-        const track = m.getTracks().find((x) => x.kind === s.track?.kind);
-        if (track) await s.replaceTrack(track);
-      }
-      old?.getTracks().forEach((x) => {
-        x.stop();
-      });
-      show(m);
-      roll();
+      await put(m);
+      stopTracks(old);
       setFacing(f);
     };
     try {
@@ -381,6 +571,43 @@ export function HostPage() {
 
   const poll = drawing ? null : (state?.poll ?? null);
   const before = step === 'ready' || step === 'count' || step === 'starting';
+  // On the air a wide screen stands under the top bar, clear of the comments and the tools.
+  const up = source === 'screen' && step === 'live' && ratio > 1;
+  const place = up
+    ? 'absolute inset-x-0 top-[calc(env(safe-area-inset-top)+88px)] h-[calc(100%-env(safe-area-inset-top)-88px)] w-full'
+    : 'absolute inset-0 size-full';
+  const faceTools =
+    source !== 'screen' ? null : !face ? (
+      <button
+        type="button"
+        onClick={() => void changeFace(true)}
+        className="flex h-11 items-center gap-2 self-center rounded-pill bg-white px-5 text-sm font-bold text-[#0f2420]"
+      >
+        <LiveIcon name="camera" />
+        {t('live.faceShow')}
+      </button>
+    ) : faceLook ? (
+      <div
+        role="group"
+        aria-label={t('live.face')}
+        // A slide of the size is not a swipe of the comments.
+        onPointerDown={(e) => {
+          e.stopPropagation();
+        }}
+        className="rounded-3xl border border-[#1f5f52] bg-stage p-3 pb-1"
+      >
+        <FaceLook bubble={bubble} ratio={ratio} onChange={changeBubble}>
+          <button
+            type="button"
+            aria-label={t('live.faceHide')}
+            onClick={() => void changeFace(false)}
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-[#2a4d47]"
+          >
+            <LiveIcon name="close" size={20} />
+          </button>
+        </FaceLook>
+      </div>
+    ) : null;
   const end = (
     <button
       type="button"
@@ -396,13 +623,17 @@ export function HostPage() {
       type="button"
       className={look}
       aria-label={t('live.flip')}
-      disabled={camera !== 'on'}
+      disabled={!ready}
       onClick={() => void flip()}
     >
       <LiveIcon name="flip" />
     </button>
   );
   const mute = (off: boolean) => {
+    if (source === 'screen') {
+      changeLevels({ ...levels, micOn: !off });
+      return;
+    }
     media.current?.getAudioTracks().forEach((x) => {
       x.enabled = !off;
     });
@@ -414,7 +645,7 @@ export function HostPage() {
       className={cn(look, muted && 'bg-white! text-[#a8001f]!')}
       aria-pressed={muted}
       aria-label={t('live.mute')}
-      disabled={camera !== 'on'}
+      disabled={!ready}
       onClick={() => {
         mute(!muted);
       }}
@@ -427,6 +658,11 @@ export function HostPage() {
       aria-label={t('live.start')}
       style={box}
       {...layer}
+      onPointerDown={(e) => {
+        // Anywhere else puts its tools away: they may be over the face.
+        if (faceLook) setFaceLook(false);
+        layer.onPointerDown(e);
+      }}
       className="fw-live fixed inset-x-0 top-0 z-40 flex h-dvh touch-pan-y flex-col overflow-hidden bg-stage text-white"
     >
       <video
@@ -434,14 +670,55 @@ export function HostPage() {
         autoPlay
         muted
         playsInline
-        aria-label={t('live.preview')}
+        aria-label={source === 'screen' ? t('live.screenPreview') : t('live.preview')}
+        onResize={(e) => {
+          const { videoWidth, videoHeight } = e.currentTarget;
+          fitPicture(pc.current, videoWidth, videoHeight);
+          if (videoHeight) setRatio(videoWidth / videoHeight);
+          // A window pulled bigger or a phone turned: a recording keeps one size all along.
+          if (stage === 'live' && source === 'screen' && !film.current) roll();
+        }}
         className={cn(
-          step === 'live' && drawing ? 'fw-hub' : 'absolute inset-0 size-full object-cover',
-          facing === 'user' && '-scale-x-100',
+          step === 'live' && drawing ? 'fw-hub' : place,
+          source === 'screen'
+            ? up
+              ? 'object-contain object-top'
+              : 'object-contain'
+            : 'object-cover',
+          source === 'camera' && facing === 'user' && '-scale-x-100',
           step === 'over' && 'hidden',
         )}
       />
       {step === 'over' || drawing ? null : <Scrim tall={before} />}
+      {face && shared && !drawing && (step === 'ready' || step === 'live') ? (
+        <div
+          className={cn(
+            place,
+            'pointer-events-none grid [container-type:size]',
+            up ? 'place-items-start justify-items-center' : 'place-items-center',
+          )}
+        >
+          <div
+            dir="ltr"
+            className="relative"
+            style={{
+              width: `min(100cqw, calc(100cqh * ${String(ratio)}))`,
+              aspectRatio: String(ratio),
+            }}
+          >
+            <FaceHandle
+              bubble={bubble}
+              ratio={ratio}
+              onChange={changeBubble}
+              onTap={() => {
+                // Before the broadcast the sheet has them, with room to move it.
+                if (step === 'ready') setSheet('screen');
+                else setFaceLook(!faceLook);
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
       {step === 'live' && drawing ? null : step === 'live' && state ? (
         <TopBar
           host={me}
@@ -473,10 +750,10 @@ export function HostPage() {
               >
                 <LiveIcon name="close" />
               </button>
-              {step === 'ready' && camera === 'on' ? (
+              {step === 'ready' && ready ? (
                 <span className="flex gap-2.5">
                   {muteButton(ROUND)}
-                  {flipButton(ROUND)}
+                  {source === 'camera' ? flipButton(ROUND) : null}
                 </span>
               ) : null}
             </>
@@ -640,7 +917,7 @@ export function HostPage() {
               </button>
             </div>
           </div>
-        ) : camera === 'refused' ? (
+        ) : source === 'camera' && camera === 'refused' ? (
           <div className="m-auto flex max-w-xs flex-col items-center gap-3 rounded-3xl bg-stage/85 p-5 text-center">
             <p className="font-bold">{t('live.cameraRefused')}</p>
             {Capacitor.isNativePlatform() ? (
@@ -655,6 +932,11 @@ export function HostPage() {
             >
               {t('live.again')}
             </Button>
+            {support === 'yes' ? (
+              <Button size="lg" onClick={() => void pickScreen()}>
+                {t('live.sourceScreen')}
+              </Button>
+            ) : null}
           </div>
         ) : step === 'live' ? (
           <>
@@ -670,7 +952,18 @@ export function HostPage() {
                 {t('live.unmute')}
               </button>
             ) : null}
-            {muted ? (
+            {drawing ? null : faceTools}
+            {lost ? (
+              <button
+                type="button"
+                onClick={() => void pickScreen()}
+                className="flex h-12 items-center gap-2 self-center rounded-pill bg-white px-4 text-sm font-bold whitespace-nowrap text-[#a8001f]"
+              >
+                <LiveIcon name="screen" />
+                {t('live.screenStopped')}
+              </button>
+            ) : null}
+            {muted && source === 'camera' ? (
               <button
                 type="button"
                 onClick={() => {
@@ -724,7 +1017,13 @@ export function HostPage() {
                 />
               </div>
             ) : null}
-            <div className="flex justify-between gap-1">
+            <div
+              className={cn(
+                'flex justify-between',
+                // One more tool: a small phone has no room for it at their full size.
+                support === 'yes' && source === 'camera' ? '[&_button]:size-11' : 'gap-1',
+              )}
+            >
               {drawing ? null : (
                 <Tool label={t('live.toolGift')}>
                   <ToolButton
@@ -776,7 +1075,22 @@ export function HostPage() {
                 </Tool>
               )}
               <Tool label={t('live.toolMic')}>{muteButton(TOOL)}</Tool>
-              <Tool label={t('live.toolFlip')}>{flipButton(TOOL)}</Tool>
+              {source === 'camera' ? (
+                <Tool label={t('live.toolFlip')}>{flipButton(TOOL)}</Tool>
+              ) : null}
+              {support === 'yes' ? (
+                <Tool label={t('live.toolScreen')}>
+                  <ToolButton
+                    icon="screen"
+                    label={shared ? t('live.screenSettings') : t('live.sourceScreen')}
+                    on={shared !== null && !lost}
+                    onClick={() => {
+                      if (shared && !lost) setSheet('screen');
+                      else void pickScreen();
+                    }}
+                  />
+                </Tool>
+              ) : null}
               {drawing && hidden ? (
                 <Tool label={t('live.toolChat')}>
                   <ChatToggle hidden unread={unread} onClick={toggleChat} />
@@ -789,7 +1103,7 @@ export function HostPage() {
             className="mx-auto flex w-full max-w-md flex-col gap-2.5"
             onSubmit={(e) => {
               e.preventDefault();
-              if (camera === 'on') begin();
+              if (ready) begin();
             }}
           >
             <h2 className="fs-28 leading-snug font-extrabold">{t('live.ask')}</h2>
@@ -803,6 +1117,66 @@ export function HostPage() {
               }}
               className="h-14 rounded-[18px] border-2 border-white/40 bg-stage/80 px-4 text-base text-white outline-none placeholder:text-white/85 focus:border-white"
             />
+            <div role="group" aria-label={t('live.sourceLabel')} className="flex gap-2.5">
+              {(['camera', 'screen'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  aria-pressed={source === s}
+                  onClick={() => {
+                    if (s === 'camera') void toCamera();
+                    else if (support === 'yes') {
+                      if (source === 'camera') void pickScreen();
+                    } else setWhy(support);
+                  }}
+                  className={cn(
+                    'flex h-12 flex-1 items-center justify-center gap-2 rounded-pill text-sm font-bold',
+                    source === s ? 'bg-white text-[#0f2420]' : 'bg-[#2a4d47] text-white',
+                  )}
+                >
+                  <LiveIcon name={s === 'camera' ? 'flip' : 'screen'} size={20} />
+                  {s === 'camera' ? t('live.sourceCamera') : t('live.sourceScreen')}
+                </button>
+              ))}
+            </div>
+            {why ? (
+              <p role="status" className="rounded-2xl bg-white/12 px-4 py-3 text-sm">
+                {t(WHY[why])}
+              </p>
+            ) : support === 'yes' && source === 'camera' ? (
+              <p className="text-xs text-mint">
+                {phoneCanShare() ? t('live.screenPickPhone') : t('live.screenPickHint')}
+              </p>
+            ) : null}
+            {source === 'screen' ? (
+              <>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (lost) void pickScreen();
+                      else setSheet('screen');
+                    }}
+                    className="h-12 flex-1 rounded-pill bg-white/15 font-bold"
+                  >
+                    {lost ? t('live.screenStopped') : t('live.screenSettings')}
+                  </button>
+                  {lost ? null : (
+                    <button
+                      type="button"
+                      onClick={() => void changeFace(!face)}
+                      className={cn(
+                        'h-12 flex-1 rounded-pill font-bold',
+                        face ? 'bg-white text-[#0f2420]' : 'bg-white/15',
+                      )}
+                    >
+                      {face ? t('live.faceHide') : t('live.faceShow')}
+                    </button>
+                  )}
+                </div>
+                <p className="text-xs text-mint">{t('live.screenSeen')}</p>
+              </>
+            ) : null}
             {choices.length > 0 ? (
               <label className="flex min-h-14 items-center gap-3">
                 <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/12">
@@ -847,10 +1221,10 @@ export function HostPage() {
             <div className="mt-1 flex gap-2.5">
               <button
                 type="submit"
-                disabled={camera !== 'on'}
+                disabled={!ready || lost}
                 className="h-15 flex-1 rounded-pill bg-[#d6002b] text-lg font-bold text-white"
               >
-                {camera === 'asking' ? t('live.opening') : t('live.go')}
+                {source === 'camera' && camera === 'asking' ? t('live.opening') : t('live.go')}
               </button>
               <button
                 type="button"
@@ -883,7 +1257,9 @@ export function HostPage() {
               <p role="status" className="text-2xl font-bold">
                 {step === 'count' ? t('live.soon') : t('live.starting')}
               </p>
-              <p className="text-mint">{t('live.soonHint')}</p>
+              <p className="text-mint">
+                {source === 'screen' ? t('live.screenSoon') : t('live.soonHint')}
+              </p>
             </div>
             {step === 'count' ? (
               <button
@@ -911,6 +1287,21 @@ export function HostPage() {
           }}
         />
       ) : null}
+      <ScreenPanel
+        open={sheet === 'screen' && step !== 'over'}
+        shared={shared}
+        area={area}
+        levels={levels}
+        face={face}
+        bubble={bubble}
+        onFace={(on) => void changeFace(on)}
+        onBubble={changeBubble}
+        onArea={changeArea}
+        onLevels={changeLevels}
+        onPick={() => void pickScreen()}
+        onCamera={() => void toCamera()}
+        onClose={closeSheet}
+      />
       <PlanSheet open={sheet === 'plan'} title={title} onClose={closeSheet} />
       {id && step === 'live' ? (
         <>
