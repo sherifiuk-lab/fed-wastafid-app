@@ -5,4 +5,5 @@
     <string name="package_name">com.fedwastafid.app</string>
     <string name="custom_url_scheme">com.fedwastafid.app</string>
     <string name="radio_channel">إذاعاتي</string>
+    <string name="screen_channel">بث الشاشة</string>
 </resources>

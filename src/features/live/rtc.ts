@@ -11,6 +11,21 @@ const AUDIO_BPS = 48_000;
 /** Enough for STUN to answer; waiting for every network path can take much longer. */
 const GATHER_MS = 1500;
 
+/** A shared screen can be bigger than what the bits above can show clearly. */
+const LONGEST = 1280;
+
+/** Sends a picture this big no longer than LONGEST; called again when the size changes. */
+export function fitPicture(pc: RTCPeerConnection | null, width: number, height: number): void {
+  const sender = pc?.getSenders().find((x) => x.track?.kind === 'video');
+  if (!sender || !width) return;
+  const scale = Math.max(1, Math.max(width, height) / LONGEST);
+  const now = sender.getParameters();
+  const [first] = now.encodings;
+  if (!first || (first.scaleResolutionDownBy ?? 1) === scale) return;
+  first.scaleResolutionDownBy = scale;
+  sender.setParameters(now).catch(() => undefined);
+}
+
 const newConnection = () =>
   new RTCPeerConnection({
     iceServers: [{ urls: 'stun:stun.cloudflare.com:3478' }],
