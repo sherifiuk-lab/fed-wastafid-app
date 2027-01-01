@@ -141,3 +141,9 @@ export function formatClock(ms: number): string {
   const rest = `${two(Math.floor((total % 3600) / 60))}:${two(total % 60)}`;
   return h ? `${String(h)}:${rest}` : rest;
 }
+
+/** 4:12 */
+export const clock = (seconds: number): string => {
+  const s = Math.round(seconds);
+  return `${String(Math.floor(s / 60))}:${String(s % 60).padStart(2, '0')}`;
+};

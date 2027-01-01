@@ -74,6 +74,7 @@ async function preparePicture(file: File): Promise<PreparedStory> {
 export async function prepareStory(
   file: File,
   onProgress?: (fraction: number) => void,
+  signal?: AbortSignal,
 ): Promise<PreparedStory> {
   if (file.type.startsWith('image/')) {
     // A GIF would lose its movement on a canvas: it goes up as it is.
@@ -86,20 +87,21 @@ export async function prepareStory(
     }
     return preparePicture(file);
   }
-  const ready = await prepareAdUpload(file, onProgress ? { onProgress } : {});
+  const ready = await prepareAdUpload(file, {
+    ...(onProgress ? { onProgress } : {}),
+    ...(signal ? { signal } : {}),
+  });
   if (ready.mediaType !== 'video') throw new UploadProblem('badFile');
   if (!STORY_VIDEO_EXT.has(ready.extension)) throw new UploadProblem('badVideo');
-  const probe = await probeVideo(ready.blob);
+  return finishVideo(ready.blob, ready.extension);
+}
+
+/** A video file ready to go up: checked that it plays, with its size and a still picture. */
+export async function finishVideo(blob: Blob, ext: string): Promise<PreparedStory> {
+  const probe = await probeVideo(blob);
   if (!probe.ok) throw new UploadProblem('badVideo');
-  const poster = await capturePoster(ready.blob).catch(() => null);
-  return {
-    blob: ready.blob,
-    ext: ready.extension,
-    type: 'video',
-    width: probe.width,
-    height: probe.height,
-    poster,
-  };
+  const poster = await capturePoster(blob).catch(() => null);
+  return { blob, ext, type: 'video', width: probe.width, height: probe.height, poster };
 }
 
 /** By its type, or by its name where the phone gives no type. */

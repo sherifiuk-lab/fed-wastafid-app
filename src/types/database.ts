@@ -2982,6 +2982,46 @@ export type Database = {
         };
         Relationships: [];
       };
+      sounds: {
+        Row: {
+          artist: string;
+          builtin: string | null;
+          category: string;
+          created_at: string;
+          credit: string;
+          duration_ms: number;
+          hidden: boolean;
+          id: string;
+          title: string;
+          url: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artist?: string;
+          builtin?: string | null;
+          category: string;
+          created_at?: string;
+          credit?: string;
+          duration_ms: number;
+          hidden?: boolean;
+          id?: string;
+          title: string;
+          url: string;
+        };
+        Update: {
+          artist?: string;
+          builtin?: string | null;
+          category?: string;
+          created_at?: string;
+          credit?: string;
+          duration_ms?: number;
+          hidden?: boolean;
+          id?: string;
+          title?: string;
+          url?: string;
+        };
+        Relationships: [];
+      };
       stories: {
         Row: {
           author: string;
@@ -3749,6 +3789,17 @@ export type Database = {
       };
       add_members: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
       add_members__impl: { Args: { p_contacts: Json; p_sender_phone: string }; Returns: Json };
+      admin_add_sound: {
+        Args: {
+          p_artist: string;
+          p_category: string;
+          p_credit?: string;
+          p_duration_ms: number;
+          p_title: string;
+          p_url: string;
+        };
+        Returns: string;
+      };
       admin_adjust_points: {
         Args: { p_delta: number; p_phone: string; p_reason: string };
         Returns: number;
@@ -3797,6 +3848,7 @@ export type Database = {
       admin_delete_level: { Args: { p_level: number }; Returns: undefined };
       admin_delete_post: { Args: { p_post: string }; Returns: undefined };
       admin_delete_question: { Args: { p_id: string }; Returns: Json };
+      admin_delete_sound: { Args: { p_sound: string }; Returns: undefined };
       admin_deliver_coupon: { Args: { p_redemption_id: string }; Returns: Json };
       admin_deliver_coupons: { Args: { p_redemption_ids: string[] }; Returns: Json };
       admin_draw_action: { Args: { p_action: string; p_reward_id: string }; Returns: Json };
@@ -3809,6 +3861,7 @@ export type Database = {
       admin_guard: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_hide_comment: { Args: { p_comment: string; p_hide: boolean }; Returns: Json };
       admin_hide_post: { Args: { p_hide: boolean; p_post: string }; Returns: Json };
+      admin_hide_sound: { Args: { p_hide: boolean; p_sound: string }; Returns: undefined };
       admin_hide_story: { Args: { p_hide: boolean; p_story: string }; Returns: Json };
       admin_keep_post: { Args: { p_keep: boolean; p_post: string }; Returns: undefined };
       admin_level_settings: {
@@ -3866,6 +3919,7 @@ export type Database = {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };
         Returns: Json;
       };
+      admin_request_sound: { Args: { p_ext: string }; Returns: string };
       admin_request_upload: { Args: { p_ext: string }; Returns: string };
       admin_reset_birthday: { Args: { p_phone: string }; Returns: Json };
       admin_reset_level_device: { Args: { p_phone: string }; Returns: undefined };
@@ -3908,6 +3962,7 @@ export type Database = {
       admin_set_story_hours: { Args: { p_hours: number }; Returns: Json };
       admin_share_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_skip_question: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_sounds: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_stories: { Args: { p_filter?: string }; Returns: Json };
       admin_story_settings: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_two_devices: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -4568,6 +4623,7 @@ export type Database = {
       };
       set_show_online: { Args: { p_on: boolean; p_phone: string }; Returns: boolean };
       share_item: { Args: { p_id: string; p_kind: string; p_phone: string }; Returns: Json };
+      sounds_list: { Args: Record<PropertyKey, never>; Returns: Json };
       stories_feed: { Args: { p_phone: string }; Returns: Json };
       story_create: {
         Args: {

@@ -21,7 +21,7 @@ const NATIVE_LEVEL = (
 ).level;
 // Site-only files the app never needs.
 const NOT_IN_APP =
-  /^(live\/|sw\.js$|push-sw\.js$|workbox-|registerSW|\.well-known\/|_headers$|_redirects$|privacy\/|terms\/|delete-account\/|og-image|404\.html$)/;
+  /^(live\/|sw\.js$|push-sw\.js$|workbox-|registerSW|\.well-known\/|_headers$|_redirects$|privacy\/|terms\/|delete-account\/|og-image|sounds\/|404\.html$)/;
 
 function liveManifest(): Plugin {
   let outDir = 'dist';
@@ -147,6 +147,8 @@ export default defineConfig({
           '**/AdminPage-*.js',
           // Video shrinking (≈780 KB): only for advertisers uploading a video.
           '**/mediabunny-*.js',
+          // Writes AAC where the phone can't (≈1.1 MB): only for a video with an added sound.
+          '**/aac-encoder-*.js',
           // Only the site's server answers with it.
           '404.html',
           // Part of the service worker itself.
@@ -196,13 +198,14 @@ export default defineConfig({
               // Code that two on-demand pages share (≈20 KB), loaded when the app starts, so each page
               // needs only its own file (onePageOneFile checks that).
               name: 'shared',
-              test: /[\\/]src[\\/](features[\\/]khawater[\\/](PostCard|MoreOnScroll)|features[\\/]rewards[\\/](queries|JoinSheet|PrizeSheet|Wheel|status|useReveal|useJoinDraw|celebrate|certificate|format|pointsValue)|features[\\/]wallet[\\/]money|features[\\/]live[\\/](useLive|shareLive|reactions|GiftFans|LiveLinks|useMyCoupons)|api[\\/](draws|live)|lib[\\/]wheel)\.tsx?$/,
+              test: /[\\/]src[\\/](features[\\/]khawater[\\/](PostCard|MoreOnScroll)|features[\\/]rewards[\\/](queries|JoinSheet|PrizeSheet|Wheel|status|useReveal|useJoinDraw|celebrate|certificate|format|pointsValue)|features[\\/]wallet[\\/]money|features[\\/]live[\\/](useLive|shareLive|reactions|GiftFans|LiveLinks|useMyCoupons)|api[\\/](draws|live|sounds)|lib[\\/]wheel)\.tsx?$/,
             },
             { name: 'capacitor', test: /[\\/]node_modules[\\/]@capacitor[\\/]/ },
             { name: 'radix', test: /[\\/]node_modules[\\/]@radix-ui[\\/]/ },
             // Video shrinking before upload (features/admin/compressVideo.ts): loaded only when
             // an advertiser uploads a video, and kept out of the precache below.
             { name: 'mediabunny', test: /[\\/]node_modules[\\/]mediabunny[\\/]/ },
+            { name: 'aac-encoder', test: /[\\/]node_modules[\\/]@mediabunny[\\/]/ },
             {
               name: 'libs',
               test: /[\\/]node_modules[\\/](i18next|react-i18next|zod|react-hook-form|@hookform|@tanstack|zustand)[\\/]/,
