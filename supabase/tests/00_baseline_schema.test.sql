@@ -38,7 +38,7 @@ select tables_are('public', array[
   -- «مستواك»
   'activity_days', 'activity_devices', 'member_levels', 'hours_kept', 'hours_rounds',
   -- «🎵 أضف صوت»
-  'sounds',
+  'sounds', 'prize_claims', 'draw_rule_ok', 'member_nets',
   -- «تحقيق الربح»
   'wallet_profiles', 'wallet_tx', 'payout_requests',
   -- wrong PINs per network
@@ -88,11 +88,11 @@ select columns_are('public', 'ads', array[
 select columns_are('public', 'rewards', array[
   'id', 'title', 'description', 'points', 'sort_order', 'created_at',
   'min_participants', 'winners_count', 'sponsor_name', 'deduct_points', 'countdown_minutes',
-  'owner_phone', 'contact_email', 'ad_id', 'live_only'
+  'owner_phone', 'contact_email', 'ad_id', 'live_only', 'cash'
 ], 'rewards columns');
 select columns_are('public', 'draw_rounds', array[
   'id', 'reward_id', 'status', 'reward_title', 'points', 'deduct_points', 'min_participants',
-  'winners_count', 'sponsor_name', 'draw_at', 'drawn_at', 'created_at', 'countdown_minutes', 'code_from'
+  'winners_count', 'sponsor_name', 'draw_at', 'drawn_at', 'created_at', 'countdown_minutes', 'code_from', 'cash'
 ], 'draw_rounds columns');
 select col_is_unique('public', 'ad_opens', array['sharer_phone', 'ad_key', 'device_id'],
   'one open per (sharer, ad, device)');
@@ -204,6 +204,9 @@ select functions_are('public', array[
   '_post_image_ok', 'post_create_v2', 'request_post_photo',
   -- «خواطر» with a video link
   '_post_link_ok', 'post_create_link',
+  '_round_cash', '_reward_cash', 'draw_rule', '_note_net', '_note_net_phone', '_note_net_device', '_member_nets_cleanup',
+  '_erase_prize_data', '_pay_clean', '_pay_key', '_member_devices', '_device_phones', '_same_account', '_linked_accounts',
+  'my_cash_prizes', 'prize_send', 'admin_prizes', 'admin_prize_action',
   -- «رد خاص»
   '_comment_seen', 'post_comment_v2',
   -- «شاهدها»
@@ -303,21 +306,21 @@ select is(
     'claim_pin', 'claim_reward', 'comment_delete', 'comment_like', 'comment_react',
     'comment_update', 'community_stats', 'confirm_coupon_code', 'coupons_feed', 'daily_checkin',
     'daily_question', 'delegate_coupons', 'delete_my_account', 'deliver_coupon', 'draw_join',
-    'draw_join_v2', 'draw_participants', 'draws_overview', 'follow_advertiser',
+    'draw_join_v2', 'draw_participants', 'draw_rule', 'draws_overview', 'follow_advertiser',
     'follow_leaderboard', 'follow_many', 'follow_member', 'follow_suggestions', 'friends_birthdays',
     'get_my_points', 'home_faces', 'is_admin', 'journey_gift', 'khawater_can', 'leaderboard', 'live_again', 'live_clip', 'live_clip_comments', 'live_comment', 'live_coupon_timer', 'live_draw', 'live_draw_now', 'live_end', 'live_fans', 'live_gift', 'live_goal', 'live_hear_ticket', 'live_hide_comment', 'live_history', 'live_host_ticket', 'live_join', 'live_kick', 'live_look_ticket', 'live_looked', 'live_my_rewards', 'live_now',
     'live_pin_coupon', 'live_pin_note', 'live_pin_reward', 'live_plan_cancel', 'live_plan_create', 'live_poll', 'live_poll_close', 'live_poll_remove', 'live_poll_vote',
     'live_published', 'live_react', 'live_remind', 'live_report', 'live_share_card', 'live_shared', 'live_show_draw',
     'live_speak_ask', 'live_speak_host', 'live_speak_list', 'live_speak_ticket', 'live_spoke', 'live_start', 'live_state', 'live_summary', 'log_app_open', 'log_client_error', 'login_account', 'logout_session',
     'mark_notifications_read', 'media_look', 'media_refused', 'media_scan_page', 'media_sweep_step', 'member_edit_reward', 'member_edit_reward_v2', 'member_follow_list', 'member_photo', 'member_profile', 'member_submit_reward', 'member_submit_reward_v2', 'member_submit_reward_v3',
-    'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday',
+    'my_ad_followers', 'my_ads', 'my_ads_v2', 'my_ads_v3', 'my_advertiser_request', 'my_birthday', 'my_cash_prizes',
     'my_claims', 'my_contacts_sent', 'my_coupon_buyers', 'my_coupon_offers', 'my_coupon_offers_v2', 'my_coupon_report',
     'my_coupons', 'my_coupons_v2', 'my_day', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',
     'my_live_activity', 'my_notification_prefs', 'my_notifications', 'my_photo_data', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_requests_v2', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
     'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_link', 'post_create_v2', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_set_share_image', 'post_share_award', 'post_share_award_v2', 'post_share_card', 'post_update', 'post_views_add', 'posts_feed', 'posts_pinned',
-    'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
+    'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact', 'prize_send',
     'public_member_card', 'push_opened', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
     'request_ad_upload', 'request_advertiser', 'request_avatar_upload', 'request_post_photo', 'request_story_media', 'set_birthday_prefs', 'set_birthday_prefs_v2',

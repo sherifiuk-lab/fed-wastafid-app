@@ -10,6 +10,8 @@ import { Sheet } from '@/components/ui/Sheet';
 import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { firstName } from '@/lib/format';
+import { CashForm, CashStatus } from './CashPrize';
+import { useCashPrizes } from './cashPrizes';
 import { PrizePicture } from './PrizePicture';
 
 const linkBtn =
@@ -74,17 +76,21 @@ function ContactBlock({ contact, title }: { contact: PrizeContact; title: string
 export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClose: () => void }) {
   const { t } = useTranslation();
   const errorText = useErrorText();
+  // A prize paid as money: its form or its state. Once rejected there is nothing else to show.
+  const cashList = useCashPrizes();
+  const cash = cashList.data?.find((c) => c.round_id === roundId);
+  const rejected = cash?.status === 'rejected';
   const prize = useQuery({
     queryKey: ['prize', roundId],
     queryFn: () => getMyPrize(roundId ?? ''),
-    enabled: Boolean(roundId),
+    enabled: Boolean(roundId) && !cashList.isLoading && !rejected,
     retry: false,
   });
-  const p = prize.data;
+  const p = rejected ? undefined : prize.data;
   const contact = useQuery({
     queryKey: ['prize-contact', roundId],
     queryFn: () => getPrizeContact(roundId ?? ''),
-    enabled: Boolean(roundId) && prize.isSuccess,
+    enabled: Boolean(roundId) && (prize.isSuccess || rejected),
     retry: false,
   });
 
@@ -102,11 +108,28 @@ export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClo
     <Sheet
       open={roundId !== null}
       onOpenChange={(o) => !o && onClose()}
-      title={p ? t('rewards.prize.title', { name: firstName(p.name) }) : t('rewards.draw.claim')}
+      title={
+        p
+          ? t('rewards.prize.title', { name: firstName(p.name) })
+          : cash
+            ? cash.title
+            : t('rewards.draw.claim')
+      }
     >
       <div className="flex flex-col gap-3 pb-2 text-center">
-        {prize.isPending ? <p className="py-6 text-sm text-sub">{t('common.loading')}</p> : null}
-        {prize.isError ? (
+        {prize.isPending && !rejected ? (
+          <p className="py-6 text-sm text-sub">{t('common.loading')}</p>
+        ) : null}
+        {rejected ? (
+          <>
+            <CashStatus prize={cash} />
+            {contact.data ? <ContactBlock contact={contact.data} title={cash.title} /> : null}
+            <Button block onClick={onClose}>
+              {t('rewards.prize.done')}
+            </Button>
+          </>
+        ) : null}
+        {prize.isError && !rejected ? (
           <p role="alert" className="py-6 text-sm font-semibold text-danger">
             {errorText(prize.error)}
           </p>
@@ -118,6 +141,13 @@ export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClo
                 ? t('rewards.prize.wonSponsor', { title: p.title, sponsor: p.sponsor })
                 : t('rewards.prize.won', { title: p.title })}
             </p>
+            {cash ? (
+              cash.status === 'none' ? (
+                <CashForm prize={cash} />
+              ) : (
+                <CashStatus prize={cash} />
+              )
+            ) : null}
             <PrizePicture prize={p} />
             {p.code ? (
               <>
@@ -132,7 +162,7 @@ export function PrizeSheet({ roundId, onClose }: { roundId: string | null; onClo
                   {t('rewards.prize.copy')}
                 </Button>
               </>
-            ) : (
+            ) : cash ? null : (
               <p className="text-sm text-sub">{t('rewards.prize.noCode')}</p>
             )}
             {p.link ? (

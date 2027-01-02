@@ -21,6 +21,8 @@ const itemSchema = z.object({
   me_joined: z.boolean(),
   /** Joined only from inside a broadcast (missing on a database before 20270311000000). */
   live_only: z.boolean().default(false),
+  /** Paid as money to the winner (missing on a database before 20270315000000). */
+  cash: z.boolean().default(false),
   live_id: z.string().nullish(),
   /** False once the number is reached (missing on a database before 20270312000000). */
   takes: z.boolean().default(true),
@@ -58,6 +60,8 @@ export interface DrawItem {
   meJoined: boolean;
   /** Joined only from inside a live broadcast that shows it. */
   liveOnly: boolean;
+  /** Paid as money, to a number in the winner's name. */
+  cash: boolean;
   /** The broadcast showing it now, for a live-only prize. */
   liveId: string | null;
   /** False once the number is reached: no one else gets in. */
@@ -89,6 +93,7 @@ export function toItem(raw: unknown): DrawItem {
     joined: i.joined,
     meJoined: i.me_joined,
     liveOnly: i.live_only,
+    cash: i.cash,
     liveId: i.live_id ?? null,
     takes: i.takes,
     wheel: i.wheel.map((w) => ({ name: w.n, key: w.k })),

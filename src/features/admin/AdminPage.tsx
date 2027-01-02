@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { toast } from '@/components/ui/toast';
 import { formatCount } from '@/lib/format';
 import { useAdmin } from '@/state/admin';
+import { usePrizesToReview } from './adminPrizes';
 import { AdsSection } from './AdsSection';
 import { AdvertisersSection } from './AdvertisersSection';
 import { BirthdaySection } from './BirthdaySection';
@@ -20,6 +21,7 @@ import { NumbersSection } from './NumbersSection';
 import { NotificationsSection, SettingsSection } from './OtherSections';
 import { OnlineSection } from './OnlineSection';
 import { OverviewSection } from './OverviewSection';
+import { PrizesSection } from './PrizesSection';
 import { PointsSourcesSection } from './PointsSourcesSection';
 import { RegisteredSection } from './RegisteredSection';
 import { ReturnSection } from './ReturnSection';
@@ -36,6 +38,7 @@ const SECTIONS = {
   ads: AdsSection,
   advertisers: AdvertisersSection,
   rewards: RewardsSection,
+  prizes: PrizesSection,
   coupons: CouponsSection,
   birthday: BirthdaySection,
   khawater: KhawaterSection,
@@ -61,6 +64,7 @@ export function AdminPage() {
   const openLogin = useAdmin((s) => s.openLogin);
   const setAdmin = useAdmin((s) => s.setAdmin);
   const stopped = (useTwoDevices().data ?? []).filter((m) => m.stopped).length;
+  const held = usePrizesToReview(status === 'admin');
   const activeChip = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     activeChip.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
@@ -118,6 +122,12 @@ export function AdminPage() {
               <span className="ms-1.5 rounded-pill bg-[#cc0000] px-1.5 text-xs font-bold text-white tabular-nums">
                 {formatCount(stopped)}
                 <span className="sr-only"> {t('admin.twoDevices.badge')}</span>
+              </span>
+            ) : null}
+            {key === 'prizes' && held > 0 ? (
+              <span className="ms-1.5 rounded-pill bg-[#cc0000] px-1.5 text-xs font-bold text-white tabular-nums">
+                {formatCount(held)}
+                <span className="sr-only"> {t('admin.prizes.badge')}</span>
               </span>
             ) : null}
           </NavLink>

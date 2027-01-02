@@ -30,6 +30,7 @@ import { AdLinkPicker } from '@/features/advertiser/AdLinkPicker';
 import { useAdminMutation } from './useAdminMutation';
 
 interface RewardDraft {
+  cash: boolean;
   liveOnly: boolean;
   adId: string;
   title: string;
@@ -77,6 +78,7 @@ function RewardForm({
   const ads = useQuery({ queryKey: ['admin', 'ads'], queryFn: listAdsAdmin });
   const [d, setD] = useState<RewardDraft>({
     liveOnly: reward?.live_only ?? false,
+    cash: reward?.cash ?? false,
     adId: reward?.ad_id ?? '',
     title: reward?.title ?? '',
     description: reward?.description ?? '',
@@ -122,6 +124,7 @@ function RewardForm({
           countdown_minutes: countdownMinutes(d) ?? 59,
           ad_id: d.adId || null,
           live_only: d.liveOnly,
+          cash: d.cash,
         },
         { codes: d.codes.trim(), link: d.link.trim() },
         nextSort,
@@ -219,6 +222,18 @@ function RewardForm({
           className="size-5 accent-ink"
         />
         {t('admin.rewards.deduct')}
+      </label>
+      <label className="flex min-h-tap cursor-pointer items-start gap-2 text-sm font-semibold">
+        <input
+          type="checkbox"
+          checked={d.cash}
+          onChange={(e) => set({ cash: e.target.checked })}
+          className="mt-0.5 size-5 shrink-0 accent-ink"
+        />
+        <span>
+          {t('admin.rewards.cash')}
+          <span className="block text-xs font-normal text-sub">{t('admin.rewards.cashHint')}</span>
+        </span>
       </label>
       <label className="flex flex-col gap-1.5">
         <span className="text-sm font-semibold text-sub">{t('admin.rewards.codes')}</span>

@@ -57,6 +57,8 @@ export interface AdminMock {
   storyHours?: number;
   /** «🎵 المقاطع». */
   sounds?: Record<string, unknown>[];
+  /** «استلام الجوايز». */
+  prizes?: Record<string, unknown>[];
   live?: { on: boolean; stopped?: string };
   /** Authenticator apps per auth user id (the admin starts without one). */
   factors: Partial<Record<string, MockFactor[]>>;
@@ -878,6 +880,31 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           active: 300,
           steps: { follow: 310, post: 201, comment: 160, story: 98, draw: 90, invite: 61 },
         });
+      if (fn === 'admin_prizes') return json(route, state.prizes ?? []);
+      if (fn === 'admin_prize_action') {
+        const list = (state.prizes ??= []);
+        const p = list.find((x) => x.phone === args.p_phone);
+        if (!p) return json(route, {});
+        if (args.p_action === 'approve') Object.assign(p, { status: 'ready', passed: true });
+        if (args.p_action === 'paid') p.status = 'paid';
+        if (args.p_action === 'reject')
+          Object.assign(p, { status: 'rejected', reason: args.p_reason });
+        if (args.p_action === 'replace') {
+          list.push({
+            ...p,
+            name: 'نور سمير',
+            phone: '01000000777',
+            status: 'none',
+            account: '',
+            method: '',
+            full_name: '',
+            reason: '',
+            links: [],
+          });
+          Object.assign(p, { replaced: true, rank: null });
+        }
+        return json(route, { ok: true, name: 'نور سمير' });
+      }
       if (fn === 'admin_sounds') return json(route, (state.sounds ??= []));
       if (fn === 'admin_request_sound')
         return json(route, `admin/${crypto.randomUUID()}.${String(args.p_ext)}`);

@@ -170,6 +170,9 @@ export interface MockState {
   notificationPrefs: { muted: string[]; quiet_on: boolean; quiet_from: number; quiet_to: number };
   posts: MockPost[];
   draws: MockDraw[];
+  /** «جايزة واحدة لكل شخص» agreed to. */
+  drawRule?: boolean;
+  cashPrizes?: Record<string, unknown>[];
   prize: { code: string; link: string };
   ads: MockAd[];
   rewards: { id: string; title: string; points: number }[];
@@ -1377,6 +1380,23 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
           points: state.member.points,
           item: { ...rest, draw_at: drawAtMin, drawn_at: drawnAtMin, results_until: null },
         });
+      }
+      case 'draw_rule':
+        if (args.p_agree) state.drawRule = true;
+        return json(route, state.drawRule ?? true);
+      case 'my_cash_prizes':
+        return json(route, state.cashPrizes ?? []);
+      case 'prize_send': {
+        const c = (state.cashPrizes ?? []).find((x) => x.round_id === args.p_round_id);
+        if (!c) return pgError(route, 'الجايزة دي للفايز بس');
+        if (!/^01\d{9}$/.test(String(args.p_account)))
+          return pgError(route, 'اكتب رقم إنستاباي أو العنوان (مثلاً name@instapay)');
+        Object.assign(c, {
+          status: 'sent',
+          method: args.p_method,
+          tail: String(args.p_account).slice(-4),
+        });
+        return json(route, state.cashPrizes);
       }
       case 'my_prize': {
         if (!authed) return pgError(route, 'انتهت الجلسة، سجّل الدخول مرة أخرى', '28000');

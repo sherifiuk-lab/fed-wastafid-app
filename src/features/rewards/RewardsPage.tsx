@@ -6,6 +6,7 @@ import { useSession } from '@/state/session';
 import { CouponsTab } from './CouponsTab';
 import { DrawTab } from './DrawTab';
 import { LeadersTab } from './LeadersTab';
+import { MyCashPrizes } from './MyCashPrizes';
 import { PrizesTab } from './PrizesTab';
 import { useDrawsOverview, useServerNow } from './queries';
 import { pickDefault } from './status';
@@ -49,6 +50,7 @@ export function RewardsPage({ tab }: { tab: RewardsTab }) {
           {t('leaders.tab')}
         </NavLink>
       </nav>
+      {signedIn && (tab === 'prizes' || tab === 'draw') ? <MyCashPrizes now={now} /> : null}
       {signedIn && tab === 'prizes' ? (
         <div className="flex items-baseline justify-between ps-4 pe-4 pt-4">
           <span className="text-sm text-sub">{t('rewards.balance')}</span>
