@@ -994,6 +994,7 @@ export type Database = {
       };
       draw_rounds: {
         Row: {
+          cash: boolean;
           code_from: number;
           countdown_minutes: number;
           created_at: string;
@@ -1013,6 +1014,7 @@ export type Database = {
         };
         ComputedFields: '_draw_route' | '_draw_takes';
         Insert: {
+          cash?: boolean;
           code_from?: number;
           countdown_minutes?: number;
           created_at?: string;
@@ -1029,6 +1031,7 @@ export type Database = {
           winners_count?: number;
         };
         Update: {
+          cash?: boolean;
           code_from?: number;
           countdown_minutes?: number;
           created_at?: string;
@@ -1053,6 +1056,22 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      draw_rule_ok: {
+        Row: {
+          at: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          phone: string;
+        };
+        Update: {
+          at?: string;
+          phone?: string;
+        };
+        Relationships: [];
       };
       draw_winners: {
         Row: {
@@ -2103,6 +2122,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      member_nets: {
+        Row: {
+          ip_hash: string;
+          last_at: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          ip_hash: string;
+          last_at?: string;
+          phone: string;
+        };
+        Update: {
+          ip_hash?: string;
+          last_at?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       member_notification_prefs: {
         Row: {
           muted: string[];
@@ -2697,6 +2735,63 @@ export type Database = {
         };
         Relationships: [];
       };
+      prize_claims: {
+        Row: {
+          account: string;
+          account_key: string;
+          decided_at: string | null;
+          full_name: string;
+          method: string;
+          name: string;
+          phone: string;
+          reason: string;
+          reminded_at: string | null;
+          reviewed_at: string | null;
+          round_id: string;
+          sent_at: string | null;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account?: string;
+          account_key?: string;
+          decided_at?: string | null;
+          full_name?: string;
+          method?: string;
+          name?: string;
+          phone: string;
+          reason?: string;
+          reminded_at?: string | null;
+          reviewed_at?: string | null;
+          round_id: string;
+          sent_at?: string | null;
+          status?: string;
+        };
+        Update: {
+          account?: string;
+          account_key?: string;
+          decided_at?: string | null;
+          full_name?: string;
+          method?: string;
+          name?: string;
+          phone?: string;
+          reason?: string;
+          reminded_at?: string | null;
+          reviewed_at?: string | null;
+          round_id?: string;
+          sent_at?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'prize_claims_round_id_fkey';
+            columns: ['round_id'];
+            isOneToOne: false;
+            referencedRelation: 'draw_rounds';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       push_tokens: {
         Row: {
           created_at: string;
@@ -2884,6 +2979,7 @@ export type Database = {
       rewards: {
         Row: {
           ad_id: string | null;
+          cash: boolean;
           contact_email: string;
           countdown_minutes: number;
           created_at: string;
@@ -2902,6 +2998,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           ad_id?: string | null;
+          cash?: boolean;
           contact_email?: string;
           countdown_minutes?: number;
           created_at?: string;
@@ -2919,6 +3016,7 @@ export type Database = {
         };
         Update: {
           ad_id?: string | null;
+          cash?: boolean;
           contact_email?: string;
           countdown_minutes?: number;
           created_at?: string;
@@ -3353,6 +3451,13 @@ export type Database = {
       _day_tip: { Args: { p_phone: string }; Returns: Json };
       _deliver_redemption: { Args: { p_id: string }; Returns: Json };
       _deliverer_name: { Args: { p_by: string }; Returns: string };
+      _device_phones: {
+        Args: { p_devices: string[] };
+        Returns: {
+          device: string;
+          phone: string;
+        }[];
+      };
       _doubled: { Args: { p_base: number; p_cap: number; p_factor: number }; Returns: number };
       _draw_countdown: { Args: Record<PropertyKey, never>; Returns: string };
       _draw_item: {
@@ -3387,6 +3492,7 @@ export type Database = {
       _ensure_round: {
         Args: { p_reward_id: string };
         Returns: {
+          cash: boolean;
           code_from: number;
           countdown_minutes: number;
           created_at: string;
@@ -3435,6 +3541,7 @@ export type Database = {
       _last_month_start: { Args: Record<PropertyKey, never>; Returns: string };
       _level_card: { Args: { p_level: number }; Returns: Json };
       _level_for: { Args: { p_followers: number; p_hours: number }; Returns: number };
+      _linked_accounts: { Args: { p_phone: string }; Returns: Json };
       _live_again_from: {
         Args: {
           p_s: Omit<
@@ -3606,8 +3713,10 @@ export type Database = {
         }[];
       };
       _member_card: { Args: { p_me: string; p_phone: string }; Returns: Json };
+      _member_devices: { Args: { p_phone: string }; Returns: string[] };
       _member_level: { Args: { p_phone: string }; Returns: Json };
       _member_monetize_rules: { Args: { p_phone: string }; Returns: Json };
+      _member_nets_cleanup: { Args: Record<PropertyKey, never>; Returns: undefined };
       _missed: { Args: { p_phone: string; p_since: string }; Returns: string };
       _monetize_room: { Args: { p_phone: string }; Returns: Json };
       _monetize_rules: { Args: Record<PropertyKey, never>; Returns: Json };
@@ -3624,6 +3733,7 @@ export type Database = {
       _needs_approval: { Args: Record<PropertyKey, never>; Returns: boolean };
       _new_session: { Args: { p_phone: string }; Returns: string };
       _next_birthday: { Args: { p_day: number; p_from: string; p_month: number }; Returns: string };
+      _note_net: { Args: { p_phone: string }; Returns: undefined };
       _notif_category: { Args: { p_data: Json; p_kind: string }; Returns: string };
       _notify: {
         Args: {
@@ -3641,6 +3751,8 @@ export type Database = {
         Returns: undefined;
       };
       _online_member_ids: { Args: { p_viewer: string }; Returns: Json };
+      _pay_clean: { Args: { p: string }; Returns: string };
+      _pay_key: { Args: { p: string }; Returns: string };
       _plain: { Args: { p_text: string }; Returns: string };
       _platform_kind: { Args: { p_platform: string }; Returns: string };
       _points_on: { Args: { p_key: string }; Returns: boolean };
@@ -3706,6 +3818,13 @@ export type Database = {
       _require_own_ad: { Args: { p_ad_id: string; p_phone: string }; Returns: undefined };
       _reward_has_entrants: { Args: { p_reward_id: string }; Returns: boolean };
       _run_draw: { Args: { p_round_id: string }; Returns: undefined };
+      _same_account: {
+        Args: { p_phone: string };
+        Returns: {
+          kind: string;
+          phone: string;
+        }[];
+      };
       _seconds_since: {
         Args: { p_from: string; p_less: number; p_phone: string };
         Returns: number;
@@ -3919,6 +4038,11 @@ export type Database = {
       admin_pin_story: { Args: { p_pin: boolean; p_story: string }; Returns: Json };
       admin_post_info: { Args: { p_post: string }; Returns: Json };
       admin_posts: { Args: { p_filter?: string }; Returns: Json };
+      admin_prize_action: {
+        Args: { p_action: string; p_phone: string; p_reason?: string; p_round_id: string };
+        Returns: Json;
+      };
+      admin_prizes: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_push_stats: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_registered: {
         Args: { p_gov?: string; p_limit?: number; p_offset?: number; p_search?: string };
@@ -4132,6 +4256,7 @@ export type Database = {
         Args: { p_limit?: number; p_offset?: number; p_phone: string; p_round_id: string };
         Returns: Json;
       };
+      draw_rule: { Args: { p_agree?: boolean; p_phone: string }; Returns: boolean };
       draws_overview: { Args: Record<PropertyKey, never>; Returns: Json };
       follow_advertiser: {
         Args: { p_follow: boolean; p_id: string; p_phone: string };
@@ -4381,6 +4506,7 @@ export type Database = {
       my_ads_v3: { Args: { p_phone: string }; Returns: Json };
       my_advertiser_request: { Args: { p_phone: string }; Returns: Json };
       my_birthday: { Args: { p_phone: string }; Returns: Json };
+      my_cash_prizes: { Args: { p_phone: string }; Returns: Json };
       my_claims: {
         Args: { p_phone: string };
         Returns: {
@@ -4542,6 +4668,17 @@ export type Database = {
         Returns: Json;
       };
       prize_contact: { Args: { p_round_id: string }; Returns: Json };
+      prize_send: {
+        Args: {
+          p_account: string;
+          p_confirm: boolean;
+          p_full_name: string;
+          p_method: string;
+          p_phone: string;
+          p_round_id: string;
+        };
+        Returns: Json;
+      };
       public_member_card: { Args: { p_id: string }; Returns: Json };
       push_opened: { Args: { p_id: string; p_phone: string }; Returns: undefined };
       push_unread_counts: {

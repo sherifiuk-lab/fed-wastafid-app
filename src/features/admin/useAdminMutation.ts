@@ -18,6 +18,7 @@ export function useAdminMutation<TArgs>(
         'ads',
         'rewards',
         'draws',
+        'cash-prizes',
         'ad-categories',
         'posts',
         'stories',
