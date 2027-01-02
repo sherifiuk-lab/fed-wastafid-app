@@ -37,6 +37,8 @@ select tables_are('public', array[
   'daily_questions', 'daily_question_notices', 'one_time_notices', 'monetize_budget_log', 'posts', 'post_reactions', 'post_reads', 'post_comments', 'comment_likes', 'post_reports',
   -- «مستواك»
   'activity_days', 'activity_devices', 'member_levels', 'hours_kept', 'hours_rounds',
+  -- «🎵 أضف صوت»
+  'sounds',
   -- «تحقيق الربح»
   'wallet_profiles', 'wallet_tx', 'payout_requests',
   -- wrong PINs per network
@@ -100,6 +102,7 @@ select has_trigger('public', 'rewards', 'rewards_sync_round', 'reward -> open ro
 -- Functions ----------------------------------------------------------
 select functions_are('public', array[
   -- rounds of hours, a full draw
+  'sounds_list', 'admin_sounds', 'admin_request_sound', 'admin_add_sound', 'admin_hide_sound', 'admin_delete_sound',
   '_draw_takes', '_hours_new_round', '_hours_round', '_seconds_since', 'mark_hours_rounds', 'send_convert_reminders',
   -- public
   'is_admin', 'account_status', 'register_account', 'register_user', 'login_account', 'claim_pin',
@@ -317,7 +320,7 @@ select is(
     'redeem_coupon_v2', 'register_account', 'register_push_token', 'remove_follower',
     'request_ad_upload', 'request_advertiser', 'request_avatar_upload', 'request_post_photo', 'request_story_media', 'set_birthday_prefs', 'set_birthday_prefs_v2',
     'set_birthday_wish', 'set_my_area', 'set_my_avatar', 'set_my_avatar_v2', 'set_my_avatar_v3', 'set_my_birthday',
-    'set_notification_prefs', 'set_show_online', 'share_item', 'stories_feed', 'story_create', 'story_delete',
+    'set_notification_prefs', 'set_show_online', 'share_item', 'sounds_list', 'stories_feed', 'story_create', 'story_delete',
     'story_report', 'story_seen', 'story_viewers', 'track_open', 'unregister_push_token',
     'update_my_profile', 'update_my_profile_v2', 'wallet_convert', 'wallet_withdraw', 'web_push_key'
   ],

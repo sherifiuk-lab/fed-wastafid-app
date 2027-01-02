@@ -55,6 +55,8 @@ export interface AdminMock {
   hiddenStories?: string[];
   pinnedStories?: string[];
   storyHours?: number;
+  /** «🎵 المقاطع». */
+  sounds?: Record<string, unknown>[];
   live?: { on: boolean; stopped?: string };
   /** Authenticator apps per auth user id (the admin starts without one). */
   factors: Partial<Record<string, MockFactor[]>>;
@@ -876,6 +878,29 @@ export async function mockAdmin(page: Page, state: AdminMock = adminState()): Pr
           active: 300,
           steps: { follow: 310, post: 201, comment: 160, story: 98, draw: 90, invite: 61 },
         });
+      if (fn === 'admin_sounds') return json(route, (state.sounds ??= []));
+      if (fn === 'admin_request_sound')
+        return json(route, `admin/${crypto.randomUUID()}.${String(args.p_ext)}`);
+      if (fn === 'admin_add_sound') {
+        (state.sounds ??= []).unshift({
+          id: `snd-${String(state.sounds.length + 1)}`,
+          title: args.p_title,
+          artist: args.p_artist,
+          category: args.p_category,
+          url: args.p_url,
+          duration_ms: args.p_duration_ms,
+          credit: args.p_credit,
+          hidden: false,
+          builtin: false,
+        });
+        return json(route, 'ok');
+      }
+      if (fn === 'admin_hide_sound' || fn === 'admin_delete_sound') {
+        const all = (state.sounds ??= []);
+        if (fn === 'admin_delete_sound') state.sounds = all.filter((x) => x.id !== args.p_sound);
+        else for (const x of all) if (x.id === args.p_sound) x.hidden = args.p_hide;
+        return json(route, null);
+      }
       if (fn === 'admin_story_settings') return json(route, storySettings());
       if (fn === 'admin_set_story_hours') {
         const h = Number(args.p_hours);

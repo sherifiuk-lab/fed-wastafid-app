@@ -46,6 +46,9 @@ export const TYPES: Record<string, string> = {
   mkv: 'video/x-matroska',
   ogv: 'video/ogg',
   '3gp': 'video/3gpp',
+  // «🎵 أضف صوت»: the database takes these for admin paths only.
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
 };
 
 /** The pictures the check can read; a GIF or a video sends stills first (look.ts). */

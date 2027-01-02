@@ -13,7 +13,16 @@ export function useAdminMutation<TArgs>(
     mutationFn: fn,
     onSuccess: (_data, args) => {
       // Admin data plus the public views it changes (ads strip, rewards, draws, «خواطر»).
-      for (const key of ['admin', 'ads', 'rewards', 'draws', 'ad-categories', 'posts', 'stories'])
+      for (const key of [
+        'admin',
+        'ads',
+        'rewards',
+        'draws',
+        'ad-categories',
+        'posts',
+        'stories',
+        'sounds',
+      ])
         void queryClient.invalidateQueries({ queryKey: [key] });
       if (success) toast(typeof success === 'function' ? success(args) : success);
     },

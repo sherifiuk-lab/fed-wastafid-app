@@ -10,7 +10,9 @@ import { PhotoRefreshCard } from '@/features/profile/PhotoRefreshCard';
 import { TopLine } from '@/features/looks/TopLine';
 import { FlipCard } from './FlipCard';
 import { HomeButtons } from './HomeButtons';
-import { HomeIcon } from './homeBits';
+import { MediaIcon } from './homeBits';
+import { isVideo } from './stories/media';
+import { useStoryDraft } from './stories/storyDraft';
 import { useComposer } from './composerState';
 import { MoreOnScroll } from './MoreOnScroll';
 import { PostCard } from './PostCard';
@@ -30,6 +32,7 @@ export function KhawaterPage() {
   const account = useSession((s) => s.account);
   const openAuth = useSession((s) => s.openAuth);
   const show = useComposer((s) => s.show);
+  const pickVideo = useStoryDraft((s) => s.pick);
   const picker = useRef<HTMLInputElement>(null);
   const [params] = useSearchParams();
   const view = params.get('show');
@@ -128,19 +131,23 @@ export function KhawaterPage() {
             onClick={() => picker.current?.click()}
             className="grid size-11 shrink-0 place-items-center rounded-full bg-chip text-air hover:bg-chip-hover"
           >
-            <HomeIcon name="photo" />
+            <MediaIcon />
           </button>
           <input
             ref={picker}
             type="file"
-            accept="image/*"
+            accept="image/*,video/*"
+            data-testid="home-media-file"
             tabIndex={-1}
             aria-hidden
             className="hidden"
             onChange={(e) => {
-              const photo = e.target.files?.[0];
+              const file = e.target.files?.[0];
               e.target.value = '';
-              if (photo) show({ photo });
+              if (!file) return;
+              // A video goes to its own sheet (it is made lighter first), a photo to the writing box.
+              if (isVideo(file)) pickVideo(file, true);
+              else show({ photo: file });
             }}
           />
         </section>

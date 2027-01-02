@@ -2,7 +2,8 @@
  * GET /api/media/file?path=members/<uuid>.mp4  (Cloudflare Pages Function)
  *
  * The same public file as media.rontab.com, but the browser saves it instead of playing it:
- * «حمّلها» on a خاطرة that is about to go.
+ * «حمّلها» on a خاطرة that is about to go. The app also reads sounds through it («🎵 أضف صوت»): mixing
+ * one into a video needs the CORS header.
  */
 
 interface Stored {
@@ -28,6 +29,7 @@ export async function handleFile(request: Request, env: Env): Promise<Response> 
       'Content-Type': file.httpMetadata?.contentType ?? 'application/octet-stream',
       'Content-Length': String(file.size),
       'Content-Disposition': `attachment; filename="khatra.${ext ?? 'bin'}"`,
+      'Access-Control-Allow-Origin': '*',
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-store',
     },

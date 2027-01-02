@@ -159,6 +159,8 @@ export interface MockStory {
 }
 
 export interface MockState {
+  /** «🎵 أضف صوت». */
+  sounds?: Record<string, unknown>[];
   member: MockMember;
   notifications: MockNotification[];
   /** Null: notifications on the site were never set up. */
@@ -2436,6 +2438,8 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       }
       case 'khawater_can':
         return state.postLimit ? json(route, { message: state.postLimit }, 400) : json(route, null);
+      case 'sounds_list':
+        return json(route, state.sounds ?? []);
       case 'request_story_media':
         return json(route, `members/${crypto.randomUUID()}.${String(args.p_ext)}`);
       case 'story_create': {

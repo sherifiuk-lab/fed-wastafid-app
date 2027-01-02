@@ -17,11 +17,20 @@ import { GuardAdmin } from './GuardAdmin';
 import { LimitsAdmin } from './LimitsAdmin';
 import { LiveAdmin } from './LiveAdmin';
 import { QuestionsAdmin } from './QuestionsAdmin';
+import { SoundsAdmin } from './SoundsAdmin';
 import { StoriesAdmin } from './StoriesAdmin';
 import { useAdminMutation } from './useAdminMutation';
 
 const POST_FILTERS = ['reported', 'recent', 'hidden', 'pinned'] as const;
-const FILTERS = [...POST_FILTERS, 'guard', 'limits', 'stories', 'live', 'questions'] as const;
+const FILTERS = [
+  ...POST_FILTERS,
+  'guard',
+  'limits',
+  'stories',
+  'sounds',
+  'live',
+  'questions',
+] as const;
 type Filter = (typeof FILTERS)[number];
 
 /**
@@ -75,6 +84,8 @@ export function KhawaterSection() {
         <QuestionsAdmin />
       ) : filter === 'stories' ? (
         <StoriesAdmin />
+      ) : filter === 'sounds' ? (
+        <SoundsAdmin />
       ) : filter === 'guard' ? (
         <GuardAdmin />
       ) : filter === 'limits' ? (
