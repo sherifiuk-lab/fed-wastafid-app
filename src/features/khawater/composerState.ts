@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Post } from '@/api/posts';
+import type { SharedIn } from '@/lib/videoLink';
 
 export interface ComposerOpen {
   /** Editing one of my posts. */
@@ -10,6 +11,8 @@ export interface ComposerOpen {
   start?: 'colour' | 'mood';
   /** A photo picked with «📷 صورة» before the sheet opened. */
   photo?: File;
+  /** Shared from another app: a video link, or some words. */
+  shared?: SharedIn;
 }
 
 /** The «خاطرة جديدة» sheet opens from the feed, the ✎ button, the question card and «تعديل». */

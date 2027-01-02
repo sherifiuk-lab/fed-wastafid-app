@@ -117,6 +117,8 @@ export interface MockPost {
   reads: string[];
   question?: string;
   image?: { url: string; w: number; h: number };
+  /** A video on another site. */
+  link?: string;
   /** A story posted as a reel. */
   reel?: { url: string; type: 'image' | 'video'; poster: string };
   /** «شاهدها». */
@@ -984,6 +986,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
       case 'posts_pinned':
       case 'post_create':
       case 'post_create_v2':
+      case 'post_create_link':
       case 'post_update':
       case 'post_delete':
       case 'post_react':
@@ -1048,6 +1051,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             shares: p.shares ?? 0,
             image_w: p.image?.w ?? 0,
             image_h: p.image?.h ?? 0,
+            link: p.link ?? '',
             reel: p.reel ?? null,
             created_at: new Date(Date.now() - p.minutesAgo * 60_000).toISOString(),
             edited: false,
@@ -1137,10 +1141,11 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             .map(card);
           return json(route, { today: 2, items: args.p_before ? [] : items });
         }
-        if (fn === 'post_create' || fn === 'post_create_v2') {
+        if (['post_create', 'post_create_v2', 'post_create_link'].includes(fn)) {
           const body = typeof args.p_body === 'string' ? args.p_body.trim() : '';
           const image = typeof args.p_image === 'string' ? args.p_image : '';
-          if (!body && !image) return pgError(route, 'اكتب حاجة الأول');
+          const link = typeof args.p_link === 'string' ? args.p_link : '';
+          if (!body && !image && !link) return pgError(route, 'اكتب حاجة الأول');
           const p: MockPost = {
             id: `post-${String(state.posts.length + 1)}-${String(Date.now())}`,
             author: me,
@@ -1152,6 +1157,7 @@ export async function mockApi(page: Page, state: MockState = defaultState()): Pr
             reactions: {},
             reads: [],
             comments: [],
+            ...(link ? { link } : {}),
             ...(args.p_question ? { question: 'إيه أحلى حاجة حصلتلك النهارده؟' } : {}),
             ...(image
               ? { image: { url: image, w: Number(args.p_image_w), h: Number(args.p_image_h) } }

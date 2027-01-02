@@ -13,6 +13,7 @@ import { AdLanding } from '@/features/landing/AdLanding';
 import { useNotifications } from '@/features/notifications/queries';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { Composer } from '@/features/khawater/Composer';
+import { OpenShared } from '@/features/khawater/OpenShared';
 import { HomeTop } from '@/features/khawater/HomeTop';
 import { StoryCreateSheet } from '@/features/khawater/stories/StoryCreateSheet';
 import { leaveRadio } from '@/features/khawater/radio/leave';
@@ -213,6 +214,7 @@ export function AppShell() {
       <LiveUpdateBanner />
       <AdvertiserSheets />
       <Composer />
+      <OpenShared />
       <StoryCreateSheet />
       <PointsOffSheet />
       <Toaster />

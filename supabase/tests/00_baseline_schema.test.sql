@@ -202,6 +202,8 @@ select functions_are('public', array[
   '_poster_url_ok', 'advertiser_save_ad_v3',
   -- «خواطر» with a photo
   '_post_image_ok', 'post_create_v2', 'request_post_photo',
+  -- «خواطر» with a video link
+  '_post_link_ok', 'post_create_link',
   -- «رد خاص»
   '_comment_seen', 'post_comment_v2',
   -- «شاهدها»
@@ -313,7 +315,7 @@ select is(
     'my_coupons', 'my_coupons_v2', 'my_day', 'my_draws', 'my_followback', 'my_follower_count', 'my_follows', 'my_khawater_award', 'my_level',
     'my_live_activity', 'my_notification_prefs', 'my_notifications', 'my_photo_data', 'my_photo_is_old', 'my_points_ledger', 'my_prize', 'my_profile',
     'my_reward_requests', 'my_reward_requests_v2', 'my_reward_results', 'my_roles', 'my_share_card', 'my_share_stats',
-    'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_v2', 'post_delete', 'post_detail',
+    'my_tree', 'my_wallet', 'peek_coupon_code', 'ping_online', 'points_sources', 'post_comment', 'post_comment_v2', 'post_create', 'post_create_link', 'post_create_v2', 'post_delete', 'post_detail',
     'post_mark_read', 'post_people', 'post_react', 'post_report', 'post_set_share_image', 'post_share_award', 'post_share_award_v2', 'post_share_card', 'post_update', 'post_views_add', 'posts_feed', 'posts_pinned',
     'presence_leaderboard', 'presence_leaderboard_v2', 'presence_ping', 'prize_contact',
     'public_member_card', 'push_opened', 'rate_coupon', 'record_ad_view', 'record_visit', 'redeem_coupon',
