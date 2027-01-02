@@ -110,6 +110,8 @@ const done = new Set<string>();
  */
 export async function ensureSharePicture(phone: string, post: Post): Promise<void> {
   if (!post.mine || post.visibility !== 'public' || post.hidden || post.image || post.reel) return;
+  // Only a video link: no words to draw.
+  if (!post.body) return;
   const key = `${post.id}\n${post.bg ?? ''}\n${post.body}`;
   if (done.has(key)) return;
   done.add(key);

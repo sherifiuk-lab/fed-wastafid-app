@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { takeShare } from '@/state/shareIn';
 
 /** Query part of a shared link (`?r=…&ad=…`), or '' for anything else. */
 export function linkSearch(url: string | null | undefined): string {
@@ -36,9 +37,16 @@ export function linkRoute(url: string | null | undefined): string {
  * app a shared link that opened it (Android App Link / iOS Universal Link) carries them.
  */
 export async function launchSearch(): Promise<string> {
-  if (window.location.search || !Capacitor.isNativePlatform()) return window.location.search;
+  const { search, pathname, hash } = window.location;
+  if (takeShare(search)) {
+    // The installed site, from the phone's share list: a refresh must not open it again.
+    window.history.replaceState(window.history.state, '', pathname + hash);
+    return '';
+  }
+  if (search || !Capacitor.isNativePlatform()) return search;
   const { App } = await import('@capacitor/app');
   const launch = await App.getLaunchUrl().catch(() => undefined);
+  if (takeShare(linkSearch(launch?.url))) return '';
   // A shared post opens on that post.
   const route = linkRoute(launch?.url);
   if (route && ['', '/'].includes(window.location.hash.replace(/^#/, '')))
@@ -55,6 +63,7 @@ export function listenForAppLinks(): void {
   void import('@capacitor/app').then(({ App }) => {
     void App.addListener('appUrlOpen', ({ url }) => {
       const search = linkSearch(url);
+      if (takeShare(search)) return;
       const route = linkRoute(url);
       if (search && search !== window.location.search)
         window.location.href = `${window.location.pathname}${search}${route ? `#${route}` : ''}`;

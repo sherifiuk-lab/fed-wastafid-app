@@ -16,9 +16,11 @@ import { toast, toastError } from '@/components/ui/toast';
 import { useErrorText } from '@/features/account/useErrorText';
 import { MemberFace } from '@/features/follows/MemberFace';
 import { useKhawaterPoints } from '@/features/points/sources';
+import { cleanVideoLink, findVideoLink } from '@/lib/videoLink';
 import { useSession } from '@/state/session';
 import { AiPictureSheet } from './AiPictureSheet';
 import { bgCss, CARD_LIMIT, randomBg } from './backgrounds';
+import { LinkVideo } from './LinkVideo';
 import { useComposer, type ComposerOpen } from './composerState';
 import { MOODS } from './moods';
 import { VIS_ICON, VISIBILITIES } from './options';
@@ -93,9 +95,15 @@ export function Composer() {
           {/* A fresh draft each time it opens. */}
           {open ? (
             <Draft
-              key={`${String(round)}-${open.edit?.id ?? open.question?.id ?? open.start ?? 'new'}`}
+              key={`${String(round)}-${open.edit?.id ?? open.question?.id ?? open.start ?? open.shared?.link ?? open.shared?.body ?? 'new'}`}
               open={open}
-              title={open.edit ? t('khawater.composer.edit') : t('khawater.composer.new')}
+              title={t(
+                open.edit
+                  ? 'khawater.composer.edit'
+                  : open.shared
+                    ? 'khawater.composer.share'
+                    : 'khawater.composer.new',
+              )}
               done={finish}
             />
           ) : null}
@@ -113,7 +121,9 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
   const account = useSession((s) => s.account);
   const edit = open.edit;
 
-  const [body, setBody] = useState(edit?.body ?? '');
+  const [body, setBody] = useState(edit?.body ?? open.shared?.body ?? '');
+  const [link, setLink] = useState<string | null>((edit?.link || open.shared?.link) ?? null);
+  const [linkRow, setLinkRow] = useState(false);
   const [visibility, setVisibility] = useState<Visibility>(edit?.visibility ?? 'public');
   const [bg, setBg] = useState<string | null>(() =>
     edit ? edit.bg : open.start === 'colour' ? randomBg() : null,
@@ -173,9 +183,18 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
     : edit?.image
       ? { src: edit.image, w: edit.image_w, h: edit.image_h }
       : null;
-  const card = !image && bg && body.length <= CARD_LIMIT ? bgCss(bg) : null;
+  const card = !image && !link && bg && body.length <= CARD_LIMIT ? bgCss(bg) : null;
   const suggested = suggestEmoji(body);
 
+  /** A video link pasted among the words becomes the post's video. Not while it is still typed. */
+  const write = (next: string) => {
+    const found =
+      !edit && !image && !link && (next.length > body.length + 5 || /\s$/.test(next))
+        ? findVideoLink(next)
+        : null;
+    if (found) setLink(found.link);
+    setBody(found ? found.rest : next);
+  };
   const insert = (text: string) => {
     const el = area.current;
     const start = el?.selectionStart ?? body.length;
@@ -205,6 +224,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
         bg: card ? bg : null,
         mood,
         question: open.question?.id ?? null,
+        link: edit ? null : link,
         image:
           photo && !edit
             ? {
@@ -243,7 +263,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
     }
   };
 
-  const canPublish = !busy && !preparing && Boolean(body.trim() || image);
+  const canPublish = !busy && !preparing && Boolean(body.trim() || image || link);
   const moodNow = MOODS.find((m) => m.key === mood);
 
   return (
@@ -361,17 +381,23 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
             dir="auto"
             value={body}
             maxLength={MAX}
-            rows={card ? 2 : image ? 2 : 6}
+            rows={card || image || link || linkRow ? 2 : 6}
             aria-label={t('khawater.composer.label')}
-            placeholder={image ? t('khawater.photo.caption') : t('khawater.composer.placeholder')}
+            placeholder={
+              link
+                ? t('khawater.link.caption')
+                : image
+                  ? t('khawater.photo.caption')
+                  : t('khawater.composer.placeholder')
+            }
             onChange={(e) => {
-              setBody(e.target.value);
+              write(e.target.value);
             }}
             className={cn(
               'relative block w-full resize-none bg-transparent outline-none',
               card
                 ? 'text-center fs-25 leading-[1.7] font-extrabold text-white placeholder:text-white/75'
-                : image
+                : image || link || linkRow
                   ? 'min-h-[56px] fs-18 leading-[1.75] placeholder:text-sub'
                   : 'min-h-[160px] fs-20 leading-[1.75] placeholder:text-sub',
             )}
@@ -385,10 +411,33 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
             </span>
           ) : null}
         </div>
-        {bg && !card && !image ? (
+        {bg && !card && !image && !link ? (
           <p className="mt-2 rounded-chip bg-chip px-3 py-2 text-xs text-sub">
             {t('khawater.composer.tooLongForCard')}
           </p>
+        ) : null}
+        {linkRow && !link ? (
+          <LinkRow
+            onLink={(found) => {
+              setLink(found);
+              setLinkRow(false);
+            }}
+          />
+        ) : null}
+        {link ? (
+          <div className="mt-2 overflow-hidden rounded-2xl border border-line">
+            <LinkVideo
+              link={link}
+              small
+              {...(edit
+                ? {}
+                : {
+                    onRemove: () => {
+                      setLink(null);
+                    },
+                  })}
+            />
+          </div>
         ) : null}
         {preparing ? (
           <p
@@ -490,7 +539,20 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
           ))}
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto px-2 py-1.5 [scrollbar-width:none]">
-          {!edit ? (
+          {!edit && !image && !link ? (
+            <Tool
+              label={t('khawater.link.add')}
+              text={t('khawater.link.tool')}
+              disabled={preparing}
+              onClick={() => {
+                setLinkRow((v) => !v);
+              }}
+              tint="#2e6f9f"
+            >
+              <span className="fs-15 leading-none">🔗</span>
+            </Tool>
+          ) : null}
+          {!edit && !link ? (
             <Tool
               label={t('khawater.photo.add')}
               text={t('khawater.composer.toolPhoto')}
@@ -501,7 +563,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
               <PhotoIcon />
             </Tool>
           ) : null}
-          {storyOn ? (
+          {storyOn && !link ? (
             <Tool
               label={t('khawater.composer.story')}
               text={t('khawater.composer.toolStory')}
@@ -511,7 +573,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
               <StoryIcon />
             </Tool>
           ) : null}
-          {aiOn ? (
+          {aiOn && !link ? (
             <Tool
               label={t('khawater.ai.button')}
               text={t('khawater.composer.toolAi')}
@@ -524,7 +586,7 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
               <span className="fs-19 leading-none">✨</span>
             </Tool>
           ) : null}
-          {!image ? (
+          {!image && !link ? (
             <>
               <Tool
                 label={t('khawater.composer.dice')}
@@ -625,6 +687,53 @@ function Draft({ open, title, done }: { open: ComposerOpen; title: string; done:
         />
       ) : null}
     </>
+  );
+}
+
+/** «🔗 لينك»: where a video's address is pasted. */
+function LinkRow({ onLink }: { onLink: (link: string) => void }) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState('');
+  const bad = value.trim().length > 11 && !cleanVideoLink(findVideoLink(value)?.link ?? value);
+  return (
+    <div className="mt-3 rounded-2xl border border-line p-3">
+      <label className="block text-sm font-extrabold" htmlFor="fw-video-link">
+        {t('khawater.link.label')}
+      </label>
+      <input
+        id="fw-video-link"
+        type="url"
+        inputMode="url"
+        dir="ltr"
+        autoFocus
+        autoComplete="off"
+        value={value}
+        placeholder="https://"
+        aria-describedby="fw-video-link-hint"
+        aria-invalid={bad}
+        onChange={(e) => {
+          const next = e.target.value;
+          const pasted = next.length > value.length + 5;
+          setValue(next);
+          // Pasted whole: no button to press. Typed by hand: Enter.
+          const found = pasted ? findVideoLink(next) : null;
+          if (found) onLink(found.link);
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          const found = findVideoLink(value);
+          if (found) onLink(found.link);
+        }}
+        className="mt-2 h-11 w-full rounded-chip bg-chip px-3 fs-16 outline-none focus-visible:outline-2 focus-visible:outline-brand"
+      />
+      <p
+        id="fw-video-link-hint"
+        role={bad ? 'alert' : undefined}
+        className={cn('mt-2 text-xs leading-relaxed', bad ? 'font-bold text-danger' : 'text-sub')}
+      >
+        {t(bad ? 'khawater.link.bad' : 'khawater.link.hint')}
+      </p>
+    </div>
   );
 }
 

@@ -2594,6 +2594,7 @@ export type Database = {
           image_url: string;
           image_w: number;
           kept: boolean;
+          link_url: string;
           live_stats: Json | null;
           mood: string | null;
           pinned_at: string | null;
@@ -2621,6 +2622,7 @@ export type Database = {
           image_url?: string;
           image_w?: number;
           kept?: boolean;
+          link_url?: string;
           live_stats?: Json | null;
           mood?: string | null;
           pinned_at?: string | null;
@@ -2645,6 +2647,7 @@ export type Database = {
           image_url?: string;
           image_w?: number;
           kept?: boolean;
+          link_url?: string;
           live_stats?: Json | null;
           mood?: string | null;
           pinned_at?: string | null;
@@ -3674,6 +3677,7 @@ export type Database = {
         Returns: string;
       };
       _post_image_ok: { Args: { p_phone: string; p_url: string }; Returns: boolean };
+      _post_link_ok: { Args: { p_url: string }; Returns: boolean };
       _post_mood: { Args: { p_mood: string }; Returns: string };
       _post_visible: {
         Args: {
@@ -3750,6 +3754,7 @@ export type Database = {
           image_url: string;
           image_w: number;
           kept: boolean;
+          link_url: string;
           live_stats: Json | null;
           mood: string | null;
           pinned_at: string | null;
@@ -4453,6 +4458,17 @@ export type Database = {
         Args: {
           p_bg?: string;
           p_body: string;
+          p_mood?: string;
+          p_phone: string;
+          p_question?: string;
+          p_visibility?: string;
+        };
+        Returns: Json;
+      };
+      post_create_link: {
+        Args: {
+          p_body?: string;
+          p_link: string;
           p_mood?: string;
           p_phone: string;
           p_question?: string;

@@ -27,6 +27,8 @@ const postSchema = z.object({
   image: z.string().default(''),
   image_w: z.coerce.number().default(0),
   image_h: z.coerce.number().default(0),
+  /** A video on TikTok, YouTube, Facebook or Instagram ('' = none). */
+  link: z.string().default(''),
   /** A story posted as a reel: shown tall (9:16), opens full screen. */
   reel: z
     .object({
@@ -163,9 +165,23 @@ export interface PostDraft {
   question?: string | null;
   /** An uploaded photo (uploadPostPhoto) and its size; new posts only. */
   image?: { url: string; w: number; h: number } | null;
+  /** A video link (lib/videoLink.ts); new posts only. */
+  link?: string | null;
 }
 
 export async function createPost(phone: string, d: PostDraft): Promise<Post> {
+  if (d.link) {
+    return postSchema.parse(
+      await rpc('post_create_link', {
+        p_phone: phone,
+        p_link: d.link,
+        p_body: d.body,
+        p_visibility: d.visibility,
+        ...(d.mood ? { p_mood: d.mood } : {}),
+        ...(d.question ? { p_question: d.question } : {}),
+      }),
+    );
+  }
   // Words only: the first call, which every database version has.
   if (d.image) {
     return postSchema.parse(
@@ -343,6 +359,7 @@ const adminSchema = z.object({
       body: z.string(),
       bg: z.string().nullable(),
       image: z.string().nullable().default(''),
+      link: z.string().nullable().default(''),
       visibility: z.string(),
       created_at: z.string(),
       hidden: z.boolean(),

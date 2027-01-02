@@ -132,6 +132,17 @@ export function KhawaterSection() {
                         {p.body}
                       </p>
                     ) : null}
+                    {p.link ? (
+                      <a
+                        href={p.link}
+                        target="_blank"
+                        rel="noreferrer"
+                        dir="ltr"
+                        className="truncate text-sm font-bold text-air underline"
+                      >
+                        🔗 {p.link}
+                      </a>
+                    ) : null}
                     {p.image ? (
                       <a href={p.image} target="_blank" rel="noreferrer" className="self-start">
                         <img

@@ -15,6 +15,7 @@ import { moodOf } from './moods';
 import { VIS_ICON } from './options';
 import { PeopleSheet } from './PeopleSheet';
 import { PinIcon } from './PinIcon';
+import { LinkVideo } from './LinkVideo';
 import { LiveNumbers } from './LiveNumbers';
 import { PostBody } from './PostBody';
 import { GoesSoon } from './GoesSoon';
@@ -171,6 +172,12 @@ export function PostCard({
             <PostPhoto post={post} />
           )}
           {pinOn === 'media' ? <PinBadge /> : null}
+        </div>
+      ) : null}
+
+      {post.link ? (
+        <div className="mt-3">
+          <LinkVideo link={post.link} />
         </div>
       ) : null}
 
