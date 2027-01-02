@@ -39,6 +39,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      # videoEditor.spec.ts looks inside the finished video.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: always()
