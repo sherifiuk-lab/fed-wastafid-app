@@ -46,6 +46,11 @@ describe('linkInfo', () => {
     expect(res.headers.get('Cache-Control')).toBe('no-store');
   });
 
+  it('takes the account from the address when TikTok answers without names', async () => {
+    const res = await linkInfo(ask(VIDEO), () => Promise.resolve(json({ version: '1.0' })));
+    await expect(res.json()).resolves.toMatchObject({ by: '@koshary', title: '', playable: true });
+  });
+
   it('asks nobody about Facebook, and refuses other sites', async () => {
     const fetcher = vi.fn<typeof fetch>();
     const fb = 'https://www.facebook.com/reel/987654321/';

@@ -70,7 +70,7 @@ export function LinkVideo({
           !here
             ? 'h-40'
             : isTallLink(url)
-              ? small
+              ? small || !(player || thumb)
                 ? 'h-72'
                 : 'h-[min(68dvh,620px)]'
               : 'aspect-video',

@@ -50,7 +50,9 @@ export async function linkInfo(request: Request, fetcher: typeof fetch = fetch):
     const found = (await (await resolveLink(new Request(ask), fetcher)).json()) as { url?: string };
     if (found.url) url = found.url;
   }
-  const info = { url, title: '', by: '', thumb: '', playable: true };
+  // TikTok no longer fills its answer (January 2027): the account is in the address itself.
+  const by = /tiktok\.com\/(@[\w.-]{2,40})\//i.exec(url)?.[1] ?? '';
+  const info = { url, title: '', by, thumb: '', playable: true };
   const page = oembed(url);
   if (!page) return reply(200, info, 'public, max-age=10800');
   try {
@@ -68,7 +70,7 @@ export async function linkInfo(request: Request, fetcher: typeof fetch = fetch):
       {
         ...info,
         title: text(d.title, 200),
-        by: text(d.author_name, 80),
+        by: text(d.author_name, 80) || by,
         thumb: thumb.startsWith('https://') ? thumb : '',
       },
       // Not longer: TikTok's pictures have addresses that end.
